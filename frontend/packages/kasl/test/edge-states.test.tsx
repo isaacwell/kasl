@@ -199,7 +199,7 @@ describe('목록 화면의 다시 불러오는 중 표시', () => {
           ({ index: at }) => [...text.slice(0, at).matchAll(/const (\w+) = \w+\(/g)].at(-1)?.[1],
         );
         if (queries.length === 0) continue;
-        const name = path.relative(root, file);
+        const name = path.relative(root, file).split(path.sep).join('/');
         for (const { index: at } of text.matchAll(/<DataTable\b/g)) {
           const tag = openingTag(text, at);
           const exception = `${name} ${/\brows=\{([^}]*)\}/.exec(tag)?.[1] ?? ''}`;

@@ -52,7 +52,7 @@ class ProductionConfirmTest {
                     createInput("prod\n"), true);
 
             // Then
-            assertThat(out.toString(StandardCharsets.UTF_8)).isEqualTo(
+            assertThat(out.toString(StandardCharsets.UTF_8).replace(System.lineSeparator(), "\n")).isEqualTo(
                     """
 
                             운영 서버에 배포합니다.

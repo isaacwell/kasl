@@ -14,7 +14,7 @@
 #   권한은 작업마다 contents: read만 준다. 비밀 값을 쓰지 않는다.
 # - 캐시를 두지 않는다(PR이 채운 캐시를 다른 작업이 읽지 않게).
 # - leaks 작업은 지금 트리에 더해 push한 커밋 범위도 본다(check leaks --commits, 이력 전체를 받는다).
-# - 실제 러너에서 아직 돌려 보지 않았다(정적 검사 ./kasl-repo check code만 통과).
+# - 실제 러너에서 전체가 통과한 적은 아직 없다.
 #   알려진 위험: deploy 단계는 Podman 5 이상이 필요한데 ubuntu-24.04 러너의 Podman은 4.9다. 풀기 전에는 deploy 작업의 실패가
 #   required를 막지 않게 둔다(continue-on-error). 풀면 그 줄을 지운다.
 name: ci
@@ -92,7 +92,8 @@ jobs:
           sha="${entry##*@sha256:}"
           dir="$RUNNER_TEMP/uv"
           mkdir -p "$dir"
-          curl -fsSL --retry 3 -o "$dir/uv.tar.gz" "$url"
+          # GitHub 릴리스 서버가 잠깐 403을 줄 때가 있다. --retry만으로는 403을 다시 받지 않아 모든 오류에서 다시 받는다
+          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "$dir/uv.tar.gz" "$url"
           echo "$sha  $dir/uv.tar.gz" | sha256sum -c -
           tar -xzf "$dir/uv.tar.gz" -C "$dir" --strip-components=1
           rm "$dir/uv.tar.gz"
@@ -157,8 +158,9 @@ jobs:
           package-manager-cache: false
           node-version-file: frontend/.nvmrc
       # 컨테이너(Podman)가 없는 러너다. 컨테이너가 필요한 검사(check deploy, 통합 테스트)는 리눅스 작업이 맡는다
+      # --continue: 한 모듈의 테스트가 실패해도 나머지 모듈까지 돌려 OS 전용 실패를 한 번에 본다(실패하면 작업은 실패한다)
       - name: 개발용 명령의 테스트
-        run: .\gradlew.bat --no-daemon :kasl-devtools:test :kasl-repo-tools:test :kasl-new-site:test :kasl-infra-tools:test
+        run: .\gradlew.bat --no-daemon --continue :kasl-devtools:test :kasl-repo-tools:test :kasl-new-site:test :kasl-infra-tools:test
 
   tools-macos:
     name: macOS (개발용 명령의 테스트)
@@ -180,7 +182,7 @@ jobs:
           node-version-file: frontend/.nvmrc
       # Apple Silicon 러너는 중첩 가상화가 없어 podman machine을 띄우지 못한다. 컨테이너가 필요한 검사는 리눅스 작업이 맡는다
       - name: 개발용 명령의 테스트
-        run: ./gradlew --no-daemon :kasl-devtools:test :kasl-repo-tools:test :kasl-new-site:test :kasl-infra-tools:test
+        run: ./gradlew --no-daemon --continue :kasl-devtools:test :kasl-repo-tools:test :kasl-new-site:test :kasl-infra-tools:test
 
   # 브랜치 보호의 필수 검사. 위 작업이 하나라도 성공이 아니면(실패, 취소, 건너뜀) 실패한다
   required:

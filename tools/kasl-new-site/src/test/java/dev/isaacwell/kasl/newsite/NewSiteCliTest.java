@@ -462,7 +462,7 @@ class NewSiteCliTest {
 
             // Then
             assertThat(code).isZero();
-            assertThat(out.toString(StandardCharsets.UTF_8)).contains(
+            assertThat(out.toString(StandardCharsets.UTF_8).replace(System.lineSeparator(), "\n")).contains(
                     GuideText.fold(LegalQuestionTexts.PREVENTIVE_MEASURE_SKIPPED), "기관의 법적 성격으로 선택한 답\n",
                     "  1 기관의 종류            commercial\n", "공개 전에 고객과 확인하고")
                     .doesNotContain("[기관의 법적 성격 7/7] 사전조치의무사업자인가요?");

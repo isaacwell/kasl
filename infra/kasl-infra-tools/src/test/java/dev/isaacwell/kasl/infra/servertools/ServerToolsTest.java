@@ -292,7 +292,8 @@ class ServerToolsTest {
                     "ssh -t -p 22 -l kim 10.88.3.1 sudo kasl-infra-server/server/server-setup --site demo --name prod"
                             + " --production no --size standard --provider lightsail --wg-address 10.88.3.1 --wg-port 51820"
                             + " --edge-off --egress-port-off --tunnel-addr-default");
-            assertThat(out.toString(StandardCharsets.UTF_8)).contains("  번들의 버전      KASL_VERSION=1.4.0, COMMIT=abc\n",
+            assertThat(out.toString(StandardCharsets.UTF_8).replace(System.lineSeparator(), "\n")).contains(
+                    "  번들의 버전      KASL_VERSION=1.4.0, COMMIT=abc\n",
                     "  서버             prod (kim@10.88.3.1, 운영 아님)\n",
                     "  도메인           www.example.org\n", "처음 설치합니다");
         }

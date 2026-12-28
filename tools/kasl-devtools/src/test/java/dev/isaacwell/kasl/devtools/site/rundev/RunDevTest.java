@@ -713,7 +713,7 @@ class RunDevTest {
                     "--no-app"));
 
             // Then
-            assertThat(out.toString(StandardCharsets.UTF_8)).contains(
+            assertThat(out.toString(StandardCharsets.UTF_8).replace(System.lineSeparator(), "\n")).contains(
                     "화면 주소가 바뀌었습니다. IDE의 앱을 다시 시작하세요.", "새 주소   http://localhost:5174\n");
         }
 

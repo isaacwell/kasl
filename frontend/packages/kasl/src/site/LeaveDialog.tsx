@@ -22,7 +22,7 @@ export interface LeaveQuestion {
 
 type AskToLeave = (question: LeaveQuestion) => () => void;
 
-/** 잃을 내용이 있는 폼 하나. 폼마다 두고, 이동을 막는 일은 화면에 하나뿐인 `Blocker`가 모두의 몫을 한다 */
+/** 떠나기 전에 묻는 폼 하나. 잃을 내용이 아직 없어도 더해 둔다. 폼마다 두고, 이동을 막는 일은 화면에 하나뿐인 `Blocker`가 모두의 몫을 한다 */
 export interface LeaveGuard {
   message: string;
   /** 지금 이 화면을 떠나면 물어야 하는지. 이동하는 순간에 부른다 */
@@ -109,7 +109,7 @@ export function useAskToLeave(): AskToLeave {
   return useLeaveDialog().ask;
 }
 
-/** 잃을 내용이 있는 폼을 더하는 함수. `useLeaveConfirm`이 쓴다 */
+/** 떠나기 전에 묻는 폼을 더하는 함수. `useLeaveConfirm`이 쓴다 */
 export function useAddLeaveGuard(): LeaveDialogValue['add'] {
   return useLeaveDialog().add;
 }

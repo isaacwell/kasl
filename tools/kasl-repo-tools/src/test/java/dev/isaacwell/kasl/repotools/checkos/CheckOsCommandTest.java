@@ -77,7 +77,8 @@ class CheckOsCommandTest {
             return codes.getOrDefault(String.join(" ", line.subList(1, line.size())), Exit.OK);
         }, createFacts(commit), clock::get);
         int code = command.run(context, List.of(args));
-        return new Outcome(code, bytes.toString(StandardCharsets.UTF_8), commands);
+        return new Outcome(code, bytes.toString(StandardCharsets.UTF_8).replace(System.lineSeparator(), "\n"),
+                commands);
     }
 
     @Nested

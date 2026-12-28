@@ -50,11 +50,13 @@ export function useLeaveConfirm(
     };
   }, [active]);
 
+  // 잃을 내용이 없을 때도 더해 둔다. 라우터는 `LeaveBlocker`가 그려지고 한 번 더 그려진 뒤에야 이동을 막으므로, 내용이 생긴 뒤에 더하면
+  // 그 사이의 뒤로 가기는 묻지 않고 떠난다
   useLayoutEffect(() => {
-    if (!active) return undefined;
     return add({
       message,
       blocks: () =>
+        active &&
         !allowed.current &&
         !isSessionEndWindowOpen() &&
         !(keptAfterSession && signedIn && !hasMemberHint()),
@@ -68,7 +70,7 @@ export function useLeaveConfirm(
   return { allowNext };
 }
 
-/** 잃을 내용이 있는 폼이 있는 동안 화면에 하나만 그려진다(`LeaveDialogProvider`). 이동을 막고, 막은 폼들의 문구로 한 번 묻는다 */
+/** 떠나기 전에 묻는 폼이 있는 동안 화면에 하나만 그려진다(`LeaveDialogProvider`). 이동을 막고, 막은 폼들의 문구로 한 번 묻는다 */
 function LeaveBlocker({ guards, ask }: LeaveBlockerProps) {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -77,6 +79,11 @@ function LeaveBlocker({ guards, ask }: LeaveBlockerProps) {
   useEffect(() => {
     if (blocker.state !== 'blocked') return undefined;
     const messages = guards.filter((guard) => guard.blocks()).map((guard) => guard.message);
+    // 묻는 사이에 잃을 내용이 없어졌다(저장이 끝났다): 물음을 거두고 이 화면에 그대로 있는다
+    if (messages.length === 0) {
+      blocker.reset();
+      return undefined;
+    }
     // 대화상자가 떠 있는 동안 이 화면이 사라지면 물음도 거둔다
     return ask({
       message: [...new Set(messages)].join(' '),

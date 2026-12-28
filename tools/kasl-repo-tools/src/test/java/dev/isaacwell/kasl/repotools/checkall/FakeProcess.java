@@ -12,7 +12,7 @@ import java.util.List;
  *
  * <pre>
  *   trap &lt;폴더&gt;   TERM을 받으면 1초 걸려 정리하고(&lt;폴더&gt;/cleaned를 쓴다) 끝난다. 시작하면 &lt;폴더&gt;/started를 쓰고 30초 잔다
- *   env &lt;이름&gt;    환경 변수의 값을 찍는다(없으면 "(없음)")
+ *   env &lt;이름&gt;    환경 변수의 값을 찍는다(없으면 "(none)". 영문 Windows의 기본 문자셋은 한글을 담지 못해 ASCII로 쓴다)
  * </pre>
  */
 public final class FakeProcess {
@@ -51,7 +51,7 @@ public final class FakeProcess {
             }
             case "env" -> {
                 String value = System.getenv(args[1]);
-                System.out.println(args[1] + "=" + (value == null ? "(없음)" : value));
+                System.out.println(args[1] + "=" + (value == null ? "(none)" : value));
             }
             default -> throw new IllegalArgumentException(args[0]);
         }

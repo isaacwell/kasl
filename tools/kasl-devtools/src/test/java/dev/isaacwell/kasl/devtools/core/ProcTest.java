@@ -27,8 +27,8 @@ class ProcTest {
         @Test
         @DisplayName("표준 출력을 모으고 끝의 줄바꿈을 뗀 값을 돌려준다")
         void run_capture_returnsStdout() {
-            // Given
-            Proc proc = Proc.of(Helper.command("err", "안녕"))
+            // Given: 인자와 출력은 ASCII만 쓴다. 영문 Windows의 기본 문자셋은 한글을 담지 못해 하위 Java의 인자에서 깨진다(한글은 표준 입력 테스트가 본다)
+            Proc proc = Proc.of(Helper.command("err", "hello"))
                     .capture()
                     .stderr(Sink.discard());
 
@@ -37,7 +37,7 @@ class ProcTest {
 
             // Then
             assertThat(result.ok()).isTrue();
-            assertThat(result.out()).isEqualTo("out:안녕");
+            assertThat(result.out()).isEqualTo("out:hello");
         }
 
         @Test

@@ -516,8 +516,8 @@ class CheckAllRunTest {
             run.run();
 
             // Then: 가짜 단계(Java)는 기록에 OS의 기본 문자셋으로 쓴다(Windows는 MS949). 검사와 같은 읽기로 본다
-            assertThat(CheckAllRun.readLines(dir.resolve("logs/schema-sql.log"))).contains("HOME=(없음)")
-                    .doesNotContain("PATH=(없음)");
+            assertThat(CheckAllRun.readLines(dir.resolve("logs/schema-sql.log"))).contains("HOME=(none)")
+                    .doesNotContain("PATH=(none)");
         }
 
         @Test

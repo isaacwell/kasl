@@ -105,7 +105,7 @@ class CheckPinsCommandTest {
         Context context = new Context(new Workspace(root, Workspace.Kind.KASL), root, Map.of(), out,
                 new PrintStream(OutputStream.nullOutputStream()), new Cleanups());
         int code = new CheckPinsCommand(lookup, scan, builtScan, CLOCK).run(context, List.of(args));
-        return new Run(code, bytes.toString(StandardCharsets.UTF_8));
+        return new Run(code, bytes.toString(StandardCharsets.UTF_8).replace(System.lineSeparator(), "\n"));
     }
 
     private static final String PINS = """

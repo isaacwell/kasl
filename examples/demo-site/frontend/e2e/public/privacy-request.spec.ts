@@ -95,6 +95,24 @@ test('적은 내용이 있으면 뒤로 가기에서 묻는다. 계속 작성하
   await expect(page).toHaveURL(/\/privacy$/);
 });
 
+test('입력하자마자 뒤로 가도 묻는다', async ({ page }) => {
+  await open(page, '/privacy');
+  await main(page).getByRole('link', { name: '개인정보 열람·정정·삭제·처리정지 요구하기' }).click();
+  await expect(h1(page, TITLE)).toBeFocused();
+  const detail = main(page).getByRole('textbox', { name: /^요구 내용/ });
+
+  // 입력과 뒤로 가기 사이에 화면이 다시 그려질 틈을 주지 않는다
+  await detail.evaluate((element: HTMLTextAreaElement) => {
+    element.setRangeText('적은 연락처를 지워 주세요.');
+    element.dispatchEvent(new InputEvent('input', { bubbles: true }));
+    window.history.back();
+  });
+
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(detail).toHaveValue('적은 연락처를 지워 주세요.');
+});
+
 test('대리인을 고르면 서류는 담당자가 연락해 받는다고 알린다', async ({ page }) => {
   await open(page, '/privacy-request');
 

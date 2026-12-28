@@ -5,6 +5,7 @@ import type {
   FakeMail,
   FakeWorldPatch,
 } from '../../../../frontend/packages/kasl/styleguide/fake-api.ts';
+import { awaitStableDate } from '../../../../frontend/packages/kasl/e2e/midnight.ts';
 
 // axe 검사는 코어·사이트와 같은 것을 쓴다. `AxeBuilder`를 직접 부르지 않는다(Firefox가 죽지 않게 하는 처리가 그 안에만 있다)
 export { expectNoViolations } from '@isaacwell/kasl/testing/axe';
@@ -32,6 +33,7 @@ export type { FakeWorldPatch };
 
 /** 가짜 서버의 상황을 바꾼다. 쿠키로 브라우저(테스트)마다 따로 상태를 가진다 */
 export async function world(page: Page, patch: FakeWorldPatch): Promise<void> {
+  if (patch.reset === true) await awaitStableDate();
   const response = await page.request.post('/__fake/world', { data: patch });
   expect(response.status()).toBe(204);
 }

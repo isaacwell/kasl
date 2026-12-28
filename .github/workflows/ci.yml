@@ -15,8 +15,7 @@
 # - 캐시를 두지 않는다(PR이 채운 캐시를 다른 작업이 읽지 않게).
 # - leaks 작업은 지금 트리에 더해 push한 커밋 범위도 본다(check leaks --commits, 이력 전체를 받는다).
 # - 실제 러너에서 전체가 통과한 적은 아직 없다.
-#   알려진 위험: deploy 단계는 Podman 5 이상이 필요한데 ubuntu-24.04 러너의 Podman은 4.9다. 풀기 전에는 deploy 작업의 실패가
-#   required를 막지 않게 둔다(continue-on-error). 풀면 그 줄을 지운다.
+# - deploy만 ubuntu-26.04에서 돌린다: Podman 5 이상이 필요한데(볼륨 subpath) ubuntu-24.04 러너의 Podman은 4.9다.
 name: ci
 
 on:
@@ -38,10 +37,8 @@ concurrency:
 jobs:
   check:
     name: 검사 (${{ matrix.stage }})
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.stage == 'deploy' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
     timeout-minutes: 90
-    # deploy는 러너의 Podman(4.9)이 요구 버전(5)보다 낮아 아직 실패할 수 있다. 풀 때까지 required를 막지 않는다
-    continue-on-error: ${{ matrix.stage == 'deploy' }}
     permissions:
       contents: read
     strategy:

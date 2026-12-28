@@ -71,7 +71,8 @@ class DbImageUserTest {
         for (Path script : scripts) {
             for (String command : commands(script)) {
                 if (command.contains("podman run ") && command.contains("images[IMAGE_DB]")) {
-                    String where = server.relativize(script) + ":" + command.substring(0, command.indexOf(':'));
+                    String where = server.relativize(script).toString().replace('\\', '/') + ":"
+                            + command.substring(0, command.indexOf(':'));
                     runs.add(where);
                     if (!command.contains(" --user 999:999 ")) {
                         violations.add(where);

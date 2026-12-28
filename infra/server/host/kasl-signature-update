@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# kasl-signature-update — ClamAV 서명 업데이트와 검사 가능 확인 (root, 호스트 systemd 타이머, 하루 여러 번)
+# docs/environment/roles/malware-scan.md, 개인정보의 안전성 확보조치 기준 제9조 제1항 제1호("일 1회 이상")
+#
+#   kasl-signature-update <사이트>
+#
+# freshclam 데몬 대신 이 작업이 freshclam을 한 번씩 실행한다. 실행 전에 디스크 여유를 보고, 받은 뒤에는
+# clamd가 실제로 검사하는지 EICAR 테스트 문자열로 확인한다. clamd가 서명을 읽지 못했으면 복구 작업을 부른다.
+# 한 번의 실패는 바로 알리지 않고, 26시간 넘게 성공하지 못하면 결과가 "실패"가 된다.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+[[ $# -eq 1 ]] || kasl_usage "사용법: kasl-signature-update <사이트>"
+site="$1"
+kasl_check_site "$site"
+job=signature-update
+database_dir=/var/lib/clamav
+# 서명 파일 전체(약 300MB)를 새로 받아도 남을 만큼
+min_free_kb=1048576
+
+kasl_status_begin "$site" "$job" 26h
+
+free_kb="$(df --output=avail -k "$database_dir" | tail -n 1 | tr -dc '0-9')"
+if ((free_kb < min_free_kb)); then
+    kasl_status_fail_after "$site" "$job" 26h "디스크 여유가 부족해 서명을 받지 않았습니다"
+    exit 1
+fi
+
+if ! freshclam --stdout --no-warnings >/dev/null; then
+    kasl_status_fail_after "$site" "$job" 26h "freshclam 실패(자세한 내용은 저널)"
+    exit 1
+fi
+
+# clamd가 새 서명으로 검사하는지 확인한다. 다시 읽는 동안에는 잠시 답하지 않으므로 기다린다.
+# 테스트 문자열은 이 파일이 검사에 걸리지 않게 나눠 적는다
+# shellcheck disable=SC2016  # 테스트 문자열이다. 풀리면 안 된다
+eicar='X5O!P%@AP[4\PZX54(P^)7CC)7}$'"EICAR-STANDARD-ANTI"'VIRUS-TEST-FILE!$H+H*'
+self_test() {
+    local output
+    output="$(printf '%s' "$eicar" | clamdscan --no-summary --stdout - 2>&1 || true)"
+    [[ "$output" == *"FOUND"* ]]
+}
+ok=0
+for _ in 1 2 3 4 5 6; do
+    if self_test; then
+        ok=1
+        break
+    fi
+    sleep 30
+done
+if ((!ok)); then
+    kasl_status_fail_after "$site" "$job" 26h "clamd가 검사하지 못합니다. 자동 복구를 시작합니다"
+    systemctl start --no-block "kasl-clamd-recover@$site.service" || true
+    exit 1
+fi
+
+version="$(clamdscan --version 2>/dev/null | head -n 1 || true)"
+kasl_status_end "$site" "$job" ok "서명 업데이트 완료" 26h "$(jq -n -c --arg version "$version" '{signature_version: $version}')"

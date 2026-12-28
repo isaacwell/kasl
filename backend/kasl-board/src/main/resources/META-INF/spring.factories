@@ -1,0 +1,2 @@
+dev.isaacwell.kasl.db.ModuleMigration=dev.isaacwell.kasl.board.internal.BoardMigration
+dev.isaacwell.kasl.autoconfigure.BuildSettingsSection=dev.isaacwell.kasl.board.internal.BoardBuildSettings

@@ -1,0 +1,25 @@
+# kasl-board 테스트용 앱의 설정. 언어를 둘 켜서 계약 테스트의 언어별 검사가 함께 돈다.
+kasl:
+  # 기관의 법적 성격. 테스트의 기본값은 민간 비영리이고 회원 사실이 민감정보가 아닌 기관이며, 다른 답은 그 답을 주는 테스트가 본다.
+  legal:
+    organization-type: nonprofit
+    child-protection-facilities: [none]
+    sensitive-membership: "no"
+    telecom-business: "no"
+    damage-guarantee: below
+    ciso: not-provider
+    sales:
+      kinds: [none]
+  i18n:
+    default-locale: ko
+    locales: [ko, en]
+  # 게시판 셋. 자료실은 옛 주소(library)를 새 주소로 잇는지 확인하는 테스트가 함께 쓴다.
+  board:
+    boards:
+      - slug: notice
+        name: { ko: 공지사항, en: Notices }
+      - slug: archive
+        name: { ko: 자료실, en: Archive }
+        former-slugs: [library]
+      - slug: events
+        name: { ko: 행사, en: Events }

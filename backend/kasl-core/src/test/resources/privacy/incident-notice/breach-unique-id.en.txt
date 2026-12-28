@@ -1,0 +1,44 @@
+==== ALL ====
+제목: Notice of a personal information leak
+
+[intro]
+Demo Foundation has confirmed that your personal information was leaked and is notifying you under Article 34 of the Personal Information Protection Act.
+
+[leakedItems]
+The personal information leaked is: name, date of birth, address, resident registration number, bank account number, credit card number (items in total: 6).
+
+[whenAndHow]
+We became aware of this on March 16, 2026.
+2026년 3월 14일 02시쯤 관리자 계정의 비밀번호가 도용되어 회원 목록이 외부로 전송되었습니다.
+
+[mitigation]
+- Do not follow links in text messages or emails from unknown sources, and do not give personal or financial information when asked by phone, text message or email. We will not ask for your password or financial information in connection with this notice.
+- You can check whether mobile or internet services have been opened in your name, and block new sign-ups if needed, using the "명의도용방지서비스(엠세이퍼)" (M-Safer identity theft prevention service) of the Korea Association for ICT Promotion.
+- If you register with the "개인정보 노출자 사고예방시스템" (Personal Information Exposure Accident Prevention System) of the Financial Supervisory Service, some financial transactions in your name, including opening new accounts and issuing credit cards, can be restricted to prevent identity theft (FSS call centre 1332).
+- If the leak of your resident registration number has caused, or may cause, harm to your life, body or property, you can apply to change the number at the city, county or district office where you are registered or live, or through Government24 (정부24).
+- Check your account transactions and tell your bank immediately if you find any you did not make.
+- Check your card statements and tell your card company immediately if you find any payments you did not make.
+- Do not trust a caller simply because they know your date of birth or address. Where a service uses this information to verify you, add another verification method.
+- If you suspect any harm, contact the department below.
+
+[response]
+We identified and blocked the route through which the incident happened.
+If you have suffered or suspect any harm, contact the department below. We will check and tell you how to seek a remedy. Dispute mediation by the Personal Information Dispute Mediation Committee and claims for damages are explained under your legal rights below.
+
+[contact]
+Department: 사무국
+Phone: 02-0000-0000
+Email: privacy@example.org
+
+[rights]
+If you have suffered loss because of this incident, you can seek a remedy in the following ways.
+- Claim for damages: if you have suffered loss because we breached the Personal Information Protection Act, you can claim damages from us. It is for us to prove that there was no intent or negligence on our part (Article 39 of the Act).
+- Statutory damages: where personal information was leaked through our intent or negligence, you can claim a reasonable amount of up to KRW 3 million as damages without proving the amount of your loss. Here too, it is for us to prove that there was no intent or negligence on our part (Article 39-2 of the Act).
+- Dispute mediation: you can apply to the Personal Information Dispute Mediation Committee for mediation (Article 43 of the Act). The phone number of the Committee is 1833-6972 (within Korea).
+
+[closing]
+We apologise for the leak of your personal information.
+재단법인 데모재단
+
+번역하지 않은 칸: whenAndHow
+빠진 칸: whenAndHow

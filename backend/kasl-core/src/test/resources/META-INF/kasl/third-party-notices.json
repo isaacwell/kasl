@@ -1,0 +1,30 @@
+{
+    "components": [
+        {
+            "name": "org.example:sample",
+            "version": "1.0.0",
+            "license": "Apache-2.0",
+            "texts": [
+                "aaaaaaaaaaaaaaaa"
+            ]
+        }
+    ],
+    "dataSources": [
+        {
+            "name": "시험용 목록",
+            "provider": "org.example:sample",
+            "description": "만든 날짜: 2026-12-03",
+            "texts": []
+        }
+    ],
+    "texts": [
+        {
+            "id": "aaaaaaaaaaaaaaaa",
+            "kind": "Apache-2.0",
+            "text": "Apache License\nVersion 2.0 — 시험용",
+            "owners": [
+                "org.example:sample 1.0.0"
+            ]
+        }
+    ]
+}

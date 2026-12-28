@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# kasl-clamd-recover — clamd가 서명을 읽지 못할 때의 자동 복구 (root)
+# clamd가 시작하거나 서명을 다시 읽다가 실패하면 clamav-daemon.service의 OnFailure와 kasl-signature-update가 부른다.
+# 받은 서명을 미리 읽어 보는 설정(TestDatabases)을 끈 4GB 서버에서, 서명 파일이 일부만 쓰였거나(디스크 부족) 엔진과 맞지 않을 때다.
+#
+#   kasl-clamd-recover <사이트>
+#
+# 순서(ClamAV 권장 조치): 서명 파일(*.cvd, *.cld)을 지움 → freshclam으로 새로 받음 → clamd 다시 시작.
+# 그동안 업로드는 "잠시 후 다시 시도"로 거부된다(검사 없이 통과하지 않는다).
+# 실패와 복구 결과는 status/clamd-recover.json에 남고 앱이 운영 알림 메일로 보낸다.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+[[ $# -eq 1 ]] || kasl_usage "사용법: kasl-clamd-recover <사이트>"
+site="$1"
+kasl_check_site "$site"
+job=clamd-recover
+database_dir=/var/lib/clamav
+min_free_kb=1048576
+
+kasl_status_begin "$site" "$job"
+# 결과를 쓰기 전에 끝나면(오류, 시간 초과의 SIGTERM) "실행 중"으로 남는다. 이 작업은 다음 결과 시각이 없어 지연으로도 잡히지 않으므로
+# 나가기 전에 실패를 쓴다. 앱이 이 결과를 운영 알림 메일로 보낸다
+finished=0
+finish() {
+    kasl_status_end "$site" "$job" "$@"
+    finished=1
+}
+on_exit() {
+    ((finished)) || kasl_status_end "$site" "$job" failed "clamd 읽기 실패. 복구 작업이 중간에 멈췄습니다(자세한 내용은 저널)" || true
+}
+trap on_exit EXIT
+trap 'exit 143' TERM
+
+free_kb="$(df --output=avail -k "$database_dir" | tail -n 1 | tr -dc '0-9')"
+if ((free_kb < min_free_kb)); then
+    finish failed "clamd 읽기 실패. 디스크 여유가 부족해 서명을 새로 받지 못했습니다"
+    exit 1
+fi
+
+systemctl stop clamav-daemon.service || true
+find "$database_dir" -maxdepth 1 -type f \( -name '*.cvd' -o -name '*.cld' \) -delete
+
+if ! freshclam --stdout --no-warnings >/dev/null; then
+    finish failed "clamd 읽기 실패. 서명을 새로 받지 못했습니다(freshclam 실패)"
+    exit 1
+fi
+
+systemctl reset-failed clamav-daemon.service || true
+if systemctl start clamav-daemon.service && clamdscan --ping 30:2 >/dev/null 2>&1; then
+    finish ok "clamd 읽기 실패를 복구했습니다(서명을 새로 받아 다시 시작)"
+else
+    finish failed "clamd 읽기 실패. 서명을 새로 받았지만 clamd가 시작되지 않습니다"
+    exit 1
+fi

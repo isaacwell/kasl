@@ -1,0 +1,11 @@
+# @SITE@-edge.network — caddy, cloudflared. 인터넷 없음(cloudflared는 egress로 나간다). app은 연결하지 않는다
+# docs/manual/operator/01-overview.md "컨테이너 네트워크"
+# 앞단 프록시(Caddy)가 없으면(PROXY=external) 만들지 않는다.
+# kasl-render-if: PROXY=recommended
+[Unit]
+Description=KASL @SITE@ 네트워크 edge
+
+[Network]
+NetworkName=@SITE@-edge
+Subnet=10.90.4.0/24
+Internal=true

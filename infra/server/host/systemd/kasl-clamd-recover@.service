@@ -1,0 +1,26 @@
+# kasl-clamd-recover@<사이트>.service — clamd 읽기 실패 자동 복구
+# clamav-daemon.service의 OnFailure와 kasl-signature-update가 시작한다.
+[Unit]
+Description=KASL %i clamd 읽기 실패 자동 복구
+After=network-online.target
+Wants=network-online.target
+# 복구한 뒤에도 clamd가 뜨지 않으면 OnFailure가 다시 부른다. 하루 두 번까지만 시도하고 그 뒤는 사람이 본다
+StartLimitIntervalSec=1d
+StartLimitBurst=2
+
+[Service]
+Type=oneshot
+ExecStart=/opt/kasl/host/kasl-clamd-recover %i
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/clamav /var/log/clamav /srv/%i/status
+# 서명 업데이트와 같은 권한: freshclam의 몫과, 결과 파일을 kasl 권한으로 내려서 쓰는 몫
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+TimeoutStartSec=30min

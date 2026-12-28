@@ -1,0 +1,7 @@
+{
+  "name": "fake-mit",
+  "version": "2.0.0",
+  "license": "MIT",
+  "homepage": "https://example.invalid/fake-mit",
+  "description": "라이선스 고지 시험용 가짜 패키지. 실제 패키지가 아니다"
+}

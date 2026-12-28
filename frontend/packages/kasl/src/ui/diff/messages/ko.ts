@@ -1,0 +1,27 @@
+/** 변경 전후 비교표(`PolicyDiff.tsx`)의 문구. 관리자와 공개 화면이 함께 쓴다 */
+export const koDiff = {
+  'kasl.diff.caption': '{before}({beforeDate})과(와) {after}({afterDate})의 비교',
+  'kasl.diff.version': '버전 {version}',
+  'kasl.diff.date.enforced': '{date} 시행',
+  'kasl.diff.date.scheduled': '{date} 시행 예정',
+  'kasl.diff.date.draft': '시행 전',
+  'kasl.diff.count': '달라진 곳이 {count}곳 있습니다.',
+  'kasl.diff.count.renumbered': '글은 같고 번호만 바뀐 곳이 {count}곳 있습니다.',
+  'kasl.diff.identical': '두 버전의 본문이 같습니다.',
+  'kasl.diff.marks': '바뀐 부분은 변경 전에서 취소선, 변경 후에서 밑줄로 표시합니다.',
+  'kasl.diff.showSame': '달라지지 않은 부분도 보기',
+  'kasl.diff.column.change': '구분',
+  'kasl.diff.column.before': '변경 전 ({version})',
+  'kasl.diff.column.after': '변경 후 ({version})',
+  'kasl.diff.same': '같음',
+  'kasl.diff.renumbered': '번호만 바뀜',
+  'kasl.diff.changed': '바뀜',
+  'kasl.diff.added': '추가됨',
+  'kasl.diff.removed': '삭제됨',
+  // 바꾸기 전에 확인을 받는 표의 구분
+  'kasl.diff.pending.renumbered': '번호만 변경할 내용',
+  'kasl.diff.pending.changed': '변경할 내용',
+  'kasl.diff.pending.added': '추가할 내용',
+  'kasl.diff.pending.removed': '삭제할 내용',
+  'kasl.diff.absent': '없음',
+} as const;

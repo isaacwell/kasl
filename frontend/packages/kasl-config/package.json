@@ -1,0 +1,76 @@
+{
+  "name": "@isaacwell/kasl-config",
+  "version": "0.1.0",
+  "description": "KASL 공유 설정: ESLint, Prettier, stylelint, tsconfig, Vitest, 실제 서버 E2E(Playwright), API 타입 생성",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/isaacwell/kasl.git",
+    "directory": "frontend/packages/kasl-config"
+  },
+  "homepage": "https://github.com/isaacwell/kasl#readme",
+  "bugs": {
+    "url": "https://github.com/isaacwell/kasl/issues"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "files": [
+    "config",
+    "cli",
+    "rules",
+    "tsconfig.base.json"
+  ],
+  "exports": {
+    "./eslint": "./config/eslint.js",
+    "./prettier": "./config/prettier.js",
+    "./stylelint": "./config/stylelint.js",
+    "./vitest": {
+      "types": "./config/vitest.d.ts",
+      "default": "./config/vitest.js"
+    },
+    "./playwright": {
+      "types": "./config/playwright.d.ts",
+      "default": "./config/playwright.js"
+    },
+    "./playwright-outcomes": "./config/playwright-outcomes.js",
+    "./tsconfig.base.json": "./tsconfig.base.json"
+  },
+  "scripts": {
+    "test:only": "vitest run"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint-config-prettier": "10.2.0",
+    "eslint-plugin-jsx-a11y": "6.10.2",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "openapi-typescript": "7.13.0",
+    "prettier-plugin-tailwindcss": "0.8.1",
+    "stylelint-config-standard": "41.1.0",
+    "typescript-eslint": "8.76.0"
+  },
+  "peerDependencies": {
+    "@playwright/test": "1.66.1",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "stylelint": "18.2.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  },
+  "bin": {
+    "kasl-gen-api": "./cli/gen-api.js"
+  },
+  "peerDependenciesMeta": {
+    "@playwright/test": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
+  }
+}

@@ -1,0 +1,15 @@
+/*
+ * 기본 UI 부품을 공개 토큰으로 보는 견본 화면(`/public.html`, 개발 전용)의 스타일.
+ * 사이트의 공개 진입 스타일(`kasl()` 플러그인이 만든다)과 같은 순서로 가져온다: 다크 모드를 켠 사이트와 같다.
+ */
+@import 'tailwindcss';
+@import '../styles/base.css';
+@import '../styles/dark.css';
+@import '../styles/public-tokens.css';
+@import '../styles/body.css';
+@import '../styles/public.css';
+
+@source '../src/ui';
+@source '../src/headless';
+@source './components';
+@source './public-main.tsx';

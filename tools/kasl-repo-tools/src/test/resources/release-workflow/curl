@@ -1,0 +1,44 @@
+#!/bin/bash
+# 가짜 curl: $FAKE/curl의 규칙대로 답한다. 규칙 폴더는 이름 차례로 보고, match가 주소에 들어 있는 첫 규칙을 쓴다.
+# answers의 줄(<상태 코드> <본문>)을 부를 때마다 하나씩 쓰고 마지막 줄은 되풀이한다. 규칙이 없으면 404다.
+# 진짜처럼: 연결 실패는 상태 코드 000과 종료 코드 7, -f는 400 이상이면 본문 없이 종료 코드 22.
+method=GET out='' write='' fail='' url=''
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -X) method="$2"; shift ;;
+    -H) case "$2" in @*) cat "${2#@}" >>"$FAKE/headers" || exit 26 ;; *) printf '%s\n' "$2" >>"$FAKE/headers" ;; esac; shift ;;
+    -F) shift ;;
+    -o) out="$2"; shift ;;
+    -w) write="$2"; shift ;;
+    --max-time) shift ;;
+    --*) echo "가짜 curl이 모르는 옵션: $1" >&2; exit 2 ;;
+    -*f*) fail=yes ;;
+    -*) ;;
+    *) url="$1" ;;
+  esac
+  shift
+done
+echo "$method $url" >>"$FAKE/calls"
+code=404 body='{"error":"Not found"}'
+for rule in "$FAKE"/curl/*/; do
+  [ -e "$rule/match" ] || continue
+  if [[ "$url" == *"$(cat "$rule/match")"* ]]; then
+    used=$(($(cat "$rule/used" 2>/dev/null || echo 0) + 1))
+    echo "$used" >"$rule/used"
+    line="$(sed -n "${used}p" "$rule/answers")"
+    [ -n "$line" ] || line="$(tail -n 1 "$rule/answers")"
+    code="${line%% *}" body="${line#* }"
+    break
+  fi
+done
+exit_code=0
+if [ "$code" = 000 ]; then
+  echo "curl: (7) Failed to connect to registry port 443: Could not connect to server" >&2
+  body='' exit_code=7
+elif [ -n "$fail" ] && [ "$code" -ge 400 ]; then
+  echo "curl: (22) The requested URL returned error: $code" >&2
+  body='' exit_code=22
+fi
+if [ -n "$out" ]; then printf '%s' "$body" >"$out"; else printf '%s' "$body"; fi
+printf '%b' "${write//'%{http_code}'/$code}"
+exit "$exit_code"

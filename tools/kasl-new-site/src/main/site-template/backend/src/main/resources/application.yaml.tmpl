@@ -1,0 +1,108 @@
+# 이 사이트의 기본 설정. 접속 정보와 비밀 값은 여기 두지 않는다(환경 변수, /run/kasl/secrets).
+# 서버 구성에 묶인 값(폴더, DB 주소, 프록시 주소)은 서버가 환경 변수로 준다(KASL 문서 docs/environment/README.md "앱 설정 키").
+kasl:
+  site:
+    # 사이트 코드. DB 이름과 같다. 권장 인프라를 쓰면 deploy/site.conf의 SITE도 같은 값이다.
+    code: "{{site_code}}"
+    # 사이트의 주소. 패스키 서명의 origin이 이 주소와 정확히 같아야 한다.
+    base-url: https://{{site_domain}}
+  admin:
+    # 관리자 화면의 주소. 짐작하기 어려운 값(무작위 96비트 이상)으로 둔다. 이미 쓰는 주소(/api, /assets, /health, 공개 화면의
+    # 주소, 언어 접두어)와 겹치면 앱이 시작하지 않는다.
+    path: {{admin_path}}
+    # 첫 최고관리자의 아이디. 운영 서버에서 관리자 계정이 하나도 없을 때 앱이 이 이름의 계정을 설정 대기로 만든다.
+    # 링크는 운영자가 서버에서 kasl-cmd <사이트> issue-reset-link --username=<이 이름>으로 낸다. 이 값이 없으면 운영 환경의
+    # 앱은 관리자가 없을 때 시작하지 않는다. admin 같은 흔한 이름은 앱이 거부한다. 첫 관리자를 만든 뒤에는 쓰이지 않는다
+    bootstrap-username: "{{admin_username}}"
+  media:
+    base-url: https://{{media_domain}}
+  # 첨부 파일. ZIP 첨부는 기본으로 받지 않는다. 꼭 필요할 때만 켠다: 압축 안의 새 형식 Office 문서(docx·xlsx·pptx)는 앱의
+  # 매크로 구조 확인(엑셀 4.0 매크로 시트, 매크로 표시, 매크로 전용 확장자)을 거치지 않고, 바이러스·VBA 매크로 검사(clamd)만 받는다
+  # files:
+  #   allow-zip: true
+  # 언어(i18n), 공개 화면의 다크 모드(theme.dark), 이미지 슬롯(image-slots)은 프론트 빌드도 쓴다. 바꾸면 ./kasl build(또는 dev·start)가
+  # frontend/src/generated/build-settings.ts를 다시 만든다. 환경별 설정 파일이나 환경 변수로 바꾸지 않는다:
+  # 빌드 때의 값과 실행 설정이 다르면 앱이 시작하지 않는다.
+  i18n:
+    default-locale: ko
+    locales: {{kasl_locales}}
+  theme:
+    # 공개 화면의 다크 모드: off(두지 않음) | system(기기 설정을 따름) | system-with-toggle(머리글의 "화면 모드" 메뉴까지).
+    # 켜면 두 테마 모두 대비·초점 기준을 지켜야 하고 빌드의 대비 검사도 두 테마를 본다
+    dark: "{{theme_dark}}"
+  # 기관의 법적 성격. 기능의 기본값(민감정보 별도 동의), 화면의 안내(신고 처리, 유출 신고 기준,
+  # 침해사고·임시조치의 의무 표시), 처리방침 초안의 항목이 이 답으로 바뀐다. 답은 이 파일에만 있다(관리자 화면은 보기만 한다).
+  # organization-type부터 preventive-measure-operator까지 일곱 답을 모두 적는다: 하나라도 없으면 개발·운영 모두 앱이 시작하지 않는다.
+  # 공개 전에 고객 기관과 확인하고, 다르면 여기를 고친다. 실제 이용자의 데이터가 쌓인 뒤에 바꾸면
+  # 쌓인 데이터와 보류를 다시 검토해야 한다. 바꾸면 앱이 시작할 때 감사 로그에 남는다.
+  # yes·no는 따옴표로 감싼다(YAML이 yes·no를 참·거짓으로 읽는다).
+  legal:
+    # nonprofit(민간 비영리, 종교 단체 포함) | commercial(영리). 공공기관·학교(public)는 KASL의 지원 대상이 아니어서 앱이 시작하지 않는다
+    organization-type: {{legal_organization_type}}
+    # 아청법 제34조 ②의 기관·시설(.claude/kasl/docs/site-guide/new-site.md "기관의 법적 성격"). 해당 없으면 [none]
+    child-protection-facilities: {{legal_child_protection}}
+    # 회원이라는 사실만으로 민감정보가 드러나는가: "yes" | "no"
+    sensitive-membership: "{{legal_sensitive_membership}}"
+    # 부가통신사업자(신고했거나 신고한 것으로 보는 경우)인가: "yes" | "no"
+    telecom-business: "{{legal_telecom_business}}"
+    # 손해배상책임 보장(개인정보 보호법 제39조의7)의 대상인가: required | exempt(면제) | below(기준 미만)
+    damage-guarantee: {{legal_damage_guarantee}}
+    # 정보보호 최고책임자(정보통신망법 제45조의3): report(지정·신고) | designate(지정만) | not-provider(정보통신서비스 제공자 아님)
+    ciso: {{legal_ciso}}
+    # 사전조치의무사업자(전기통신사업법 시행령 제30조의6 ①)인가: "yes" | "no". telecom-business가 "no"면 "no".
+    # "yes"면 불법촬영물등 신고 기록은 records-retention-years가 3보다 작아도 3년 둔다(유통방지 고시 제5조 ④). 댓글 폼의
+    # 불법촬영물 사전 안내도 끌 수 없다(끄면 앱이 시작하지 않는다).
+    preventive-measure-operator: "{{legal_preventive_measure_operator}}"
+    # 물건이나 유료 서비스의 판매. 꼭 적는다: 팔지 않으면 [none](.claude/kasl/docs/site-guide/selling.md)
+    # kinds: goods(배송하는 물건), digital(디지털 콘텐츠), service(용역·이용권). 팔면 buyers(members | anyone),
+    # recurring(정기 결제: none | prorated-refund | period-end-or-refund), hosting-provider(호스팅서비스 제공자의 상호)도 적는다
+    sales:
+{{legal_sales}}
+    # 기록의 보관 기간. 법이 기간을 정하지 않아 사이트가 고르고, 값과 이유가 처리방침이나 내부 관리계획에 적힌다.
+    # 관리자 화면에서는 바꿀 수 없다(최고관리자 계정을 빼앗은 사람이 기간을 줄여 기록을 지우지 못하게). 운영 환경에서 없으면 앱이 시작하지 않는다.
+    # 처리 기록(정보주체의 열람·정정·삭제·처리정지 요구, 유출 통지, 제공 기록과 신고 모듈의 신고 기록, 기관 요청 처리 경과)을 처리를 마친 뒤
+    # 두는 해(1~10)와 그 이유. 이유는 처리방침의 정보주체 기록 행과 신고 행에 같은 글로 적힌다{{legal_records_retention_applied}}
+    records-retention-years: {{legal_records_retention_years}}
+    records-retention-reason: "{{legal_records_retention_reason}}"
+    # 기관 요청(신고 모듈)의 요청자 연락처와 받은 서류를 요청이 끝난 뒤 두는 달(1~120, records-retention-years의 해 × 12 이하)과
+    # 그 이유(처리방침에 적힌다). 신고 모듈을 쓰면(회원·댓글 모듈을 넣으면 함께 들어온다) 꼭 적는다: 없으면 개발·운영 모두 앱이 시작하지 않는다
+{{legal_request_documents_retention}}
+    # 점검 기록(정기 권한 점검, 접속기록 점검, 이행 점검과 조치, 교육, 이용·제공 내역 통지, 악성프로그램 검사 요약)을 남긴 날부터
+    # 두는 해(1~10)와 그 이유(내부 관리계획에 적힌다). 3보다 작아도 정기 권한 점검은 3년 둔다(고시 제5조 ③){{legal_review_records_retention_applied}}
+    review-records-retention-years: {{legal_review_records_retention_years}}
+    review-records-retention-reason: "{{legal_review_records_retention_reason}}"
+    # 방문자 접속 로그를 두는 날(1~3650). telecom-business가 "yes"면 통신비밀보호법에 따라 93 고정(다른 값이면 앱이 시작하지 않는다).
+    # 권장 인프라를 쓰면 deploy/site.conf의 ACCESS_LOG_KEEP_DAYS도 같은 값으로 고친다. 다르면 ./kasl ops check site-conf가 실패하고 서버에서
+    # 앱이 시작하지 않는다
+    access-log-keep-days: {{legal_access_log_keep_days}}
+    # 지운 개인정보가 백업에 남는 최대 날(0~3650, 0은 백업 없음). 처리방침의 파기 항목에 적힌다. 권장 인프라는 60
+    # (DBA가 운영하는 외부 PostgreSQL이면 DBA의 백업 날수와 60 가운데 큰 값. deploy/site.conf의 DB_BACKUP_KEEP_DAYS와 대조한다)
+    backup-retention-days: {{legal_backup_retention_days}}
+    # 개인정보처리자의 이름(법인이면 등기된 이름). 처리방침의 제목과 본문에 쓰인다. 운영 환경에서 없으면 앱이 시작하지 않는다.
+    # 처음 값이다: 운영을 시작한 뒤에는 최고관리자가 관리자 화면의 사이트 설정에서 바꾸고 그 값이 우선한다
+    processor-name: "{{legal_processor_name}}"
+  # 기본 게시판 모듈(kasl-board)을 넣으면 게시판을 여기에 적고, 메뉴(frontend/src/site.ts)에 { board: 'notice' }로 넣는다
+  # (.claude/kasl/docs/recipes/modules.md "기본 게시판"). 관리자 화면에서는 게시판을 추가·삭제하거나 이름·주소를 바꾸지 않는다.
+  # board:
+  #   boards:
+  #     - slug: notice
+  #       name: { ko: 공지사항 }
+  # 회원 모듈(kasl-member)을 넣으면 여기에 회원 설정을 둔다(.claude/kasl/docs/recipes/modules.md "회원").
+  # 로그인 유지(keep-login)는 기본으로 제공한다. 회원이 로그인할 때 고르고(기본 꺼짐), 기간은 30일이다(1~30일로 바꿀 수 있다).
+  # 제공하지 않으려면 enabled를 false로 둔다: 로그인 화면의 선택과 내 정보의 기기 목록이 사라지고, 남은 로그인 유지는 쓰이지 않으며
+  # 정리 작업이 지운다. 이 설정을 바꾸면 관리자 화면에 처리방침의 "갱신 필요"가 뜬다
+  # member:
+  #   keep-login:
+  #     enabled: true
+  #     validity: P30D
+
+# 업로드 요청의 크기 한도는 코어 기본값(파일 26MB, 요청 27MB)을 쓴다. 아래 값을 올리면 앞단 프록시의 본문 한도도 함께 올려야 한다.
+# 앞단이 더 작으면 큰 파일이 앱에 닿기 전에 잘린다. 권장 인프라(kaslInfra=recommended)는 deploy/site.conf의
+# UPLOAD_MAX_MIB(앞단 Caddy의 한도, 기본 27MiB)를 함께 올린다: ./kasl ops check site-conf가 이 값과 비교해 앞단이 작으면 실패한다.
+# 파일 하나의 한도는 업로드 검사(clamd)의 StreamMaxLength(30MB)를 넘을 수 없다. 기관의 앞단 프록시를 쓰면 그 본문 한도를
+# 이 값에 맞춘다(KASL 문서 docs/environment/README.md "앞단이 알아야 할 경로와 쿠키")
+# spring:
+#   servlet:
+#     multipart:
+#       max-file-size: 26MB
+#       max-request-size: 27MB

@@ -1,0 +1,45 @@
+# 서버마다 다른 값. 저장소에 넣지 않는다. 실제 값은 운영 문서에 있다.
+# 서버의 ~kasl/.config/kasl/<사이트>/server.conf 로 복사해 채운다. 비밀 값은 넣지 않는다(Podman secret).
+# 형식: 한 줄에 이름=값. 값에 빈칸, 따옴표, 역슬래시, %, $를 쓰지 않는다(kasl-render가 거부한다). 여러 값은 쉼표로 나눈다.
+
+# R2 (KASL 문서 docs/manual/operator/06-backup-restore.md). 주소는 https://<계정 id>.r2.cloudflarestorage.com
+# 백업과 감사 반출을 모두 기관 것으로 바꾼 사이트(site.conf의 BACKUP=external, AUDIT_UPLOAD=external)는 적지 않아도 된다
+R2_ENDPOINT=https://ACCOUNT_ID.r2.cloudflarestorage.com
+R2_BACKUP_BUCKET=example-backup
+R2_AUDIT_BUCKET=example-audit
+# restic 저장소의 경로 접두어. 권한 회수 때 새 접두어로 저장소를 새로 만든다
+RESTIC_REPO_PREFIX=repo-2026a
+
+# 호스트 알림 메일. 앱의 spring.mail.host·kasl.mail.from·kasl.ops-alert.recipients와 같은 값
+ALERT_SMTP_HOST=email-smtp.ap-northeast-2.amazonaws.com
+ALERT_SMTP_PORT=587
+ALERT_FROM=no-reply@example.org
+# 받는 사람. 여러 명이면 쉼표로 나눈다(공백 없이)
+ALERT_RECIPIENTS=ops@example.com
+
+# (site.conf의 DB_MODE=external일 때만) DBA가 운영하는 PostgreSQL 18의 접속 값 (KASL 문서 docs/site-guide/external-postgresql.md).
+# DB 이름은 늘 사이트 코드다. 역할 이름(migrator, app, backup, ops)의 접두어는 site.conf의 DB_ROLE_PREFIX다.
+# DB_SSLMODE: verify-full(권장. 서버 이름까지 확인) | verify-ca | require(암호화만, 서버를 확인하지 않는다)
+# verify-full·verify-ca는 DBA가 준 CA 인증서를 secret db.ca-cert로 넣는다(kasl-secret set <사이트> db.ca-cert < ca.crt)
+# DB_HOST=db.example.org
+# DB_PORT=5432
+# DB_SSLMODE=verify-full
+
+# (site.conf에서 역할을 기관 것으로 바꿨을 때만) 그 역할의 주소 (KASL 문서 docs/environment/roles/).
+# 맞지 않는 조합(예: EDGE=recommended인데 EDGE_LISTEN)은 kasl-render가 거부한다.
+# EDGE=direct(앞단 장비 없이)는 여기에 적을 주소가 없다: 80·443은 server-setup --edge-direct가 연다.
+# EDGE=external(PROXY=recommended): 기관의 외부 접속 장비가 닿을 이 서버의 주소:포트. Caddy가 여기서 받는다(1024 이상).
+# EDGE_TRUSTED(필수): 그 장비의 주소나 대역(IPv4, 쉼표로 나눔, 공백 없이, 32개까지. CIDR은 대역의 첫 주소로).
+#   이 목록 밖에서 온 연결은 서버의 nftables와 Caddy가 막는다: 앱은 Caddy가 넘긴 방문자 IP 헤더를 믿으므로 장비의 주소만 적는다.
+#   전체 대역(0.0.0.0/0)과 /8보다 넓은 대역은 거부하고, /16보다 넓으면 server-check가 경고한다.
+#   같은 두 값을 server-setup에도 준다(--edge-listen·--edge-trusted): nftables 규칙은 root가 받은 값으로만 쓴다
+# EDGE_LISTEN=192.0.2.5:8443
+# EDGE_TRUSTED=192.0.2.10,192.0.2.11
+# PROXY=external(확인 전): 기관 프록시가 닿을 이 서버의 주소:포트(1024 이상)와 그 프록시의 주소(PROXY_TRUSTED, 필수. 규칙은 EDGE_TRUSTED와 같다).
+#   게이트 컨테이너(<사이트>-gate)가 그 포트를 소켓 유닛으로 받아 PROXY_TRUSTED 밖의 출발지를 403으로 막고 앱에 넘긴다.
+#   같은 두 값을 server-setup에도 준다(--edge-listen·--edge-trusted): nftables도 그 출발지만 받는다
+# PROXY_LISTEN=192.0.2.5:8080
+# PROXY_TRUSTED=192.0.2.10
+# MALWARE_SCAN=external에서 기관 clamd(TCP)를 쓸 때. 적지 않으면 사이트의 MalwareScanner 빈이 업로드를 검사한다
+# CLAMD_HOST=clamd.example.org
+# CLAMD_PORT=3310

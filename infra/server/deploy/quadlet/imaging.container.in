@@ -1,0 +1,45 @@
+# @SITE@-imaging.container — 이미지 처리 (imgproxy, 격리)
+# docs/environment/roles/imaging.md
+# 외부 네트워크·DB·비밀 값·업로드 볼륨이 없다. 뚫려도 가져갈 것이 없게 한다.
+[Unit]
+Description=KASL @SITE@ imaging (imgproxy)
+
+[Container]
+ContainerName=@SITE@-imaging
+Image=@IMAGE_IMAGING@
+Network=@SITE@-imaging.network
+User=999:999
+ReadOnly=true
+# 읽기 전용 루트에 Podman이 저절로 붙이는 쓰기·실행 가능한 tmpfs(/run·/var/tmp·/dev/shm)를 끈다
+ReadOnlyTmpfs=false
+Tmpfs=/tmp:rw,noexec,nosuid,nodev,size=16m
+DropCapability=all
+NoNewPrivileges=true
+PidsLimit=128
+Environment=IMGPROXY_BIND=:8080
+# 원본은 앱이 전용 포트(8081)의 일회용 주소로만 내준다. 그 주소와, 앱을 멈추고 사본을 다시 만드는 서버 명령(kasl-cmd의
+# regenerate-images)의 컨테이너 @SITE@-cmd-images만 허용하고 리다이렉트는 따라가지 않는다. 두 이름 모두 이 서버의 컨테이너다
+Environment=IMGPROXY_ALLOWED_SOURCES=http://@SITE@-app:8081/src/,http://@SITE@-cmd-images:8081/src/
+Environment=IMGPROXY_MAX_REDIRECTS=0
+Environment=IMGPROXY_MAX_SRC_RESOLUTION=@IMAGING_MAX_SRC_RESOLUTION@
+# 한 번에 한 건. 앱도 호출을 한 건씩 한다(큰 원본 두 건이 겹치면 메모리 초과로 종료된다)
+Environment=IMGPROXY_WORKERS=1
+Environment=IMGPROXY_TIMEOUT=30
+Environment=IMGPROXY_DOWNLOAD_TIMEOUT=10
+Environment=IMGPROXY_QUALITY=82
+Environment=IMGPROXY_JPEG_PROGRESSIVE=true
+# 메타데이터와 저작권 항목을 지운다
+Environment=IMGPROXY_KEEP_COPYRIGHT=false
+
+[Service]
+MemoryMax=@IMAGING_MEMORY@
+# 메모리 초과로 죽으면 스왑으로 버티지 않고 바로 다시 뜨게 한다
+MemorySwapMax=0
+CPUQuota=100%
+Restart=always
+RestartSec=1
+# 주기적 재시작(하루): 오염 상태가 오래 남지 않게 한다. Restart=always가 다시 띄운다
+RuntimeMaxSec=86400
+
+[Install]
+WantedBy=default.target

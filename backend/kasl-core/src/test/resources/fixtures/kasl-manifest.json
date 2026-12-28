@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "site": {
+    "defaultLocale": "ko",
+    "locales": [
+      "ko"
+    ],
+    "themeDark": false
+  },
+  "templates": {
+    "public": "index.html",
+    "admin": "admin.html"
+  },
+  "inlineScriptHashes": {
+    "public": "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+    "admin": "sha256-LCa0a2j/xo/5m0U8HTBBNBNCLXBkg7+g+YpeiGJm564="
+  },
+  "clientDir": "client",
+  "prerenderDir": "prerendered",
+  "routes": [
+    {
+      "pattern": "/",
+      "locale": "ko",
+      "render": "server",
+      "title": "첫 화면",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/test-articles",
+      "locale": "ko",
+      "render": "server",
+      "title": "시험 글",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/test-articles/:id",
+      "locale": "ko",
+      "render": "server",
+      "title": null,
+      "titleFromData": true,
+      "description": null,
+      "file": null
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+[
+  {
+    "id": "layout",
+    "source": "dist/swizzle/SiteLayout.copy.tsx",
+    "target": "frontend/src/ui/SiteLayout.tsx",
+    "modes": ["wrap", "copy"],
+    "wrapTemplate": "swizzle/SiteLayout.wrap.tsx"
+  },
+  {
+    "id": "tokens",
+    "source": "styles/public-tokens.css",
+    "target": "frontend/src/ui/tokens.css",
+    "modes": ["copy"]
+  },
+  {
+    "id": "index-html",
+    "source": "dist/swizzle/index.html",
+    "target": "frontend/index.html",
+    "modes": ["copy"]
+  },
+  {
+    "id": "admin-html",
+    "source": "dist/swizzle/admin.html",
+    "target": "frontend/admin.html",
+    "modes": ["copy"]
+  },
+  {
+    "id": "favicon",
+    "source": "assets/favicon.svg",
+    "target": "frontend/public/favicon.svg",
+    "modes": ["copy"]
+  }
+]

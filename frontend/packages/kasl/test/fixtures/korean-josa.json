@@ -1,0 +1,857 @@
+{
+  "_comment": "한국어 조사 고르기의 사례 표. 프론트 test/i18n-josa.test.ts와 백엔드 KoreanJosaTest(kasl-core)가 함께 읽는다. 규칙을 바꾸면 src/i18n/josa.ts와 KoreanJosa.java를 함께 고치고 이 표에 사례를 더한다. template의 자리 표시는 {이름}이고 백엔드는 values의 순서대로 {0}, {1}로 바꾼다.",
+  "cases": [
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "사과"
+      },
+      "expected": "사과를"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "수박"
+      },
+      "expected": "수박을"
+    },
+    {
+      "template": "{x}를(을)",
+      "values": {
+        "x": "수박"
+      },
+      "expected": "수박을"
+    },
+    {
+      "template": "{x}를(을)",
+      "values": {
+        "x": "사과"
+      },
+      "expected": "사과를"
+    },
+    {
+      "template": "{x}이(가)",
+      "values": {
+        "x": "학교"
+      },
+      "expected": "학교가"
+    },
+    {
+      "template": "{x}가(이)",
+      "values": {
+        "x": "책상"
+      },
+      "expected": "책상이"
+    },
+    {
+      "template": "{x}이(가)",
+      "values": {
+        "x": "서울"
+      },
+      "expected": "서울이"
+    },
+    {
+      "template": "{x}은(는)",
+      "values": {
+        "x": "나무"
+      },
+      "expected": "나무는"
+    },
+    {
+      "template": "{x}는(은)",
+      "values": {
+        "x": "꽃"
+      },
+      "expected": "꽃은"
+    },
+    {
+      "template": "{x}(은)는",
+      "values": {
+        "x": "기관"
+      },
+      "expected": "기관은"
+    },
+    {
+      "template": "{x}(은)는",
+      "values": {
+        "x": "학교"
+      },
+      "expected": "학교는"
+    },
+    {
+      "template": "{x}과(와)",
+      "values": {
+        "x": "바다"
+      },
+      "expected": "바다와"
+    },
+    {
+      "template": "{x}와(과)",
+      "values": {
+        "x": "산"
+      },
+      "expected": "산과"
+    },
+    {
+      "template": "{x}아(야)",
+      "values": {
+        "x": "영희"
+      },
+      "expected": "영희야"
+    },
+    {
+      "template": "{x}아(야)",
+      "values": {
+        "x": "철민"
+      },
+      "expected": "철민아"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "서울"
+      },
+      "expected": "서울로",
+      "note": "ㄹ 받침은 로"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "부산"
+      },
+      "expected": "부산으로"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "바다"
+      },
+      "expected": "바다로"
+    },
+    {
+      "template": "{x}(으)로 바뀝니다",
+      "values": {
+        "x": "처리 중"
+      },
+      "expected": "처리 중으로 바뀝니다"
+    },
+    {
+      "template": "{x}(이)나",
+      "values": {
+        "x": "커피"
+      },
+      "expected": "커피나"
+    },
+    {
+      "template": "{x}(이)나",
+      "values": {
+        "x": "밥"
+      },
+      "expected": "밥이나"
+    },
+    {
+      "template": "{x}(이)나",
+      "values": {
+        "x": "물"
+      },
+      "expected": "물이나"
+    },
+    {
+      "template": "{x}(이)라고",
+      "values": {
+        "x": "철수"
+      },
+      "expected": "철수라고"
+    },
+    {
+      "template": "{x}(이)라고",
+      "values": {
+        "x": "길동"
+      },
+      "expected": "길동이라고"
+    },
+    {
+      "template": "{x}(이)여",
+      "values": {
+        "x": "그대"
+      },
+      "expected": "그대여"
+    },
+    {
+      "template": "{x}(이)여",
+      "values": {
+        "x": "사람"
+      },
+      "expected": "사람이여"
+    },
+    {
+      "template": "{x}(이)야",
+      "values": {
+        "x": "책"
+      },
+      "expected": "책이야"
+    },
+    {
+      "template": "{x}(이)가",
+      "values": {
+        "x": "책"
+      },
+      "expected": "책이",
+      "note": "짝 조사 이/가의 (X)Y 형태"
+    },
+    {
+      "template": "\"{x}\"을(를) 복구했습니다",
+      "values": {
+        "x": "겨울 행사 안내"
+      },
+      "expected": "\"겨울 행사 안내\"를 복구했습니다",
+      "note": "문구의 따옴표 뒤"
+    },
+    {
+      "template": "「{x}」(으)로",
+      "values": {
+        "x": "문의"
+      },
+      "expected": "「문의」로"
+    },
+    {
+      "template": "“{x}”이(가)",
+      "values": {
+        "x": "공지"
+      },
+      "expected": "“공지”가"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "회의록(초안)"
+      },
+      "expected": "회의록(초안)을",
+      "note": "값 끝의 괄호는 건너뛴다"
+    },
+    {
+      "template": "{x}이(가)",
+      "values": {
+        "x": "「인사말」"
+      },
+      "expected": "「인사말」이"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "제목. "
+      },
+      "expected": "제목. 을",
+      "note": "값 끝의 마침표·공백은 건너뛴다"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "0"
+      },
+      "expected": "0을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "1"
+      },
+      "expected": "1을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "2"
+      },
+      "expected": "2를"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "3"
+      },
+      "expected": "3을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "4"
+      },
+      "expected": "4를"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "5"
+      },
+      "expected": "5를"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "6"
+      },
+      "expected": "6을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "7"
+      },
+      "expected": "7을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "8"
+      },
+      "expected": "8을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "9"
+      },
+      "expected": "9를"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "12"
+      },
+      "expected": "12를"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "1"
+      },
+      "expected": "1로"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "2"
+      },
+      "expected": "2로"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "3"
+      },
+      "expected": "3으로"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "6"
+      },
+      "expected": "6으로"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "7"
+      },
+      "expected": "7로"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "8"
+      },
+      "expected": "8로"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "10"
+      },
+      "expected": "10을",
+      "note": "십"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "10"
+      },
+      "expected": "10으로",
+      "note": "십"
+    },
+    {
+      "template": "{x}이(가)",
+      "values": {
+        "x": "100"
+      },
+      "expected": "100이",
+      "note": "백"
+    },
+    {
+      "template": "{x}이(가)",
+      "values": {
+        "x": "1000"
+      },
+      "expected": "1000이",
+      "note": "천"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "10000"
+      },
+      "expected": "10000으로",
+      "note": "만"
+    },
+    {
+      "template": "{x}이(가)",
+      "values": {
+        "x": "1,000"
+      },
+      "expected": "1,000이",
+      "note": "쉼표 구분"
+    },
+    {
+      "template": "{x}이(가)",
+      "values": {
+        "x": "200,000"
+      },
+      "expected": "200,000이",
+      "note": "이십만"
+    },
+    {
+      "template": "{x}이(가)",
+      "values": {
+        "x": "2,500"
+      },
+      "expected": "2,500이",
+      "note": "이천오백"
+    },
+    {
+      "template": "{x}이(가)",
+      "values": {
+        "x": "100000000"
+      },
+      "expected": "100000000이",
+      "note": "억"
+    },
+    {
+      "template": "{x}이(가)",
+      "values": {
+        "x": "1000000000000"
+      },
+      "expected": "1000000000000가",
+      "note": "조"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "3.5"
+      },
+      "expected": "3.5를",
+      "note": "소수는 끝자리"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "3.0"
+      },
+      "expected": "3.0을",
+      "note": "영"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "198.51.100.77"
+      },
+      "expected": "198.51.100.77을",
+      "note": "IP 주소는 끝자리(칠)"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "3년"
+      },
+      "expected": "3년으로"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "winter-3"
+      },
+      "expected": "winter-3으로"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "URL"
+      },
+      "expected": "URL을",
+      "note": "엘"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "API"
+      },
+      "expected": "API를",
+      "note": "아이"
+    },
+    {
+      "template": "{x}은(는)",
+      "values": {
+        "x": "KASL"
+      },
+      "expected": "KASL은"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "SMS"
+      },
+      "expected": "SMS를"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "PDF"
+      },
+      "expected": "PDF로"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "M"
+      },
+      "expected": "M을",
+      "note": "엠"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "r"
+      },
+      "expected": "r을",
+      "note": "알"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "NEW_KIND"
+      },
+      "expected": "NEW_KIND로",
+      "note": "디"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "spring.png"
+      },
+      "expected": "spring.png를",
+      "note": "확장자는 알파벳 이름(지)"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "신청서.hwpx"
+      },
+      "expected": "신청서.hwpx를",
+      "note": "엑스"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "총회.jpg"
+      },
+      "expected": "총회.jpg를"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "index.html"
+      },
+      "expected": "index.html을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "pdf"
+      },
+      "expected": "pdf를",
+      "note": "모음 없는 글자는 알파벳 이름"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "Excel"
+      },
+      "expected": "Excel을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "team"
+      },
+      "expected": "team을"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "phone"
+      },
+      "expected": "phone으로"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "file"
+      },
+      "expected": "file을"
+    },
+    {
+      "template": "{x}이(가)",
+      "values": {
+        "x": "apple"
+      },
+      "expected": "apple이"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "app"
+      },
+      "expected": "app을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "help"
+      },
+      "expected": "help를"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "server"
+      },
+      "expected": "server를"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "/boards/news"
+      },
+      "expected": "/boards/news로"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "fake-identity"
+      },
+      "expected": "fake-identity로"
+    },
+    {
+      "template": "{x}(으)로",
+      "values": {
+        "x": "Google"
+      },
+      "expected": "Google로"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "Ping"
+      },
+      "expected": "Ping을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "click"
+      },
+      "expected": "click을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "music"
+      },
+      "expected": "music을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "NAVER"
+      },
+      "expected": "NAVER를",
+      "note": "다섯 글자 이상의 대문자 낱말은 낱말로"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "code"
+      },
+      "expected": "code를"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "home"
+      },
+      "expected": "home을"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": ""
+      },
+      "expected": "을(를)",
+      "note": "빈 값"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "   "
+      },
+      "expected": "   을(를)",
+      "note": "공백뿐"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "★"
+      },
+      "expected": "★을(를)",
+      "note": "기호"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "🎉"
+      },
+      "expected": "🎉을(를)",
+      "note": "이모지"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "50%"
+      },
+      "expected": "50%을(를)",
+      "note": "기호"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "東京"
+      },
+      "expected": "東京을(를)",
+      "note": "한자"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "ㄱ"
+      },
+      "expected": "ㄱ을(를)",
+      "note": "낱자모"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "chat"
+      },
+      "expected": "chat을(를)",
+      "note": "t 끝은 외래어 표기가 갈린다"
+    },
+    {
+      "template": "{x}을(를)",
+      "values": {
+        "x": "web"
+      },
+      "expected": "web을(를)",
+      "note": "b 끝"
+    },
+    {
+      "template": "{x}(은)는",
+      "values": {
+        "x": "[작성 필요: 기관 이름]"
+      },
+      "expected": "[작성 필요: 기관 이름](은)는",
+      "note": "대괄호는 사람이 바꿔 쓸 자리"
+    },
+    {
+      "template": "{x} 을(를)",
+      "values": {
+        "x": "사과"
+      },
+      "expected": "사과 을(를)",
+      "note": "자리 표시 바로 뒤가 아니다"
+    },
+    {
+      "template": "{x}(이하 \"처리자\")은(는)",
+      "values": {
+        "x": "기관"
+      },
+      "expected": "기관(이하 \"처리자\")은(는)",
+      "note": "일반 괄호"
+    },
+    {
+      "template": "{x}을(가)",
+      "values": {
+        "x": "사과"
+      },
+      "expected": "사과을(가)",
+      "note": "짝이 아니다"
+    },
+    {
+      "template": "{x}(을)로",
+      "values": {
+        "x": "사과"
+      },
+      "expected": "사과(을)로",
+      "note": "으·이가 아닌 붙이는 형태"
+    },
+    {
+      "template": "기본값({x})으로",
+      "values": {
+        "x": "10"
+      },
+      "expected": "기본값(10)으로",
+      "note": "괄호 안의 자리 표시"
+    },
+    {
+      "template": "영희(이)가 {x}",
+      "values": {
+        "x": "사과"
+      },
+      "expected": "영희(이)가 사과",
+      "note": "자리 표시 앞의 표기"
+    },
+    {
+      "template": "{a}이(가) {b}을(를) 보냈습니다",
+      "values": {
+        "a": "관리자",
+        "b": "메일"
+      },
+      "expected": "관리자가 메일을 보냈습니다"
+    },
+    {
+      "template": "{from}에서 {to}(으)로 바뀝니다",
+      "values": {
+        "from": "/boards/notice",
+        "to": "/boards/news"
+      },
+      "expected": "/boards/notice에서 /boards/news로 바뀝니다"
+    },
+    {
+      "template": "{a}{b}을(를)",
+      "values": {
+        "a": "사과",
+        "b": "3"
+      },
+      "expected": "사과3을",
+      "note": "바로 뒤 자리 표시의 값으로 판정"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# kasl-signature-update@<사이트>.service — ClamAV 서명 업데이트 (freshclam 한 번 실행 + 검사 가능 확인)
+# docs/environment/roles/malware-scan.md. 네트워크로 나가되 쓰기는 서명·로그 폴더와 사이트의 status/에만 한다
+# 패키지의 clamav-freshclam.service(데몬)는 끄고 이 유닛이 맡는다(실행 전 디스크 여유 확인, 결과 파일).
+[Unit]
+Description=KASL %i ClamAV 서명 업데이트
+After=network-online.target clamav-daemon.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/kasl/host/kasl-signature-update %i
+Nice=10
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/clamav /var/log/clamav /srv/%i/status
+# freshclam이 서명 폴더에 쓰고 clamav 사용자로 내려가는 데 필요한 권한만 남긴다.
+# 결과 파일은 kasl 권한으로 내려서 쓴다(setpriv: CAP_SETUID·CAP_SETGID)
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_CHOWN CAP_DAC_OVERRIDE CAP_FOWNER
+# 서명 테스트 로딩(TestDatabases yes, 8GB 이상)을 켠 서버에서 서명 DB를 한 번 더 올리는 몫
+MemoryMax=@FRESHCLAM_MEMORY@
+TimeoutStartSec=30min

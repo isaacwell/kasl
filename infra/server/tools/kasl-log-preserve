@@ -1,0 +1,320 @@
+#!/usr/bin/env bash
+# kasl-log-preserve — 방문자 접속 로그의 보전과 꺼내기 (kasl 사용자. sync는 매시 타이머, list·extract는 운영자가 sudo로)
+# docs/manual/operator/05-server-commands.md "접속 로그 보전"
+#
+#   kasl-log-preserve sync <사이트>
+#   kasl-log-preserve list <사이트>
+#   kasl-log-preserve extract <사이트> <보류 번호> --from <시각> --to <시각> [--ip <IP>] --reason <사유>
+#       시각: 2026-11-01T09:00:00+09:00 또는 2026-11-01T00:00:00Z (--to는 그 시각 전까지)
+#
+# - 앱은 살아 있는 "접속 로그 보전"(최고관리자가 법적 보류 화면에서 등록한 것)을 log-preserve/requests/access-log.json에
+#   적는다(등록·연장·해제 때와 매시). 해제했거나 만료된 것은 목록에서 빠지고, 그 번호가 ended에 들어간다.
+# - sync: 요청마다 logs/access/의 파일에서 기간(from 이상, to 미만)과 IP(있으면)에 맞는 줄만 골라
+#   log-preserve/access/<보류 번호>/<원본 파일 이름>.jsonl로 남긴다. 이 폴더는 접속 로그 파기(Caddy의 roll_keep_for,
+#   kasl-access-record-export의 find)가 보지 않는다. 원본이 지워진 뒤의 사본은 건드리지 않는다. 해제하거나 만료된
+#   번호(ended)의 폴더는 지운다. 요청 파일이 없거나 형식이 틀리면 아무것도 지우지 않고 결과 파일에 실패로 남긴다(앱이 알린다).
+# - 앱이 모르는 사본(목록에도 ended에도 없거나, 같은 번호인데 기간·IP가 다름): DB를 백업으로 복원해 그 뒤에 등록한 보전이 사라졌거나
+#   연장한 보전이 만료로 돌아온 것이다(앱은 복원 뒤 며칠 동안 만료된 번호를 ended에 넣지 않는다). 지우지 않고 log-preserve/access/unlinked-<번호>-<시각>/으로 옮기고 결과를 실패로 남긴다(앱이 메일로 알린다). 최고관리자가
+#   같은 기간·IP로 다시 등록하면 새 번호의 폴더에 합친다. 다시 등록하지 않으면 원래 만료일이 지난 뒤 지운다.
+# - extract: 수사기관에 낼 자료는 운영자가 이 명령으로만 꺼낸다(관리 화면에는 내려받기가 없다). 그 보류의 사본 가운데
+#   요청서의 기간·IP에 맞는 줄만 시각 순으로 표준 출력에 낸다. 누가 언제 무엇을 왜 꺼냈는지 journald에 남긴다(서버 접속기록에
+#   들어간다). 방문자 IP 자체는 기록에 넣지 않는다.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+usage="사용법: kasl-log-preserve sync <사이트>
+         kasl-log-preserve list <사이트>
+         kasl-log-preserve extract <사이트> <보류 번호> --from <시각> --to <시각> [--ip <IP>] --reason <사유>"
+[[ $# -ge 2 ]] || kasl_usage "$usage"
+kasl_as_service_user "$@"
+action="$1"
+site="$2"
+shift 2
+kasl_check_site "$site"
+
+site_dir="$(kasl_site_dir "$site")"
+request_file="$site_dir/log-preserve/requests/access-log.json"
+store="$site_dir/log-preserve/access"
+logs="$site_dir/logs/access"
+job=log-preserve
+# 매시 돈다. 두 번 빠져도 알리지 않고 세 시간이 지나면 앱이 지연으로 알린다
+next=3h
+umask 0027
+
+instant_pattern='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})$'
+ip_pattern='^[0-9A-Fa-f:.]{2,45}$'
+
+# 시각을 유닉스 초로 바꾼다. 형식이 틀리면 빈 값
+epoch() {
+    [[ "$1" =~ $instant_pattern ]] || return 0
+    date -u -d "$1" +%s 2>/dev/null || true
+}
+
+# 한 보류 폴더의 사본 수와 줄 수: "<파일 수> <줄 수>"
+count_copies() {
+    local dir="$1" files=0 lines=0 file
+    for file in "$dir"/*.jsonl; do
+        [[ -e "$file" ]] || continue
+        files=$((files + 1))
+        lines=$((lines + $(wc -l <"$file")))
+    done
+    printf '%s %s\n' "$files" "$lines"
+}
+
+# 사본 폴더의 요청이 주어진 기간·IP와 같은가 (IP가 비면 모든 IP)
+same_scope() {
+    jq -e --arg from "$2" --arg to "$3" --arg ip "$4" \
+        '.from == $from and .to == $to and (.ip // "") == $ip' "$1/request.json" >/dev/null 2>&1
+}
+
+sync_all() {
+    kasl_status_begin "$site" "$job" "$next"
+    fail() {
+        kasl_status_end "$site" "$job" failed "$1" "$next"
+        kasl_die "$1"
+    }
+    # 앱 컨테이너가 쓰는 폴더다. 파이프 같은 것이면 읽다가 멈추므로 링크가 아닌 일반 파일만 읽는다
+    [[ -f "$request_file" && ! -L "$request_file" && -r "$request_file" ]] ||
+        fail "보전 요청 파일이 없거나, 일반 파일이 아니거나, 읽을 수 없습니다(앱이 쓰는 파일입니다): $request_file"
+    # 형식을 끝까지 본 뒤에만 지운다: 틀린 파일을 "요청 없음"으로 읽으면 보전한 사본이 사라진다
+    jq -e '
+        def instant: type == "string" and test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$");
+        type == "object" and .version == 1 and (.preservations | type == "array" and length <= 1000)
+        and all(.preservations[];
+            type == "object"
+            and (.id | type == "number" and . >= 1 and . == floor and . < 1000000000000000)
+            and (.from | instant) and (.to | instant)
+            and (.ip == null or (.ip | type == "string" and test("^[0-9A-Fa-f:.]{2,45}$")))
+            and ((.expiresOn // null) == null or (.expiresOn | type == "string" and test("^[0-9]{4}-[0-9]{2}-[0-9]{2}$"))))
+        and ([.preservations[].id] | length == (unique | length))
+        and (.ended | type == "array" and all(.[]; type == "number" and . >= 1 and . == floor and . < 1000000000000000))' \
+        "$request_file" >/dev/null 2>&1 ||
+        fail "보전 요청 파일의 형식이 올바르지 않습니다. 아무것도 지우지 않았습니다: $request_file"
+
+    local -a ids=() froms=() tos=() ips=() expires=()
+    local id from to ip expiresOn from_s to_s
+    while IFS=$'\t' read -r id from to ip expiresOn; do
+        from_s="$(epoch "$from")"
+        to_s="$(epoch "$to")"
+        if [[ -z "$from_s" || -z "$to_s" ]] || ((from_s >= to_s)); then
+            fail "보전 요청 $id의 기간이 잘못되었습니다(시작이 끝보다 앞이어야 합니다). 아무것도 지우지 않았습니다"
+        fi
+        ids+=("$id")
+        froms+=("$from")
+        tos+=("$to")
+        ips+=("$ip")
+        expires+=("$expiresOn")
+    done < <(jq -r '.preservations[] | [(.id | tostring), .from, .to, (.ip // ""), (.expiresOn // "")] | @tsv' "$request_file")
+
+    local -a ended=()
+    mapfile -t ended < <(jq -r '.ended[] | tostring' "$request_file")
+
+    mkdir -p "$store"
+    chmod 0750 "$store"
+    # 해제·만료된 보전의 사본을 지우고, 앱이 모르는 사본은 따로 옮긴다. 새 보전이 같은 번호를 받아 덮어쓰지 않게 거르기 전에 한다
+    local released=0 entry stamp index name
+    stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+    for entry in "$store"/*; do
+        [[ -d "$entry" ]] || continue
+        name="${entry##*/}"
+        [[ "$name" =~ ^[1-9][0-9]*$ ]] || continue
+        for index in "${!ids[@]}"; do
+            if [[ "${ids[$index]}" == "$name" ]] &&
+                { [[ ! -r "$entry/request.json" ]] || same_scope "$entry" "${froms[$index]}" "${tos[$index]}" "${ips[$index]}"; }; then
+                continue 2
+            fi
+        done
+        if ! kasl_in_list "$name" "${ids[@]}" && kasl_in_list "$name" "${ended[@]}"; then
+            rm -rf -- "$entry"
+            released=$((released + 1))
+        else
+            mv -- "$entry" "$store/unlinked-$name-$stamp"
+        fi
+    done
+
+    local dir meta wanted_meta src mtime size out tmp copied=0 files lines copy
+    local details='{}'
+    for index in "${!ids[@]}"; do
+        id="${ids[$index]}"
+        from="${froms[$index]}"
+        to="${tos[$index]}"
+        ip="${ips[$index]}"
+        from_s="$(epoch "$from")"
+        to_s="$(epoch "$to")"
+        dir="$store/$id"
+        mkdir -p "$dir"
+        meta="$dir/request.json"
+        wanted_meta="$(jq -n -c --argjson id "$id" --arg from "$from" --arg to "$to" --arg ip "$ip" \
+            --arg expiresOn "${expires[$index]}" \
+            '{id: $id, from: $from, to: $to, ip: (if $ip == "" then null else $ip end),
+              expiresOn: (if $expiresOn == "" then null else $expiresOn end)}')"
+        [[ -r "$meta" ]] || rm -f "$dir/.sources"
+        printf '%s\n' "$wanted_meta" >"$meta.tmp"
+        mv -f "$meta.tmp" "$meta"
+        touch "$dir/.sources"
+        # 복원으로 사라졌다가 같은 기간·IP로 다시 등록한 보전: 옮겨 둔 사본을 합친다. 원본 이름의 사본과 겹치지 않게 이름 앞에
+        # 폴더 이름을 붙인다(같은 줄이 두 번 있어도 extract는 한 번만 낸다)
+        for entry in "$store"/unlinked-*; do
+            if [[ ! -d "$entry" ]] || ! same_scope "$entry" "$from" "$to" "$ip"; then
+                continue
+            fi
+            for copy in "$entry"/*.jsonl; do
+                [[ -e "$copy" ]] || continue
+                mv -- "$copy" "$dir/${entry##*/}.${copy##*/}"
+                copied=$((copied + 1))
+            done
+            rm -rf -- "$entry"
+        done
+        while IFS= read -r -d '' src; do
+            name="${src##*/}"
+            mtime="$(stat -c %Y "$src")"
+            size="$(stat -c %s "$src")"
+            # 마지막으로 쓴 때가 기간의 시작보다 앞인 파일에는 그 기간의 줄이 없다
+            ((mtime >= from_s)) || continue
+            # 지난 실행에서 본 뒤로 바뀌지 않은 원본(이름·시각·크기가 같음)은 다시 거르지 않는다
+            if grep -qxF -- "$name"$'\t'"$mtime"$'\t'"$size" "$dir/.sources"; then
+                continue
+            fi
+            out="$dir/$name.jsonl"
+            tmp="$dir/.tmp.$name"
+            jq -R -c --argjson from "$from_s" --argjson to "$to_s" --arg ip "$ip" '
+                fromjson? | select(type == "object" and (.ts | type) == "number" and .ts >= $from and .ts < $to
+                    and ($ip == "" or .visitor_ip == $ip))' "$src" >"$tmp" || {
+                rm -f "$tmp"
+                fail "접속 로그를 거르지 못했습니다: $name"
+            }
+            if [[ -s "$tmp" ]]; then
+                mv -f "$tmp" "$out"
+                copied=$((copied + 1))
+            else
+                # 맞는 줄이 없으면 지난 사본도 지운다. Caddy가 access.log를 새 이름으로 바꿨다면 그 줄은 새 이름의 원본에서 다시 사본이 된다
+                rm -f "$tmp" "$out"
+            fi
+            grep -vF -- "$name"$'\t' "$dir/.sources" >"$dir/.sources.tmp" || true
+            printf '%s\t%s\t%s\n' "$name" "$mtime" "$size" >>"$dir/.sources.tmp"
+            mv -f "$dir/.sources.tmp" "$dir/.sources"
+        done < <(find "$logs" -maxdepth 1 -type f -name '*.log' -print0 2>/dev/null)
+        # 위·변조 확인용 해시
+        (
+            cd "$dir"
+            shopt -s nullglob
+            copies=(*.jsonl)
+            if ((${#copies[@]} > 0)); then sha256sum -- "${copies[@]}" >SHA256SUMS.tmp; else : >SHA256SUMS.tmp; fi
+            mv -f SHA256SUMS.tmp SHA256SUMS
+        )
+        read -r files lines < <(count_copies "$dir")
+        details="$(jq -c --arg id "$id" --argjson files "$files" --argjson lines "$lines" \
+            '.[$id] = {files: $files, lines: $lines}' <<<"$details")"
+    done
+
+    # 다시 등록하지 않은 채 원래 만료일이 지난 사본을 지운다. 만료일은 그날까지다(한국 시간)
+    local unlinked=0 expires_on today
+    today="$(TZ=Asia/Seoul date +%Y-%m-%d)"
+    for entry in "$store"/unlinked-*; do
+        [[ -d "$entry" ]] || continue
+        expires_on="$(jq -r '.expiresOn // ""' "$entry/request.json" 2>/dev/null || true)"
+        if [[ -n "$expires_on" && "$expires_on" < "$today" ]]; then
+            rm -rf -- "$entry"
+            released=$((released + 1))
+        else
+            unlinked=$((unlinked + 1))
+        fi
+    done
+
+    local summary
+    summary="$(jq -n -c --argjson holds "$details" --argjson released "$released" --argjson updated "$copied" \
+        --argjson unlinked "$unlinked" \
+        '{preservations: ($holds | length), released: $released, unlinked: $unlinked, updated_files: $updated, holds: $holds}')"
+    if ((unlinked > 0)); then
+        # 보전은 마쳤으므로 종료 코드는 0이다(유닛 실패 메일이 매시 가지 않게). 앱이 결과를 읽어 운영 담당자에게 메일로 알린다
+        kasl_status_end "$site" "$job" failed \
+            "관리자 화면의 법적 보류에 없는 접속 로그 사본 ${unlinked}건이 있습니다(DB를 복원하면 백업 뒤에 등록하거나 연장한 보전이 사라집니다). 사본은 지우지 않았습니다. 최고관리자가 법적 보류에서 같은 기간과 IP로 다시 등록해야 합니다" \
+            "$next" "$summary"
+        kasl_warn "관리자 화면의 법적 보류에 없는 접속 로그 사본 ${unlinked}건을 지우지 않고 두었습니다(확인: kasl-log-preserve list $site)"
+    else
+        kasl_status_end "$site" "$job" ok "접속 로그 보전 ${#ids[@]}건(해제한 것 ${released}건)" "$next" "$summary"
+    fi
+    kasl_info "접속 로그 보전 ${#ids[@]}건, 이번에 고친 사본 ${copied}개, 지운 보전 ${released}건"
+}
+
+list_all() {
+    [[ $# -eq 0 ]] || kasl_usage "$usage"
+    logger --tag kasl-log-preserve --priority auth.notice -- "site=$site user=$KASL_INVOKER action=list"
+    local entry found=0 files lines
+    printf '보류 번호\t시작\t끝(제외)\tIP\t만료일\t파일\t줄\n'
+    for entry in "$store"/*; do
+        [[ -d "$entry" && -r "$entry/request.json" ]] || continue
+        found=1
+        read -r files lines < <(count_copies "$entry")
+        # 앱의 법적 보류에 없는 사본(복원으로 사라진 보전)은 번호 옆에 알린다. extract는 다시 등록한 뒤에 한다
+        jq -r --arg files "$files" --arg lines "$lines" \
+            --arg note "$([[ "${entry##*/}" != unlinked-* ]] || printf '(보류 없음)')" \
+            '[((.id | tostring) + $note), .from, .to, (if .ip == null then "(모두)" else "지정" end), (.expiresOn // "-"), $files, $lines] | @tsv' \
+            "$entry/request.json"
+    done
+    ((found)) || kasl_info "(보전한 접속 로그가 없습니다)"
+}
+
+extract() {
+    [[ $# -ge 1 ]] || kasl_usage "$usage"
+    local id="$1" from="" to="" ip="" reason=""
+    shift
+    [[ "$id" =~ ^[1-9][0-9]{0,14}$ ]] || kasl_usage "보류 번호의 형식이 올바르지 않습니다: $id"
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --from) from="${2:-}" && shift 2 ;;
+            --to) to="${2:-}" && shift 2 ;;
+            --ip) ip="${2:-}" && shift 2 ;;
+            --reason) reason="${2:-}" && shift 2 ;;
+            *) kasl_usage "모르는 인자: $1" ;;
+        esac
+    done
+    local from_s to_s
+    from_s="$(epoch "$from")"
+    to_s="$(epoch "$to")"
+    [[ -n "$from_s" && -n "$to_s" ]] || kasl_usage "--from·--to는 2026-11-01T09:00:00+09:00 같은 시각이어야 합니다"
+    ((from_s < to_s)) || kasl_usage "--from이 --to보다 앞이어야 합니다"
+    [[ -z "$ip" || "$ip" =~ $ip_pattern ]] || kasl_usage "IP의 형식이 올바르지 않습니다: $ip"
+    [[ -n "$reason" ]] || kasl_usage "--reason(요청서 번호 등, 200자 이하, 한 줄)이 필요합니다"
+    kasl_check_reason "$reason" 200
+    local dir="$store/$id"
+    [[ -d "$dir" && -r "$dir/request.json" ]] || kasl_die "보전한 접속 로그가 없습니다: 보류 $id (kasl-log-preserve list $site로 확인하세요)"
+
+    # 함수 밖의 EXIT에서도 보이도록 전역에 둔다
+    work="$(mktemp -d)"
+    trap 'rm -rf "$work"' EXIT
+    shopt -s nullglob
+    local copies=("$dir"/*.jsonl)
+    shopt -u nullglob
+    # 사본이 겹칠 수 있다(쓰던 파일이 바뀌는 사이). 같은 줄은 한 번만 낸다
+    if ((${#copies[@]} > 0)); then
+        cat -- "${copies[@]}" | jq -c -s --argjson from "$from_s" --argjson to "$to_s" --arg ip "$ip" '
+            map(select(.ts >= $from and .ts < $to and ($ip == "" or .visitor_ip == $ip))) | unique | sort_by(.ts) | .[]' \
+            >"$work/out.jsonl"
+    else
+        : >"$work/out.jsonl"
+    fi
+    local count sum ip_log=모두
+    [[ -z "$ip" ]] || ip_log=지정
+    count="$(wc -l <"$work/out.jsonl")"
+    sum="$(sha256sum <"$work/out.jsonl" | cut -d' ' -f1)"
+    logger --tag kasl-log-preserve --priority auth.notice -- \
+        "site=$site user=$KASL_INVOKER action=extract hold=$id from=$from to=$to ip=$ip_log lines=$count sha256=$sum reason=$reason"
+    cat "$work/out.jsonl"
+    printf '줄 수: %s, sha256: %s\n' "$count" "$sum" >&2
+    # 넘긴 것을 화면의 기록과 잇게 한다 (개인정보 보호법 제18조 제2항)
+    printf '넘기기 전에: 영장인지, 수사기관의 임의제출 요청인지 확인하세요. 영장이 없으면 개인정보 보호법 제18조 제2항의 근거가 있을 때만 넘깁니다.\n' >&2
+    printf '넘긴 뒤에: 관리자 화면의 법적 보류에서 보류 %s의 상세를 열어 "수사기관에 넘긴 자료"에 넘긴 날, 받은 곳, 항목(위 줄 수와 sha256)을 적으세요.\n' "$id" >&2
+}
+
+case "$action" in
+    sync)
+        [[ $# -eq 0 ]] || kasl_usage "$usage"
+        sync_all
+        ;;
+    list) list_all "$@" ;;
+    extract) extract "$@" ;;
+    *) kasl_usage "$usage" ;;
+esac

@@ -1,0 +1,11 @@
+# kasl-kr-ip-update@<사이트>.timer — 주 1회, 수요일 낮(백업·악성프로그램 검사와 겹치지 않는 시간)
+[Unit]
+Description=KASL %i 국내 IP 목록 갱신 (수요일 12:00)
+
+[Timer]
+OnCalendar=Wed *-*-* 12:00:00 Asia/Seoul
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

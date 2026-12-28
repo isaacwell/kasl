@@ -1,0 +1,5 @@
+# semgrep이 보지 않는 파일 (check code). 이 파일이 있으면 semgrep은 기본 무시 목록(test/, tests/ 등)을 쓰지 않는다:
+# 기본 목록은 패키지 경로에 test가 든 운영 코드(사이트가 만든 test 패키지)까지 빼므로 일부러 비워 둔다.
+# check code는 git이 무시하지 않는 파일(build/·release/·node_modules/·dist/ 등은 .gitignore가 뺀다)의 복사본만 본다.
+# 테스트 코드(src/test, e2e, *.test.*, *.spec.*)는 규칙 파일(semgrep.yml)의 paths.exclude가 규칙마다 뺀다.
+# 여기에 무시할 것을 더할 때는 /build/처럼 /로 시작해 저장소 루트의 것만 가리킨다(build/처럼 쓰면 모든 깊이의 폴더가 빠진다).

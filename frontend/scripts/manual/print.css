@@ -1,0 +1,291 @@
+/*
+ * 사용 설명서 PDF의 인쇄용 스타일 (./kasl-repo build manual operator). 밝은 바탕, A4.
+ * 글꼴은 설명서용 브라우저 컨테이너에 든 한글 글꼴(Noto Sans CJK KR)을 쓴다(밖에서 받지 않는다).
+ * 머리글·바닥글은 쪽 여백 상자(@page의 @top-left 등)로 넣는다.
+ */
+:root {
+  --text: #1d2125;
+  --muted: #5b636b;
+  --accent: #1f4e8c;
+  --line: #c9ced4;
+  --soft: #f3f5f7;
+  --warning: #9a4b00;
+  --warning-bg: #fff5e8;
+  --note: #1f4e8c;
+  --note-bg: #eef4fb;
+  --sans: 'Noto Sans CJK KR', 'Noto Sans KR', 'Source Han Sans K', 'NanumGothic', sans-serif;
+  --mono: 'Noto Sans Mono CJK KR', 'Noto Sans Mono', 'DejaVu Sans Mono', monospace;
+}
+
+@page {
+  size: A4;
+  margin: 22mm 20mm 20mm;
+
+  /* 머리글(@top-left)의 글자는 권마다 달라 manual-pdf가 HTML에 따로 넣는다 */
+  @bottom-center {
+    content: counter(page) ' / ' counter(pages);
+    color: #5b636b;
+    font-family: 'Noto Sans CJK KR', 'Noto Sans KR', 'Source Han Sans K', 'NanumGothic', sans-serif;
+    font-size: 8pt;
+  }
+}
+
+@page :first {
+  @top-left {
+    content: none;
+  }
+
+  @bottom-center {
+    content: none;
+  }
+}
+
+html {
+  color: var(--text);
+  background: #fff;
+  font-family: var(--sans);
+  font-size: 10pt;
+  line-height: 1.7;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+body {
+  margin: 0;
+}
+
+/* 표지 */
+.cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 245mm;
+  break-after: page;
+}
+
+.cover-site {
+  margin: 30mm 0 0;
+  color: var(--accent);
+  font-size: 14pt;
+  font-weight: 700;
+}
+
+.cover-title {
+  margin: 4mm 0 0;
+  font-size: 30pt;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.cover-meta {
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding-top: 4mm;
+  color: var(--muted);
+  font-size: 9.5pt;
+}
+
+.cover-meta dt {
+  float: left;
+  clear: left;
+  width: 24mm;
+}
+
+.cover-meta dd {
+  margin: 0 0 0 24mm;
+}
+
+/* 차례 */
+.toc {
+  break-after: page;
+}
+
+.toc ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toc ol ol {
+  margin: 0 0 2mm 7mm;
+  font-size: 9.5pt;
+}
+
+.toc li > a {
+  display: flex;
+  gap: 2mm;
+  align-items: baseline;
+  color: inherit;
+  text-decoration: none;
+}
+
+.toc .toc-chapter > a {
+  margin-top: 2.5mm;
+  font-weight: 700;
+}
+
+.toc .toc-fill {
+  flex: 1;
+  border-bottom: 1px dotted var(--line);
+}
+
+.toc .toc-page {
+  min-width: 8mm;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* 본문 */
+.chapter {
+  break-before: page;
+}
+
+h1 {
+  margin: 0 0 6mm;
+  border-bottom: 2px solid var(--accent);
+  padding-bottom: 2mm;
+  font-size: 20pt;
+  line-height: 1.35;
+}
+
+h2 {
+  margin: 9mm 0 3mm;
+  color: var(--accent);
+  font-size: 14pt;
+  line-height: 1.4;
+}
+
+h3 {
+  margin: 6mm 0 2mm;
+  font-size: 11.5pt;
+}
+
+h4 {
+  margin: 4mm 0 1mm;
+  font-size: 10pt;
+}
+
+h2,
+h3,
+h4 {
+  break-after: avoid;
+}
+
+/* 제목의 그림(잉크)을 제 상자 안으로 자른다. Noto Sans CJK KR은 글자 위아래 여백이 커서 쪽 맨 위의 제목 글자가 앞 쪽 끝에도
+   (보이지 않게) 그려지고, Chromium이 PDF 책갈피의 제목을 그려진 글자로 모아 "차례차례"처럼 두 번 적는다 */
+h1,
+h2,
+h3,
+h4 {
+  overflow: clip;
+}
+
+p,
+li {
+  orphans: 2;
+  widows: 2;
+}
+
+p {
+  margin: 0 0 3mm;
+}
+
+ul,
+ol {
+  margin: 0 0 3mm;
+  padding-left: 6mm;
+}
+
+a {
+  color: var(--accent);
+}
+
+strong {
+  font-weight: 700;
+}
+
+table {
+  width: 100%;
+  margin: 0 0 4mm;
+  border-collapse: collapse;
+  font-size: 9pt;
+  line-height: 1.55;
+}
+
+th,
+td {
+  border: 1px solid var(--line);
+  padding: 1.5mm 2mm;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: var(--soft);
+  font-weight: 700;
+}
+
+thead {
+  display: table-header-group;
+}
+
+tr {
+  break-inside: avoid;
+}
+
+code {
+  border-radius: 1mm;
+  background: var(--soft);
+  padding: 0 1mm;
+  font-family: var(--mono);
+  font-size: 0.9em;
+}
+
+pre {
+  margin: 0 0 4mm;
+  border: 1px solid var(--line);
+  border-radius: 1.5mm;
+  background: var(--soft);
+  padding: 3mm 4mm;
+  font-size: 8.5pt;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-all;
+  break-inside: avoid;
+}
+
+pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+}
+
+blockquote {
+  margin: 0 0 4mm;
+  border-left: 1.2mm solid var(--line);
+  background: var(--soft);
+  padding: 2.5mm 4mm;
+  break-inside: avoid;
+}
+
+blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.callout-warning {
+  border-left-color: var(--warning);
+  background: var(--warning-bg);
+}
+
+.callout-warning > p:first-child > strong:first-child {
+  color: var(--warning);
+}
+
+.callout-note {
+  border-left-color: var(--note);
+  background: var(--note-bg);
+}
+
+.callout-note > p:first-child > strong:first-child {
+  color: var(--note);
+}

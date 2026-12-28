@@ -1,0 +1,39 @@
+==== ALL ====
+제목: Correction to our earlier notice about the personal information leak
+
+[intro]
+Part of the notice Demo Foundation gave on March 17, 2026 about the personal information leak was incorrect. This message corrects it.
+
+[correction]
+앞서 유출된 시점을 3월 15일로 알려 드렸으나 3월 14일이 맞습니다.
+
+[contact]
+Department: 사무국
+Phone: 02-0000-0000
+Email: privacy@example.org
+
+[closing]
+재단법인 데모재단
+
+번역하지 않은 칸: correction
+빠진 칸: correction
+==== POSTING ====
+제목: Correction to our earlier notice about the personal information leak
+
+[intro]
+Part of the notice Demo Foundation gave on March 17, 2026 about the personal information leak was incorrect. This message corrects it. For people whose contact details we do not have, this posting takes the place of an individual notice.
+Who this concerns: members
+
+[correction]
+앞서 유출된 시점을 3월 15일로 알려 드렸으나 3월 14일이 맞습니다.
+
+[contact]
+Department: 사무국
+Phone: 02-0000-0000
+Email: privacy@example.org
+
+[closing]
+재단법인 데모재단
+
+번역하지 않은 칸: correction
+빠진 칸: correction

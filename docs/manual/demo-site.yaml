@@ -1,0 +1,13 @@
+# 사용 설명서의 사이트 값 (./kasl-repo build manual operator --site). 이 파일은 데모 사이트 기준의 기본값이다.
+# 고객 사이트의 PDF를 만들 때는 이 파일을 복사해 값을 바꾸고 --site로 준다(복사본은 저장소에 넣지 않아도 된다).
+site_name: KASL 데모
+# 사이트 주소(https:// 없이)
+site_domain: demo.example.org
+# 관리자 화면의 주소(사이트마다 다르다. 데모와 실제 서버 E2E는 /kasl-admin)
+admin_path: /kasl-admin
+# 넣은 선택 모듈: board(게시판), moderation(신고. 회원·댓글 모듈이 데려온다), member(회원), comment(댓글), ai(AI). 코어만이면 []
+modules: [board, moderation, member, comment, ai]
+# 회원 가입 방식: open, approval, invite, closed
+signup: open
+# 14세 미만 가입: block(막음), guardian-consent(법정대리인 동의). 데모는 guardian-consent다(보호자 본인인증은 개발 환경 전용 시험용 연동)
+under14: guardian-consent

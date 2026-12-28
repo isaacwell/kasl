@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 보안 취약점 신고 (비공개)
+    url: https://github.com/isaacwell/kasl/security/advisories/new
+    about: 취약점은 공개 이슈로 올리지 말고 비공개 신고로 알려 주세요(GitHub를 쓸 수 없으면 security@isaacwell.dev). 신고 내용은 유지보수자와 신고한 사람만 봅니다.

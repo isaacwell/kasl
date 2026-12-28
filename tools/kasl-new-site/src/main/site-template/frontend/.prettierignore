@@ -1,0 +1,9 @@
+node_modules
+dist/
+# KASL Vite 플러그인(`kasl()`)이 만드는 진입 파일과 조건 보고(`./kasl site conditions`가 읽는다)
+build/
+test-results/
+playwright-report/
+package-lock.json
+# API 명세에서 만든 파일 (`./kasl build`가 다시 만든다)
+src/generated/site-api.ts

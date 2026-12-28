@@ -1,0 +1,42 @@
+#!/bin/bash
+# 가짜 gh: 릴리스 목록을 $FAKE/releases.json에 둔다. $FAKE/upload-fails가 있으면 첫 파일만 올리고 한 번 실패한다.
+set -euo pipefail
+state="$FAKE/releases.json"
+[ -e "$state" ] || echo '[]' >"$state"
+change() { jq "$@" "$state" >"$state.new" && mv "$state.new" "$state"; }
+echo "gh $1 $2 ${3:-}" >>"$FAKE/calls"
+case "$1 $2" in
+  "api repos/isaacwell/kasl/releases?per_page=100")
+    [ "$3 $4" = '--paginate --jq' ]
+    jq -c "$5" "$state"
+    ;;
+  "release create")
+    [[ " $* " = *' --draft '* && " $* " = *' --verify-tag '* ]]
+    prerelease=false
+    if [[ " $* " = *' --prerelease '* ]]; then prerelease=true; fi
+    change --arg tag "$3" --argjson prerelease "$prerelease" \
+      '. + [{tag_name: $tag, draft: true, prerelease: $prerelease, assets: []}]'
+    ;;
+  "release upload")
+    tag="$3"
+    [ "$4 $6" = '--repo --clobber' ]
+    shift 6
+    for file in "$@"; do
+      change --arg tag "$tag" --arg name "$(basename "$file")" --arg digest "sha256:$(sha256sum "$file" | cut -d ' ' -f 1)" \
+        'map(if .tag_name == $tag then .assets = [.assets[] | select(.name != $name)] + [{name: $name, digest: $digest, state: "uploaded"}] else . end)'
+      if [ -e "$FAKE/upload-fails" ]; then
+        rm "$FAKE/upload-fails"
+        echo 'HTTP 502: Bad Gateway' >&2
+        exit 1
+      fi
+    done
+    ;;
+  "release edit")
+    [ "$6" = '--draft=false' ]
+    change --arg tag "$3" 'map(if .tag_name == $tag then .draft = false else . end)'
+    ;;
+  *)
+    echo "가짜 gh가 모르는 명령: $*" >&2
+    exit 2
+    ;;
+esac

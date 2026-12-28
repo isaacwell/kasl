@@ -1,0 +1,148 @@
+package dev.isaacwell.kasl.test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+class KaslContractCoverageTest {
+
+    @Nested
+    @DisplayName("problems 테스트")
+    class ProblemsTest {
+
+        @Test
+        @DisplayName("사이트의 보류 종류와 신고 대상마다 계약 테스트가 있으면 문제가 없다")
+        void problems_allCovered_returnsEmpty() {
+            // Given
+            Map<String, String> holds = Map.of("member-post", "org.example.MemberPostFeature");
+            Map<String, String> reports = Map.of("member-post", "org.example.MemberPostService");
+
+            // When
+            List<String> problems = KaslContractCoverage.problems(holds, reports, Set.of("member-post"), Set.of(
+                    "member-post"));
+
+            // Then
+            assertThat(problems).isEmpty();
+        }
+
+        @Test
+        @DisplayName("사본 계약 테스트가 없는 보류 종류와 수정 계약 테스트가 없는 신고 대상을 이름과 선언한 클래스로 알린다")
+        void problems_missingContracts_namesTypeAndOwner() {
+            // Given
+            Map<String, String> holds = Map.of("counsel", "org.example.CounselFeature", "member-post",
+                    "org.example.MemberPostFeature");
+            Map<String, String> reports = Map.of("club-post", "org.example.ClubPostService");
+
+            // When
+            List<String> problems = KaslContractCoverage.problems(holds, reports, Set.of("member-post"), Set.of(
+                    "member-post"));
+
+            // Then
+            assertThat(problems).hasSize(2);
+            assertThat(problems.get(0)).contains("'counsel'", "org.example.CounselFeature", "HoldSnapshotContractTest");
+            assertThat(problems.get(1)).contains("'club-post'", "org.example.ClubPostService",
+                    "ReportEditContractTest", "notEditable");
+        }
+    }
+
+    @Nested
+    @DisplayName("memberBodyProblems 테스트")
+    class MemberBodyProblemsTest {
+
+        @Test
+        @DisplayName("회원이 쓰는 본문마다 계약 테스트가 있으면 문제가 없고, 없으면 종류와 선언한 클래스를 알린다")
+        void memberBodyProblems_missing_namesTypeAndOwner() {
+            // Given
+            Map<String, String> bodies = Map.of("member-post", "org.example.MemberPostFeature", "club-post",
+                    "org.example.ClubPostFeature");
+
+            // When
+            List<String> problems = KaslContractCoverage.memberBodyProblems(bodies, Set.of("member-post"));
+
+            // Then
+            assertThat(problems).singleElement()
+                    .asString()
+                    .contains("'club-post'", "org.example.ClubPostFeature", "MemberBodyContractTest");
+        }
+    }
+
+    @Nested
+    @DisplayName("exposureProblems 테스트")
+    class ExposureProblemsTest {
+
+        @Test
+        @DisplayName("노출 점검의 대상마다 계약 테스트가 있으면 문제가 없고, 없으면 종류와 클래스를 알린다")
+        void exposureProblems_missing_namesTypeAndOwner() {
+            // Given
+            Map<String, String> exposures = Map.of("member-post", "org.example.MemberPostExposureSource", "club-post",
+                    "org.example.ClubPostExposureSource");
+
+            // When
+            List<String> problems = KaslContractCoverage.exposureProblems(exposures, Set.of("member-post"));
+
+            // Then
+            assertThat(problems).singleElement()
+                    .asString()
+                    .contains("'club-post'", "org.example.ClubPostExposureSource", "ExposureHiddenContractTest");
+        }
+    }
+
+    @Nested
+    @DisplayName("subjectProblems 테스트")
+    class SubjectProblemsTest {
+
+        @Test
+        @DisplayName("정보주체의 종류마다 계약 테스트가 있으면 문제가 없고, 없으면 종류와 선언한 클래스를 알린다")
+        void subjectProblems_missing_namesTypeAndOwner() {
+            // Given
+            Map<String, String> subjects = Map.of("counsel", "org.example.CounselFeature", "sponsor",
+                    "org.example.SponsorFeature");
+
+            // When
+            List<String> problems = KaslContractCoverage.subjectProblems(subjects, Set.of("counsel"));
+
+            // Then
+            assertThat(problems).singleElement()
+                    .asString()
+                    .contains("'sponsor'", "org.example.SponsorFeature", "DataSubjectKindContractTest");
+        }
+    }
+
+    @Nested
+    @DisplayName("tradeProblems 테스트")
+    class TradeProblemsTest {
+
+        @Test
+        @DisplayName("거래 기록마다 계약 테스트가 있으면 문제가 없다")
+        void tradeProblems_covered_returnsEmpty() {
+            // Given
+            Map<String, String> records = Map.of("order", "org.example.Orders");
+
+            // When
+            List<String> problems = KaslContractCoverage.tradeProblems(records, Set.of("order"));
+
+            // Then
+            assertThat(problems).isEmpty();
+        }
+
+        @Test
+        @DisplayName("계약 테스트가 없는 거래 기록을 이름과 클래스로 알린다")
+        void tradeProblems_missing_namesKeyAndOwner() {
+            // Given
+            Map<String, String> records = Map.of("order", "org.example.Orders", "refund", "org.example.Refunds");
+
+            // When
+            List<String> problems = KaslContractCoverage.tradeProblems(records, Set.of("order"));
+
+            // Then
+            assertThat(problems).singleElement()
+                    .asString()
+                    .contains("'refund'", "org.example.Refunds", "TradeRecordContractTest");
+        }
+    }
+}

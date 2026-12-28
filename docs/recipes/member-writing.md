@@ -1,0 +1,97 @@
+# 회원이 글을 쓰는 기능의 본문
+
+회원이 쓰는 본문도 관리자와 **같은 편집기**를 씁니다. 화면은 `MemberBodyField`, 서버는 `MemberBodies`가 맡습니다. 본보기는 데모 사이트의 "동호회 게시판"(백엔드 `examples/demo-site/backend/…/memberpost`, 프론트 `examples/demo-site/frontend/src/features/member-post/`)입니다. 회원만 보는 글의 접근 권한, 신고, 탈퇴, 법적 보류는 [modules.md](modules.md) "회원만 보는 콘텐츠"에 있습니다.
+
+댓글처럼 짧은 글은 편집기를 쓰지 않고 글자만 받습니다.
+
+## 관리자의 본문과 다른 것
+
+| 항목 | 회원의 본문 | 이유 |
+| --- | --- | --- |
+| 이미지 | 글을 쓰는 회원이 올린 이미지만 넣습니다. 회원 업로드(`kasl.member.upload.enabled`)를 끈 사이트에는 이미지 버튼이 없습니다 | 다른 사람의 비공개 파일을 자기 글에 붙여 볼 수 없게 합니다 |
+| 이미지 설명 | 대체 텍스트 입력과 장식용 이미지 가운데 고릅니다. "설명 요청"은 없습니다 | "설명 요청"은 관리자끼리 나누어 일하는 절차입니다 |
+| AI의 제안, 다른 글 이미지의 사본 | 없습니다 | 관리자 권한이 필요합니다 |
+| 웹 접근성 검사 | 제목 없는 표, 자막을 확인하지 않은 동영상 등은 "안내"로 보이고 저장을 막지 않습니다. 이미지마다 대체 텍스트를 입력하거나 장식용을 고르는 것만 필수입니다 | 입력하는 자리와 안내는 관리자와 같게 주고, 회원의 글을 접근성 문제로 거부하지 않습니다 |
+| 한도 | HTML 200,000자, 태그 20,000개, 표의 칸을 모두 합쳐 4,000개, 이미지 20개, 동영상 10개(`HtmlBodies.MEMBER_MAX_…`). 길이와 태그 수는 정화한 저장본에도 적용합니다 | 누구나 가입해 보낼 수 있는 요청이라 서버가 처리하는 양을 제한합니다 |
+| 횟수 | 회원 한 명이 10분에 20번까지 쓰고 고칩니다(`kasl.member.writing.member-per-ten-minutes`). `MemberBodies`로 저장하는 기능을 모두 합쳐 세고, 넘으면 429입니다 | 회원 API에는 공통 한도가 없어 계정 하나로 글을 끝없이 쌓을 수 있습니다 |
+| 바깥 링크 | 내보낼 때 `rel="ugc nofollow noopener"`를 붙입니다 | 검색 순위를 올리려는 광고 글을 줄입니다 |
+
+허용하는 태그와 속성, 정화 규칙, 동영상 출처의 허용 목록은 같습니다.
+
+## 서버
+
+1. 스키마에 본문과 정화 규칙의 버전을 함께 둡니다: `body text NOT NULL`, `html_sanitizer_version integer NOT NULL`. 버전이 있어야 정화 규칙이 바뀐 뒤 옛 글을 찾아 다시 정화할 수 있습니다.
+2. 글의 파일 소유자 종류에 회원이 쓰는 본문임을 표시합니다: `FileOwnerType.superAdminOnly("club-post").withMemberBody(repository::isEditable)`. 표시하지 않으면 `MemberBodies.save`가 거부하고, 표시한 종류를 관리자의 본문처럼 저장해도 거부합니다. 넘기는 함수는 글쓴이가 지금 그 글을 고칠 수 있는지 답합니다. 신고로 가렸거나 지운 글이면 거짓이고, 그런 글에만 쓰인 이미지는 올린 회원에게도 편집용 주소를 주지 않습니다.
+3. 요청의 본문은 `MemberBodyRequest body`로 받고 `MemberBodies.save`가 돌려준 값만 저장합니다.
+
+```java
+// 컨트롤러: 트랜잭션을 열기 전에 쓰기 횟수를 센다. 빠뜨리면 save가 세지만, 그때는 요청 하나가 DB 연결 둘을 겹쳐 잡는다
+bodies.countWrite(member);
+
+// 고칠 때: 회원이 바뀌었는지 먼저 보고, 글 행을 잠근 뒤 글쓴이 본인인지 확인한다
+bodies.requireSameWriter(member, request.body());
+if (!row.writtenBy(member)) {
+    throw new ForbiddenException();
+}
+
+// 글을 저장하는 트랜잭션 안에서
+SavedBody saved = bodies.save(member, owner, request.body());
+if (saved.isEmpty()) {
+    throw new InvalidInputException(List.of(FieldMessage.of("body.html", "kasl.validation.required")));
+}
+exposures.checkWrite(owner, Map.of("title", title, "body", bodies.exposureText(owner, saved.html())));
+repository.fillBody(id, saved); // body와 html_sanitizer_version
+```
+
+4. 내보낼 때도 `MemberBodies`를 거칩니다.
+
+| 보는 사람 | 메소드 | 내용 |
+| --- | --- | --- |
+| 글을 읽는 회원 | `render(owner, html, locale)` | 다시 정화한 HTML(`RenderedHtml`). 응답의 칸도 이 타입으로 두고 이름은 `renderedHtml`로 합니다. 비공개 이미지는 서명된 임시 주소로 나갑니다. 그 글을 읽어도 되는 회원인지 먼저 확인합니다 |
+| 글쓴이(수정 화면) | `forEdit(owner, html)` | 편집기에 넣을 저장본과 이미지 설명. 글쓴이 본인에게만 내보냅니다 |
+| 관리자(신고, 노출 점검, 법적 보류 사본) | `reviewText(owner, html, locale)` | 글자만 있습니다. 관리자 화면에서 회원의 링크·이미지·동영상이 살아 움직이지 않습니다. 이미지는 따로 서명된 주소로 붙입니다 |
+| 개인정보 노출 검사 | `exposureText(owner, html)` | 이미지의 대체 텍스트와 이미지 내용, 전화·이메일 링크의 번호와 주소까지 든 글자. 쓰기, 고치기, 점검(`ExposureSource`)이 모두 이 값을 넘깁니다 |
+
+5. `MemberBodies.save`는 **이 회원이 그 글을 고쳐도 되는지 알지 못합니다.** 고치는 경로마다 글쓴이 본인인지 확인하고, 아니면 403이나 404로 답합니다. 계약 테스트가 다른 회원으로 고쳐 봅니다.
+6. 본문 칸은 글을 쓰기 시작한 회원의 id(`writerId`)를 함께 보냅니다. 다른 탭에서 다른 회원이 로그인해 지금의 회원과 다르면 `save`가 409 `writer-changed`로 거부합니다. 막지 않으면 앞 회원의 글이 뒤 회원의 이름으로 올라갑니다. 이 값이 없으면 비교를 건너뛰지 않고 400으로 거부합니다. 권한의 근거로는 쓰지 않습니다.
+7. 글을 지우는 모든 경로에서 `StoredFiles.unlinkAll(owner)`를 부릅니다. 본문에서 뺀 이미지는 저장할 때 저절로 연결이 끊깁니다.
+
+### 정화를 빠뜨리지 않게 막는 것
+
+- 사이트 코드가 `BodyRequest.html()`이나 `MemberBodyRequest.html()`로 정화하지 않은 HTML을 꺼내거나 `SavedBody`를 직접 만들면 사이트의 구조 검사(`KaslArchitectureRulesTest`)가 실패합니다. 저장본은 `HtmlBodies`나 `MemberBodies`가 돌려준 `SavedBody`에서만 나옵니다. 본문을 `String` 필드로 받는 코드는 이 검사가 알아보지 못하므로, 요청의 본문은 반드시 `MemberBodyRequest`로 받습니다.
+- 화면에 HTML로 넣는 값은 `RenderedHtml`뿐입니다. 저장본(`String`)을 응답에 그대로 실으면 화면의 `BodyHtml`에서 타입 검사가 실패합니다([README.md](README.md#html은-renderedhtml로만-내보냅니다)).
+- `withMemberBody`로 등록한 종류마다 계약 테스트가 있어야 합니다. `kasl-test`의 `MemberBodyContractTest`를 상속해 글 쓰기, 다른 회원으로 고치기, 읽기의 방법만 알려 주면 스크립트와 허용하지 않는 태그·주소의 제거, 남의 파일 번호의 거부, 허용하지 않는 동영상 출처의 거부, 바깥 링크의 `rel`, 남의 글 고치기의 거부(403이나 404), 회원이 바뀐 저장의 거부(409), `writerId`가 없는 저장의 거부(400), 횟수 초과(429)를 확인합니다. 하위 클래스가 없으면 시작 계약 테스트(`KaslStartupTest`)가 실패합니다.
+
+## 화면
+
+```tsx
+const body = useRef<MemberBodyFieldHandle>(null);
+const [saveError, setSaveError] = useState<unknown>(null);
+
+<MemberBodyField
+  label={t('site.club-post.field.body')}
+  required
+  initialValue={post.editBody}
+  version={post.version}
+  saveError={saveError}
+  handleRef={body}
+  onChange={() => setBodyChanged(true)}
+  draftTitle={title}
+  onRestoreTitle={setTitle}
+/>;
+
+// 저장할 때
+const request = body.current?.read();
+if (request === null || request === undefined) return; // 칸이 이유를 보이고 고칠 자리로 초점을 옮겼습니다
+await api.put(url, { title, body: request, version: body.current?.baseVersion(version) });
+body.current?.saved();
+```
+
+- 편집기의 코드, 문구, 스타일은 이 칸이 화면에 놓일 때 받습니다. 글을 읽기만 하는 방문자는 받지 않습니다. 편집기를 공개 첫 묶음에 넣으면 빌드가 실패합니다.
+- 다른 칸에도 오류가 있어 저장하지 않을 때는 `read()` 대신 `check()`를 부릅니다. 본문의 오류를 칸 아래에 보이되 초점은 옮기지 않습니다. `useForm`을 쓰면 `checkBody: () => body.current?.check() ?? true`를 줍니다: 다른 칸이 막혔을 때 폼이 부르고, 화면 낭독기에 알리는 오류 수에 본문도 셉니다.
+- 서버가 본문을 거부한 오류인지는 `isMemberBodyError(error)`로 봅니다. 그 오류를 `saveError`로 넘기면 칸이 이유와 고칠 곳을 보입니다.
+- `read()`가 돌려준 값을 그대로 보냅니다. 저장이 409 `writer-changed`로 실패했는지는 `isWriterChanged(error)`로 봅니다. 폼의 내용을 지우지 말고, 글을 쓰기 시작한 회원으로 다른 탭에서 다시 로그인한 뒤 이 화면에서 저장하면 된다고 안내합니다. 쓰는 사이 로그인이 끝났는지(401)는 `@isaacwell/kasl/api`의 `isSessionEnded(error)`로 봅니다. 이때도 폼의 내용을 지우지 말고 로그인 화면(`MEMBER_LOGIN_PATH`)을 새 창으로 여는 링크(`NewWindowLink`)를 함께 보입니다.
+- 편집기는 폼이 놓인 자리의 너비를 모두 씁니다(폼에 `fieldClassNames.form`을 쓸 때). 제목 칸을 편집기와 같은 너비로 두려면 `max-w-none`을 더합니다. 나머지 칸은 48rem까지입니다.
+- 쓰던 본문은 `draftTitle`로 넘긴 제목과 함께 이 탭에 자동으로 보관합니다. 제목이 있는 글이면 `draftTitle`과 `onRestoreTitle`을 모두 줍니다. 주지 않으면 복구할 때 제목이 사라집니다. 세션이 끝나 다시 로그인하고 돌아오면 복구할지 묻고, 저장하거나 로그아웃하거나 다른 화면으로 떠나면 지웁니다. 같은 탭에서 다른 회원이 로그인해도 앞 회원의 것을 지웁니다. 글을 저장한 뒤 `saved()`를 부릅니다. 떠나기 전에 묻는 `useLeaveConfirm`에는 `keptAfterSession: true`를 줍니다: 세션이 끝나 로그인 화면으로 갈 때는 묻지 않습니다.
+- 본문을 보일 때는 서버가 준 `RenderedHtml`을 `BodyHtml`로 그립니다. 모양은 관리자가 쓴 글과 같습니다.
+- 미리보기나 대화상자를 사이트가 따로 만들지 않습니다. 이미지·표·동영상·링크의 입력 자리는 편집기에 있습니다.

@@ -1,0 +1,23 @@
+[
+  {
+    "text": "자세한 내용은 https://example.org/notice 를 보세요.",
+    "links": ["https://example.org/notice"]
+  },
+  { "text": "http://example.com/a?b=1&c=2.", "links": ["http://example.com/a?b=1&c=2"] },
+  { "text": "(참고: https://example.org/path)", "links": ["https://example.org/path"] },
+  {
+    "text": "두 개 https://a.example, https://b.example/x",
+    "links": ["https://a.example", "https://b.example/x"]
+  },
+  { "text": "javascript:alert(1) 은 링크가 아니다", "links": [] },
+  { "text": "data:text/html;base64,AAAA 도 아니다", "links": [] },
+  { "text": "www.example.org 만 있으면 아니다", "links": [] },
+  { "text": "<a href=\"https://evil.example\">글자</a>", "links": ["https://evil.example"] },
+  { "text": "꺾쇠 <https://example.org/x> 안", "links": ["https://example.org/x"] },
+  { "text": "대문자 HTTPS://EXAMPLE.ORG/UP", "links": ["HTTPS://EXAMPLE.ORG/UP"] },
+  { "text": "호스트 없는 https:// 는 아니다", "links": [] },
+  {
+    "text": "줄 바꿈\nhttps://example.org/a\nhttps://example.org/b",
+    "links": ["https://example.org/a", "https://example.org/b"]
+  }
+]

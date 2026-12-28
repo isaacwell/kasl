@@ -1,0 +1,38 @@
+# @SITE@ 아웃바운드 프록시 (HAProxy). kasl-render가 site.conf·server.conf로 채운다. 손으로 고치지 않는다(다시 채우면 덮인다).
+# 허용 목록을 더하려면 site.conf의 OUTBOUND_EXTRA(443 이름)를 고치고 kasl-render 뒤 이 아웃바운드 프록시를 다시 시작한다.
+# TLS를 풀지 않는다: 443은 클라이언트가 보낸 이름(SNI)만 보고 같은 이름의 목적지로 잇고, 확인은 클라이언트가 원래 이름으로 한다.
+global
+	log stdout format raw local0 info
+	maxconn 512
+
+defaults
+	mode tcp
+	log global
+	# 받은 포트, 목적지, 이름(SNI), 바이트(보냄/받음), 끝난 까닭. 출발지 주소는 남기지 않는다(앱·작업 컨테이너뿐이다)
+	log-format "%ft dest=%b sni=%[var(txn.sni)] bytes=%U/%B state=%ts"
+	timeout connect 10s
+	timeout client 1h
+	timeout server 1h
+
+# 이름은 egress 네트워크의 DNS(aardvark → 호스트의 resolved)로 푼다. 처음에 풀리지 않아도 뜨고 30초마다 다시 푼다
+resolvers dns
+	parse-resolv-conf
+	resolve_retries 3
+	timeout resolve 1s
+	timeout retry 1s
+	hold valid 30s
+	hold nx 10s
+
+# 443: 허용 목록의 이름만. TLS가 아니거나 이름이 없거나 목록 밖이면 끊는다
+frontend tls
+	bind :443
+	tcp-request inspect-delay 5s
+	tcp-request content reject unless { req.ssl_hello_type 1 }
+	tcp-request content set-var(txn.sni) req.ssl_sni,lower
+@OUTBOUND_SNI_RULES@
+	use_backend %[var(txn.sni)]
+
+@OUTBOUND_SNI_BACKENDS@
+
+# 고정 포트: 포트마다 목적지 하나 (알림·앱 메일, 외부 DB, 기관 clamd)
+@OUTBOUND_PORT_SECTIONS@

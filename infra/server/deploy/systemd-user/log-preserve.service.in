@@ -1,0 +1,12 @@
+# @SITE@-log-preserve.service — 방문자 접속 로그의 보전 (docs/manual/operator/05-server-commands.md "접속 로그 보전")
+# 앱이 적은 "접속 로그 보전" 요청(log-preserve/requests/access-log.json)대로 logs/access/에서 기간·IP에 맞는 줄을
+# log-preserve/access/<보류 번호>/로 옮겨 적는다(접속 로그 파기가 보지 않는 곳). 해제·만료된 보전의 사본은 지운다.
+# root 권한이 필요 없으므로 kasl 사용자로 돈다. 결과는 status/log-preserve.json(앱이 실패·지연을 알린다).
+# kasl-render-if: PROXY=recommended
+[Unit]
+Description=KASL @SITE@ 접속 로그 보전
+
+[Service]
+Type=oneshot
+ExecStart=@KASL_HOME@/tools/kasl-log-preserve sync @SITE@
+Nice=10

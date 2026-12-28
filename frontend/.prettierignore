@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+package-lock.json
+packages/kasl/src/api/generated/
+packages/kasl/src/board/generated/
+packages/kasl/src/moderation/generated/
+packages/kasl/src/member/generated/
+packages/kasl/src/comment/generated/
+packages/kasl/src/ai/generated/
+packages/kasl/test/fixtures/paste/
+packages/kasl/test/fixtures/editor-output/
+packages/kasl/styleguide/public/clipboard-dump.html
+# 테스트가 잠시 두는 복사본(site-plugin.test.ts의 thin-site 견본 등)
+packages/kasl/build/

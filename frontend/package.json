@@ -1,0 +1,54 @@
+{
+  "name": "kasl-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KASL 프론트엔드 작업 공간 (@isaacwell/kasl, @isaacwell/kasl-config)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0 <25",
+    "npm": ">=10"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint:eslint && npm run lint:prettier && npm run lint:css",
+    "lint:eslint": "eslint . --max-warnings 0",
+    "lint:prettier": "prettier --check .",
+    "lint:css": "stylelint \"packages/**/*.css\" --ignore-pattern \"packages/kasl/build/**\" --max-warnings 0",
+    "format": "prettier --write .",
+    "test": "npm run build && npm run test:only",
+    "test:only": "npm run test:only --workspaces --if-present && npm run test:scripts",
+    "test:scripts": "node --test \"scripts/*.test.js\"",
+    "list:exports": "node packages/kasl/scripts/list-exports.js",
+    "check": "node scripts/check.js",
+    "check:demo": "node scripts/link-demo-site.js && npm --prefix ../examples/demo-site/frontend run check",
+    "dev:styleguide": "npm run dev:styleguide -w @isaacwell/kasl",
+    "e2e": "npm run e2e -w @isaacwell/kasl && npm run e2e:demo",
+    "e2e:demo": "node scripts/link-demo-site.js && npm run build -w @isaacwell/kasl && npm --prefix ../examples/demo-site/frontend run e2e",
+    "e2e:container": "npm run e2e:container -w @isaacwell/kasl --",
+    "gen:api": "npm run gen:api -w @isaacwell/kasl --"
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    },
+    "openapi-typescript": {
+      "typescript": "$typescript"
+    }
+  },
+  "devDependencies": {
+    "eslint": "10.17.0",
+    "js-yaml": "4.3.3",
+    "markdown-it": "15.1.0",
+    "markdown-it-cjk-friendly": "3.0.0",
+    "openapi-typescript": "7.13.0",
+    "prettier": "3.10.3",
+    "stylelint": "18.2.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

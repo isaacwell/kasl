@@ -1,0 +1,56 @@
+# 개인정보 노출 검사기의 정확도 테스트 자료 (ExposureDetectorAccuracyTest).
+# 형식: <기대 종류 또는 NONE><탭><글>. 번호는 모두 형식만 맞춰 지어낸 것이다(실제 사람의 번호와 우연히 같을 수 있어 공개 전 검사의 허용 목록에 이 파일을 둔다).
+# NONE 줄은 실제 공지에 흔한 문장(날짜, 주문·접수 번호, 전화 안내, 금액, 사업자등록번호)이다.
+RESIDENT_NUMBER	신청자 주민등록번호: 750612-1839422
+RESIDENT_NUMBER	본인 확인 830927-2761508 (김○○)
+RESIDENT_NUMBER	<p>보호자 <span>010304</span>-<span>3917289</span></p>
+RESIDENT_NUMBER	주민번호 1107214028637
+RESIDENT_NUMBER	6811152290741
+RESIDENT_NUMBER	생년월일과 번호 680815-2000001 입니다
+RESIDENT_NUMBER	주민 번호 950403-1928374 로 접수
+RESIDENT_NUMBER	주민등록번호 210501-3482915 (2021년생)
+FOREIGNER_NUMBER	외국인등록번호 891203-5726419
+FOREIGNER_NUMBER	등록번호 920505-6123450
+CARD_NUMBER	카드 4532 0151 1283 0374
+CARD_NUMBER	결제카드 5425-2334-3010-9903
+CARD_NUMBER	3568123456789013 으로 결제
+CARD_NUMBER	BC 국내전용 9410-1234-1234-1237
+CARD_NUMBER	은련 6212345678901232
+ACCOUNT_NUMBER	후원 계좌: 신한은행 110-482-937164 (예금주 ○○재단)
+ACCOUNT_NUMBER	국민은행 482301-04-173920 으로 입금
+ACCOUNT_NUMBER	환불 계좌 우리은행 1002-948-273615
+ACCOUNT_NUMBER	카카오뱅크 3333-04-8172635 예금주 홍○○
+ACCOUNT_NUMBER	농협 302-8172-6354-81 로 송금
+ACCOUNT_NUMBER	아래 계좌로 이체 부탁드립니다 9003-2918-37465
+PASSPORT_NUMBER	여권번호 M70412893
+PASSPORT_NUMBER	passport no. S48291037
+PASSPORT_NUMBER	여권 M482B9173 사본 제출
+DRIVER_LICENSE	운전면허 11-23-482917-03
+DRIVER_LICENSE	면허번호: 13-19-284716-52
+PHONE	가 010-2847-1936<br>나 010-3918-2746<br>다 010-4827-1938<br>라 010-5738-2914<br>마 010-6829-3715
+EMAIL	<li>a1@example.com</li><li>b2@example.com</li><li>c3@example.com</li><li>d4@example.com</li><li>e5@example.com</li>
+RESIDENT_NUMBER	<table><tr><td>가</td><td>7506121839420</td></tr><tr><td>나</td><td>8309272761500</td></tr><tr><td>다</td><td>6811152290740</td></tr><tr><td>라</td><td>9504031928370</td></tr><tr><td>마</td><td>8206152938470</td></tr></table>
+NONE	2026년 12월 10일(목) 오후 2시에 정기총회를 엽니다.
+NONE	행사 참가비는 15,000원이며 현장에서 받습니다.
+NONE	주문번호 2026121012345678 확인 부탁드립니다.
+NONE	접수번호 20261210-0001 으로 조회하세요.
+NONE	문의: 사무국 02-2183-4567
+NONE	담당자 010-2847-1936 으로 연락 주세요.
+NONE	사업자등록번호 214-86-18273
+NONE	우편번호 04524 서울특별시 중구 세종대로 110
+NONE	고유번호 123-82-48192
+NONE	2025-2026 연간 보고서(2026-01-15 개정)
+NONE	주민등록번호 앞자리 900101-1****** 만 적어 주세요.
+NONE	예시: 000000-0000000
+NONE	시험 카드 4111 1111 1111 1111 은 결제되지 않습니다.
+NONE	제품 모델 M70412893 재고 있음
+NONE	부품 번호 11-23-482917-03 교체
+NONE	총 20261128123명 중 당첨자 발표
+NONE	ISBN 978-89-01-23456-7
+NONE	회의실 예약 번호 4532015112830375
+NONE	계좌 정보는 담당자에게 따로 받으세요.
+NONE	문의 office@example.org
+NONE	버전 1.2.3-rc.1 을 배포했습니다.
+NONE	전화번호 1588-0000 (평일 9시~18시)
+NONE	2026.12.10. 14:00~16:00 대강당
+NONE	등록 번호 990101-9123456

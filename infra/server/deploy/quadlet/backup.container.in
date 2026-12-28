@@ -1,0 +1,63 @@
+# @SITE@-backup.container — 매일 백업: DB 덤프 → restic으로 암호화해 R2에 올림
+# docs/environment/roles/backup.md
+# DB를 먼저 덤프하고 파일을 나중에 백업한다. 정리(forget·prune)는 서버에서 하지 않는다.
+# 결과는 status/backup.json에 남긴다. 실패와 지연은 앱이 읽어 운영 알림 메일로 보낸다.
+# 백업을 기관이 맡으면(BACKUP=external) 이 유닛을 만들지 않는다
+# kasl-render-if: BACKUP=recommended
+[Unit]
+Description=KASL @SITE@ 백업
+# Requires가 아니라 Wants: 덤프가 실패해도 이 유닛이 떠서 "실패"를 결과 파일에 남긴다(새 덤프가 없으면 스크립트가 실패한다)
+# KASL이 DB를 덤프하지 않는 외부 PostgreSQL(DB_DUMP=dba)이면 설명 한 줄이다
+@BACKUP_DUMP_DEPS@
+
+# 아웃바운드 프록시가 먼저 떠 있어야 한다
+Wants=@SITE@-outbound.service
+After=@SITE@-outbound.service
+
+[Container]
+ContainerName=@SITE@-backup
+Image=@IMAGE_RESTIC@
+# 바깥으로는 인터넷 없는 outbound 네트워크의 아웃바운드 프록시(@SITE@-outbound)로만 나간다. 허용한 443 이름은 아웃바운드 프록시의 주소로 안다
+Network=@SITE@-outbound.network
+@OUTBOUND_ADD_HOSTS@
+UserNS=keep-id:uid=10003,gid=10003
+User=10003:10003
+ReadOnly=true
+# 읽기 전용 루트에 Podman이 저절로 붙이는 쓰기·실행 가능한 tmpfs(/run·/var/tmp·/dev/shm)를 끈다
+ReadOnlyTmpfs=false
+Tmpfs=/tmp:rw,noexec,nosuid,nodev,size=32m
+DropCapability=all
+NoNewPrivileges=true
+PidsLimit=128
+# 백업 대상: 덤프와 업로드 파일. logs/access(사이트가 고른 날수가 지나면 파기), status, replay는 넣지 않는다
+Volume=@SITE_DIR@/backup/db:/data/db:ro
+Volume=@SITE_DIR@/uploads:/data/uploads:ro
+Volume=@SITE_DIR@/backup/restic-cache:/cache:rw
+Volume=@SITE_DIR@/backup/state:/state:rw
+Volume=@KASL_HOME@/container:/opt/kasl/container:ro
+Environment=KASL_SITE=@SITE@
+# 1이면 새 DB 덤프가 있어야 한다. 0(DB_DUMP=dba)이면 업로드 파일만 올린다
+Environment=KASL_BACKUP_DB=@BACKUP_DB@
+Environment=RESTIC_REPOSITORY=s3:@R2_ENDPOINT@/@R2_BACKUP_BUCKET@/@RESTIC_REPO_PREFIX@
+Environment=RESTIC_PASSWORD_FILE=/run/kasl/secrets/restic-password
+Environment=RESTIC_CACHE_DIR=/cache
+Environment=AWS_DEFAULT_REGION=auto
+Environment=GOMAXPROCS=1
+Environment=GOGC=50
+Environment=HOME=/tmp
+# 서버용 restic 암호와 백업 버킷 자격 증명(그 버킷의 Object 읽기·쓰기). 감사 버킷 자격 증명은 여기에 없다
+Secret=@SITE@.backup.restic-password,type=mount,target=/run/kasl/secrets/restic-password,uid=10003,gid=10003,mode=0400
+Secret=@SITE@.backup.r2-access-key-id,type=mount,target=/run/kasl/secrets/r2-access-key-id,uid=10003,gid=10003,mode=0400
+Secret=@SITE@.backup.r2-secret-access-key,type=mount,target=/run/kasl/secrets/r2-secret-access-key,uid=10003,gid=10003,mode=0400
+Entrypoint=/bin/sh
+Exec=/opt/kasl/container/backup-restic.sh
+
+[Service]
+Type=oneshot
+MemoryMax=@BACKUP_MEMORY@
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=4h
+# 시작할 때 "실행 중"을 먼저 쓰고, 끝나면 결과를 쓴다. 다음 결과는 26시간 안에 나와야 한다
+ExecStartPre=@KASL_HOME@/tools/kasl-status begin @SITE@ backup --next 26h
+ExecStopPost=@KASL_HOME@/tools/kasl-status end @SITE@ backup --from-service --next 26h --details-file @SITE_DIR@/backup/state/backup.details.json

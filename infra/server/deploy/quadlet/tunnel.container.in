@@ -1,0 +1,34 @@
+# @SITE@-tunnel.container — Cloudflare 터널 (cloudflared)
+# docs/manual/operator/01-overview.md "Cloudflare Tunnel". caddy에만 닿는다. app과 같은 네트워크에 두지 않는다
+# 터널의 대상은 Cloudflare 쪽 설정에서 http://@SITE@-caddy:8080 으로 둔다.
+# 외부 진입을 기관 장비가 맡으면(EDGE=external) 이 유닛을 만들지 않는다
+# kasl-render-if: EDGE=recommended
+[Unit]
+Description=KASL @SITE@ 터널 (cloudflared)
+After=@SITE@-caddy.service
+Wants=@SITE@-caddy.service
+
+[Container]
+ContainerName=@SITE@-tunnel
+Image=@IMAGE_TUNNEL@
+Network=@SITE@-edge.network
+# Cloudflare에 닿는 길. 터널은 SRV 조회와 UDP(QUIC)를 써서 아웃바운드 프록시를 지나지 않는다: 호스트 방화벽이 Cloudflare가 공개한 터널 주소의
+# 7844만 허용한다(server-setup --tunnel-addr)
+Network=@SITE@-egress.network
+User=65532:65532
+ReadOnly=true
+# 읽기 전용 루트에 Podman이 저절로 붙이는 쓰기·실행 가능한 tmpfs(/run·/var/tmp·/dev/shm)를 끈다
+ReadOnlyTmpfs=false
+DropCapability=all
+NoNewPrivileges=true
+PidsLimit=128
+Secret=@SITE@.tunnel.token,type=mount,target=/run/kasl/secrets/tunnel-token,uid=65532,gid=65532,mode=0400
+Exec=tunnel --no-autoupdate --metrics 127.0.0.1:20241 run --token-file /run/kasl/secrets/tunnel-token
+
+[Service]
+MemoryMax=@TUNNEL_MEMORY@
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

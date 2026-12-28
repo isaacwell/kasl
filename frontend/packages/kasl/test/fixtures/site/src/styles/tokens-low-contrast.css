@@ -1,0 +1,12 @@
+/* 대비 검사가 빌드를 멈추는지 보는 토큰. 어두운 테마의 보조 글자가 기준에 못 미친다. */
+
+/* @contrast --color-text, --color-text-muted on --color-surface */
+/* @contrast --color-focus-ring on --color-surface ui */
+
+@theme {
+  --color-surface: light-dark(#fff, #1b1c1f);
+  --color-text: light-dark(#1a1a1a, #e6e6e6);
+  --color-text-muted: light-dark(#5a5a5a, #5a5a5a);
+  --color-line: light-dark(#d4d4d4, #3a3b40);
+  --color-focus-ring: light-dark(#0b57d0, #8ab4f8);
+}

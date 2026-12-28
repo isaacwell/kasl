@@ -1,0 +1,45 @@
+.DS_Store
+
+# 빌드 산출물
+build/
+.gradle/
+.kotlin/
+node_modules/
+dist/
+*.tsbuildinfo
+# 파이썬이 컴파일해 둔 파일(만든 PC의 경로가 들어간다)
+__pycache__/
+*.pyc
+
+# IDE
+.idea/
+# .vscode/는 권장 확장(extensions.json)과 포맷 설정(settings.json)만 커밋한다(docs/dev-setup/ide.md)
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.classpath
+.project
+.settings/
+bin/
+*.iml
+
+# 로컬 환경
+.env
+.env.*
+!.env.example
+
+# 사전 검증용 임시 코드
+spikes/
+
+# 법령·고시·지침·표준의 원문 사본(내려받은 PDF. 저작물이라 저장소에 넣지 않는다)
+docs/legal-sources/
+
+# Claude Code 에이전트의 작업 사본(git worktree)
+.claude/worktrees/
+
+# 개인 Claude Code 설정
+.claude/settings.local.json
+CLAUDE.local.md
+
+# 편집기의 임시 파일
+*.swp

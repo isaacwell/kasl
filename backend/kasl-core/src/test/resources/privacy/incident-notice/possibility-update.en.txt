@@ -1,0 +1,65 @@
+==== ALL ====
+제목: Further information on the possible personal information leak
+
+[intro]
+Demo Foundation is telling you what else we have confirmed about the possible personal information leak. We have not yet confirmed whether your information was actually leaked. If you received our notice of March 17, 2026 about the possible leak, this notice covers what we have confirmed since then.
+
+[update]
+휴대전화번호도 유출되었을 가능성이 있는 것으로 확인되었습니다.
+
+[leakedItems]
+The personal information that may have been leaked is: nickname, email address, password, mobile phone number (items in total: 4). Whether it was actually leaked, and which items, may change as the investigation continues.
+If passwords were leaked, they were in one-way encrypted form.
+
+[mitigation]
+This has not been confirmed, but you can take the steps below as a precaution.
+- Do not follow links in text messages or emails from unknown sources, and do not give personal or financial information when asked by phone, text message or email. We will not ask for your password or financial information in connection with this notice.
+- The passwords that may have been leaked were one-way encrypted, but we recommend that you change your password on our site. If you use the same password on other sites, change it there too.
+- You can check whether your account details are being circulated using the "털린 내 정보 찾기" (Find My Leaked Information) service run by the Personal Information Protection Commission and the Korea Internet & Security Agency.
+- You may receive emails pretending to be from us or other organisations. Check the sender’s address and do not open attachments from unknown sources.
+- You may receive calls or text messages pretending to be from an organisation or bank, or unwanted marketing calls. If a caller asks for personal information or a money transfer, hang up and check directly using that organisation’s main number.
+- If you suspect any harm, contact the department below.
+
+[contact]
+Department: 사무국
+Phone: 02-0000-0000
+Email: privacy@example.org
+
+[closing]
+재단법인 데모재단
+
+번역하지 않은 칸: update
+빠진 칸: update
+==== POSTING ====
+제목: Further information on the possible personal information leak
+
+[intro]
+Demo Foundation is telling you what else we have confirmed about the possible personal information leak. We have not yet confirmed whether personal information was actually leaked. If you received our notice of March 17, 2026 about the possible leak, this notice covers what we have confirmed since then. For people whose contact details we do not have, this posting takes the place of an individual notice.
+Who this concerns: members
+
+[update]
+휴대전화번호도 유출되었을 가능성이 있는 것으로 확인되었습니다.
+
+[leakedItems]
+The personal information that may have been leaked is: nickname, email address, password, mobile phone number (items in total: 4). Whether it was actually leaked, and which items, may change as the investigation continues.
+If passwords were leaked, they were in one-way encrypted form.
+
+[mitigation]
+This has not been confirmed, but you can take the steps below as a precaution.
+- Do not follow links in text messages or emails from unknown sources, and do not give personal or financial information when asked by phone, text message or email. We will not ask for your password or financial information in connection with this notice.
+- The passwords that may have been leaked were one-way encrypted, but we recommend that you change your password on our site. If you use the same password on other sites, change it there too.
+- You can check whether your account details are being circulated using the "털린 내 정보 찾기" (Find My Leaked Information) service run by the Personal Information Protection Commission and the Korea Internet & Security Agency.
+- You may receive emails pretending to be from us or other organisations. Check the sender’s address and do not open attachments from unknown sources.
+- You may receive calls or text messages pretending to be from an organisation or bank, or unwanted marketing calls. If a caller asks for personal information or a money transfer, hang up and check directly using that organisation’s main number.
+- If you suspect any harm, contact the department below.
+
+[contact]
+Department: 사무국
+Phone: 02-0000-0000
+Email: privacy@example.org
+
+[closing]
+재단법인 데모재단
+
+번역하지 않은 칸: update
+빠진 칸: update

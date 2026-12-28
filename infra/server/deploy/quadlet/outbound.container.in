@@ -1,0 +1,35 @@
+# @SITE@-outbound.container — 아웃바운드 프록시 (HAProxy)
+# 설정은 kasl-render가 채운 rendered/outbound/haproxy.cfg다(허용 목록은 site.conf·server.conf에서 계산한다).
+# 하는 일은 둘뿐이다: ① 443은 TLS를 풀지 않고 이름(SNI)이 허용 목록에 있을 때만 그 이름으로 잇는다 ② 고정 포트(SMTP·외부 DB·기관 clamd)는
+# 포트마다 정해진 목적지 하나로만 잇는다. 그 밖은 끊는다. 로그는 목적지 이름·바이트·끝난 까닭뿐이다(방문자 정보 없음).
+# 인터넷에 닿는 컨테이너는 이 아웃바운드 프록시와 터널(cloudflared) 둘뿐이다. 호스트 방화벽이 서비스 사용자의 포트를 한 번 더 막는다(server-setup)
+[Unit]
+Description=KASL @SITE@ 아웃바운드 프록시 (HAProxy)
+OnFailure=@SITE@-alert@%N.service
+
+[Container]
+ContainerName=@SITE@-outbound
+Image=@IMAGE_OUTBOUND@
+# 앱과 작업 컨테이너가 닿는 고정 주소(AddHost와 connect-to가 이 주소를 가리킨다)와 인터넷 있는 egress
+Network=@SITE@-outbound.network:ip=10.90.6.10
+Network=@SITE@-egress.network
+User=99:99
+ReadOnly=true
+# 읽기 전용 루트에 Podman이 저절로 붙이는 쓰기·실행 가능한 tmpfs(/run·/var/tmp·/dev/shm)를 끈다
+ReadOnlyTmpfs=false
+DropCapability=all
+NoNewPrivileges=true
+PidsLimit=64
+# 원래와 같은 포트 번호(443, 587, 5432 등)로 받는다. capability 대신 이 컨테이너의 네트워크 이름공간에서만 낮은 포트를 연다
+Sysctl=net.ipv4.ip_unprivileged_port_start=0
+Volume=@CONF_DIR@/rendered/outbound:/usr/local/etc/haproxy:ro
+# 이미지의 시작 스크립트가 -W -db(앞에서 돌기)를 붙인다
+Exec=haproxy -f /usr/local/etc/haproxy/haproxy.cfg
+
+[Service]
+MemoryMax=@OUTBOUND_MEMORY@
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

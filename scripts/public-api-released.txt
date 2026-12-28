@@ -1,0 +1,6 @@
+# 릴리스한 버전의 사이트용 API 목록 (./kasl-repo check public-api).
+# 사이트 코드가 쓸 수 있는 Java 타입과 멤버, 프론트 export, kasl.* 설정이다. 지금 목록(scripts/public-api/)이 이 목록에서 깨지는 쪽으로
+# 달라졌는데 그 이름이 이 버전의 업그레이드 안내(tools/kasl-devtools/src/main/resources/kasl/upgrade/<버전>.txt)에 없으면 검사가 실패한다.
+# 손으로 고치지 않는다. 릴리스할 때 `./kasl-repo release freeze <버전>`이 그 버전의 목록으로 바꿔 쓴다.
+# 첫 릴리스 전에는 비어 있다(검사는 지금 목록의 줄 수를 보이고 건너뛴다).
+# 형식: `release <버전>` 한 줄, 이어서 묶음 `== java`, `== frontend`, `== settings`와 그 줄들

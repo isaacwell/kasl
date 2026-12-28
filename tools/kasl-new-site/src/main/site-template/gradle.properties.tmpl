@@ -1,0 +1,19 @@
+# 쓰는 KASL 버전. Gradle 플러그인과 kasl-bom(코어, 선택 모듈, Spring Boot)의 버전이 이 값을 따른다.
+kaslVersion={{kasl_version}}
+# 업그레이드 안내(./kasl upgrade)를 마친 KASL 버전. ./kasl upgrade가 검사를 통과하면 스스로 올린다
+kaslUpgradedVersion={{kasl_version}}
+# 권장 인프라(Podman Quadlet, Caddy, Cloudflare, 서버 도구 번들)로 운영하는가: recommended | none. 꼭 적는다(없거나 모르는 값이면 빌드가 멈춘다).
+# recommended면 ./kasl에 사이트 설정·배포·비밀 값·서버 도구 명령(ops …)이 함께 설치되고, none이면 개발·릴리스 명령만 설치된다.
+# none이면 운영 서버와 배포는 기관의 방식으로 갖춘다(KASL 문서 docs/environment/README.md "운영 환경 조건")
+kaslInfra={{kasl_infra}}
+# 사이트 저장소의 CI를 어디서 돌리는가: github | forgejo | none. 꼭 적는다(없거나 모르는 값이면 ./kasl upgrade와 빌드가 멈춘다).
+# 고른 곳의 CI 워크플로 파일(github: .github/workflows/ci.yml, forgejo: .forgejo/workflows/ci.yml과 .forgejo/actionlint.yaml)만 관리 사본이다.
+# none이면 KASL이 CI 파일을 만들지 않는다. 바꾸려면 이 값을 고치고 ./kasl upgrade를 실행한다(고른 곳의 파일을 만들고 앞의 것을 지운다)
+kaslCi={{kasl_ci}}
+
+group={{package_name}}
+version=0.1.0
+
+org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8 --add-exports=jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.file=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.main=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.model=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.processing=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED --add-exports=jdk.compiler/com.sun.tools.javac.util=ALL-UNNAMED --add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED --add-opens=jdk.compiler/com.sun.tools.javac.comp=ALL-UNNAMED
+org.gradle.java.installations.auto-download=false
+{{kasl_repo_property}}

@@ -1,0 +1,188 @@
+/*
+ * 공개 화면의 기본 디자인 토큰 (`@isaacwell/kasl/styles/public-tokens.css`). 토큰의 약속은 `docs/recipes/components.md` "토큰 계약"에 있다.
+ * 사이트는 이 파일을 고치지 않는다: 바꿀 변수만 `src/ui/tokens.css`의 `@theme`에 적으면 이 값들 뒤에 붙어 이긴다.
+ * 부품(KASL의 기본 부품, 기능의 공개 화면)은 이 토큰만 쓰고 색 값을 직접 적지 않는다.
+ *
+ * 값은 light-dark(밝은 값, 어두운 값)으로 한 줄에 적는다. 공개 다크 모드를 끈 사이트(`kasl.theme.dark: off`)는
+ * 밝은 값만 쓰이고 빌드도 밝은 테마만 검사한다. 어두운 테마는 순수 검정 배경과 순수 흰색 글자를 피한다.
+ *
+ * 아래 @contrast 선언(글자·배경 조합)은 빌드가 사이트의 값까지 합쳐 계산한다. 본문 4.5:1, 큰 글자 3:1,
+ * 테두리·초점 표시(ui) 3:1에 못 미치면 빌드가 멈춘다. 사이트가 새 조합을 쓰면 `src/ui/tokens.css`에 선언을 더한다.
+ */
+
+/* @contrast --color-text, --color-text-muted on --color-surface, --color-surface-raised */
+/* @contrast --color-link, --color-danger, --color-success on --color-surface, --color-surface-raised */
+/* @contrast --color-on-primary on --color-primary */
+/* @contrast --color-on-primary-fill on --color-primary-fill */
+/* @contrast --color-primary-fill on --color-surface, --color-surface-raised ui */
+/* @contrast --color-primary on --color-surface, --color-surface-raised ui */
+/* @contrast --color-line-strong on --color-surface, --color-surface-raised ui */
+/* @contrast --color-focus-ring on --color-surface, --color-surface-raised ui */
+
+/*
+ * 기본 UI(`@isaacwell/kasl/ui`)의 토큰 계약: 관리자 토큰과 같은 이름을 모두 정의한다.
+ * 위험한 작업 버튼, 상태 표시·알림(뜻을 나타내는 색 + 옅은 바탕), 지금 위치·선택한 항목, 대화상자 뒤의 막.
+ */
+/* @contrast --color-on-danger on --color-danger */
+/* @contrast --color-on-danger-fill on --color-danger-fill */
+/* @contrast --color-danger-fill on --color-surface, --color-surface-raised ui */
+/* @contrast --color-line-button on --color-surface, --color-surface-raised ui */
+/* @contrast --color-warning, --color-info on --color-surface, --color-surface-raised */
+/* @contrast --color-text, --color-text-muted, --color-danger on --color-danger-surface */
+/* @contrast --color-text, --color-success on --color-success-surface */
+/* @contrast --color-text, --color-warning on --color-warning-surface */
+/* @contrast --color-text, --color-info on --color-info-surface */
+/* 알림 상자 안의 링크(로그인 안내, 문의 링크, 처리방침 링크) */
+/* @contrast --color-link on --color-danger-surface, --color-success-surface, --color-info-surface */
+/* @contrast --color-text, --color-text-muted, --color-link on --color-selected */
+/* @contrast --color-primary on --color-selected ui */
+/* @contrast --color-focus-ring on --color-selected, --color-danger-surface, --color-success-surface, --color-warning-surface, --color-info-surface ui */
+/* 입력란·체크박스의 경계, 쓸 수 없는 버튼의 글자, 툴팁, 진행 막대 */
+/* @contrast --color-line-input on --color-surface, --color-surface-raised ui */
+/* @contrast --color-on-tooltip on --color-tooltip */
+/* @contrast --color-primary on --color-track ui */
+
+@theme {
+  /* 배경: 바탕과, 바탕 위에 한 단 올린 면(머리글, 카드, 푸터) */
+  --color-surface: light-dark(#fff, #171b1a);
+  --color-surface-raised: light-dark(#f2f6f4, #222827);
+
+  /* 글자: 본문과 보조 글자(날짜, 도움말) */
+  --color-text: light-dark(#1c2321, #e4e9e6);
+  --color-text-muted: light-dark(#55605b, #a5b0ab);
+
+  /* 선: 구분선과, 입력란 테두리처럼 요소를 알아보는 데 필요한 선(3:1) */
+  --color-line: light-dark(#d3dad6, #38403d);
+  --color-line-strong: light-dark(#6b7772, #86918c);
+
+  /* 링크, 대표 색(버튼·지금 위치 표시)과 그 위의 글자 */
+  --color-link: light-dark(#0b5e55, #7fd1c4);
+  --color-primary: light-dark(#0b5e55, #7fd1c4);
+  --color-on-primary: light-dark(#fff, #0c2a26);
+  /*
+   * 흰 글자 등을 얹는 채움(주 버튼, 누름 상태, 지금 위치). 공개 화면은 대표 색과 같다: 사이트가 primary만 바꿔도 따라간다.
+   * 관리자 화면은 어두운 테마에서 둘을 나눈다. 사이트도 나누려면 이 두 이름을 `src/ui/tokens.css`에 다시 적는다
+   */
+  --color-primary-fill: var(--color-primary);
+  --color-on-primary-fill: var(--color-on-primary);
+
+  /* 상태: 오류, 완료, 주의, 안내. 색만으로 알리지 않고 글자를 함께 둔다 */
+  --color-danger: light-dark(#b3261e, #f2b8b5);
+  --color-on-danger: light-dark(#fff, #4a0e0b);
+  --color-danger-fill: var(--color-danger);
+  --color-on-danger-fill: var(--color-on-danger);
+  --color-success: light-dark(#146c2e, #7fd89a);
+  --color-warning: light-dark(#7a4f00, #f2c463);
+  --color-info: light-dark(#0b57d0, #8ab4f8);
+  --color-danger-surface: light-dark(#fceeed, #3b1f1e);
+  --color-success-surface: light-dark(#e9f6ec, #1c3324);
+  --color-warning-surface: light-dark(#fdf3d8, #3a2f14);
+  --color-info-surface: light-dark(#e8f0fe, #1e2b44);
+
+  /* 지금 위치(메뉴), 선택한 항목의 바탕 */
+  --color-selected: light-dark(#e1f0ec, #213a36);
+
+  /* 대화상자 뒤를 덮는 막. 글자를 올리지 않는다 */
+  --color-backdrop: light-dark(rgb(0 0 0 / 50%), rgb(0 0 0 / 70%));
+
+  /* 초점 표시 (필수) */
+  --color-focus-ring: light-dark(#0b57d0, #a8c7fa);
+
+  /* 입력란·체크박스의 경계(3:1), 진행 막대의 빈 부분, 툴팁 */
+  --color-line-input: light-dark(#7d8783, #78827e);
+  /* 보조 버튼의 테두리(3:1). 공개 화면은 입력란 경계와 같다 */
+  --color-line-button: var(--color-line-input);
+  --color-track: light-dark(#d3dad6, #38403d);
+  --color-tooltip: light-dark(#2a302e, #e4e9e6);
+  --color-on-tooltip: light-dark(#fff, #171b1a);
+
+  /* 모양: 누르는 요소와 묶음의 모서리, 본문 영역의 최대 폭 */
+  --radius-control: 0.5rem;
+  --radius-card: 1rem;
+  --container-page: 72.5rem;
+  --container-prose: 47.5rem;
+
+  /* 버튼·표 칸의 글자 크기. 공개 화면은 본문과 같다(관리자 화면은 한 단 작다) */
+  --text-control: 1rem;
+  /* 칸의 도움말·글자 수. 공개 화면은 본문과 같다(관리자 화면은 15px) */
+  --text-help: 1rem;
+
+  /*
+   * 그림자: 카드·대화 창을 바탕에서 살짝 띄운다. 꾸밈이라 경계는 늘 테두리(--color-line)가 함께 맡는다:
+   * 그림자가 보이지 않는 어두운 테마와 Windows 대비 테마에서도 묶음의 경계가 남는다.
+   * Tailwind가 그림자 값을 클래스에 풀어 넣으므로, 사이트가 바꾸려면 이 이름을 `src/ui/tokens.css`의 `@theme`에 다시 적는다.
+   */
+  --shadow-card: 0 1px 2px rgb(16 24 22 / 6%), 0 2px 8px rgb(16 24 22 / 5%);
+  --shadow-raised: 0 2px 4px rgb(16 24 22 / 6%), 0 8px 24px rgb(16 24 22 / 8%);
+
+  /* 글꼴: 기기 글꼴. 웹폰트를 쓰려면 자체 호스팅 글꼴(@fontsource-variable/*)을 앞에 더한다 */
+  --font-sans:
+    'Pretendard Variable', pretendard, -apple-system, blinkmacsystemfont, 'Apple SD Gothic Neo',
+    'Noto Sans KR', 'Malgun Gothic', 'Segoe UI', roboto, sans-serif;
+}
+
+/*
+ * 대비 증가 변형: 기기 설정(`prefers-contrast: more`) 또는 방문자가 고른 "선명하게"(`<html data-contrast="more">`).
+ * 관리자 토큰의 같은 이름 변형과 같은 방식이다. Windows 대비 테마에서는 아래 forced-colors 규칙이 뒤에 있어 이긴다.
+ * 사이트가 `src/ui/tokens.css`에서 대비 증가 값을 바꿀 때도 `@media` 대신 이 변형(`@variant more-contrast`)을 쓴다.
+ */
+@custom-variant more-contrast {
+  @media (prefers-contrast: more) {
+    @slot;
+  }
+
+  &:where([data-contrast='more']) {
+    @slot;
+  }
+}
+
+@layer base {
+  /*
+   * 대비 증가: 보조 글자와 선을 진하게 (두 테마 모두). 기기의 "대비 증가"와 방문자가 고른 "선명하게"가
+   * 이 한 규칙을 함께 쓴다. 새 팔레트는 없다. 대비 검사도 이 값을 두 테마에서 계산한다.
+   */
+  :root {
+    @variant more-contrast {
+      --color-text-muted: light-dark(#1c2321, #f2f5f3);
+      --color-line: light-dark(#55605b, #a5b0ab);
+      --color-line-strong: light-dark(#1c2321, #f2f5f3);
+      --color-line-input: light-dark(#1c2321, #f2f5f3);
+    }
+  }
+
+  /* Windows 대비 테마: 시스템 색을 쓴다 */
+  @media (forced-colors: active) {
+    :root {
+      --color-surface: Canvas;
+      --color-surface-raised: Canvas;
+      --color-text: CanvasText;
+      --color-text-muted: CanvasText;
+      --color-line: CanvasText;
+      --color-line-strong: CanvasText;
+      --color-link: LinkText;
+      --color-primary: Highlight;
+      --color-on-primary: HighlightText;
+      --color-primary-fill: Highlight;
+      --color-on-primary-fill: HighlightText;
+      --color-danger: CanvasText;
+      --color-on-danger: Canvas;
+      --color-danger-fill: Highlight;
+      --color-on-danger-fill: HighlightText;
+      --color-success: CanvasText;
+      --color-warning: CanvasText;
+      --color-info: CanvasText;
+      --color-danger-surface: Canvas;
+      --color-success-surface: Canvas;
+      --color-warning-surface: Canvas;
+      --color-info-surface: Canvas;
+      --color-selected: Canvas;
+      --color-backdrop: Canvas;
+      --color-focus-ring: Highlight;
+      --color-line-input: CanvasText;
+      --color-line-button: CanvasText;
+      --color-track: Canvas;
+      --color-tooltip: Canvas;
+      --color-on-tooltip: CanvasText;
+    }
+  }
+}

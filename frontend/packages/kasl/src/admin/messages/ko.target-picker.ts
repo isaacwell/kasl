@@ -1,0 +1,56 @@
+/** 찾아서 고르는 칸(대상 찾기, 정보주체 찾기)의 문구. 글·기록·사람을 번호 대신 제목·이름으로 찾아 고른다 */
+export const koTargetPicker = {
+  'kasl.picker.guide.single':
+    '검색어를 입력해 찾고, 검색 결과에서 하나를 선택한 뒤 [선택]을 누릅니다.',
+  'kasl.picker.guide':
+    '검색어를 입력해 찾고, 검색 결과에서 필요한 것을 모두 선택한 뒤 [선택]을 누릅니다. 검색어나 페이지를 바꿔도 선택한 것은 그대로 남습니다.',
+  'kasl.picker.kind': '찾을 종류',
+  'kasl.picker.query': '검색어',
+  'kasl.picker.search': '검색',
+  'kasl.picker.status.idle': '검색어를 입력하고 [검색]을 누르면 결과가 표로 나옵니다.',
+  'kasl.picker.status.searching': '검색하는 중입니다.',
+  'kasl.picker.status.count': '{count}건을 찾았습니다.',
+  'kasl.picker.failed': '검색하지 못했습니다. 잠시 뒤 다시 검색해 주세요.',
+  'kasl.picker.results': '{kind} 검색 결과',
+  'kasl.picker.column.name': '제목 또는 이름',
+  'kasl.picker.column.author': '작성자',
+  'kasl.picker.column.date': '날짜',
+  'kasl.picker.column.status': '상태',
+  'kasl.picker.column.detail': '부가 정보',
+  'kasl.picker.column.open': '공개 화면',
+  'kasl.picker.open': '열기',
+  'kasl.picker.review': '선택한 {count}건 확인',
+  'kasl.picker.review.back': '검색 결과로 돌아가기',
+  'kasl.picker.count': '{count}건 선택함 (한 번에 {max}건까지 선택할 수 있습니다)',
+  'kasl.picker.confirm': '선택',
+  'kasl.picker.choose': '검색 결과의 표에서 먼저 선택해 주세요.',
+  'kasl.picker.applied': '"{name}"을(를) 선택했습니다.',
+  'kasl.picker.applied.count': '모두 {count}건을 선택했습니다.',
+  'kasl.picker.expand': '나머지 {count}건도 표시',
+  'kasl.picker.collapse': '처음 {count}건만 표시',
+  'kasl.picker.remove': '제거',
+  'kasl.picker.remove.named': '{name} 제거',
+  'kasl.picker.removed': '선택한 것에서 "{name}"을(를) 제외했습니다.',
+
+  'kasl.targetPicker.open': '{typeName} 찾기',
+  'kasl.targetPicker.query.help':
+    '제목, 닉네임, 이름처럼 {typeName}을(를) 알아볼 수 있는 말을 입력합니다. 숫자만 입력하면 번호로도 찾습니다.',
+  'kasl.targetPicker.query.help.member':
+    '닉네임은 일부만 입력해도 찾습니다. 이메일은 주소 전체를 입력해 주세요. 숫자만 입력하면 회원 번호로도 찾습니다.',
+  'kasl.targetPicker.query.help.comment':
+    '댓글 내용이나 작성자 닉네임의 일부를 입력합니다. 숫자만 입력하면 댓글 번호로도 찾습니다.',
+  'kasl.targetPicker.query.help.more':
+    '검색 결과에 개인정보가 보일 수 있어, 결과를 확인할 때마다 개인정보 열람으로 기록합니다. 검색어는 기록하지 않습니다.',
+  'kasl.targetPicker.query.required': '검색어를 입력해 주세요.',
+  'kasl.targetPicker.empty': '검색 결과가 없습니다. 다른 검색어로 찾아 주세요.',
+  'kasl.targetPicker.column.content': '내용',
+  'kasl.targetPicker.column.memberName': '닉네임',
+  'kasl.targetPicker.column.written': '작성일',
+  'kasl.targetPicker.column.joined': '가입일',
+  'kasl.targetPicker.option': '{label} ({id}번)',
+  'kasl.targetPicker.option.noLabel': '{id}번',
+  'kasl.targetPicker.picked': '선택한 {typeName}',
+  'kasl.targetPicker.picked.count': '선택한 {typeName} {count}건',
+  'kasl.targetPicker.missing': '찾을 수 없음',
+  'kasl.targetPicker.limit': '한 번에 {max}건까지 선택할 수 있습니다.',
+} as const;

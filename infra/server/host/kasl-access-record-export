@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# kasl-access-record-export — 서버 접속기록을 하루치 파일로 만든다 (root, 호스트 systemd 타이머, 매일)
+# docs/environment/roles/server-access.md, docs/manual/operator/07-audit-export.md "서버 접속기록 점검 (매월)"
+#
+#   kasl-access-record-export <사이트> [날짜(YYYY-MM-DD, 기본은 어제)]
+#
+# journald에서 고른다: SSH 로그인·로그아웃, sudo 실행(명령 포함), 서버 명령·점검 모드·배포·비밀 값 교체·서비스 조작·kasl 셸·운영자의 DB 접속(kasl-* 기록),
+# 운영자 계정의 추가·변경·제외(kasl-operators와 useradd 등. root가 남긴 줄만: 그 이름으로 누구나 logger를 부를 수 있다),
+# 컨테이너 진입(podman exec), SSM 접속, 그리고 DB 컨테이너 로그의 pgaudit 줄(운영자의 DB 역할이 실행한 읽기·쓰기 문장. 매개변수의 값은 없다).
+# 재부팅 작업의 기록(kasl-reboot)은 넣지 않는다: 타이머가 저절로 하는 일이라 접속한 사람이 없고, 미뤘거나 실패하면
+# kasl-host-watch가 호스트 알림 메일로 알린다. 원본은 journald에 남는다.
+# 하루치 파일과 그 해시를 export/host/에 쓴다. 올리는 것은 kasl 사용자의 컨테이너 작업이 한다.
+# 서버에는 60일 두고 지운다: 서버 밖 저장소에 올라간 것이 확인된 파일만 지운다(올리기가 실패하는 동안에는 서버의 파일이
+# 유일한 사본이라 지우지 않는다). 3년 보관과 그 뒤 삭제는 R2 감사 버킷의 규칙이 맡는다.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+[[ $# -ge 1 && $# -le 2 ]] || kasl_usage "사용법: kasl-access-record-export <사이트> [YYYY-MM-DD]"
+site="$1"
+kasl_check_site "$site"
+export TZ=Asia/Seoul
+day="${2:-$(date -d yesterday +%Y-%m-%d)}"
+[[ "$day" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || kasl_usage "날짜의 형식이 올바르지 않습니다: $day"
+next_day="$(date -d "$day + 1 day" +%Y-%m-%d)"
+job=access-log-export
+out_dir="$(kasl_site_dir "$site")/export/host"
+service_uid="$(id -u "${KASL_SERVICE_USER:-kasl}")"
+# 배포 설정은 서비스 사용자의 홈에 있다. 이 작업은 root의 systemd 유닛이라 HOME이 없거나 root의 것이다
+export KASL_CONF_ROOT="${KASL_CONF_ROOT:-$(getent passwd "${KASL_SERVICE_USER:-kasl}" | cut -d: -f6)/.config/kasl}"
+
+kasl_status_begin "$site" "$job" 26h
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+# 줄마다 시각, 출처, 프로세스, 사용자 id, 내용만 남긴다
+reduce='{
+    at: ((.__REALTIME_TIMESTAMP | tonumber) / 1000000 | todate),
+    source: (.SYSLOG_IDENTIFIER // ._COMM // "unknown"),
+    pid: (._PID // null),
+    uid: (._UID // null),
+    container: (.PODMAN_NAME // .CONTAINER_NAME // null),
+    message: (if (.MESSAGE | type) == "string" then .MESSAGE else "(읽을 수 없는 내용)" end)
+}'
+
+# 계정과 권한을 바꾸는 명령의 기록. _UID는 journald가 붙이는 값이라 흉내 낼 수 없다
+account_records=()
+for name in kasl-operators useradd usermod userdel groupadd groupdel gpasswd passwd chpasswd chage; do
+    account_records+=(+ "SYSLOG_IDENTIFIER=$name" _UID=0)
+done
+
+# 이름으로 누구나 logger를 부를 수 있는 것은 sudo의 줄도 같다. 진짜 sudo의 줄에는 journald가 실행한 사람의 uid(또는 root)를 붙이므로,
+# 내용이 말하는 계정과 줄의 uid가 다르면 "claimed_by"에 표시한다(지우지 않는다: 지어낸 줄도 누가 했는지 보여 준다)
+# shellcheck disable=SC2016  # jq의 변수다
+mark_sudo='if .source == "sudo" and .uid != null and .uid != "0" then
+    ([.message | capture("^\\s*(?<name>[^\\s:]+) : ") | $uids[.name] // "none"]
+        + [.message | capture(" by [^\\s(]*\\(uid=(?<uid>[0-9]+)\\)") | .uid] | first) as $claimed
+    | if $claimed != null and $claimed != .uid then .claimed_by = "내용이 말하는 계정과 이 줄을 남긴 사용자(uid)가 다릅니다" else . end
+    else . end'
+uids="$({ kasl_operator_history | jq -r 'select(.uid != null) | "\(.account):\(.uid)"' && getent passwd | cut -d: -f1,3; } |
+    jq -nR '[inputs | split(":") | {key: .[0], value: .[1]}] | from_entries')"
+
+fail() {
+    kasl_status_fail_after "$site" "$job" 26h "$1"
+    exit 1
+}
+
+journalctl --since "$day 00:00:00" --until "$next_day 00:00:00" --output json --no-pager \
+    SYSLOG_IDENTIFIER=sshd + SYSLOG_IDENTIFIER=sshd-session + SYSLOG_IDENTIFIER=sudo \
+    + SYSLOG_IDENTIFIER=kasl-cmd + SYSLOG_IDENTIFIER=kasl-maint + SYSLOG_IDENTIFIER=kasl-deploy \
+    + SYSLOG_IDENTIFIER=kasl-secret + SYSLOG_IDENTIFIER=kasl-log-preserve + SYSLOG_IDENTIFIER=kasl-svc \
+    + SYSLOG_IDENTIFIER=kasl-shell + SYSLOG_IDENTIFIER=kasl-db + SYSLOG_IDENTIFIER=amazon-ssm-agent \
+    + PODMAN_EVENT=exec + PODMAN_EVENT=exec_died \
+    "${account_records[@]}" \
+    >"$work/access.raw" || fail "journald에서 접속기록을 읽지 못했습니다"
+jq -c --argjson uids "$uids" "$reduce | $mark_sudo" "$work/access.raw" >"$work/access-$day.jsonl" || fail "접속기록을 정리하지 못했습니다"
+
+# --all: 없으면 journalctl이 4096바이트가 넘는 항목의 내용을 비워, 긴 문장이 기록에서 빠진다
+journalctl --since "$day 00:00:00" --until "$next_day 00:00:00" --output json --all --no-pager \
+    "_UID=$service_uid" "CONTAINER_NAME=$site-db" >"$work/db.raw" || fail "journald에서 DB 로그를 읽지 못했습니다"
+# 접두어(DB_ROLE_PREFIX)까지 이 사이트의 역할 이름 그대로 고른다
+ops_role="$(kasl_site_ops_role "$site")" || fail "site.conf에서 DB 역할의 이름을 읽지 못했습니다"
+# pgaudit 줄은 로그 접두어부터 고정해 고른다: 오류 줄에 실린 방문자 입력의 "AUDIT:"를 넣지 않는다
+kasl_pgaudit_select "$site" "$ops_role" <"$work/db.raw" >"$work/db.audit" || fail "pgaudit 줄을 고르지 못했습니다"
+jq -c "$reduce" "$work/db.audit" >"$work/pgaudit-$day.jsonl" || fail "pgaudit 기록을 정리하지 못했습니다"
+
+# 하루치 파일의 해시를 함께 둔다(위·변조 확인용)
+(cd "$work" && sha256sum "access-$day.jsonl" "pgaudit-$day.jsonl" >"SHA256SUMS-$day")
+
+for name in "access-$day.jsonl" "pgaudit-$day.jsonl" "SHA256SUMS-$day"; do
+    if [[ -e "$out_dir/$name" ]] && ! kasl_site_read "$out_dir/$name" | cmp -s "$work/$name" -; then
+        # 이미 올라갔을 수 있는 파일은 바꾸지 않는다(버킷이 잠겨 있어 덮어쓸 수 없다). 다시 만든 것은 다른 이름으로 둔다
+        target="$out_dir/${name%.*}.rerun-$(date -u +%H%M%S).${name##*.}"
+    else
+        target="$out_dir/$name"
+    fi
+    # 사이트 폴더는 서비스 사용자의 것이다. root 권한으로 쓰지 않고 권한을 내려서 쓴다
+    kasl_site_write "$target" 0644 <"$work/$name"
+done
+
+# 60일이 지난 파일은 감사 반출이 "서버 밖 저장소에 있다"고 확인한 것만 지운다. 확인되지 않은 파일은 남기고 수를 결과에 적는다:
+# 올리기 실패는 감사 반출의 결과(audit-upload)로 앱이 알린다
+unconfirmed="$(kasl_purge_confirmed "$out_dir" "$(kasl_export_confirmed_file "$site")" "$KASL_EXPORT_HOST_KEEP_DAYS")" ||
+    fail "오래된 접속기록 파일을 정리하지 못했습니다"
+[[ "$unconfirmed" =~ ^[0-9]+$ ]] || fail "오래된 접속기록 파일을 정리하지 못했습니다"
+((unconfirmed == 0)) || kasl_warn "업로드가 확인되지 않아 지우지 않은 파일이 ${unconfirmed}개 있습니다($out_dir). 감사 반출의 결과를 확인하세요"
+
+# 방문자 접속 로그는 사이트가 고른 날수(site.conf의 ACCESS_LOG_KEEP_DAYS, 처리방침에 적힌 날수) 뒤 파기한다.
+# Caddy가 날마다 파일을 바꾸며 그 날수가 지난 것을 지우지만, Caddy가 오래 멈춰 있었던 경우에 대비해 여기서 같은 날수로 한 번 더 지운다
+access_log_days="$(kasl_site_access_log_days "$site")" || fail "site.conf의 ACCESS_LOG_KEEP_DAYS를 읽지 못했습니다"
+kasl_site_run find "$(kasl_site_dir "$site")/logs/access" -maxdepth 1 -type f \
+    -mtime "+$((access_log_days - 1))" -delete 2>/dev/null || true
+
+# 운영자의 권한 기록(원본은 서버의 이 파일이다): 제외한 지 3년이 지난 사람의 줄을 지운다. 남은 운영자의 줄은 지우지 않는다
+purge_operator_history() {
+    local before kept
+    [[ -s "$KASL_OPERATOR_HISTORY" ]] || return 0
+    before="$(date -u -d "$KASL_OPERATOR_HISTORY_DAYS days ago" +%Y-%m-%dT%H:%M:%SZ)"
+    exec 9>"$KASL_OPERATOR_STATE/lock"
+    flock --wait 60 9 || return 1
+    kept="$(umask 077 && mktemp "$KASL_OPERATOR_STATE/.history.XXXXXXXX")" || return 1
+    # 읽을 수 없는 줄은 누구의 것인지 알 수 없어 그대로 둔다(server-check가 문제로 알린다)
+    if jq -nrR --arg before "$before" "
+        [inputs | {raw: ., valid: ($KASL_OPERATOR_HISTORY_VALID)} | .line = (if .valid then (.raw | fromjson) else null end)] | "'
+        ([.[].line | select(. != null)] | group_by(.account) | map(select((map(select(.action == "add" or .action == "remove")) | last) | .action == "remove" and .at < $before)
+            | .[0].account)) as $old
+        | .[] | select(.line.account as $account | $old | index($account) | not) | .raw' "$KASL_OPERATOR_HISTORY" >"$kept"; then
+        cmp -s "$kept" "$KASL_OPERATOR_HISTORY" || mv -f "$kept" "$KASL_OPERATOR_HISTORY" || return 1
+        rm -f "$kept"
+    else
+        rm -f "$kept"
+        return 1
+    fi
+    exec 9>&-
+}
+purge_operator_history || fail "보관 기간이 지난 운영자 기록을 지우지 못했습니다"
+
+details="$(jq -n -c --arg day "$day" --argjson access "$(wc -l <"$work/access-$day.jsonl")" \
+    --argjson pgaudit "$(wc -l <"$work/pgaudit-$day.jsonl")" --argjson unconfirmed "$unconfirmed" \
+    '{day: $day, access_lines: $access, pgaudit_lines: $pgaudit, unconfirmed_old_files: $unconfirmed}')"
+kasl_status_end "$site" "$job" ok "서버 접속기록 $day" 26h "$details"

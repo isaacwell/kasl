@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# kasl-db — 운영자가 자기 이름의 읽기 전용 역할로 사이트의 DB에 접속한다
+# docs/manual/operator/05-server-commands.md "DB에 직접 접속하기"
+#
+#   kasl-db <사이트> --reason <사유>                      psql을 연다. \q로 나온다
+#   kasl-db <사이트> --reason <사유> -- -c <SQL> [-c …]    그 문장만 실행한다
+#
+# - root 작업 권한이 있는 운영자만 쓴다: kasl-shell처럼 비밀번호 없는 도구 규칙에 없어 sudo 비밀번호를 묻고, 실행한 사람이 kasl-admin에 드는지도 본다.
+# - 역할은 <ops 역할>_<계정>이다. ops의 구성원이라 읽기만 한다. 실행한 문장이 그 이름으로 DB 로그에 남아(pgaudit) 누가 했는지 구분된다.
+# - 비밀번호가 없다. DB 컨테이너의 nobody로 psql을 띄우고, DB는 nobody를 이 모양의 이름에만 이어 준다(deploy/db/). psql의 \!로 연 셸도 nobody라
+#   postgres가 될 수 없다.
+# - 15분 동안 문장을 실행하지 않으면 DB가 세션을 끊는다. 다시 접속하려면 이 명령을 다시 실행한다.
+# - 사유와 열고 닫은 것(-c면 문장도)을 journald에 남긴다(서버 접속기록에 들어간다). 사유는 kasl-shell과 같은 까닭으로 줄의 맨 끝에 따옴표로 싸서 둔다.
+# - 막는 장치가 아니라 누가 했는지 남기는 길이다: kasl의 셸에 들어갈 수 있는 사람은 podman exec으로 postgres가 될 수 있다.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+usage() {
+    kasl_usage "사용법: kasl-db <사이트> --reason <사유> [-- -c <SQL> [-c <SQL>…]]"
+}
+
+# 인자를 읽어 site, reason, statements(배열)에 넣는다. 비밀번호를 묻기 전에 한 번, kasl로 바뀐 뒤에 한 번 부른다
+parse() {
+    site="" reason="" statements=()
+    [[ $# -ge 1 ]] || usage
+    site="$1"
+    shift
+    kasl_check_site "$site"
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --reason)
+                [[ $# -ge 2 ]] || usage
+                reason="$2"
+                shift 2
+                ;;
+            --reason=*)
+                reason="${1#--reason=}"
+                shift
+                ;;
+            --)
+                shift
+                [[ $# -gt 0 ]] || usage
+                while [[ $# -gt 0 ]]; do
+                    # psql의 다른 옵션(-U, -h, -f 등)은 받지 않는다: 역할과 접속 방법은 이 도구가 정한다
+                    [[ "$1" == -c && $# -ge 2 && -n "$2" ]] || kasl_usage "-- 뒤에는 -c \"<SQL>\"만 쓸 수 있습니다"
+                    statements+=("$2")
+                    shift 2
+                done
+                ;;
+            *) usage ;;
+        esac
+    done
+    [[ -n "$reason" ]] || kasl_usage "--reason <사유>가 필요합니다(서버 접속기록에 남습니다)"
+    kasl_check_reason "$reason" 200
+}
+
+parse "$@"
+kasl_as_service_user "$@"
+parse "$@"
+
+# 사람마다의 역할이므로 실행한 사람이 운영자의 계정이어야 한다. root(sudo kasl-db), kasl, 여러 사람이 쓰는 비상 계정은 여기서 걸린다
+uid="$(id -u "$KASL_INVOKER")"
+if ((uid < KASL_OPERATOR_UID_MIN || uid > KASL_OPERATOR_UID_MAX)); then
+    kasl_die "운영자의 계정에서 sudo 없이 실행하세요: kasl-db $site --reason \"<사유>\"
+지금 실행한 계정: $KASL_INVOKER. 비상 계정에서는 운영자 설명서 5장의 kasl-shell을 거치는 방법을 씁니다"
+fi
+kasl_in_group "$KASL_INVOKER" "$KASL_ADMIN_GROUP" ||
+    kasl_die "root 작업 권한이 있는 운영자만 DB에 직접 접속할 수 있습니다: $KASL_INVOKER"
+
+conf_dir="$(kasl_conf_dir "$site")"
+declare -A db=()
+kasl_read_conf db "$conf_dir/deploy/site.conf"
+[[ ! -e "$conf_dir/server.conf" ]] || kasl_read_conf db "$conf_dir/server.conf"
+kasl_db_settings db
+[[ "${db[DB_MODE]}" == container ]] ||
+    kasl_die "이 사이트의 DB는 외부 PostgreSQL입니다. DB를 맡은 DBA에게 요청하세요(KASL 문서 docs/site-guide/external-postgresql.md)"
+role="$(kasl_db_operator_role "${db[DB_ROLE_OPS]}" "$KASL_INVOKER")"
+
+# 접속 허용표가 이 도구가 기대하는 것인지, 문장이 기록되는지 확인한다. 기록되지 않는 DB에는 접속시키지 않는다
+settings="$(podman exec -i "$site-db" psql --username=postgres --dbname="$site" --no-psqlrc --tuples-only --no-align --field-separator=' ' \
+    --command "SELECT current_setting('hba_file'), current_setting('ident_file'), CASE WHEN current_setting('shared_preload_libraries') ~ 'pgaudit' THEN 'pgaudit' ELSE '-' END" </dev/null)" ||
+    kasl_die "DB에 닿지 못했습니다. 상태 보기: kasl-svc status $site $site-db.service"
+[[ "$settings" == "$KASL_DB_HBA_FILE $KASL_DB_IDENT_FILE "* ]] ||
+    kasl_die "DB가 KASL의 접속 허용표를 쓰지 않습니다. 점검 시간에 유닛을 다시 채우고 DB를 다시 시작하세요
+  kasl-render $site
+  kasl-svc restart $site $site-db.service"
+[[ "$settings" == *" pgaudit" ]] ||
+    kasl_die "DB에 pgaudit이 없어 실행한 문장이 기록되지 않습니다. 접속하지 않습니다. 운영자 설명서 4장 \"DB 이미지 변경하기\"대로 --db-image로 배포하세요"
+kasl_db_operator_open "$site" "${db[DB_ROLE_OPS]}" "$role" || kasl_die "DB 역할($role)을 준비하지 못했습니다. 접속하지 않습니다"
+# 30초 뒤 새 로그인을 닫는다. 이 명령이 먼저 끝나거나 연결이 끊겨도 닫는다
+(
+    trap '' HUP INT TERM
+    sleep 31
+    kasl_db_operator_close "$site" "$role"
+) </dev/null >/dev/null 2>&1 &
+
+note() { logger --tag kasl-db --priority auth.notice -- "user=$KASL_INVOKER site=$site role=$role $*"; }
+exec_options=(--user nobody --interactive --env PSQL_HISTORY=/dev/null --env "PGAPPNAME=kasl-db:$KASL_INVOKER")
+[[ ! -t 0 || ! -t 1 ]] || exec_options+=(--tty)
+psql=(psql "--username=$role" "--dbname=$site" --no-psqlrc --no-password)
+if ((${#statements[@]} > 0)); then
+    for statement in "${statements[@]}"; do psql+=(--command "$statement"); done
+    printf -v shown '%q ' "${statements[@]}"
+    note "action=run statement=${shown% } reason=${reason@Q}"
+    ended="done"
+else
+    note "action=open reason=${reason@Q}"
+    ended=close
+    [[ ! -t 1 ]] || kasl_info "$role 역할로 접속합니다. 읽기만 할 수 있고, 실행한 문장이 기록됩니다. 끝나면 \\q를 입력하세요"
+fi
+code=0
+trap 'note "action=$ended status=$code"' EXIT
+trap 'code=129; exit 129' HUP
+trap 'code=143; exit 143' TERM
+podman exec "${exec_options[@]}" "$site-db" "${psql[@]}" || code=$?
+exit "$code"

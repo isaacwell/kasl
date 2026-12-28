@@ -1,0 +1,10 @@
+# @SITE@-proxy.network — caddy, app. 인터넷 없음. Caddy는 고정 주소를 받고 앱은 그 주소에서 온 헤더만 믿는다
+# PROXY=external이면 Caddy 대신 게이트 컨테이너(@SITE@-gate)가 그 주소를 받는다
+# docs/manual/operator/01-overview.md "컨테이너 네트워크"
+[Unit]
+Description=KASL @SITE@ 네트워크 proxy
+
+[Network]
+NetworkName=@SITE@-proxy
+Subnet=10.90.3.0/24
+Internal=true

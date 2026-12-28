@@ -1,0 +1,23 @@
+#!/bin/sh
+# kasl — 이 사이트의 개발용 명령(KASL의 kasl-devtools) 실행 스크립트. 리눅스·macOS와 Git Bash에서 쓴다. Windows는 kasl.cmd
+#
+#   ./kasl <명령> [인자…]     예: ./kasl start --no-app, ./kasl build
+#   ./kasl help [명령]        명령 목록과 자세한 사용법(kaslInfra=recommended면 ops …도 나온다)
+#
+# Gradle(:backend:installKaslDev)로 kaslVersion과 같은 버전의 도구를 build/kasl-dev/에 설치하고(최신이면 바로 끝난다) 설치된
+# 시작 스크립트를 부른다. Gradle은 설치만 한다: 도구가 실행하는 컨테이너와 앱은 Gradle 밖에서 돈다. 필요한 것: JDK 25(JAVA_HOME
+# 또는 PATH의 java). 공개 저장소에 아직 없는 KASL을 쓸 때는 -PkaslRepo 대신 환경 변수 ORG_GRADLE_PROJECT_kaslRepo로 준다.
+# 루트는 이 파일의 위치로 정하므로 하위 폴더에서 ../kasl처럼 불러도 된다.
+# 이 파일은 KASL이 관리한다(./kasl upgrade가 KASL 버전에 맞춰 덮어쓴다). 고치지 않는다.
+set -eu
+
+root="$(cd "$(dirname "$0")" && pwd)"
+# Node의 컴파일 캐시와 Playwright의 변환 캐시를 OS 임시 폴더(/tmp, RAM일 수 있다)가 아니라 build/ 아래에 둔다. 이미 정했으면 그대로
+: "${NODE_COMPILE_CACHE:=$root/build/node-compile-cache}"
+: "${PLAYWRIGHT_TRANSFORM_CACHE_DIR:=$root/build/playwright-transform-cache}"
+export NODE_COMPILE_CACHE PLAYWRIGHT_TRANSFORM_CACHE_DIR
+if [ "${KASL_DEV_LAUNCHED:-}" != "$root" ]; then
+    "$root/gradlew" --quiet --project-dir "$root" :backend:installKaslDev
+fi
+# 마지막 줄은 exec로 둔다: 셸이 이 파일을 더 읽지 않으므로 ./kasl upgrade가 실행 중에 이 파일을 바꿔도 안전하다
+KASL_DEV_ROOT="$root" KASL_DEV_LAUNCHED="$root" exec "$root/build/kasl-dev/bin/kasl-dev" "$@"

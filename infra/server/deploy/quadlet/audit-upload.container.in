@@ -1,0 +1,51 @@
+# @SITE@-audit-upload.container — R2 감사 버킷에 올리기 (3년 잠금, 다시 적용 기록은 보관 날수만큼)
+# docs/environment/roles/audit-upload.md, docs/manual/operator/07-audit-export.md
+# 올리는 것: 감사 로그 봉인 단위(export/audit), 다시 적용 기록의 새 줄(replay), 서버 접속기록과 검사 결과 요약(export/host),
+# 서버 작업 결과(status). 잠긴 객체를 덮어쓰지 않고 새 객체로만 올린다. 앱에는 이 자격 증명이 없다.
+# 감사 반출을 기관 도구가 맡으면(AUDIT_UPLOAD=external) 이 유닛을 만들지 않는다
+# kasl-render-if: AUDIT_UPLOAD=recommended
+[Unit]
+Description=KASL @SITE@ 감사 버킷 올리기
+
+# 아웃바운드 프록시가 먼저 떠 있어야 한다
+Wants=@SITE@-outbound.service
+After=@SITE@-outbound.service
+
+[Container]
+ContainerName=@SITE@-audit-upload
+Image=@IMAGE_RCLONE@
+# 바깥으로는 인터넷 없는 outbound 네트워크의 아웃바운드 프록시(@SITE@-outbound)로만 나간다. 허용한 443 이름은 아웃바운드 프록시의 주소로 안다
+Network=@SITE@-outbound.network
+@OUTBOUND_ADD_HOSTS@
+UserNS=keep-id:uid=10004,gid=10004
+User=10004:10004
+ReadOnly=true
+# 읽기 전용 루트에 Podman이 저절로 붙이는 쓰기·실행 가능한 tmpfs(/run·/var/tmp·/dev/shm)를 끈다
+ReadOnlyTmpfs=false
+Tmpfs=/tmp:rw,noexec,nosuid,nodev,size=32m
+DropCapability=all
+NoNewPrivileges=true
+PidsLimit=128
+Volume=@SITE_DIR@/export/audit:/data/export/audit:ro
+Volume=@SITE_DIR@/export/host:/data/export/host:ro
+Volume=@SITE_DIR@/replay:/data/replay:ro
+Volume=@SITE_DIR@/status:/data/status:ro
+Volume=@SITE_DIR@/backup/state:/state:rw
+Volume=@KASL_HOME@/container:/opt/kasl/container:ro
+Environment=KASL_SITE=@SITE@
+Environment=KASL_R2_ENDPOINT=@R2_ENDPOINT@
+Environment=KASL_R2_BUCKET=@R2_AUDIT_BUCKET@
+Environment=HOME=/tmp
+Secret=@SITE@.audit.r2-access-key-id,type=mount,target=/run/kasl/secrets/r2-access-key-id,uid=10004,gid=10004,mode=0400
+Secret=@SITE@.audit.r2-secret-access-key,type=mount,target=/run/kasl/secrets/r2-secret-access-key,uid=10004,gid=10004,mode=0400
+Entrypoint=/bin/sh
+Exec=/opt/kasl/container/audit-upload.sh
+
+[Service]
+Type=oneshot
+MemoryMax=@BACKUP_MEMORY@
+Nice=10
+TimeoutStartSec=1h
+# 다음 결과는 2시간 안에 나와야 한다(1시간마다 돈다)
+ExecStartPre=@KASL_HOME@/tools/kasl-status begin @SITE@ audit-upload --next 2h
+ExecStopPost=@KASL_HOME@/tools/kasl-status end @SITE@ audit-upload --from-service --next 2h --details-file @SITE_DIR@/backup/state/audit-upload.details.json

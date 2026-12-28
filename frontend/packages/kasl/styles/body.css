@@ -1,0 +1,265 @@
+/*
+ * 에디터로 쓴 본문(서버의 출력본)의 모양. 공개 화면과 관리자 미리보기가 함께 쓴다.
+ * 본문 안의 요소는 서버가 낸 HTML이라 클래스를 붙일 수 없어, `<BodyHtml>`이 붙이는 [data-kasl-body] 아래에서 꾸민다.
+ *
+ * 가져오기: `@import '@isaacwell/kasl/styles/body.css';` (관리자 화면은 admin.css가 이미 가져온다)
+ * 색은 토큰만 쓴다. 공개 화면의 토큰에 없을 수 있는 것(--color-line-strong, --color-link, --color-surface-raised)은
+ * 있는 토큰으로 물러난다. 사이트가 모양을 바꾸려면 같은 선택자를 자기 스타일에서 덮어쓴다(@layer components).
+ */
+@layer components {
+  [data-kasl-body] {
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  [data-kasl-body] > * + * {
+    margin-top: 0.75rem;
+  }
+
+  [data-kasl-body] h2 {
+    margin-top: 2rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  [data-kasl-body] h3 {
+    margin-top: 1.5rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  [data-kasl-body] h4 {
+    margin-top: 1.25rem;
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  [data-kasl-body] > :first-child {
+    margin-top: 0;
+  }
+
+  [data-kasl-body] ul {
+    padding-inline-start: 1.5rem;
+    list-style: disc;
+  }
+
+  [data-kasl-body] ol {
+    padding-inline-start: 1.5rem;
+    list-style: decimal;
+  }
+
+  [data-kasl-body] li + li,
+  [data-kasl-body] li > * + * {
+    margin-top: 0.25rem;
+  }
+
+  [data-kasl-body] blockquote {
+    padding-inline-start: 1rem;
+    border-inline-start: 4px solid var(--color-line-strong, var(--color-line));
+  }
+
+  [data-kasl-body] blockquote > * + * {
+    margin-top: 0.75rem;
+  }
+
+  [data-kasl-body] hr {
+    margin-block: 1.5rem;
+    border: 0;
+    border-top: 2px solid var(--color-line-strong, var(--color-line));
+  }
+
+  /* 링크는 색만으로 구분하지 않는다: 밑줄을 긋는다 (KWCAG 5.4.1) */
+  [data-kasl-body] a {
+    color: var(--color-link, var(--color-primary, currentcolor));
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+
+  /* 새 창으로 열리는 링크의 알림 글자 " (새 창)". 링크의 일부로 읽힌다 (KWCAG 6.4.3, 7.2.1) */
+  [data-kasl-body] [data-kasl-new-window] {
+    font-size: 0.875em;
+    white-space: nowrap;
+  }
+
+  /* 이미지: 본문 폭을 넘지 않고, width·height 속성의 비율로 자리를 미리 잡는다(화면이 밀리지 않게) */
+  [data-kasl-body] img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  /*
+   * 공개 처리방침의 자동 목차: 서버가 서문 다음에 넣는 <nav data-kasl-toc><details open>.
+   * 늘 펼친 채로 오고(JS 없이도 보인다) 방문자가 이름표를 눌러 접을 수 있다. 번호는 붙이지 않는다(본문 제목의 글자 그대로).
+   */
+  [data-kasl-body] [data-kasl-toc] {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-line-strong, var(--color-line));
+    border-radius: var(--radius-card, 0.5rem);
+  }
+
+  /* 이름표는 누르는 자리라 높이 2.75rem을 확보한다 (WCAG 2.5.8) */
+  [data-kasl-body] :where([data-kasl-toc]) summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  [data-kasl-body] [data-kasl-toc] ol {
+    padding-inline-start: 0;
+    list-style: none;
+  }
+
+  [data-kasl-body] [data-kasl-toc] ol ol {
+    margin-top: 0.25rem;
+    padding-inline-start: 1.25rem;
+  }
+
+  /* 항목 사이를 띄워 좁은 화면에서도 링크를 나눠 누를 수 있게 한다 */
+  [data-kasl-body] [data-kasl-toc] li + li {
+    margin-top: 0.375rem;
+  }
+
+  /* 목차로 옮긴 제목: 초점 표시가 제목 글자에 붙지 않게 조금 띄운다 */
+  [data-kasl-body] :is(h2, h3)[id]:focus-visible {
+    outline-offset: 4px;
+  }
+
+  /* 종이에서는 목차 링크를 누를 수 없다: 인쇄할 때는 빼고 본문의 제목으로 읽는다 */
+  @media print {
+    [data-kasl-body] [data-kasl-toc] {
+      display: none;
+    }
+  }
+
+  /* 이미지 내용을 옮긴 글: 이미지 바로 아래의 접을 수 있는 영역 */
+  [data-kasl-body] details[data-kasl-long-description] {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-line-strong, var(--color-line));
+    border-radius: var(--radius-card, 0.5rem);
+  }
+
+  [data-kasl-body] details[data-kasl-long-description] > summary {
+    min-height: 1.5rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  [data-kasl-body] details[data-kasl-long-description][open] > summary {
+    margin-bottom: 0.5rem;
+  }
+
+  /*
+   * 표: 제목(caption)과 칸의 테두리. 글자는 칸 안에서 줄을 바꾸되 칸이 한두 글자 폭까지 줄지는 않는다: 열이 많아 넘치면
+   * `<BodyHtml>`이 감싼 상자 안에서만 가로로 스크롤한다. 열이 둘인 표는 320px 화면에서도 넘치지 않는다
+   */
+  [data-kasl-body] [data-kasl-body-table] {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  [data-kasl-body] table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  [data-kasl-body] caption {
+    padding-bottom: 0.5rem;
+    font-weight: 700;
+    text-align: start;
+    caption-side: top;
+  }
+
+  /* 표 요약(구조, 읽는 방법)은 제목 아래에 보통 굵기로 */
+  [data-kasl-body] caption [data-kasl-table-summary] {
+    display: block;
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+
+  [data-kasl-body] th,
+  [data-kasl-body] td {
+    min-width: 6.5em;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--color-line-strong, var(--color-line));
+    text-align: start;
+    vertical-align: top;
+  }
+
+  /* 제목 칸은 색만이 아니라 굵은 글자로도 구분한다 */
+  [data-kasl-body] th {
+    background: var(--color-surface-raised, transparent);
+    font-weight: 700;
+  }
+
+  [data-kasl-body] td > * + *,
+  [data-kasl-body] th > * + * {
+    margin-top: 0.5rem;
+  }
+
+  /*
+   * 관리자가 고른 글자 색. 서버가 style 속성에 변수로 실어 준다:
+   * --kasl-text-light(고른 색), --kasl-text-dark(어두운 바탕에서 대비 기준을 넘게 밝기만 보정한 색, 공개 다크 모드를 켠 사이트만).
+   * 어느 쪽을 쓸지는 다른 토큰과 같이 color-scheme이 정한다(dark.css). 다크 모드를 켜지 않은 화면은 밝은 값만 쓴다.
+   */
+  [data-kasl-body] [data-kasl-color] {
+    color: light-dark(var(--kasl-text-light), var(--kasl-text-dark, var(--kasl-text-light)));
+  }
+
+  /* Windows 대비 테마에서는 시스템이 고른 글자 색을 따른다 */
+  @media (forced-colors: active) {
+    [data-kasl-body] [data-kasl-color] {
+      color: CanvasText;
+    }
+  }
+
+  /* 동영상: 폭에 맞춘 16:9 틀과 그 아래의 대본 */
+  [data-kasl-body] [data-kasl-video] iframe {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 0;
+    aspect-ratio: 16 / 9;
+  }
+
+  /*
+   * 화면 해설판 링크와 "배경 음악뿐" 알림. 링크는 줄 하나를 차지하고 누르는 높이를 24px 이상으로 잡는다
+   * (WCAG 2.5.8, 문장 속 링크가 아니다)
+   */
+  [data-kasl-body] [data-kasl-described-version],
+  [data-kasl-body] [data-kasl-video-note] {
+    margin-top: 0.5rem;
+  }
+
+  [data-kasl-body] [data-kasl-described-version] a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 24px;
+    padding-block: 0.125rem;
+  }
+
+  [data-kasl-body] [data-kasl-transcript] {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-inline-start: 4px solid var(--color-line-strong, var(--color-line));
+  }
+
+  [data-kasl-body] [data-kasl-transcript] > * + * {
+    margin-top: 0.5rem;
+  }
+
+  /*
+   * 인쇄한 표에서는 링크의 이름만으로 어디인지 알 수 없다(예: 처리방침의 재수탁자 목록). 다른 사이트로 가는 링크 뒤에 주소를 적는다
+   */
+  @media print {
+    [data-kasl-body] td a[href^='https://']::after {
+      content: ' (' attr(href) ')';
+      overflow-wrap: anywhere;
+    }
+  }
+}

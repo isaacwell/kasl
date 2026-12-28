@@ -1,0 +1,9 @@
+# @SITE@-imaging.network — app, imaging. 인터넷 없음. imaging은 DB에 닿지 않는다
+# docs/manual/operator/01-overview.md "컨테이너 네트워크"
+[Unit]
+Description=KASL @SITE@ 네트워크 imaging
+
+[Network]
+NetworkName=@SITE@-imaging
+Subnet=10.90.2.0/24
+Internal=true

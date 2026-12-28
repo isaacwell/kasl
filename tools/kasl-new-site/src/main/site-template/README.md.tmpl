@@ -1,0 +1,37 @@
+# {{site_name}}
+
+KASL로 만든 사이트입니다. 코어(인증, 감사 로그, 파일, 공개 화면 서버, 기본 화면 레이아웃)는 KASL 패키지가 주고, 이 저장소에는 사이트의 기능과 설정만 둡니다. KASL 버전은 `gradle.properties`의 `kaslVersion`입니다.
+
+## 처음 한 번
+
+1. Java 25, Node.js 24 LTS(22.12 이상 25 미만), Podman(루트 없는 모드)이 있어야 합니다.
+2. `./kasl update dependency-locks`로 잠금 파일을 만듭니다(백엔드 `backend/gradle.lockfile`은 `./gradlew backend:dependencies --write-locks`, 프론트 `frontend/package-lock.json`은 `npm install`). 둘 다 첫 커밋에 넣습니다. 의존성을 바꿀 때마다 같은 명령으로 다시 씁니다.{{kasl_infra_first_steps}}{{kasl_ci_first_steps}}{{kasl_npm_note}}
+
+## 명령
+
+| 하려는 일 | 명령 |
+| --- | --- |
+| 전체 검사 (포맷·린트·컴파일·테스트, 프론트 빌드, 실행 jar) | `./kasl build` (`./gradlew build`와 같습니다). 생성 파일(`frontend/src/generated/`)을 먼저 다시 만들고, 바뀌면 끝에 알립니다(함께 커밋합니다) |
+| 커밋 전에 포맷 맞추기 | `./kasl format` |
+| push 전 전체 검사 (빌드·테스트, 비밀 값 유출, 정적 분석, 이미지 취약점) | `./kasl check all`{{kasl_ci_check_all}} |
+| 이 PC의 개발용 실행(운영 서버와 관계없음) | `./kasl dev`(Ctrl+C로 끝냄), `./kasl start [--no-app]` / `status` / `restart` / `stop`(데이터는 남음) / `reset`(stop 뒤에, 데이터를 지움) |
+| 개발용 명령의 목록 (실제 서버 E2E, 정적 분석, 릴리스, 업그레이드. 권장 인프라를 쓰면 사이트 설정·배포·서버 도구도) | `./kasl help` |
+
+Windows의 PowerShell에서는 `.\kasl.cmd <명령>`, 명령 프롬프트에서는 `kasl <명령>`으로 씁니다.
+
+사용법은 이 사이트의 KASL 버전(`kaslVersion`)의 KASL 문서를 따릅니다. 레시피와 사이트 안내는 이 저장소의 `.claude/kasl/docs/`에 그 버전의 사본이 있습니다(`./kasl upgrade`가 함께 바꾸고, 손으로 고치면 빌드가 실패합니다). 그 밖의 문서는 같은 태그(처음 `v{{kasl_version}}`)의 KASL 저장소에 있습니다.
+
+| 하려는 일 | KASL 문서 |
+| --- | --- |
+| 처음 한 번의 자세한 것, 개발 PC에서 실행하기, 관리자 주소, 설정, 선택 모듈 | `.claude/kasl/docs/site-guide/new-site.md` |
+| 기능을 더하고 고치는 일상의 순서, AI 도구(Claude Code)와 일하는 법, 지킬 규칙 | `.claude/kasl/docs/site-guide/develop.md` |
+| 무엇을 언제 테스트하나(단위·통합·E2E·CI) | `.claude/kasl/docs/site-guide/testing.md` |
+| 사이트를 열기 전 점검(규모·대상 기준부터) | `.claude/kasl/docs/site-guide/opening-checklist.md` |
+| 물건이나 유료 서비스를 판매하는 사이트의 설정과 만들 것 | `.claude/kasl/docs/site-guide/selling.md` |
+| KASL 버전 올리기(`./kasl upgrade`) | `.claude/kasl/docs/site-guide/upgrade.md` |
+| 릴리스와 배포 | `.claude/kasl/docs/site-guide/release-deploy.md` (권장 인프라는 KASL 저장소의 운영자 설명서 `docs/manual/operator/`도) |
+| 운영 환경 조건(권장 인프라 없이 배포하거나 역할 일부를 기관 것으로 바꿀 때) | KASL 저장소의 `docs/environment/README.md` |
+| 기능 만들기 | `./kasl new feature <이름> --type post\|ordered\|page`(견본을 복사해 이름을 바꿉니다), 레시피 `.claude/kasl/docs/recipes/` (Claude Code에서는 `new-feature` 스킬). 견본 기능 전체는 `./kasl extract samples`가 `build/kasl-samples/`에 꺼냅니다 |
+| KASL 기본값(화면 배치, 토큰, 백엔드 빈) 바꾸기 | `.claude/kasl/docs/recipes/overrides.md` |
+
+이 저장소의 Claude Code 지침은 `CLAUDE.md`와 `.claude/kasl/KASL.md`입니다.

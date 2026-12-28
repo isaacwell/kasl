@@ -1,0 +1,12 @@
+# kasl-deployed@<사이트>.path — 배포 직후 컨테이너 이미지 저장소 검사를 부른다
+# kasl-deploy가 배포를 마치면 status/.deployed를 고쳐 쓴다.
+# kasl 사용자는 root 유닛을 직접 시작할 수 없으므로 파일 변화로 알린다.
+[Unit]
+Description=KASL %i 배포 감시 (이미지 저장소 검사)
+
+[Path]
+PathChanged=/srv/%i/status/.deployed
+Unit=kasl-malware-scan-images@%i.service
+
+[Install]
+WantedBy=paths.target

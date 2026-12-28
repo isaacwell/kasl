@@ -1,0 +1,34 @@
+// semgrep 규칙의 견본(TypeScript, React). "ruleid:"는 바로 다음 줄을 잡아야 하고 "ok:"는 잡지 말아야 한다.
+
+export function Body({ html, text }: { html: string; text: string }) {
+  return (
+    <div>
+      {/* ruleid: kasl-react-dangerous-html */}
+      <div dangerouslySetInnerHTML={{ __html: html }} />
+      {/* ok: kasl-react-dangerous-html */}
+      <p>{text}</p>
+    </div>
+  );
+}
+
+export function render(target: HTMLElement, html: string, text: string) {
+  // ruleid: kasl-dom-html-sink
+  target.innerHTML = html;
+  // ruleid: kasl-dom-html-sink
+  target.insertAdjacentHTML('beforeend', html);
+  // ruleid: kasl-dom-html-sink
+  document.write(html);
+  // ok: kasl-dom-html-sink
+  target.textContent = text;
+}
+
+export function run(code: string) {
+  // ruleid: kasl-js-eval
+  eval(code);
+  // ruleid: kasl-js-eval
+  const f = new Function('a', code);
+  // ruleid: kasl-js-eval
+  setTimeout('alert(1)', 10);
+  // ok: kasl-js-eval
+  setTimeout(() => f(1), 10);
+}

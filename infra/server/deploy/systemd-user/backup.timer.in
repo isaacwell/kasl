@@ -1,0 +1,12 @@
+# @SITE@-backup.timer — 매일 새벽 3시 (작업이 겹치지 않게 나눈다: 검사 1시, 백업 3시, 재부팅 4시)
+# kasl-render-if: BACKUP=recommended
+[Unit]
+Description=KASL @SITE@ 백업 (매일 03:00)
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Seoul
+Persistent=true
+Unit=@SITE@-backup.service
+
+[Install]
+WantedBy=timers.target

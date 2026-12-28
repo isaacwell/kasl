@@ -1,0 +1,12 @@
+# @SITE@-audit-upload.timer — 1시간마다 (다시 적용 기록은 1시간마다 올린다)
+# kasl-render-if: AUDIT_UPLOAD=recommended
+[Unit]
+Description=KASL @SITE@ 감사 버킷 올리기 (매시 20분)
+
+[Timer]
+OnCalendar=*-*-* *:20:00
+Persistent=true
+Unit=@SITE@-audit-upload.service
+
+[Install]
+WantedBy=timers.target

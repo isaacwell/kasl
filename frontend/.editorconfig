@@ -1,0 +1,18 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+max_line_length = 100
+
+[*.md]
+trim_trailing_whitespace = false
+
+# 에디터가 낸 바이트 그대로 둔 견본이다 (끝 줄바꿈 없음, `test/editor-output.test.ts`)
+[packages/kasl/test/fixtures/editor-output/*.html]
+insert_final_newline = false
+trim_trailing_whitespace = false

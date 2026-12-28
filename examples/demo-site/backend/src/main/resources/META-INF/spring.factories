@@ -1,0 +1,5 @@
+dev.isaacwell.kasl.db.ModuleMigration=org.example.demo.SampleMigrations$ExamplePost,\
+  org.example.demo.SampleMigrations$ExampleOrdered,\
+  org.example.demo.SampleMigrations$ExamplePage,\
+  org.example.demo.SampleMigrations$MemberPost,\
+  org.example.demo.SampleMigrations$SampleOrder

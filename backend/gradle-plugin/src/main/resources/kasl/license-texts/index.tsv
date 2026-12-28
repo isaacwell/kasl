@@ -1,0 +1,54 @@
+# 라이선스 원문을 jar에 담지 않은 구성 요소의 원문. 고지 파일(generateThirdPartyNotices)이 버전까지 같은 구성 요소에 싣는다.
+# 한 줄: 구성 요소, 버전, 종류(LICENSE 또는 NOTICE), 이 폴더의 파일, 받은 주소(그 버전의 태그), 파일의 sha256. 사이는 탭이다.
+# 버전을 올리면 그 버전의 태그에서 원문을 다시 받아 비교하고 줄을 고친다. 원문은 받은 그대로 둔다(글자를 고치지 않는다).
+# j2objc의 LICENSE는 변환기 전체의 것이라 첫 부분(Apache-2.0, 202줄, apache-2.0.txt와 같다)만 싣는다: 주석 jar의 라이선스는 POM에 적힌 Apache-2.0 하나다.
+# standardwebhooks(선택 모듈 kasl-ai-anthropic의 의존성)는 1.2.0의 태그가 없어 버전을 1.2.0으로 올린 커밋의 원문을 적는다.
+# apache-2.0-no-leading-line.txt는 apache-2.0.txt와 맨 앞의 빈 줄만 다르다(받은 그대로 둔다).
+# okhttp·okio·kotlin·victools·openai-java·opentelemetry·annotations는 선택 모듈 kasl-ai-anthropic·kasl-ai-openai의 의존성이다. okhttp의 NOTICE는 jar 안에서 라이선스 자리가 아닌 패키지 폴더에 있어 여기에 둔다.
+# kotlin-stdlib(kotlin.time)과 kotlin-reflect(안에 든 protobuf)는 Kotlin 저장소의 license/README.md가 밝힌 BSD 코드를 담고 있어 그 원문도 싣는다.
+ch.qos.logback:logback-classic	1.6.8	LICENSE	logback.txt	https://raw.githubusercontent.com/qos-ch/logback/v_1.6.8/LICENSE.txt	f1eedf4f2cb9e901d6ae549a06d0c20dcde0136d37e38b50adaf51d4673f66d2
+ch.qos.logback:logback-core	1.6.8	LICENSE	logback.txt	https://raw.githubusercontent.com/qos-ch/logback/v_1.6.8/LICENSE.txt	f1eedf4f2cb9e901d6ae549a06d0c20dcde0136d37e38b50adaf51d4673f66d2
+com.ethlo.time:itu	1.17.0	LICENSE	itu.txt	https://raw.githubusercontent.com/ethlo/itu/v1.17.0/LICENSE	b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1
+com.google.errorprone:error_prone_annotations	2.53.0	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/google/error-prone/v2.53.0/COPYING	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+com.google.guava:listenablefuture	9999.0-empty-to-avoid-conflict-with-guava	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/google/guava/v27.0/COPYING	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+com.google.j2objc:j2objc-annotations	3.1	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/google/j2objc/3.1/LICENSE	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+com.networknt:json-schema-validator	3.0.9	LICENSE	json-schema-validator.txt	https://raw.githubusercontent.com/networknt/json-schema-validator/3.0.9/LICENSE	58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd
+com.networknt:json-schema-validator	3.0.9	NOTICE	json-schema-validator-notice.txt	https://raw.githubusercontent.com/networknt/json-schema-validator/3.0.9/NOTICE	e07548ec1594ee4bf91da37db97e6d331aa05948ec9a7ba2257a065a08e84038
+com.sun.istack:istack-commons-runtime	4.1.2	LICENSE	istack-commons.txt	https://raw.githubusercontent.com/eclipse-ee4j/jaxb-istack-commons/4.1.2/LICENSE.md	525447f3da8d1e96f48760714de8b27fbc5c5452b5283c9d74dfde810d95f30a
+com.sun.istack:istack-commons-runtime	4.1.2	NOTICE	istack-commons-notice.txt	https://raw.githubusercontent.com/eclipse-ee4j/jaxb-istack-commons/4.1.2/NOTICE.md	47c2e638db178ecd17f586cc2ec464f4c886b2354b619b839d6b80d4ed0a1807
+com.webauthn4j:webauthn4j-core	0.32.1.RELEASE	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/webauthn4j/webauthn4j/0.32.1.RELEASE/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+com.zaxxer:HikariCP	7.1.0	LICENSE	hikaricp.txt	https://raw.githubusercontent.com/brettwooldridge/HikariCP/HikariCP-7.1.0/LICENSE	73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68
+jakarta.validation:jakarta.validation-api	3.1.1	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/jakartaee/validation/3.1.1/license.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+jakarta.validation:jakarta.validation-api	3.1.1	NOTICE	jakarta-validation-notice.txt	https://raw.githubusercontent.com/jakartaee/validation/3.1.1/NOTICE.md	ec537c7af98d652c6cd2da2d67b344f37c1bab1fb8ee98600b7d072856015d8d
+net.javacrumbs.shedlock:shedlock-core	7.12.0	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/lukas-krecan/ShedLock/shedlock-parent-7.12.0/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+net.javacrumbs.shedlock:shedlock-provider-jdbc-template	7.12.0	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/lukas-krecan/ShedLock/shedlock-parent-7.12.0/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+net.javacrumbs.shedlock:shedlock-spring	7.12.0	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/lukas-krecan/ShedLock/shedlock-parent-7.12.0/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+net.javacrumbs.shedlock:shedlock-sql-support	7.12.0	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/lukas-krecan/ShedLock/shedlock-parent-7.12.0/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+org.antlr:antlr4-runtime	4.13.2	LICENSE	antlr4.txt	https://raw.githubusercontent.com/antlr/antlr4/4.13.2/LICENSE.txt	3db1fb3ee79a4b4f9918fc4d0f6133bf18a3cf787f126cd22f8aa9b862281c0c
+org.flywaydb:flyway-database-postgresql	12.11.0	LICENSE	flyway.txt	https://raw.githubusercontent.com/flyway/flyway/flyway-12.11.0/LICENSE.txt	6707b7b3ba3220ab64a81a5ab869ffecc3a6a023e9488ea08b897471b069c078
+org.jboss.logging:jboss-logging	3.6.3.Final	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/jboss-logging/jboss-logging/v3.6.3.Final/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+org.jspecify:jspecify	1.0.1	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/jspecify/jspecify/v1.0.1/LICENSE	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+org.snakeyaml:snakeyaml-engine	3.0.1	LICENSE	snakeyaml.txt	https://bitbucket.org/snakeyaml/snakeyaml-engine/raw/snakeyaml-engine-3.0.1/LICENSE.txt	a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9
+org.yaml:snakeyaml	2.7	LICENSE	snakeyaml.txt	https://codeberg.org/snakeyaml/snakeyaml/raw/tag/snakeyaml-2.7/LICENSE.txt	a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9
+com.standardwebhooks:standardwebhooks	1.2.0	LICENSE	standardwebhooks.txt	https://raw.githubusercontent.com/standard-webhooks/standard-webhooks/4516c7a633b920055ef09416896f340d7f8a9f9a/libraries/LICENSE	5ec8c7b26b64d881a6706617bed25c049f97f2f35de034c756de8546fd6dbe27
+com.squareup.okhttp3:okhttp	4.12.0	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/square/okhttp/parent-4.12.0/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+com.squareup.okhttp3:okhttp	4.12.0	NOTICE	okhttp-publicsuffix-notice.txt	https://raw.githubusercontent.com/square/okhttp/parent-4.12.0/okhttp/src/main/resources/okhttp3/internal/publicsuffix/NOTICE	8a9c58fbded5ea3474315e4a9824ca8b1486098a1a03e897e0b19419d5e1876a
+com.squareup.okio:okio	3.6.0	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/square/okio/parent-3.6.0/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+com.squareup.okio:okio-jvm	3.6.0	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/square/okio/parent-3.6.0/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+org.jetbrains.kotlin:kotlin-reflect	2.4.21	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/JetBrains/kotlin/v2.4.21/license/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+org.jetbrains.kotlin:kotlin-reflect	2.4.21	LICENSE	kotlin-protobuf.txt	https://raw.githubusercontent.com/JetBrains/kotlin/v2.4.21/license/third_party/protobuf_license.txt	31c7505c31a1ea8557a5362cd69946dc9f5ee80fac8fa1d1b1531c08530497b0
+org.jetbrains.kotlin:kotlin-stdlib	2.4.21	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/JetBrains/kotlin/v2.4.21/license/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+org.jetbrains.kotlin:kotlin-stdlib	2.4.21	LICENSE	kotlin-threetenbp.txt	https://raw.githubusercontent.com/JetBrains/kotlin/v2.4.21/license/third_party/threetenbp_license.txt	d1bc53b493a3ab387b42717ed5c4b1976a5048996f81154278100bff86d39331
+org.jetbrains.kotlin:kotlin-stdlib-common	2.4.21	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/JetBrains/kotlin/v2.4.21/license/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+org.jetbrains.kotlin:kotlin-stdlib-jdk7	2.4.21	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/JetBrains/kotlin/v2.4.21/license/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+org.jetbrains.kotlin:kotlin-stdlib-jdk8	2.4.21	LICENSE	apache-2.0.txt	https://raw.githubusercontent.com/JetBrains/kotlin/v2.4.21/license/LICENSE.txt	cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
+com.github.victools:jsonschema-generator	4.38.0	LICENSE	apache-2.0-no-leading-line.txt	https://raw.githubusercontent.com/victools/jsonschema-generator/v4.38.0/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+com.github.victools:jsonschema-module-jackson	4.38.0	LICENSE	apache-2.0-no-leading-line.txt	https://raw.githubusercontent.com/victools/jsonschema-generator/v4.38.0/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+com.github.victools:jsonschema-module-swagger-2	4.38.0	LICENSE	apache-2.0-no-leading-line.txt	https://raw.githubusercontent.com/victools/jsonschema-generator/v4.38.0/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+com.openai:openai-java	4.119.0	LICENSE	openai-java.txt	https://raw.githubusercontent.com/openai/openai-java/v4.119.0/LICENSE	636eb7d79da9bb6d515a4b3fd417aa26679eb3cf16396ddab4bc55fa74e616e4
+com.openai:openai-java-client-okhttp	4.119.0	LICENSE	openai-java.txt	https://raw.githubusercontent.com/openai/openai-java/v4.119.0/LICENSE	636eb7d79da9bb6d515a4b3fd417aa26679eb3cf16396ddab4bc55fa74e616e4
+com.openai:openai-java-core	4.119.0	LICENSE	openai-java.txt	https://raw.githubusercontent.com/openai/openai-java/v4.119.0/LICENSE	636eb7d79da9bb6d515a4b3fd417aa26679eb3cf16396ddab4bc55fa74e616e4
+io.opentelemetry:opentelemetry-api	1.68.0	LICENSE	apache-2.0-no-leading-line.txt	https://raw.githubusercontent.com/open-telemetry/opentelemetry-java/v1.68.0/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+io.opentelemetry:opentelemetry-common	1.68.0	LICENSE	apache-2.0-no-leading-line.txt	https://raw.githubusercontent.com/open-telemetry/opentelemetry-java/v1.68.0/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+io.opentelemetry:opentelemetry-context	1.68.0	LICENSE	apache-2.0-no-leading-line.txt	https://raw.githubusercontent.com/open-telemetry/opentelemetry-java/v1.68.0/LICENSE	c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4
+org.jetbrains:annotations	17.0.0	LICENSE	jetbrains-annotations.txt	https://raw.githubusercontent.com/JetBrains/java-annotations/17.0.0/LICENSE.txt	8c1e966c7855fb54027bcaf6ebe7a43abe4785791e8cf9148c363761d493d097

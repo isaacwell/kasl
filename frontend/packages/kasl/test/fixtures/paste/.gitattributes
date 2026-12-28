@@ -1,0 +1,4 @@
+# 실물 클립보드 내용: 줄 끝(CRLF)까지 받은 그대로 둔다(줄 끝 변환도 붙여넣기 시험의 대상이다)
+* -text
+README.md text eol=lf
+.gitattributes text eol=lf

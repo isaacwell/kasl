@@ -1,0 +1,33 @@
+# 단계가 통과해도 요약에 잡히지 않는 "돌지 않은 검사"의 고정값. ./kasl-repo check expected가 읽고 ./kasl-repo check all이
+# 통과한 단계마다 비교한다. 수가 달라지면 그 단계가 실패한다: 의도한 변화일 때만 이 파일을 함께 고친다.
+#
+# playwright <단계> <실행 순서대로, 돌지 않은 테스트(skipped·did not run)의 수>
+#   한 단계에 줄이 여럿이면 어느 하나와 같으면 된다.
+#
+# 화면 E2E는 엔진마다 작업 하나다(기본 실행은 Chromium만 돈다). 코어 화면: Chromium은 0건, Firefox·WebKit에서 돌지 않는 14건
+#   (editor-ime.spec.ts 11건과 editor-drop.spec.ts의 OS 파일 놓기 1건: CDP가 있는 Chromium에서만, editor-paste.spec.ts 1건과 auth.spec.ts "복구 코드 복사" 1건:
+#   클립보드 권한을 미리 줄 수 있는 것은 Chromium뿐. 복사 실패 쪽 안내는 단위 테스트 admin-recovery-codes.test.tsx가 본다)
+playwright ui-core-chromium 0
+playwright ui-core-firefox 14
+playwright ui-core-webkit 14
+# 데모 사이트(엔진마다 관리자 화면과 공개 화면을 한 실행으로)
+playwright ui-demo-chromium 0
+playwright ui-demo-firefox 0
+playwright ui-demo-webkit 0
+# 실제 서버(--all-engines·--strict): 엔진마다 스택 하나씩 셋을 동시에 돌리고 출력은 스택 차례로 고정한다. Chromium 스택의 기본 구성,
+# 점검 구성, 둘째 구성, 셋째 구성, 넷째 구성, 이어서 Firefox 스택, WebKit 스택이 같은 차례로. 스택마다 서버가 따로라 첫 관리자 등록
+# first-admin.setup.ts의 준비 세 건(첫 관리자 등록, 첫 처리방침 시행, 첫 이용약관 시행)은 스택마다 기본 구성에서 한 번 돌고, 점검 구성,
+# 둘째 구성, 셋째 구성, 넷째 구성에서는 이미 끝나 3건을 건너뛴다. 넷째 준비(켠 방문자 AI가 새 처리방침을 시행해야 질문을 받는지)는
+# AI를 켠 둘째 구성에서만 돌아, 나머지 구성에서 1건을 더 건너뛴다
+playwright e2e 1 4 3 4 4 1 4 3 4 4 1 4 3 4 4
+# 기본 실행의 e2e는 Chromium 스택 하나다. 이름을 나눈 까닭: 한 이름에 줄이 둘이면 세 엔진이어야 하는 실행이 하나만 돌고도 통과한다
+playwright e2e-chromium 1 4 3 4 4
+
+# leak-scan <단계> <표시 값이 있어야 하는 테스트 작업 …>
+#   이 작업에서 "표시 값이 없어 검사하지 않았습니다"가 나오거나 결과 줄이 없으면 실패다. 적지 않은 작업에서 나오면 건너뛴
+#   검사로 드러난다.
+leak-scan backend :kasl-core:test :kasl-moderation:test :kasl-member:test :kasl-comment:test :kasl-board:test :kasl-ai:test :kasl-test:test :demo-site:test
+# leak-scan-none <단계> <앱 로그를 만들지 않아 표시 값이 없는 것이 정상인 테스트 작업 …>
+#   개발 도구의 테스트는 앱을 띄우지 않고 가짜 프로세스·가짜 ssh로 돈다. 비밀 값은 테스트에서 지어낸 값만 쓰고, 값이 출력에
+#   새지 않는지는 각 명령의 테스트가 직접 본다(ops push secrets·ops deploy·개발용 컨테이너의 테스트). 여기에 적지 않은 작업은 건너뛴 검사로 드러난다.
+leak-scan-none backend :kasl-devtools:test :kasl-infra-tools:test :kasl-repo-tools:test :kasl-new-site:test

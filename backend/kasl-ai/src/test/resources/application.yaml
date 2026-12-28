@@ -1,0 +1,39 @@
+# kasl-ai 테스트용 앱의 설정. 실제 공급자를 부르지 않는다: 테스트용 앱이 등록한 각본 공급자(scripted)를 쓴다.
+# 키는 지어낸 값이다(쓰임마다 다르다. 같으면 시작하지 않는다).
+kasl:
+  # 기관의 법적 성격. 테스트의 기본값은 민간 비영리이고 회원 사실이 민감정보가 아닌 기관이며, 다른 답은 그 답을 주는 테스트가 본다.
+  legal:
+    organization-type: nonprofit
+    child-protection-facilities: [none]
+    sensitive-membership: "no"
+    telecom-business: "no"
+    damage-guarantee: below
+    ciso: not-provider
+    sales:
+      kinds: [none]
+  i18n:
+    default-locale: ko
+    locales: [ko, en]
+  ai:
+    enabled: true
+    provider: scripted
+    model: test-model
+    admin-daily-requests: 20
+    scripted:
+      api-key:
+        admin: test-admin-key-not-real
+        visitor: test-visitor-key-not-real
+    tasks:
+      summarize: { enabled: true }
+      seo-meta: { enabled: true }
+      polish: { enabled: true }
+      content-check: { enabled: true }
+      alt-text: { enabled: true }
+      site-note: { enabled: true }
+      draft: { enabled: false }
+    # 처리방침의 위탁·국외 이전 칸. 지어낸 값이다.
+    transfer:
+      recipient: 시험 공급자 법인
+      country: 시험국
+      retention: 입력 후 30일 보관 뒤 삭제
+      training: not-used

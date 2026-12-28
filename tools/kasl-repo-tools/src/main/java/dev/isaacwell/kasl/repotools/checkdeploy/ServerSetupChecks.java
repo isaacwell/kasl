@@ -1,0 +1,304 @@
+package dev.isaacwell.kasl.repotools.checkdeploy;
+
+import static dev.isaacwell.kasl.repotools.checkdeploy.Checker.SITE;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+
+import dev.isaacwell.kasl.devtools.core.ProcResult;
+import dev.isaacwell.kasl.devtools.core.RunId;
+import dev.isaacwell.kasl.repotools.linuxcheck.BoxPath;
+
+/**
+ * ⑪ {@code server-setup}과 {@code server-check}를 처음부터 끝까지 돌려 본다.
+ *
+ * <p>
+ * 두 스크립트는 root로 {@code /etc}와 {@code /opt/kasl}에 쓰므로, 리눅스 검사 이미지로 띄우고 지우는 컨테이너 안에서 (컨테이너의) root로 돌린다. 네트워크가 없고, 호스트를
+ * 바꾸는 명령(apt-get, systemctl, nft 등)은 가짜다. {@code sshd -t}의 결과는 파일로 정하고, 설정을 어떻게 읽었는지({@code sshd -T})와 {@code sudo -l}은
+ * 진짜로 본다.
+ * <ul>
+ * <li>{@code server-setup}: 끝의 안내에 서버 별칭이 나오는지, sshd 설정이 검사에서 떨어지면 처음 설치면 지우고 다시 설치면 이전 파일로 되돌리는지
+ * <li>{@code server-setup}: 들어올 수 있는 root 작업 운영자가 없으면 무엇도 바꾸기 전에 멈추는지, 그 운영자가 자기 계정으로 실행했을 때만 SSH를 좁히고 클라우드의 기본 계정을
+ * 정리하는지, 다른 설정 파일이 KASL의 sshd 설정을 이기면 되돌리는지
+ * <li>{@code server-check}: 배포 설정이 있을 때, 없을 때, {@code /etc/kasl/setup.conf}에 틀린 줄이 있을 때 모두 마지막 절까지 가서 건수를 찍는지(중간에 멈추면 그
+ * 뒤의 문제가 보이지 않는다)
+ * </ul>
+ */
+final class ServerSetupChecks {
+
+    /** 컨테이너 이름 접두어. */
+    static final String CONTAINER_PREFIX = "kasl-dev-serversetup-";
+
+    static final Pattern SUMMARY = Pattern.compile("^문제 [0-9]+건, 경고 [0-9]+건$");
+    private static final String SSHD_CONF = "/etc/ssh/sshd_config.d/10-kasl.conf";
+
+    /** 아무 일도 하지 않고 성공하는 가짜 명령. */
+    private static final List<String> SILENT = List.of("apt-get", "apt-config", "systemctl", "systemd-tmpfiles", "nft",
+            "ip", "ss", "wg", "swapon", "mkswap", "timedatectl", "sysctl", "freshclam",
+            "clamdscan", "chronyc", "journalctl");
+
+    /**
+     * 컨테이너 안에서 도는 순서. 단계마다 출력을 {@code /lab/out/<단계>.log}, 종료 코드를 {@code .code}, 그때의 sshd 설정을 {@code .sshd}에 남긴다.
+     */
+    private static final String SCENARIO = """
+            #!/bin/bash
+            set -u
+            export PATH="/lab/bin:$PATH"
+            groupadd clamav
+            useradd --system --gid clamav clamav
+            mkdir -p /etc/ssh/sshd_config.d /etc/sudoers.d
+            step() {
+                local name="$1"
+                shift
+                "$@" >"/lab/out/$name.log" 2>&1
+                printf '%s\\n' "$?" >"/lab/out/$name.code"
+                if [ -e @SSHD_CONF@ ]; then cp @SSHD_CONF@ "/lab/out/$name.sshd"; fi
+            }
+            setup() {
+                /src/server/server-setup --site @SITE@ --name prod-1 --production yes --size standard "$@"
+            }
+            ssh-keygen -A >/dev/null
+            mkdir -p /run/sshd /home/ubuntu/.ssh
+            id ubuntu >/dev/null 2>&1 || useradd --create-home ubuntu
+            echo key >/home/ubuntu/.ssh/authorized_keys
+            files() { find /etc /opt /usr/local -type f -exec sha256sum {} + | sort | sha256sum; }
+            before="$(files)"
+            step no-admin setup --provider lightsail --wg-address 10.88.3.1
+            if [ "$before" = "$(files)" ]; then echo same >/lab/out/no-admin.same; fi
+            # 생성 스크립트(user-data.sh)가 만든 첫 운영자
+            groupadd kasl-operator
+            groupadd kasl-admin
+            useradd --uid 20000 --user-group --groups kasl-operator,kasl-admin kim
+            echo kim:lab-password | chpasswd
+            mkdir -p /etc/ssh/kasl-keys /etc/wireguard /var/lib/kasl-operators
+            echo 'sk-ssh-ed25519@openssh.com AAAA kim' >/etc/ssh/kasl-keys/kim
+            printf '[Interface]\nPrivateKey = lab\n\n[Peer]\n# operator: kim\nPublicKey = lab\nAllowedIPs = 10.88.3.2/32\n' \
+                >/etc/wireguard/wg0.conf
+            echo '{"at":"2026-12-01T00:00:00Z","action":"add","account":"kim","person":"","access":"root"}' \
+                >/var/lib/kasl-operators/history.jsonl
+            echo 0 >/lab/sshd-exit
+            export SUDO_USER=ubuntu SUDO_UID="$(id -u ubuntu)"
+            step by-ubuntu setup --provider lightsail --wg-address 10.88.3.1
+            if [ -s /home/ubuntu/.ssh/authorized_keys ]; then echo kept >/lab/out/by-ubuntu.key; fi
+            # sudo로는 그 운영자이지만 접속은 비상 계정이나 WireGuard 밖에서 온 것이면 확인된 것이 아니다
+            export SUDO_USER=kim SUDO_UID=20000
+            echo 'rescue 203.0.113.9' >/lab/session
+            step by-su setup --provider lightsail --wg-address 10.88.3.1
+            echo 'kim 203.0.113.9' >/lab/session
+            step by-public setup --provider lightsail --wg-address 10.88.3.1
+            if [ -s /home/ubuntu/.ssh/authorized_keys ]; then echo kept >/lab/out/by-public.key; fi
+            echo 'kim 10.88.3.2' >/lab/session
+            echo 1 >/lab/sshd-exit
+            step first-bad-sshd setup --provider lightsail --wg-address 10.88.3.1
+            echo 0 >/lab/sshd-exit
+            step setup setup --provider lightsail --wg-address 10.88.3.1
+            if [ -s /home/ubuntu/.ssh/authorized_keys ]; then echo kept >/lab/out/setup.key; fi
+            grep -E '^(UID_MAX|GID_MAX)' /etc/login.defs >/lab/out/setup.defs
+            id -u rescue kasl >/lab/out/setup.uids
+            grep -cF kasl-idle-timeout.sh /etc/bash.bashrc >/lab/out/setup.idle
+            echo 'AuthorizedKeysFile .ssh/authorized_keys' >/etc/ssh/sshd_config.d/05-other.conf
+            step overridden setup --provider lightsail --wg-address 10.88.5.1
+            rm /etc/ssh/sshd_config.d/05-other.conf
+            echo 1 >/lab/sshd-exit
+            step again-bad-sshd setup --provider lightsail --wg-address 10.88.4.1
+            echo 0 >/lab/sshd-exit
+            step check-without-conf /opt/kasl/server/server-check @SITE@
+            install -d -o kasl -g kasl ~kasl/.config ~kasl/.config/kasl
+            cp -R /lab/conf ~kasl/.config/kasl/@SITE@
+            chown -R kasl:kasl ~kasl/.config/kasl
+            step check /opt/kasl/server/server-check @SITE@
+            # 다른 파일이 먼저 정하면 KASL의 값이 걸리지 않는다
+            sed -i '1i readonly TMOUT=99999' /etc/bash.bashrc
+            step check-idle /opt/kasl/server/server-check @SITE@
+            sed -i 1d /etc/bash.bashrc
+            echo 'EGRESS_EXTRA_PORTS 8443' >>/etc/kasl/setup.conf
+            step check-bad-record /opt/kasl/server/server-check @SITE@
+            # 이 PC의 사용자가 지울 수 있게 둔다
+            chmod -R a+rwX /lab/out
+            """;
+
+    private final Checker c;
+    private final BoxPath lab;
+
+    ServerSetupChecks(Checker checker) {
+        this.c = checker;
+        this.lab = checker.work()
+                .resolve("server-setup");
+    }
+
+    void run() {
+        c.step("⑪ server-setup과 server-check를 끝까지 실행해 보기 (가짜 systemctl 등)");
+        if (!c.linux()) {
+            c.skipLinuxOnly("server-setup과 server-check를 끝까지 실행해 보기(⑪)");
+            return;
+        }
+        prepare();
+        ProcResult result = start();
+        if (!result.ok()) {
+            c.print(result);
+            c.fail("server-setup을 돌려 볼 컨테이너가 실패했습니다");
+            return;
+        }
+        setupChecks();
+        serverCheck("check-without-conf", "배포 설정이 없습니다");
+        serverCheck("check", "모든 역할이 권장 인프라입니다");
+        serverCheck("check-idle", "쓰지 않는 접속을 끊는 설정이 셸에 적용되지 않습니다");
+        serverCheck("check-bad-record", "/etc/kasl/setup.conf 의 바깥 연결 값을 읽지 못했습니다");
+    }
+
+    private void prepare() {
+        c.delete(lab);
+        BoxPath bin = lab.resolve("bin");
+        c.mkdirs(bin, lab.resolve("out"), lab.resolve("conf/deploy"));
+        for (String name : SILENT) {
+            c.writeScript(bin.resolve(name), "#!/bin/sh\nexit 0\n");
+        }
+        // 로그인 세션의 계정과 접속해 온 주소는 파일로 정한다
+        c.writeScript(bin.resolve("loginctl"), """
+                #!/bin/sh
+                [ "$1" = show-session ] && [ -e /lab/session ] || exit 0
+                read -r name host </lab/session
+                printf 'Name=%s\\nRemoteHost=%s\\n' "$name" "$host"
+                """);
+        c.writeScript(bin.resolve("fallocate"), "#!/bin/sh\nfor last; do :; done\n: >\"$last\"\n");
+        c.writeScript(bin.resolve("podman"), "#!/bin/sh\necho 'podman version 5.7.0'\n");
+        c.writeScript(bin.resolve("sshd"),
+                "#!/bin/sh\n[ \"$1\" = -t ] || exec /usr/sbin/sshd \"$@\"\nexit \"$(cat /lab/sshd-exit)\"\n");
+        // server-check가 쓰는 두 형식: sudo -u <사용자> -H <명령…>, sudo -l -U <사용자>
+        c.writeScript(bin.resolve("sudo"), """
+                #!/bin/sh
+                [ "$1" = -l ] && exec /usr/bin/sudo "$@"
+                [ "$1" = -u ] || exit 1
+                user="$2"
+                shift 3
+                exec setpriv --reuid "$(id -u "$user")" --regid "$(id -g "$user")" --clear-groups -- "$@"
+                """);
+        BoxPath site = c.work()
+                .resolve("site/" + SITE);
+        c.copy(site.resolve("deploy/site.conf"), lab.resolve("conf/deploy/site.conf"));
+        c.copy(site.resolve("server.conf"), lab.resolve("conf/server.conf"));
+        c.writeScript(lab.resolve("scenario.sh"), SCENARIO.replace("@SITE@", SITE)
+                .replace("@SSHD_CONF@", SSHD_CONF));
+    }
+
+    private ProcResult start() {
+        List<String> args = new ArrayList<>(List.of("run", "--rm", "--name", CONTAINER_PREFIX + RunId.current(),
+                "--network", "none", "--security-opt", "label=disable"));
+        args.addAll(c.mountArgs(lab, "/lab", false));
+        args.addAll(c.mountArgs(c.src("infra/server"), "/src", true));
+        args.addAll(List.of(c.linuxImage(), "bash", "/lab/scenario.sh"));
+        return c.podman(args)
+                .capture()
+                .mergeStderr()
+                .run();
+    }
+
+    private void setupChecks() {
+        operatorChecks();
+        // 여러 번 설치한 뒤다. 한 줄만 있어야 하고, 로그인 셸과 로그인 셸이 아닌 셸 모두에 15분이 걸려야 한다
+        if (c.lines(out("setup", "idle"))
+                .equals(List.of("1")) && c.contains(log("check"), "서버의 셸: 15분 동안 입력이 없으면 닫힙니다")) {
+            c.say("server-setup: 쓰지 않는 셸을 15분 뒤 닫는 설정을 한 번만 넣고, server-check가 실행한 두 가지 셸에 적용됩니다");
+        } else {
+            problem("check", "쓰지 않는 셸을 닫는 설정이 없거나 여러 번 들어갔거나 셸에 걸리지 않습니다");
+        }
+        BoxPath firstConf = out("first-bad-sshd", "sshd");
+        if (code("first-bad-sshd").equals("1") && !c.exists(firstConf)
+                && c.contains(log("first-bad-sshd"), SSHD_CONF + " 를 지웠습니다")) {
+            c.say("server-setup: 처음 설치에서 sshd 설정이 틀리면 그 파일을 지우고 멈춥니다");
+        } else {
+            problem("first-bad-sshd", "처음 설치에서 틀린 sshd 설정을 남겼거나 안내가 다릅니다");
+        }
+        if (code("setup").equals("0") && c.contains(log("setup"), "서버 prod-1,")
+                && c.contains(log("setup"), "./kasl ops push secrets prod-1")
+                && c.contains(log("setup"), "./kasl ops deploy prod-1 ")) {
+            c.say("server-setup: 끝까지 실행되고 안내에 서버 별칭이 나옵니다");
+        } else {
+            problem("setup", "끝까지 실행되지 않았거나 끝의 안내에 서버 별칭이 없습니다");
+        }
+        if (code("again-bad-sshd").equals("1") && c.contains(log("again-bad-sshd"), "이전 내용으로 되돌렸습니다")
+                && c.contains(out("setup", "sshd"), "10.88.3.")
+                && c.sameContent(out("setup", "sshd"), out("again-bad-sshd", "sshd"))) {
+            c.say("server-setup: 다시 설치할 때 sshd 설정이 틀리면 이전 파일로 되돌리고 멈춥니다");
+        } else {
+            problem("again-bad-sshd", "sshd 설정이 틀렸는데 이전 파일로 되돌리지 않았습니다");
+        }
+    }
+
+    /** 접속을 좁히는 조건: 들어올 수 있는 운영자가 있는지, 그 사람이 실행했는지, 좁힌 설정이 실제로 그 뜻인지. */
+    private void operatorChecks() {
+        if (code("no-admin").equals("1") && c.exists(out("no-admin", "same"))
+                && c.contains(log("no-admin"), "root 작업 운영자가 없습니다. 아무것도 바꾸지 않았습니다")) {
+            c.say("server-setup: 들어올 수 있는 root 작업 운영자가 없으면 무엇도 바꾸기 전에 멈춥니다");
+        } else {
+            problem("no-admin", "운영자가 없는데 멈추지 않았거나 파일을 바꿨습니다");
+        }
+        if (code("by-ubuntu").equals("0") && !c.exists(out("by-ubuntu", "sshd")) && c.exists(out("by-ubuntu", "key"))
+                && c.contains(log("by-ubuntu"), "SSH 접속을 좁히지 않았습니다")) {
+            c.say("server-setup: 기본 계정으로 실행하면 SSH를 좁히지 않고 기본 계정도 남깁니다");
+        } else {
+            problem("by-ubuntu", "운영자의 접속이 확인되지 않았는데 기본 접속을 없앴습니다");
+        }
+        if (code("by-su").equals("0") && code("by-public").equals("0") && !c.exists(out("by-su", "sshd"))
+                && !c.exists(out("by-public", "sshd")) && c.exists(out("by-public", "key"))
+                && c.contains(log("by-su"), "지금 접속은 rescue(으)로 로그인한 것이라")
+                && c.contains(log("by-public"), "WireGuard(10.88.3.0/24)가 아니라 203.0.113.9에서 온 것이라")) {
+            c.say("server-setup: 운영자의 계정이어도 WireGuard로 그 계정에 로그인한 접속이 아니면 이유를 알리고 SSH를 좁히지 않습니다");
+        } else {
+            problem("by-public", "WireGuard로 들어올 수 있는지 모르는 접속에서 SSH를 좁혔거나 이유를 알리지 않았습니다");
+        }
+        BoxPath conf = out("setup", "sshd");
+        if (!c.exists(out("setup", "key")) && c.hasLine(conf, "AllowGroups rescue")
+                && c.hasLine(conf, "    AllowGroups kasl-operator")
+                && c.lines(out("setup", "defs"))
+                        .equals(List.of("UID_MAX 19999", "GID_MAX 19999"))
+                && c.lines(out("setup", "uids"))
+                        .stream()
+                        .allMatch(uid -> Integer.parseInt(uid) < 20000)) {
+            c.say("server-setup: 운영자가 실행하면 SSH를 좁히고 기본 계정의 키를 지우며, 다른 계정은 운영자의 uid 범위 밖에 만듭니다");
+        } else {
+            problem("setup", "SSH를 좁히지 않았거나 기본 계정이 남았거나 다른 계정이 운영자의 uid 범위에 있습니다");
+        }
+        if (code("overridden").equals("1") && c.sameContent(conf, out("overridden", "sshd"))
+                && c.contains(log("overridden"), "이전 내용으로 되돌렸습니다")) {
+            c.say("server-setup: 다른 파일이 KASL의 sshd 설정을 이기면 이전 파일로 되돌리고 멈춥니다");
+        } else {
+            problem("overridden", "운영자가 들어올 수 없는 sshd 설정을 남겼습니다");
+        }
+    }
+
+    /** {@code server-check}가 마지막 줄(문제와 경고의 수)까지 갔는지. 가짜 서버라 문제가 있어 종료 코드는 1이다. */
+    private void serverCheck(String step, String expected) {
+        List<String> lines = c.lines(log(step));
+        boolean finished = !lines.isEmpty() && SUMMARY.matcher(lines.getLast())
+                .matches();
+        boolean unbound = c.contains(log(step), "unbound variable");
+        if (finished && !unbound && code(step).equals("1") && c.contains(log(step), expected)) {
+            c.say("server-check(" + step + "): 마지막 절까지 보고 건수를 냅니다(" + lines.getLast() + ")");
+        } else {
+            problem("server-check", step, "끝까지 실행되지 않았거나 있어야 할 줄이 없습니다: " + expected);
+        }
+    }
+
+    private void problem(String step, String message) {
+        problem("server-setup", step, message);
+    }
+
+    private void problem(String script, String step, String message) {
+        c.cat(log(step));
+        c.fail(script + "(" + step + ", 종료 코드 " + code(step) + "): " + message);
+    }
+
+    private BoxPath log(String step) {
+        return out(step, "log");
+    }
+
+    private BoxPath out(String step, String kind) {
+        return lab.resolve("out/" + step + "." + kind);
+    }
+
+    private String code(String step) {
+        return String.join("", c.lines(out(step, "code")));
+    }
+}

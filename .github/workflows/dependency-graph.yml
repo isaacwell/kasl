@@ -1,0 +1,78 @@
+# Gradle 의존성을 GitHub의 의존성 그래프에 올린다 (GitHub Actions). Dependabot은 Gradle의 직접 의존성(카탈로그)만 알아본다.
+# 잠금 파일(gradle.lockfile)에 적힌 전이 의존성까지 올려야 그 취약점 알림(Dependabot alerts)이 온다.
+#
+# - main에 들어간 커밋마다 돈다. 잠금 파일을 텍스트로 읽어 dependency submission API의 형식(JSON)으로 바꿔 올린다.
+#   Gradle·빌드 코드·의존성의 코드를 실행하지 않는다: 쓰기 권한이 있는 작업이므로 저장소의 텍스트 파일만 읽는다.
+# - 쓰기 권한(contents: write)은 이 API가 요구하는 것이고 이 작업에만 준다. Action은 GitHub가 만든 checkout 하나를 커밋 해시로 고정해
+#   쓰고, 올리기는 러너의 gh와 jq로 한다. 비밀 값을 쓰지 않는다. 캐시를 두지 않는다.
+# - 잠금 파일의 구성이 컴파일·실행(compileClasspath, runtimeClasspath)이면 runtime, 그 밖(테스트, 빌드 도구)은 development로 올린다.
+name: dependency-graph
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dependency-graph
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    name: Gradle 의존성 올리기
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 잠금 파일을 스냅숏으로
+        env:
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref }}
+          RUN_ID: ${{ github.run_id }}
+          SERVER: ${{ github.server_url }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/manifests"
+          mkdir -p "$out"
+          index=0
+          while IFS= read -r -d '' file; do
+            index=$((index + 1))
+            jq -R -n --arg path "$file" '
+              [inputs
+                | select(test("^[^#=]+:[^:=]+:[^=]+="))
+                | capture("^(?<g>[^:]+):(?<a>[^:]+):(?<v>[^=]+)=(?<c>.*)$")]
+              | {($path): {
+                  name: $path,
+                  file: {source_location: $path},
+                  resolved: (map(("pkg:maven/" + .g + "/" + .a + "@" + .v) as $purl
+                    | {key: $purl, value: {
+                        package_url: $purl,
+                        scope: (if (.c | split(",") | any(. == "compileClasspath" or . == "runtimeClasspath"))
+                                then "runtime" else "development" end)}})
+                    | from_entries)}}' "$file" >"$out/$index.json"
+          done < <(git ls-files -z -- '*gradle.lockfile')
+          if [ "$index" -eq 0 ]; then
+            echo "잠금 파일이 없습니다" >&2
+            exit 1
+          fi
+          jq -s \
+            --arg sha "$SHA" --arg ref "$REF" --arg run "$RUN_ID" \
+            --arg url "$SERVER/$REPOSITORY" --arg scanned "$(date -u +%Y-%m-%dT%H:%M:%SZ)" '
+            {version: 0, sha: $sha, ref: $ref,
+             job: {correlator: "dependency-graph_gradle-lockfiles", id: $run},
+             detector: {name: "kasl-gradle-lockfiles", version: "1", url: $url},
+             scanned: $scanned,
+             manifests: add}' "$out"/*.json >"$RUNNER_TEMP/snapshot.json"
+          echo "잠금 파일 $index개, 의존성 $(jq '[.manifests[].resolved | length] | add' "$RUNNER_TEMP/snapshot.json")개"
+      - name: 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh api --method POST "repos/$REPOSITORY/dependency-graph/snapshots" --input "$RUNNER_TEMP/snapshot.json"

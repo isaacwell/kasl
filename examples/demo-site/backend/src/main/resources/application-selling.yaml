@@ -1,0 +1,13 @@
+# 데모를 판매하는 사이트로 실행하는 설정의 견본(프로필 selling). 방법은 README.md의 "판매하는 사이트로 실행해 보기"에 있다.
+# 실제 사이트는 프로필로 나누지 않고 application.yaml의 kasl.legal.sales에 적는다: 판매 여부는 프론트 빌드에도 들어가 환경별로 바꿀 수 없다.
+kasl:
+  legal:
+    sales:
+      # 배송하는 물건과 디지털 콘텐츠를 함께 판매한다
+      kinds: [goods, digital]
+      # 가입하지 않은 사람도 주문한다
+      buyers: anyone
+      # 정기 결제를 해지하면 이용이 바로 끝나고 이용하지 않은 만큼 환급한다
+      recurring: prorated-refund
+      # 호스팅서비스 제공자의 상호(지어낸 이름)
+      hosting-provider: "주식회사 데모호스팅"

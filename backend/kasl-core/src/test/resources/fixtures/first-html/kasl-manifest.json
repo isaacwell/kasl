@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "site": {
+    "defaultLocale": "ko",
+    "locales": [
+      "ko",
+      "en"
+    ],
+    "themeDark": "off"
+  },
+  "templates": {
+    "public": "index.html",
+    "admin": "admin.html"
+  },
+  "inlineScriptHashes": {
+    "public": "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+    "admin": "sha256-LCa0a2j/xo/5m0U8HTBBNBNCLXBkg7+g+YpeiGJm564="
+  },
+  "clientDir": "client",
+  "prerenderDir": "prerendered",
+  "routes": [
+    {
+      "pattern": "/",
+      "locale": "ko",
+      "render": "prerender",
+      "title": "첫 화면",
+      "titleFromData": false,
+      "description": "시험 사이트의 첫 화면",
+      "file": "ko/index.html"
+    },
+    {
+      "pattern": "/about",
+      "locale": "ko",
+      "render": "prerender",
+      "title": "소개",
+      "titleFromData": false,
+      "description": "시험 사이트를 소개합니다",
+      "file": "ko/about.html"
+    },
+    {
+      "pattern": "/history",
+      "locale": "ko",
+      "render": "prerender",
+      "title": "연혁",
+      "titleFromData": false,
+      "description": "한국어로만 제공하는 페이지",
+      "file": "ko/history.html"
+    },
+    {
+      "pattern": "/link-only",
+      "locale": "ko",
+      "render": "prerender",
+      "title": "메일 링크로 여는 화면",
+      "titleFromData": false,
+      "description": "검색에서 빼는 고정 페이지",
+      "noindex": true,
+      "file": "ko/about.html"
+    },
+    {
+      "pattern": "/test-articles",
+      "locale": "ko",
+      "render": "server",
+      "title": "시험 글",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/test-articles/:id",
+      "locale": "ko",
+      "render": "server",
+      "title": null,
+      "titleFromData": true,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/test-member-notes",
+      "locale": "ko",
+      "render": "server",
+      "title": "회원 메모",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/test-member-notes/:id",
+      "locale": "ko",
+      "render": "server",
+      "title": null,
+      "titleFromData": true,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en",
+      "locale": "en",
+      "render": "prerender",
+      "title": "Home",
+      "titleFromData": false,
+      "description": "Home of the test site",
+      "file": "en/index.html"
+    },
+    {
+      "pattern": "/en/about",
+      "locale": "en",
+      "render": "prerender",
+      "title": "About",
+      "titleFromData": false,
+      "description": "About the test site",
+      "file": "en/about.html"
+    },
+    {
+      "pattern": "/en/test-articles",
+      "locale": "en",
+      "render": "server",
+      "title": "Test articles",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/test-articles/:id",
+      "locale": "en",
+      "render": "server",
+      "title": null,
+      "titleFromData": true,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/test-member-notes",
+      "locale": "en",
+      "render": "server",
+      "title": "회원 메모",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/test-member-notes/:id",
+      "locale": "en",
+      "render": "server",
+      "title": null,
+      "titleFromData": true,
+      "description": null,
+      "file": null
+    }
+  ],
+  "menuPaths": ["/about", "/planned", "/terms", "/test-articles/999999"]
+}

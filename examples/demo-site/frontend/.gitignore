@@ -1,0 +1,7 @@
+# 코어 작업 공간의 node_modules를 가리키는 링크다 (`frontend/scripts/link-demo-site.js`)
+node_modules
+dist/
+# KASL Vite 플러그인이 만든 진입 파일과 조건 보고 (`kasl()`)
+build/
+test-results/
+playwright-report/

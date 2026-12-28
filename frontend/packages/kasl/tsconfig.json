@@ -1,0 +1,10 @@
+{
+  "extends": "@isaacwell/kasl-config/tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src", "test", "styleguide", "e2e", "vitest.config.ts", "playwright.config.ts"],
+  "exclude": ["test/fixtures"]
+}

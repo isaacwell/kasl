@@ -1,0 +1,103 @@
+# 데모 사이트의 설정. 접속 정보와 비밀 값은 여기 두지 않는다(환경 변수, /run/kasl/secrets).
+kasl:
+  # 기관의 법적 성격. 새 사이트 생성기가 일곱 질문으로 쓴다. 답은 이 설정에만 있다(관리자 화면은 보기만 한다).
+  # yes·no는 따옴표로 감싼다(YAML 1.1이 참·거짓으로 읽는다).
+  # 데모는 작은 영리 회사(주식회사 데모상사)를 본보기로 한다.
+  legal:
+    organization-type: commercial
+    child-protection-facilities: [none]
+    sensitive-membership: "no"
+    # 데모가 고른 예시 값이다. 회원 게시판·댓글이 "타인의 통신을 매개"(전기통신사업법 제2조 6호)하는 부가통신사업인지는
+    # 법에 정함이 없는 빈틈이라 고객이 고른다(README "KASL의 핵심 가치" 5). 고객 사이트는 고객 기관에 확인해 적는다.
+    telecom-business: "no"
+    # 데모가 고른 예시 값이다(전년도 매출액·하루 평균 정보주체 수가 기준 미만이라고 가정).
+    damage-guarantee: below
+    # 영리로 정보를 제공하면 정보통신서비스 제공자이고(정보통신망법 제2조 ① 3호) 정보보호 최고책임자를 지정한다(제45조의3 ①).
+    # 데모는 자본금 1억원 이하이거나 소기업이라고 가정해(예시 값) 신고 면제인 "지정만"이다(시행령 제36조의7 ②).
+    # 신고하지 않으면 대표자가 최고책임자다(같은 조 ③). commercial인데 not-provider면 시작 로그·점검 알림·배포 점검이 경고한다.
+    ciso: designate
+    # 물건이나 유료 서비스의 판매. 데모는 팔지 않는다. 꼭 적는다(docs/site-guide/selling.md)
+    sales:
+      kinds: [none]
+    # 기록의 보관 기간. 관리자 화면에서는 바꿀 수 없다. 운영 환경에서는 꼭 적는다
+    # 처리 기록(정보주체 요구·유출 통지·제공 기록, 신고 기록, 기관 요청 처리 경과)을 처리를 마친 뒤 두는 해(1~10)와 그 이유
+    records-retention-years: 3
+    records-retention-reason: "처리한 내용에 대한 문의와 분쟁, 행정 조사에 답하기 위해"
+    # 기관 요청의 요청자 연락처와 받은 서류를 요청이 끝난 뒤 두는 달(1~120, 처리 기록 이하). 신고 모듈을 쓰면 모든 환경에서 꼭 적는다
+    request-documents-retention-months: 6
+    request-documents-retention-reason: "요청에 따른 조치에 대한 이의와 분쟁에 답하기 위해"
+    # 점검 기록(정기 권한 점검, 접속기록 점검, 이행 점검과 조치, 교육, 이용·제공 내역 통지, 악성프로그램 검사 요약)을 남긴 날부터 두는 해(1~10)와 그 이유
+    review-records-retention-years: 3
+    review-records-retention-reason: "1년 주기 점검이 늦어져도 지난 기록을 이어 보고, 감사 로그(3년)와 같은 기간 동안 이행을 보이기 위해"
+    # 방문자 접속 로그를 두는 날(telecom-business가 "yes"면 93 고정). 권장 인프라의 deploy/site.conf ACCESS_LOG_KEEP_DAYS와 같아야 한다
+    access-log-keep-days: 93
+    # 지운 개인정보가 백업에 남는 최대 날(0은 백업 없음). 권장 인프라는 60
+    backup-retention-days: 60
+    # 개인정보처리자의 이름(처리방침의 제목과 본문). 처음 값이고, 최고관리자가 사이트 설정에서 바꾸면 그 값이 우선한다
+    processor-name: "주식회사 데모상사"
+  i18n:
+    default-locale: ko
+    locales: [ko, en]
+  # 공개 화면의 다크 모드. 프론트 빌드(src/generated/build-settings.ts)와 같은 값이어야 한다.
+  # 데모는 두 테마를 모두 검사하는 본보기라 전환 버튼까지 켠다.
+  theme:
+    dark: system-with-toggle
+  # 기본 게시판(kasl-board)의 게시판. 적은 순서가 게시판의 순서다. 주소는 /boards/<slug>이고, 이름은 켠 언어마다 적는다.
+  # 메뉴(frontend/src/site.ts)에는 { board: 'notice' }로 적는다. 주소를 바꾸면 옛 이름을 former-slugs에 남겨 옛 링크가 이어지게 한다.
+  board:
+    boards:
+      - slug: notice
+        name: { ko: 공지사항, en: Notices }
+      - slug: press
+        name: { ko: 보도자료, en: Press releases }
+      - slug: library
+        name: { ko: 자료실, en: Resources }
+  # 회원 모듈(kasl-member). 데모는 누구나 가입하는 방식이다.
+  # 만 14세 미만은 그 자리 보호자 동의로 받는다. 보호자의 휴대폰 본인인증은 테스트용 업체 연동
+  # (org.example.demo.member.DevIdentityVerifier)이 한다. 이 연동은 개발 환경에서 명령줄 --demo.member.test-identity=true가
+  # 있을 때만 켜진다(실제 서버 E2E의 ./kasl-repo test e2e demo만 준다. 이 파일에는 두지 않는다). 평소의 개발 실행과 운영 환경에는
+  # 업체 연동이 없어 만 14세 미만 가입을 받지 않고(시작 로그에 경고), 테스트용 연동이 운영에 등록되면 앱이 시작하지 않는다.
+  # 비밀번호 페퍼(kasl.member.password-pepper)는 비밀 값이라 여기 두지 않는다.
+  member:
+    signup-mode: open
+    under-14: guardian-consent
+    # 회원 업로드(회원 글 견본의 이미지)는 기본으로 꺼 둔다. 켜려면 media 도메인의 등록 도메인이 본 사이트와 달라야 한다.
+    upload:
+      enabled: false
+    # 로그인 유지: 사이트가 제공할지와 기간(1~30일). 끄면 로그인 화면의 선택과 내 정보의 기기 목록이 사라지고,
+    # 남은 로그인 유지 쿠키로는 세션을 열지 않으며 정리 작업이 남은 행을 지운다
+    keep-login:
+      enabled: true
+      validity: P30D
+  # AI 모듈(kasl-ai). 기본은 꺼 둔다. 데모는 바깥으로 아무것도 보내지 않는 가짜 공급자(fake)로 화면과 흐름만 본다:
+  # 개발 PC에서 KASL_AI_ENABLED=true로 켠다(번역 초안, 관리자 챗봇, 방문자 AI도 함께 켜진다. 방법은 README.md). fake는 개발 환경에서만 쓸 수 있어 운영 환경에서 켜면 앱이 시작하지 않는다.
+  # 실제 사이트는 그 공급자의 모듈(kasl-ai-anthropic 또는 kasl-ai-openai)을 의존성에 넣고 provider와 model을 적는다(금액 예산·단가표는 없다.
+  # 금액 한도와 알림은 공급자 쪽 키별 프로젝트·작업 공간에서 정한다). API 키는 쓰임마다 secret으로 둔다:
+  # kasl.ai.<공급자>.api-key.admin(관리자 기능), .visitor(방문자 AI를 켤 때, 관리자 키와 다른 키).
+  # deploy/site.conf의 MODULES에 ai, AI_PROVIDER에 공급자, AI_KEYS에 쓰는 키를 적는다.
+  ai:
+    enabled: ${KASL_AI_ENABLED:false}
+    provider: fake
+    model: fake-model
+    # 처리방침에 적을 AI 서비스 제공 업체의 위탁·국외 이전 사실. 데모의 가짜 공급자는 바깥으로 아무것도 보내지 않으므로 모두 지어낸 예시다:
+    # 초안이 채워지는 모습을 보고 시행까지 해 보는 데만 쓴다. 실제 사이트는 업체와 맺은 계약(데이터 처리 조건)을 보고 적는다.
+    transfer:
+      recipient: 예시 AI 회사(실제 업체 아님)
+      contact: privacy@ai.example
+      country: 예시 국가
+      retention: 입력 후 30일(예시)
+      training: not-used
+      basis: 「개인정보 보호법」 제28조의8제1항제3호
+    tasks:
+      summarize: { enabled: true }
+      seo-meta: { enabled: true }
+      polish: { enabled: true }
+      draft: { enabled: true }
+      content-check: { enabled: true }
+      alt-text: { enabled: true }
+      translate: { enabled: "${KASL_AI_ENABLED:false}" }
+    admin-assistant:
+      enabled: ${KASL_AI_ENABLED:false}
+    visitor-assistant:
+      enabled: ${KASL_AI_ENABLED:false}
+      contact-path: /contact

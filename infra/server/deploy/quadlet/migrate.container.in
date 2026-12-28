@@ -1,0 +1,44 @@
+# @SITE@-migrate.container — 스키마 변경 일회 실행 (migrate 모드)
+# docs/manual/operator/04-deploy.md "서버가 하는 일"
+# 배포 스크립트만 시작한다(자동 시작 없음). migrator 비밀 값은 이 유닛에만 있고, 다른 비밀 값은 넣지 않는다.
+[Unit]
+Description=KASL @SITE@ 스키마 변경 (migrate)
+# DB 유닛과의 관계: 이 서버의 DB 컨테이너면 Requires·After 줄, 외부 PostgreSQL(DB_MODE=external)이면 설명 한 줄이다(kasl-render)
+@DB_UNIT_DEPS@
+# 앱과 함께 뜨지 않는다. single 배포는 기존 앱을 먼저 멈춘 뒤 실행한다
+Conflicts=@SITE@-app.service
+@DB_GATE_DEPS@
+
+[Container]
+ContainerName=@SITE@-migrate
+Image=@IMAGE_APP@
+Pull=never
+# 이 서버의 DB면 backend, 외부 PostgreSQL이면 outbound 네트워크의 아웃바운드 프록시
+@DB_NETWORK@
+User=10001:10001
+ReadOnly=true
+# Podman은 읽기 전용 루트에 /run·/var/tmp·/dev/shm의 쓰기 가능한 tmpfs를 저절로 붙인다(실행도 된다). 끈다:
+# 쓸 수 있는 곳은 아래에 적은 Tmpfs와 연결한 볼륨뿐이다 (./kasl-repo test new-site가 앱 이미지로 확인한다)
+ReadOnlyTmpfs=false
+Tmpfs=/tmp:rw,noexec,nosuid,nodev,size=32m
+DropCapability=all
+NoNewPrivileges=true
+PidsLimit=256
+Environment=SPRING_DATASOURCE_URL=@DB_JDBC_URL@
+# DB 역할 이름의 접두어(site.conf의 DB_ROLE_PREFIX). 접속 계정(<접두어>migrator)과 스키마 변경 파일의 ${app_role} 등이 이 값을 따른다
+Environment=KASL_DB_ROLEPREFIX=@DB_ROLE_PREFIX@
+# 외부 PostgreSQL이면 연결할 주소만 아웃바운드 프록시로 바꾼다(TLS 확인은 원래 이름). 이 서버의 DB면 설명 한 줄이다
+@DB_CONNECT_TO@
+Environment="JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=60 -XX:+ExitOnOutOfMemoryError -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8"
+# 배포 스크립트가 실행마다 쓴다. 점검 절차일 때만 KASL_MIGRATE_ALLOWMAINTENANCE=true가,
+# --concurrent-statement-timeout을 주면 KASL_MIGRATE_CONCURRENTSTATEMENTTIMEOUT이 들어간다
+EnvironmentFile=@CONF_DIR@/state/migrate.env
+Secret=@SITE@.kasl.migrate.password,type=mount,target=/run/kasl/secrets/kasl.migrate.password,uid=10001,gid=10001,mode=0400
+@DB_CA_SECRET@
+Exec=--kasl.mode=migrate
+
+[Service]
+Type=oneshot
+MemoryMax=@OPS_MEMORY@
+# 점검 표시가 있는 변경은 오래 걸릴 수 있다
+TimeoutStartSec=3600

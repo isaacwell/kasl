@@ -1,0 +1,6 @@
+site_name: 데모문화재단
+site_domain: www.example.org
+admin_path: /mgr-0123456789abcdef01234567
+modules: []
+signup: closed
+under14: block

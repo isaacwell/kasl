@@ -1,0 +1,15 @@
+# @SITE@-caddy-emergency.socket — 비상용 앞단이 넘겨받는 호스트의 80·443 (kasl-render --emergency일 때만)
+# docs/manual/operator/02-server-setup.md "Cloudflare를 쓸 수 없을 때 (비상용 리버스 프록시)", quadlet-emergency/caddy-emergency.container.in
+# systemd가 80(fd 3)과 443(fd 4)을 열어 @SITE@-caddy-emergency.service에 넘긴다(차례가 fd 번호다). PublishPort로 열지 않는 까닭:
+# 루트 없는 Podman의 포트 넘김을 거치면 방문자의 주소가 모두 같은 주소로 보인다(실제로 재서 확인했다).
+# 평소에는 설치하지 않고, 켜 두지도 않는다([Install] 없음): 비상 절차에서 운영자가 start로 켠다.
+# 1024 아래 포트를 서비스 사용자가 열 수 있게 root가 server-setup --edge-direct를 먼저 실행한다(끝나면 --edge-off).
+# kasl-render-if: EMERGENCY=on
+[Unit]
+Description=KASL @SITE@ 비상용 리버스 프록시가 넘겨받는 호스트 포트
+
+[Socket]
+ListenStream=80
+ListenStream=443
+FreeBind=true
+NoDelay=true

@@ -1,0 +1,44 @@
+# @SITE@-backup-dump.container — DB 덤프 (매일 백업의 첫 단계)
+# docs/environment/roles/backup.md. kasl 사용자의 컨테이너로 돌리고 읽기 전용 역할 backup으로 덤프한다.
+# DB 전체를 덤프한다(스키마를 고르지 않는다. 고르면 코어 테이블이 빠진다).
+# 외부 PostgreSQL에서 KASL이 덤프하지 않으면(DB_DUMP=dba) 이 유닛을 만들지 않는다
+# 백업을 기관이 맡으면(BACKUP=external) 매일 덤프도 만들지 않는다
+# kasl-render-if: DB_DUMP=kasl
+# kasl-render-if: BACKUP=recommended
+[Unit]
+Description=KASL @SITE@ DB 덤프 (매일 백업의 첫 단계)
+# DB 유닛과의 관계: 이 서버의 DB 컨테이너면 Requires·After 줄, 외부 PostgreSQL(DB_MODE=external)이면 설명 한 줄이다(kasl-render)
+@DB_UNIT_DEPS@
+@DB_GATE_DEPS@
+
+[Container]
+ContainerName=@SITE@-backup-dump
+Image=@IMAGE_DB@
+@DB_NETWORK@
+UserNS=keep-id:uid=999,gid=999
+User=999:999
+ReadOnly=true
+# 읽기 전용 루트에 Podman이 저절로 붙이는 쓰기·실행 가능한 tmpfs(/run·/var/tmp·/dev/shm)를 끈다
+ReadOnlyTmpfs=false
+Tmpfs=/tmp:rw,noexec,nosuid,nodev,size=8m
+DropCapability=all
+NoNewPrivileges=true
+PidsLimit=64
+Volume=@SITE_DIR@/backup:/backup:rw
+Volume=@KASL_HOME@/container:/opt/kasl/container:ro
+Environment=KASL_SITE=@SITE@
+Environment=KASL_DUMP_KIND=daily
+# 접속 주소. 외부 PostgreSQL이면 PGHOSTADDR(아웃바운드 프록시의 주소)·PGPORT·PGSSLMODE(와 CA)가 더해진다
+@DB_PG_ENV@
+Environment=PGUSER=@DB_ROLE_BACKUP@
+Environment=PGDATABASE=@SITE@
+Secret=@SITE@.db.backup-password,type=mount,target=/run/kasl/secrets/db-backup-password,uid=999,gid=999,mode=0400
+@DB_CA_SECRET@
+Entrypoint=/bin/bash
+Exec=/opt/kasl/container/backup-dump.sh
+
+[Service]
+Type=oneshot
+MemoryMax=@BACKUP_MEMORY@
+Nice=10
+TimeoutStartSec=3600

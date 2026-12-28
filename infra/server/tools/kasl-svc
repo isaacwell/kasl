@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# kasl-svc — 사이트의 서비스(kasl 사용자의 systemd 유닛)를 보고 다시 시작한다
+#
+#   kasl-svc status  <사이트> [<유닛>…]                        유닛을 빼면 그 사이트의 모든 유닛·타이머와 컨테이너 목록
+#   kasl-svc logs    <사이트> <유닛>… [--since <시각>] [--lines <수>] [--follow]
+#   kasl-svc restart <사이트> <유닛>…
+#   kasl-svc start   <사이트> <유닛>…                          백업·감사 업로드 바로 실행, 알림 테스트, 비상 Caddy 켜기
+#   kasl-svc stop    <사이트> <유닛>…
+#   예: kasl-svc restart demo demo-app.service
+#       kasl-svc logs demo demo-backup-dump.service demo-backup.service --since today
+#
+# - 운영자가 비밀번호 없이 부른다(sudo 규칙). 그래서 할 수 있는 일을 좁힌다: 동작은 위 다섯 가지뿐이고, 유닛은 그 사이트 이름으로
+#   시작하는 것(<사이트>-이름[@인스턴스].service|socket|timer)만 받는다. 사이트는 이 서버에 설치된 것만 받는다.
+# - systemctl·journalctl에는 늘 --no-pager를 준다: 페이저(less)에서 !sh로 kasl 사용자의 셸을 열 수 있기 때문이다.
+# - 실행한 사람, 동작, 유닛을 journald에 남긴다(서버 접속기록에 들어간다).
+# - 이것으로 못 하는 일(podman exec, podman run 등)은 kasl-shell(비밀번호를 묻는다)로 한다.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+usage() {
+    kasl_usage "사용법: kasl-svc status <사이트> [<유닛>…] | kasl-svc logs <사이트> <유닛>… [--since <시각>] [--lines <수>] [--follow] | kasl-svc restart|start|stop <사이트> <유닛>…"
+}
+
+[[ $# -ge 2 ]] || usage
+# 비밀번호 없이 kasl로 바뀐다(sudo 규칙). 인자는 바뀐 뒤에 검사한다(kasl-cmd와 같다)
+kasl_as_service_user "$@"
+action="$1"
+site="$2"
+shift 2
+case "$action" in
+    status | logs | restart | start | stop) ;;
+    *) usage ;;
+esac
+kasl_check_site "$site"
+
+units=()
+since=""
+lines=""
+follow=0
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --since | --lines)
+            [[ "$action" == logs && $# -ge 2 ]] || usage
+            if [[ "$1" == --since ]]; then since="$2"; else lines="$2"; fi
+            shift 2
+            ;;
+        --follow)
+            [[ "$action" == logs ]] || usage
+            follow=1
+            shift
+            ;;
+        -*) kasl_usage "알 수 없는 인자입니다: $1" ;;
+        *)
+            # 유닛 이름: 이 사이트의 것만. 접미어가 없으면 .service로 본다
+            [[ "$1" =~ ^$site-[a-z0-9][a-z0-9-]{0,40}(@[a-z0-9][a-z0-9-]{0,40})?(\.(service|socket|timer))?$ ]] ||
+                kasl_usage "이 사이트($site-…)의 유닛 이름이 아닙니다: $1"
+            unit="$1"
+            [[ "$unit" == *.service || "$unit" == *.socket || "$unit" == *.timer ]] || unit="$unit.service"
+            units+=("$unit")
+            shift
+            ;;
+    esac
+done
+[[ -z "$since" || "$since" =~ ^[-+0-9A-Za-z:\ ]{1,32}$ ]] || kasl_usage "--since의 형식이 올바르지 않습니다(예: today, -1h, \"2026-12-01 03:00\"): $since"
+[[ -z "$lines" || "$lines" =~ ^[0-9]{1,6}$ ]] || kasl_usage "--lines는 숫자로 적으세요: $lines"
+[[ "$action" == status || ${#units[@]} -gt 0 ]] || kasl_usage "유닛을 적으세요(예: $site-app.service)"
+
+[[ -d "$(kasl_conf_dir "$site")" ]] || kasl_die "이 서버에 설치된 사이트가 아닙니다: $site"
+# 페이저를 쓰지 않는다. --no-pager가 빠져도 셸을 열 수 없게 이중으로 막는다
+export SYSTEMD_PAGER=cat PAGER=cat
+
+logger --tag kasl-svc --priority auth.notice -- "site=$site user=$KASL_INVOKER action=$action units=${units[*]:-$site-*}"
+
+case "$action" in
+    status)
+        if ((${#units[@]} == 0)); then
+            code=0
+            systemctl --user --no-pager list-units --all "$site-*" || code=$?
+            systemctl --user --no-pager list-timers --all "$site-*" || code=$?
+            podman ps --all --filter "name=^$site-" || code=$?
+            exit "$code"
+        fi
+        exec systemctl --user --no-pager status -- "${units[@]}"
+        ;;
+    logs)
+        options=(--user --no-pager)
+        [[ -z "$since" ]] || options+=(--since "$since")
+        [[ -z "$lines" ]] || options+=(--lines "$lines")
+        ((follow == 0)) || options+=(--follow)
+        for unit in "${units[@]}"; do
+            options+=(--unit "$unit")
+        done
+        exec journalctl "${options[@]}"
+        ;;
+    restart | start | stop)
+        exec systemctl --user --no-pager "$action" -- "${units[@]}"
+        ;;
+esac

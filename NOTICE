@@ -1,0 +1,7 @@
+KASL
+Copyright 2026 아이작웰 스튜디오
+
+이 제품은 Apache License 2.0으로 배포합니다(LICENSE).
+
+KASL로 빌드한 사이트의 실행 jar에는 함께 들어간 서드파티 구성 요소의 고지가
+META-INF/THIRD-PARTY-NOTICES.txt로, 화면 번들에는 /assets/licenses.txt로 들어갑니다.

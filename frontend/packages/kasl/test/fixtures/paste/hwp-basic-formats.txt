@@ -1,0 +1,8 @@
+Hwp_Native_Info
+Hwp Native
+DOCX Format
+HTML Format
+Rich Text Format
+System.String
+UnicodeText
+Text

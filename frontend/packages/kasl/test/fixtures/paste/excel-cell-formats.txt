@@ -1,0 +1,25 @@
+EnhancedMetafile
+MetaFilePict
+System.Drawing.Bitmap
+Bitmap
+Biff12
+Biff8
+Biff5
+SymbolicLink
+DataInterchangeFormat
+XML Spreadsheet
+HTML Format
+System.String
+UnicodeText
+Text
+Csv
+Hyperlink
+ShadowWorkbook
+Web Custom Format Map
+Rich Text Format
+Embed Source
+Object Descriptor
+Link Source
+Link Source Descriptor
+Link
+Format129

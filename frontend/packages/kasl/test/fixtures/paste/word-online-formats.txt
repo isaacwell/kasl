@@ -1,0 +1,8 @@
+text/html
+HTML Format
+text/_moz_htmlcontext
+text/_moz_htmlinfo
+System.String
+UnicodeText
+Text
+text/x-moz-url-priv

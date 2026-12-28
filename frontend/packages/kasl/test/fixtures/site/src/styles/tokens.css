@@ -1,0 +1,30 @@
+/* 공개 화면 토큰. 템플릿이 이름을 주고 사이트가 값을 채운다. */
+
+/* @contrast --color-text, --color-text-muted on --color-surface */
+/* @contrast --color-focus-ring on --color-surface ui */
+
+@theme {
+  --color-surface: light-dark(#fff, #1b1c1f);
+  --color-text: light-dark(#1a1a1a, #e6e6e6);
+  --color-text-muted: light-dark(#5a5a5a, #a8a8a8);
+  --color-line: light-dark(#d4d4d4, #3a3b40);
+  --color-focus-ring: light-dark(#0b57d0, #8ab4f8);
+}
+
+@layer base {
+  @media (prefers-contrast: more) {
+    :root {
+      --color-text-muted: light-dark(#1a1a1a, #f2f2f2);
+    }
+  }
+
+  @media (forced-colors: active) {
+    :root {
+      --color-surface: Canvas;
+      --color-text: CanvasText;
+      --color-text-muted: CanvasText;
+      --color-line: CanvasText;
+      --color-focus-ring: Highlight;
+    }
+  }
+}

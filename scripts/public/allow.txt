@@ -1,0 +1,136 @@
+# 공개 준비 검사의 허용 목록 (./kasl-repo check leaks). 일부러 둔 값만, 근거와 함께 적는다.
+# 공개하지 않는 내부 문서에만 걸리는 허용 줄은 여기에 두지 않는다(내부 저장소의 따로 둔 목록에 적는다). 형식은 같다.
+# 형식: <규칙> | <경로 glob> | <찾은 글자의 정규식(전체 일치) 또는 *> | <근거>
+# 칸은 앞뒤에 빈칸을 둔 |로 나눈다. 정규식 안의 |에는 빈칸을 두지 않는다.
+# 경로 glob의 *는 /도 넘는다. 정규식을 줄 수 있으면 * 대신 정규식을 적는다(그 파일의 다른 값까지 통과시키지 않게).
+
+# --- secret-assign: 테스트가 쓰는 가짜 값 ---
+secret-assign | backend/*/src/test/* | * | 백엔드 테스트의 가짜 비밀번호·페퍼·토큰. 실제 계정이나 서비스의 값이 아니고 테스트 DB에서만 쓴다
+secret-assign | examples/demo-site/backend/src/test/* | * | 데모 사이트 테스트의 가짜 비밀번호
+secret-assign | frontend/packages/kasl/test/* | * | 프론트 단위 테스트의 가짜 토큰·비밀번호(가짜 API에 보낸다)
+secret-assign | frontend/packages/kasl/e2e/* | * | 화면 E2E의 가짜 토큰(가짜 API)
+secret-assign | frontend/packages/kasl/styleguide/* | * | 가짜 API의 견본 회원 비밀번호·토큰
+secret-assign | examples/demo-site/frontend/e2e/* | * | 데모 E2E의 가짜 비밀번호. 실제 서버 E2E는 그 실행에서 만든 계정에만 쓴다
+secret-assign | tools/kasl-repo-tools/src/test/java/dev/isaacwell/kasl/repotools/checkall/ReleaseWorkflowShellTest.java | npm_exchanged-token-value | 가짜 npm 레지스트리가 돌려주는 지어낸 토큰. 단계의 로그에 나오지 않는지 본다
+secret-assign | backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/KaslMemberAutoConfiguration.java | kasl-development-[a-z-]+-not-for-production | 개발 환경 전용 기본값. 운영 환경에서는 설정이 없으면 시작하지 않는다(코드가 막는다)
+secret-assign | backend/kasl-core/src/main/java/dev/isaacwell/kasl/autoconfigure/internal/KaslDefaultsEnvironmentPostProcessor.java | * | 설정 원본의 이름(값이 아니다)
+secret-assign | frontend/packages/kasl/src/* | * | 화면 문구와 상수 이름(값이 아니다): "Passkeys" 같은 번역문, 메시지 키, CSS 토큰 이름
+secret-assign | infra/server/container/db-set-passwords.sh | * | psql 문장의 낱말(PASSWORD 뒤의 변수 참조)
+secret-assign | infra/server/restore | * | psql 명령 안내의 낱말
+secret-assign | infra/kasl-infra-tools/src/main/java/dev/isaacwell/kasl/infra/secretspush/KeePassExport.java | Password | KeePassXC 내보내기(CSV) 머리 줄의 칸 이름(값이 아니다)
+secret-assign | backend/kasl-core/src/main/java/dev/isaacwell/kasl/privacy/IncidentNoticeDraftGenerator.java | * | 유출된 비밀번호의 상태를 알리는 문구의 메시지 키다. 비밀번호 값이 없다
+secret-assign | backend/kasl-core/src/main/resources/messages/kasl/incident-notice_en.properties | password | 유출된 항목의 영어 이름 "password"다
+secret-assign | backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberAccounts.java | password | 감사 로그에 적는 비밀번호 로그인의 이름(값이 아니다)
+
+# --- private-ip: 설계가 정한 서버 안 대역 ---
+private-ip | * | 10\.(88|89|90)\.\d+\.\d+ | 설계가 정한 서버 안 대역의 기본값과 예시(WireGuard 10.88, Podman 네트워크 10.89·10.90). 서버 밖에서 닿지 않는 주소다
+private-ip | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checkdeploy/CaddyChecks.java | 10\.91\.\d+\.\d+ | 점검 모드·출발지 검사(⑥-2)가 이 PC에서 잠깐 만드는 검사용 컨테이너 네트워크의 대역(실제 대역 10.90과 겹치지 않게 고른 값). 서버의 주소가 아니다
+private-ip | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checkdeploy/OutboundLab.java | 10\.91\.\d+\.\d+ | 아웃바운드 프록시 검사(⑥-8)가 이 PC에서 잠깐 만드는 검사용 컨테이너 네트워크의 대역(실제 대역 10.90과 겹치지 않게 고른 값). 서버의 주소가 아니다
+private-ip | backend/kasl-core/src/test/* | 10\.200\.0\.5 | 신뢰하지 않는 프록시 주소를 흉내 낸 테스트 값
+private-ip | infra/kasl-infra-tools/src/test/java/dev/isaacwell/kasl/infra/site/InfraCommandTest.java | (10\.0\.0\.0|172\.16\.0\.0) | EDGE_TRUSTED·PROXY_TRUSTED 검사가 거부·경고해야 하는 넓은 대역의 견본. 서버 주소가 아니다
+private-ip | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checkdeploy/RoleChecks.java | (10\.0\.0\.0|172\.16\.0\.0) | check deploy가 틀린 EDGE_TRUSTED·PROXY_TRUSTED 값의 거부를 보는 견본. 서버 주소가 아니다
+private-ip | infra/kasl-infra-tools/src/test/java/dev/isaacwell/kasl/infra/servers/ServersConfTest.java | 10\.0\.0\.0 | EDGE_TRUSTED가 /16보다 넓은 대역에 경고하는지 보는 견본(10.0.0.0/12). 문서용 대역(/24)으로는 넓은 대역을 만들 수 없다. 서버 주소가 아니다
+
+# --- internal-host ---
+internal-host | * | ://host\.containers\.internal | Podman이 컨테이너에 주는 표준 호스트 이름
+internal-host | frontend/packages/kasl/test/fixtures/paste/* | /Users/user/ | 붙여넣기 견본(워드·엑셀·한글이 넣는 경로). 사용자 이름을 user로 바꿔 둔 것
+internal-host | infra/server/server/* | /home/ubuntu/ | Ubuntu 이미지의 기본 계정
+internal-host | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checkdeploy/ServerSetupChecks.java | /home/ubuntu/ | 서버 설정 검사가 컨테이너 안에 만드는 Ubuntu 이미지의 기본 계정
+internal-host | tools/kasl-repo-tools/src/main/linux-check/operators-lab.sh | /home/(ubuntu|kasl)/ | 운영자 계정 검사가 컨테이너 안에 만드는 Ubuntu 이미지의 기본 계정과 서비스 사용자
+internal-host | tools/kasl-repo-tools/src/*/java/dev/isaacwell/kasl/repotools/linuxcheck/* | [/\\]{1,2}(Users|home)[/\\]{1,2}me[/\\]{1,2} | 컨테이너 검사의 경로 바꾸기 설명과 테스트가 지어낸 사용자 이름 me(실제 PC의 경로가 아님)
+internal-host | examples/demo-site/frontend/e2e/public/ai.spec.ts | stored\.local | 테스트가 지어낸 저장소 키의 일부
+internal-host | tools/kasl-new-site/src/test/java/dev/isaacwell/kasl/newsite/SitePackagesTest.java | * | 개발용 도메인 판정의 견본 도메인(myorg.local, nas.home.arpa 등). 실제 내부 주소가 아니다
+
+# --- email ---
+email | infra/server/* | [a-z0-9-]+@openssh\.com | OpenSSH의 키 알고리즘 이름(주소가 아니다)
+email | docs/manual/operator/02-server-setup.md | sk-ssh-ed25519@openssh\.com | OpenSSH의 키 알고리즘 이름(주소가 아니다)
+email | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checkdeploy/ServerSetupChecks.java | sk-ssh-ed25519@openssh\.com | OpenSSH의 키 알고리즘 이름(주소가 아니다)
+email | tools/kasl-repo-tools/src/main/linux-check/operators-lab.sh | sk-ssh-ed25519@openssh\.com | OpenSSH의 키 알고리즘 이름(주소가 아니다)
+email | backend/kasl-core/src/test/java/dev/isaacwell/kasl/mail/EmailAddressesTest.java | [a-z\\.]*@-example\.org | 주소 검사가 거부해야 하는 틀린 형식의 견본(도메인이 -로 시작). 실제 주소가 아니다
+email | SECURITY.md | security@isaacwell\.dev | 보안 신고를 받는 프로젝트의 역할 주소(프로젝트 소유 도메인 isaacwell.dev, 개인 주소가 아니다)
+email | .github/ISSUE_TEMPLATE/config.yml | security@isaacwell\.dev | 이슈 양식의 보안 신고 안내에 적은 같은 역할 주소(SECURITY.md와 같음)
+email | backend/kasl-core/src/main/resources/kasl/policy/vendor-examples.json | privacyquestions@cloudflare\.com | 해외 업체가 자기 개인정보 처리방침에 공개한 문의 이메일(업체 예시로 채우기의 값). 사람의 주소가 아니다
+
+# --- resident-number: 개인정보 탐지 기능의 테스트 값 ---
+resident-number | backend/kasl-ai/src/test/* | (880808-1000008|900101-[15]000000) | 주민등록번호 탐지 테스트용으로 지어낸 값
+resident-number | backend/kasl-core/src/test/java/dev/isaacwell/kasl/html/PersonalDataPatternsTest.java | 900101-[15]000000 | 주민등록번호 탐지 테스트용으로 지어낸 값
+resident-number | frontend/packages/kasl/e2e/ai.spec.ts | 900101-1234567 | 개인정보 차단 화면 테스트용으로 지어낸 값
+resident-number | examples/demo-site/frontend/e2e/real/alt/ai-admin.spec.ts | 900101-1234567 | 개인정보 차단 화면 테스트용으로 지어낸 값
+resident-number | backend/kasl-member/src/test/java/dev/isaacwell/kasl/member/MemberTwoStepTest.java | 900101-1234568 | 관리자의 입력란이 주민등록번호를 받지 않는지 보려고 지어낸 값
+resident-number | backend/kasl-core/src/test/*/exposure/* | * | 개인정보 노출 검사기의 탐지·정확도 테스트용으로 형식만 맞춰 지어낸 번호(실제 사람의 번호가 아니다)
+resident-number | backend/kasl-comment/src/test/java/dev/isaacwell/kasl/comment/CommentExposureTest.java | (900101-1234560|111111-1111111) | 댓글의 노출 검사 테스트용으로 지어낸 값과 같은 숫자 견본
+resident-number | examples/demo-site/backend/src/test/java/org/example/demo/memberpost/MemberPostExposureTest.java | 900101-1234560 | 데모 회원 글의 노출 경고 테스트용으로 형식만 맞춰 지어낸 값
+resident-number | frontend/packages/kasl/e2e/exposure.spec.ts | 900101-1234560 | 관리자 화면의 노출 경고 E2E용으로 형식만 맞춰 지어낸 값
+resident-number | examples/demo-site/frontend/e2e/public/member-posts.spec.ts | 900101-1234560 | 회원 글 쓰기의 노출 경고 E2E용으로 형식만 맞춰 지어낸 값
+resident-number | backend/kasl-member/src/test/java/dev/isaacwell/kasl/member/MemberTermsCancelTest.java | (900101(-| - )?1234560|900101-5234560) | 확인한 방법에 신분증 번호를 적지 못하게 막는 테스트용으로 형식만 맞춰 지어낸 값
+resident-number | backend/kasl-member/src/test/java/dev/isaacwell/kasl/member/MemberUsageNoticeTest.java | 900101-1234560 | 확인한 방법에 신분증 번호를 적지 못하게 막는 테스트용으로 형식만 맞춰 지어낸 값
+resident-number | backend/kasl-core/src/test/java/dev/isaacwell/kasl/privacy/PrivacyRequestIdNumberTest.java | (900101-?1234560|900101-5234560) | 확인한 방법에 신분증 번호를 적지 못하게 막는 테스트용으로 형식만 맞춰 지어낸 값
+resident-number | frontend/packages/kasl/e2e/member-admin.spec.ts | 900101-1234560 | 확인한 방법에 신분증 번호를 적지 못하게 막는 화면의 E2E용으로 형식만 맞춰 지어낸 값
+resident-number | frontend/packages/kasl/e2e/privacy-requests.spec.ts | 900101-1234560 | 확인한 방법에 신분증 번호를 적지 못하게 막는 화면의 E2E용으로 형식만 맞춰 지어낸 값
+resident-number | frontend/packages/kasl/test/comment.test.tsx | 900101-1234560 | 노출로 가린 댓글을 작성자가 고치는 화면의 단위 테스트용으로 형식만 맞춰 지어낸 값
+resident-number | examples/demo-site/frontend/e2e/real/exposure-hide-deadline.spec.ts | 900101-1234560 | 숨긴 글의 처리 기한을 보는 실제 서버 E2E용으로 형식만 맞춰 지어낸 값
+resident-number | examples/demo-site/frontend/e2e/real/exposure-delete.spec.ts | 900101-1234560 | 숨긴 회원 글을 노출 점검 화면에서 지우는 실제 서버 E2E용으로 형식만 맞춰 지어낸 값
+resident-number | backend/kasl-core/src/test/java/dev/isaacwell/kasl/testapp/TestExposureSources.java | 900101-1234560 | 노출 점검의 테스트용 글에 넣은, 형식만 맞춰 지어낸 값
+resident-number | backend/kasl-core/src/test/java/dev/isaacwell/kasl/privacy/IncidentNoticeDraftsTest.java | 900101-1234560 | 통지문에 식별번호 형식이 있으면 저장을 막는지 보려고 지어낸 번호
+
+# --- phone: 지어낸 번호와 기관이 공개한 대표전화 ---
+phone | * | 0\d{1,2}-0{3,4}-\d{4} | 가운데 자리가 모두 0인 번호(없는 국번)
+phone | * | (010-1234-5678|02-123-4567|02-(111-1111|222-2222|333-3333)|010-5550-0199) | 연번·같은 숫자·555-01 형식으로 지어낸 번호
+phone | backend/kasl-core/src/test/*/exposure/* | * | 개인정보 노출 검사기의 명단 판단 테스트용으로 지어낸 번호
+phone | backend/kasl-moderation/src/* | 02-3219-5114 | 방송미디어통신심의위원회가 공식 사이트에 공개한 대표전화. 시정요구의 이의신청을 묻는 곳으로 게시자에게 보내는 메일에 적는다
+
+# --- binary: 글자로 읽을 수 없는 추적 파일 (세 번째 칸은 *) ---
+binary | gradle/wrapper/gradle-wrapper.jar | * | Gradle이 배포하는 wrapper jar(gradle wrapper 작업이 만든다). 이 저장소에서 만든 내용이 없다. 배포판의 체크섬은 gradle-wrapper.properties의 distributionSha256Sum이 고정한다
+binary | tools/kasl-new-site/src/main/site-template/gradle/wrapper/gradle-wrapper.jar | * | 위와 같은 파일의 복사본(새 사이트 생성기의 템플릿 원본. 관리 사본이라 sync가 사이트에 같은 것을 둔다. ./kasl-repo test new-site가 루트의 것과 같은지 본다)
+binary | backend/kasl-member/src/main/resources/kasl/member/breached-passwords.bin | * | 회원 비밀번호 검사의 유출 비밀번호 해시 목록. 비밀번호 글자가 아니라 SHA-256 앞 8바이트만 담는다. ./kasl-repo update password-list가 커밋·SHA-256으로 고정한 공개 목록에서 다시 만들고(같은 결과), 머리말의 출처·라이선스는 META-INF/kasl/third-party/breached-passwords.txt에도 있다
+binary | frontend/packages/kasl/test/fixtures/paste/*.png | * | 붙여넣기 견본에서 엑셀이 클립보드에 함께 넣은 셀 그림(유지보수자가 지어낸 강좌 표. README.md)
+binary | frontend/packages/kasl/test/fixtures/paste/sources/* | * | 붙여넣기 견본의 원본 문서(docx·xlsx·hwpx, 유지보수자가 지어낸 글). 받은 뒤 작성자·마지막 저장자·저장 경로를 지웠다(README.md)
+# --- private-doc: 공개하지 않는 설계 문서를 가리키는 곳 ---
+private-doc | tools/kasl-repo-tools/src/test/java/dev/isaacwell/kasl/repotools/LegacyCommandNamesTest.java | * | 옛 명령 이름 검사가 옛 이름을 그대로 두는 예외 파일로 내부 결정 기록의 경로를 적는다. 그 문서를 읽으라고 가리키는 것이 아니다(공개 저장소에는 그 파일이 없고, 예외는 건너뛸 경로일 뿐이다)
+private-doc | tools/kasl-repo-tools/src/test/java/dev/isaacwell/kasl/repotools/checkdeploy/SecretTargetsTest.java | * | 비밀 값 대상 검사가 보지 않을 파일의 목록에 내부 결정 기록의 경로를 적는다. 그 문서를 읽으라고 가리키는 것이 아니다(공개 저장소에는 그 파일이 없고, 목록은 건너뛸 경로일 뿐이다)
+private-doc | tools/kasl-new-site/src/test/java/dev/isaacwell/kasl/newsite/ManagedDocsTest.java | * | 관리 사본이 내부 결정 기록을 가리키는 링크를 거부하는지 보는 견본 링크(그 문서를 읽으라고 가리키는 것이 아니다)
+
+# --- internal-ref: 내부 설계 기록의 번호·문서 이름과 모양만 같은 것, 그 번호를 찾는 검사의 견본 ---
+# 이 규칙은 공개하지 않는 경로를 뺀 모든 파일과 이 파일의 주석·근거 칸을 본다. 파일과 글자를 좁게 적는다.
+internal-ref | docs/* | R2 | Cloudflare R2(백업·감사 버킷을 두는 저장소 서비스)의 이름
+internal-ref | infra/* | R2 | 위와 같은 Cloudflare R2
+internal-ref | tools/kasl-new-site/src/main/site-template/deploy/* | R2 | 위와 같은 Cloudflare R2(사이트의 배포 설정)
+internal-ref | backend/kasl-core/src/main/java/dev/isaacwell/kasl/audit/* | R2 | 위와 같은 Cloudflare R2(감사 버킷)
+internal-ref | backend/kasl-core/src/main/java/dev/isaacwell/kasl/autoconfigure/KaslProperties.java | R2 | 위와 같은 Cloudflare R2(감사 버킷)
+internal-ref | docs/manual/operator/02-server-setup.md | S3 | Amazon S3(접속 기록을 보내는 AWS의 저장소 서비스)의 이름
+internal-ref | docs/* | H2 | H2 데이터베이스의 이름("H2는 쓰지 않습니다")
+internal-ref | CLAUDE.md | H2 | H2 데이터베이스의 이름("H2 금지")
+internal-ref | tools/kasl-new-site/src/main/site-template/.claude/kasl/KASL.md | H2 | H2 데이터베이스의 이름("H2 금지")
+internal-ref | backend/gradle-plugin/src/main/kotlin/dev.isaacwell.kasl.gradle.kts | H2 | H2 데이터베이스의 이름(운영 jar에 들어가면 빌드를 막는 규칙)
+internal-ref | backend/kasl-core/src/*/java/dev/isaacwell/kasl/policy/* | H2 | 둘째 제목 태그를 찾는 정규식의 상수 이름 H2
+internal-ref | frontend/packages/kasl/test/admin-content-edit.test.tsx | H1|H2 | 화면의 제목 단계(H1, H2)를 읽은 견본
+internal-ref | frontend/packages/kasl/src/editor/video.ts | G8 | WCAG 2.2 기법 번호 G8(멈추며 해설하는 화면 해설판)
+internal-ref | frontend/packages/kasl/src/admin/site/LegalProfilePage.tsx | E36|N76|S94 | 한국표준산업분류 코드(E36 수도업, N76 임대업, S94 협회 및 단체)
+internal-ref | frontend/packages/kasl/test/admin-site.test.tsx | S94 | 한국표준산업분류 코드 S94(협회 및 단체)
+internal-ref | tools/kasl-new-site/src/main/java/dev/isaacwell/kasl/newsite/LegalQuestionTexts.java | S94 | 한국표준산업분류 코드 S94(협회 및 단체)
+internal-ref | frontend/packages/kasl/test/fixtures/paste/README.md | A1|B2 | 엑셀 칸 주소(붙여넣기 견본의 범위 A1:C5, 칸 B2)
+internal-ref | frontend/packages/kasl/test/fixtures/paste/excel-*.info.json | A1|B2 | 엑셀 칸 주소(붙여넣기 견본의 범위와 칸)
+internal-ref | frontend/packages/kasl/test/fixtures/paste/word-desktop.html | H3 | 붙여넣기 견본에 든 그림의 base64 글자
+internal-ref | frontend/packages/kasl/e2e/components/active-marker.spec.ts | A[23]|B1 | 격자 견본의 칸 이름
+internal-ref | frontend/packages/kasl/e2e/components/grid.spec.ts | [AB][1-4] | 격자 견본의 칸 이름
+internal-ref | frontend/packages/kasl/test/components/grid.test.tsx | R[12] | 격자 견본의 칸 이름
+internal-ref | frontend/packages/kasl/test/member.test.tsx | A1 | 비밀번호 규칙 테스트가 지어낸 값의 첫 두 글자
+internal-ref | backend/kasl-core/src/test/java/dev/isaacwell/kasl/review/internal/CsvTest.java | A1 | 수식으로 읽히는 칸을 막는 테스트의 엑셀 칸 주소
+internal-ref | frontend/scripts/manual/print.css | A4 | 설명서 PDF의 용지 크기
+internal-ref | tools/kasl-devtools/src/test/java/dev/isaacwell/kasl/devtools/site/e2ereal/SiteE2eRealTest.java | F2 | 형식이 틀린 사이트 코드의 견본
+internal-ref | tools/kasl-repo-tools/src/test/java/dev/isaacwell/kasl/repotools/DocLinksTest.java | W109 | 링크가 아니라 괄호를 쓴 글의 견본
+internal-ref | backend/gradle-plugin/src/test/kotlin/dev/isaacwell/kasl/gradle/NoticesTest.kt | M70 | 고지에 내부 번호가 들어오면 잡는지 보는 견본
+internal-ref | frontend/packages/kasl/test/vite-plugin.test.ts | M70 | 고지에 내부 번호가 들어오면 잡는지 보는 견본
+internal-ref | backend/gradle-plugin/src/test/kotlin/dev/isaacwell/kasl/gradle/TestTmpScanTest.kt | T32 | 오류 글에 내부 번호가 없는지 보는 견본
+internal-ref | backend/kasl-core/src/test/java/dev/isaacwell/kasl/i18n/MessageDecisionNumberTest.java | L51|H38|L50~L56 | 화면 문구에 내부 번호가 들어오면 잡는지 보는 견본
+internal-ref | frontend/packages/kasl/test/messages-text.test.ts | L51|L50~L56 | 화면 문구에 내부 번호가 들어오면 잡는지 보는 견본
+internal-ref | tools/kasl-repo-tools/src/test/java/dev/isaacwell/kasl/repotools/checkleaks/RulesTest.java | * | 이 규칙의 정규식을 보는 지어낸 견본
+internal-ref | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checkleaks/Rules.java | internal-docs/|docs/design/ | 이 규칙의 정규식에 든 내부 문서 폴더의 이름
+internal-ref | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checkleaks/CheckLeaksCommand.java | internal-docs/ | 검사가 읽거나 막는 내부 문서 폴더의 이름(그 문서를 읽으라고 가리키는 것이 아니다)
+internal-ref | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checkleaks/CheckLeaksCommand.java | 04-deploy\.md | 설명서의 장 파일 이름의 예
+internal-ref | tools/kasl-repo-tools/src/test/java/dev/isaacwell/kasl/repotools/* | internal-docs/ | 저장소 검사의 테스트가 건너뛰거나 가짜로 만드는 내부 문서 폴더의 이름
+internal-ref | tools/kasl-repo-tools/build.gradle.kts | internal-docs/ | 테스트의 입력에서 빼는 폴더의 이름
+internal-ref | tools/kasl-new-site/src/*/java/dev/isaacwell/kasl/newsite/ManagedDocs*.java | internal-docs/ | 관리 사본의 링크가 내부 문서를 가리키지 못하게 막는 폴더의 이름과 그 견본
+internal-ref | docs/manual/README.md | 04-deploy\.md | 설명서 원본의 장 사이 링크 작성 방법을 보이는 예(장 파일 이름)
+internal-ref | tools/kasl-repo-tools/src/test/java/dev/isaacwell/kasl/repotools/manual/ManualPdfCommandTest.java | 02-members\.md | 설명서 PDF 견본의 장 파일 이름
+internal-ref | backend/kasl-core/src/main/resources/kasl/policy/vendor-examples.json | R2 | 저장소 제품 이름 Cloudflare R2(내부 결정 번호가 아니다)

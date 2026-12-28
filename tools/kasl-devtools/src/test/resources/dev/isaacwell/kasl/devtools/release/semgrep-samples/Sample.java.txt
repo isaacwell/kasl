@@ -1,0 +1,202 @@
+package org.example.sample;
+
+import java.io.InputStream;
+import java.io.ObjectInputStream;
+import java.security.MessageDigest;
+import java.sql.Connection;
+import java.util.List;
+
+import jakarta.persistence.EntityManager;
+
+import com.google.errorprone.annotations.CompileTimeConstant;
+
+import dev.isaacwell.kasl.db.SqlFragment;
+import dev.isaacwell.kasl.publishing.ContentType;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+
+// semgrep 규칙의 견본(Java). "ruleid:"는 바로 다음 줄을 잡아야 하고 "ok:"는 잡지 말아야 한다. 컴파일하지 않는다.
+class Sample {
+
+    private static final String COLUMNS = "id, title";
+
+    JdbcClient jdbcClient;
+    JdbcTemplate jdbcTemplate;
+    EntityManager entityManager;
+    Connection connection;
+
+    void csrf(HttpSecurity http) throws Exception {
+        // ruleid: kasl-spring-csrf-disabled
+        http.csrf(c -> c.disable());
+        // ruleid: kasl-spring-csrf-disabled
+        http.csrf(AbstractHttpConfigurer::disable);
+        // ok: kasl-spring-csrf-disabled
+        http.csrf(c -> c.ignoringRequestMatchers("/webhook"));
+    }
+
+    // ruleid: kasl-spring-cors-any-origin
+    @CrossOrigin("*")
+    void corsAnnotation() {
+    }
+
+    // ok: kasl-spring-cors-any-origin
+    @CrossOrigin("https://partner.example.org")
+    void corsAnnotationNamed() {
+    }
+
+    void cors(CorsRegistry registry, CorsConfiguration config) {
+        // ruleid: kasl-spring-cors-any-origin
+        registry.addMapping("/api/**").allowedOrigins("*");
+        // ruleid: kasl-spring-cors-any-origin
+        config.addAllowedOrigin("*");
+        // ok: kasl-spring-cors-any-origin
+        config.addAllowedOrigin("https://partner.example.org");
+    }
+
+    Object sql(String title, long id) throws Exception {
+        // ruleid: kasl-sql-string-concat
+        jdbcClient.sql("SELECT * FROM post WHERE title = '" + title + "'").query().listOfRows();
+        // ruleid: kasl-sql-string-concat
+        jdbcTemplate.queryForList("SELECT * FROM post WHERE id = " + id);
+        // ruleid: kasl-sql-string-concat
+        entityManager.createNativeQuery("DELETE FROM post WHERE id = " + id).executeUpdate();
+        // ruleid: kasl-sql-string-concat
+        connection.prepareStatement("SELECT * FROM post WHERE title = '" + title + "'");
+        // ruleid: kasl-sql-string-concat
+        jdbcClient.sql(String.format("SELECT * FROM post WHERE id = %d", id)).query().listOfRows();
+        // ok: kasl-sql-string-concat
+        jdbcClient.sql("SELECT " + COLUMNS + " FROM post WHERE id = :id "
+                + "AND NOT hidden").param("id", id).query().listOfRows();
+        // ok: kasl-sql-string-concat
+        return jdbcClient.sql("SELECT * FROM post WHERE title = :title").param("title", title).query().listOfRows();
+    }
+
+    // 코어가 주는 안전한 방법: 상수로만 만든 조각(SqlFragment), 상수만 받는 매개변수(@CompileTimeConstant), 형식을 검사한 식별자
+    Object fragments(String title, boolean open, ContentType<?> type, String schema, String sort) {
+        SqlFragment where = open ? SqlFragment.of(" WHERE closed_at IS NULL") : SqlFragment.empty();
+        // ok: kasl-sql-string-concat
+        jdbcClient.sql("SELECT * FROM request" + where.sql()).query().listOfRows();
+        // ok: kasl-sql-string-concat
+        jdbcClient.sql("SELECT count(*) FROM " + SqlFragment.quoteIdentifier(schema) + ".post").query().listOfRows();
+        // ok: kasl-sql-string-concat
+        jdbcClient.sql("SELECT %s FROM %s".formatted(type.titleColumn(), type.table())).query().listOfRows();
+        // ruleid: kasl-sql-string-concat
+        jdbcClient.sql("SELECT * FROM " + type.table() + " ORDER BY " + sort).query().listOfRows();
+        // ruleid: kasl-sql-string-concat
+        return jdbcClient.sql("SELECT * FROM post" + where(title).sql()).query().listOfRows();
+    }
+
+    Object count(@CompileTimeConstant String table) {
+        // ok: kasl-sql-string-concat
+        return jdbcClient.sql("SELECT count(*) FROM " + table).query().listOfRows();
+    }
+
+    // 결과를 SqlFragment 타입의 변수에 담지 않고 바로 sql()을 부르면 규칙이 타입을 알지 못한다(위의 ruleid)
+    static SqlFragment where(String title) {
+        return SqlFragment.empty();
+    }
+
+    record PostRequest(String title) {
+    }
+
+    void save(PostRequest request) {
+        // ruleid: kasl-sql-string-concat
+        jdbcClient.sql("INSERT INTO post (title) VALUES ('" + request.title() + "')").update();
+    }
+
+    // 생성자의 매개변수도 받은 값이다
+    Sample(JdbcClient jdbcClient, String table) {
+        this.jdbcClient = jdbcClient;
+        // ruleid: kasl-sql-string-concat
+        jdbcClient.sql("DELETE FROM " + table).update();
+    }
+
+    void eachName(List<String> names) {
+        // ruleid: kasl-sql-string-concat
+        names.forEach(name -> jdbcClient.sql("SELECT " + name).query().listOfRows());
+        // ruleid: kasl-sql-string-concat
+        names.forEach((String name) -> jdbcClient.sql("SELECT " + name).query().listOfRows());
+        // ok: kasl-sql-string-concat
+        names.forEach(name -> jdbcClient.sql("SELECT :name").param("name", name).query().listOfRows());
+    }
+
+    void built(String column, boolean recent) {
+        StringBuilder sql = new StringBuilder("SELECT ");
+        sql.append(column);
+        // ruleid: kasl-sql-string-concat
+        jdbcClient.sql(sql.toString()).query().listOfRows();
+        StringBuilder fixed = new StringBuilder("SELECT id FROM post");
+        fixed.append(recent ? " ORDER BY id DESC" : " ORDER BY id");
+        // ok: kasl-sql-string-concat
+        jdbcClient.sql(fixed.toString()).query().listOfRows();
+    }
+
+    void chained(String name, List<String> names, boolean recent) {
+        StringBuilder sql = new StringBuilder("SELECT id FROM post");
+        sql.append(" WHERE name = '").append(name).append("'");
+        // ruleid: kasl-sql-string-concat
+        jdbcClient.sql(sql.toString()).query().listOfRows();
+        StringBuilder looped = new StringBuilder("SELECT id FROM post WHERE false");
+        for (String one : names) {
+            looped.append(" OR name = '").append(one).append("'");
+        }
+        String text = looped.toString();
+        // ruleid: kasl-sql-string-concat
+        jdbcClient.sql(text).query().listOfRows();
+        StringBuilder message = new StringBuilder();
+        message.append("name: ").append(name);
+        StringBuilder fixed = new StringBuilder("SELECT id FROM post");
+        fixed.append(" WHERE deleted_at IS NULL").append(recent ? " ORDER BY id DESC" : " ORDER BY id");
+        // ok: kasl-sql-string-concat
+        jdbcClient.sql(fixed.toString()).query().listOfRows();
+    }
+
+    void chainedFragment(SqlFragment condition) {
+        StringBuilder sql = new StringBuilder("SELECT id FROM post");
+        sql.append(" WHERE ").append(condition.sql());
+        // ok: kasl-sql-string-concat
+        jdbcClient.sql(sql.toString()).query().listOfRows();
+    }
+
+    Object read(InputStream in) throws Exception {
+        // ruleid: kasl-java-deserialization
+        return new ObjectInputStream(in).readObject();
+    }
+
+    void exec(String name) throws Exception {
+        // ruleid: kasl-java-process-exec
+        Runtime.getRuntime().exec(new String[] {"convert", name});
+        // ruleid: kasl-java-process-exec
+        new ProcessBuilder("convert", name).start();
+    }
+
+    byte[] hash(byte[] data) throws Exception {
+        // ruleid: kasl-java-weak-hash
+        MessageDigest.getInstance("MD5").digest(data);
+        // ok: kasl-java-weak-hash
+        return MessageDigest.getInstance("SHA-256").digest(data);
+    }
+}
+
+// 생성자가 필드에 담은 받은 값을 다른 메서드가 SQL에 이어도 잡는다
+class StoredInField {
+
+    private final JdbcClient jdbcClient;
+    private final String table;
+
+    StoredInField(JdbcClient jdbcClient, String table) {
+        this.jdbcClient = jdbcClient;
+        this.table = table;
+    }
+
+    void purge() {
+        // ruleid: kasl-sql-string-concat
+        jdbcClient.sql("DELETE FROM " + table).update();
+    }
+}

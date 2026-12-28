@@ -1,0 +1,359 @@
+/*
+ * 본문 에디터의 편집 영역 스타일. 에디터 라이브러리는 스타일을 갖고 있지 않다.
+ * 본문 안의 요소(제목, 목록, 표)는 React 부품이 아니라 클래스를 붙일 수 없어 여기서 토큰으로 꾸민다.
+ */
+/*
+ * 본문 에디터 도구 모음의 넓은 화면 열: 묶음 이름 칸(가장 긴 이름의 폭)과 도구 칸. 묶음마다 subgrid로 같은 열을 써서
+ * 아이콘이 세로로 줄을 맞춘다. 임의 값 대신 여기서 이름을 붙인다.
+ */
+@utility editor-toolbar-cols {
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
+/* 아주 넓은 도구 모음의 열: 이름·도구 칸이 두 벌이다. 짧은 묶음 둘이 한 줄에 놓인다 */
+@utility editor-toolbar-cols-wide {
+  grid-template-columns: max-content max-content max-content minmax(0, 1fr);
+}
+
+/* stylelint-disable selector-class-pattern -- ProseMirror와 표 라이브러리가 정한 클래스 이름(ProseMirror-…, selectedCell)이다 */
+@layer components {
+  /* 공개 화면의 대화상자 안에서 편집기의 스타일 범위를 잡는 감싸개. 배치에는 끼어들지 않는다(`MemberBodyEditor`) */
+  .kasl-editor-scope-inline {
+    display: contents;
+  }
+
+  /* kasl-editor-placeholder: 에디터를 불러오는 동안 편집 영역 자리를 같은 크기로 잡는다(RichTextEditor) */
+  .kasl-editor-content,
+  .kasl-editor-placeholder {
+    /* ProseMirror가 편집에 필요로 하는 값 (아래 "기본 규칙" 참고) */
+    position: relative;
+    white-space: break-spaces;
+    font-variant-ligatures: none;
+    min-height: 12rem;
+    padding: 1rem;
+    border: 1px solid var(--color-line-strong);
+    border-top: 0;
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+    background: var(--color-surface);
+    color: var(--color-text);
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+  }
+
+  .kasl-editor-content > * + * {
+    margin-top: 0.75rem;
+  }
+
+  /*
+   * 편집기 틀(KRDS): 도구 모음과 편집 영역을 네 변 테두리(line-input) 하나로 묶고 위 모서리만 둥글게 한다.
+   * 편집 영역은 테두리 없이 넉넉한 여백이다. 초점은 입력란과 같이 네 변 2px 초점 색: 틀의 테두리 위에
+   * 2px 선을 겹쳐 그린다(크기는 그대로, 테두리로 그려 Windows 대비 테마에서도 남는다). 오류(`aria-invalid`)면 위험 색이다.
+   */
+  .kasl-editor-frame {
+    position: relative;
+    border: 1px solid var(--color-line-input);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+
+  .kasl-editor-frame > :first-child,
+  .kasl-editor-frame > :first-child > :first-child {
+    border-radius: calc(var(--radius-card) - 1px) calc(var(--radius-card) - 1px) 0 0;
+  }
+
+  .kasl-editor-frame .kasl-editor-content,
+  .kasl-editor-frame .kasl-editor-placeholder {
+    padding: 1rem 1.25rem;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /*
+   * 편집기 틀은 창보다 높아지지 않는다: 글이 길면 편집 영역 안에서만 스크롤해 도구 모음(과 찾기 줄, 현재 서식 상자)이 늘 함께 보인다.
+   * 도구 모음을 창 위에 고정(sticky)하지 않는 것은 글을 덮어 커서와 초점을 가리지 않기 위해서다(WCAG 2.4.11).
+   * - `room`: 창에서 도구 모음을 뺀 자리. 위아래로 1rem씩 남겨 틀 밖(페이지)을 스크롤할 곳을 둔다.
+   * - 틀 아래의 상태 영역(도움말, 저장 전 검사, 직접 확인할 내용)도 접힌 높이(`below`)만큼 빼서 한 화면에 함께 담는다. 그러느라 편집
+   *   영역이 16rem보다 작아지면 16rem을 지키고, 상태 영역은 페이지를 스크롤해 본다.
+   * - 자리가 16rem보다 작으면(낮은 창, 크게 확대한 화면) 마지막 값이 매우 커져 한도가 없다. 몇 줄만 보이는 칸 안에서 스크롤하는 것보다
+   *   페이지 전체로 읽는 편이 낫다.
+   * - 찾기 줄 등이 열리면(`extra`) 그만큼 줄이되 8rem은 남긴다. 한도가 있고 없음은 이것으로 바뀌지 않아 글이 뛰지 않는다.
+   * - `svh`: 휴대폰의 주소 막대가 나오고 들어갈 때마다 높이가 바뀌지 않고, 막대가 나와 있을 때도 다 보인다.
+   * 세 높이는 `editor/height.ts`가 재어 넣는다
+   */
+  .kasl-editor-frame .kasl-editor-content {
+    --kasl-editor-room: calc(100svh - 2rem - var(--kasl-editor-tools, 0px));
+
+    max-height: max(
+      var(--kasl-editor-room) - var(--kasl-editor-extra, 0px) - var(--kasl-editor-below, 0px),
+      min(var(--kasl-editor-room) - var(--kasl-editor-extra, 0px), 16rem),
+      8rem,
+      (16rem - var(--kasl-editor-room)) * 1000
+    );
+    overflow-y: auto;
+    /* 찾기 줄이 열려 편집 영역이 내려가도 브라우저가 그만큼 페이지를 스크롤해 도구 모음을 창 밖으로 밀지 않게 한다 */
+    overflow-anchor: none;
+  }
+
+  /* 인쇄하면 글을 모두 찍는다 */
+  @media print {
+    .kasl-editor-frame .kasl-editor-content {
+      max-height: none;
+      overflow: visible;
+    }
+  }
+
+  .kasl-editor-frame .kasl-editor-content:focus-visible {
+    outline-color: transparent;
+  }
+
+  .kasl-editor-frame:has(.kasl-editor-content:focus-visible)::after {
+    position: absolute;
+    z-index: 1;
+    border: 2px solid var(--color-focus-ring);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    content: '';
+    inset: -1px;
+    pointer-events: none;
+  }
+
+  .kasl-editor-frame:has(.kasl-editor-content[aria-invalid='true']:focus-visible)::after {
+    border-color: var(--color-danger);
+  }
+
+  @media (forced-colors: active) {
+    .kasl-editor-frame .kasl-editor-content:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+
+  /*
+   * 작성할 자리: 옅은 경고 바탕에 2px 점선. 색만으로 알리지 않게 점선 테두리를 함께 둔다(1.4.1).
+   * 대비는 토큰 파일의 선언이 본다: 글자(--color-text)와 점선(--color-warning)이 --color-warning-surface 위에서 4.5:1,
+   * 점선이 바깥 바탕(--color-surface) 위에서도 4.5:1. 초안의 미리 보기도 같은 모양으로 칠한다
+   */
+  .kasl-editor-content .kasl-fill-in,
+  .kasl-policy-preview .kasl-fill-in {
+    border-radius: 2px;
+    background: var(--color-warning-surface);
+    color: var(--color-text);
+    outline: 2px dashed var(--color-warning);
+    outline-offset: 0;
+  }
+
+  @media (forced-colors: active) {
+    .kasl-editor-content .kasl-fill-in,
+    .kasl-policy-preview .kasl-fill-in {
+      background: Mark;
+      color: MarkText;
+      forced-color-adjust: none;
+      outline: 2px dashed CanvasText;
+    }
+  }
+
+  /*
+   * 찾기에서 지금 보이는 곳. 찾기 칸에 초점이 있으면 편집 영역의 선택이 보이지 않으므로 이것으로 보인다.
+   * 바탕색만이 아니라 2px 실선 테두리로도 구분한다(작성할 자리의 점선과 다르다, 1.4.1). 글은 정보 바탕 위에서 4.5:1,
+   * 테두리(--color-info)는 정보 바탕·본문 바탕 모두에서 3:1 이상이다(admin-tokens.css의 대비 검사)
+   */
+  .kasl-editor-content .kasl-nav-current {
+    border-radius: 2px;
+    background: var(--color-info-surface);
+    color: var(--color-text);
+    outline: 2px solid var(--color-info);
+    outline-offset: 1px;
+  }
+
+  @media (forced-colors: active) {
+    .kasl-editor-content .kasl-nav-current {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+      outline: 2px solid CanvasText;
+    }
+  }
+
+  .kasl-editor-content h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .kasl-editor-content h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .kasl-editor-content h4 {
+    font-size: 1.0625rem;
+    font-weight: 700;
+  }
+
+  .kasl-editor-content ul {
+    padding-left: 1.5rem;
+    list-style: disc;
+  }
+
+  .kasl-editor-content ol {
+    padding-left: 1.5rem;
+    list-style: decimal;
+  }
+
+  .kasl-editor-content blockquote {
+    padding-left: 1rem;
+    border-left: 4px solid var(--color-line-strong);
+  }
+
+  .kasl-editor-content hr {
+    border: 0;
+    border-top: 2px solid var(--color-line-strong);
+  }
+
+  /* 링크는 색만이 아니라 밑줄로도 구분한다 (KWCAG 5.4.1) */
+  .kasl-editor-content a {
+    color: var(--color-link);
+    text-decoration: underline;
+  }
+
+  .kasl-editor-content table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .kasl-editor-content caption {
+    padding: 0.25rem 0;
+    font-weight: 700;
+    text-align: left;
+    caption-side: top;
+  }
+
+  .kasl-editor-content .kasl-table-summary {
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+
+  .kasl-editor-content th,
+  .kasl-editor-content td {
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--color-line-strong);
+    vertical-align: top;
+  }
+
+  .kasl-editor-content th {
+    background: var(--color-surface-raised);
+    font-weight: 700;
+    text-align: left;
+  }
+
+  /* 여러 칸 선택: 배경과 굵은 테두리로 함께 보인다 */
+  .kasl-editor-content .selectedCell {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+    background: var(--color-selected);
+  }
+
+  .kasl-editor-content .kasl-image,
+  .kasl-editor-content .kasl-video,
+  .kasl-editor-content .kasl-missing-image {
+    padding: 0.5rem;
+    border: 1px dashed var(--color-line-strong);
+    border-radius: var(--radius-control);
+  }
+
+  .kasl-editor-content .kasl-image img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .kasl-editor-content .kasl-image figcaption,
+  .kasl-editor-content .kasl-video {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    color: var(--color-text-muted);
+  }
+
+  .kasl-editor-content .kasl-image button,
+  .kasl-editor-content .kasl-video button {
+    min-height: 2rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .kasl-editor-content .kasl-image-error {
+    color: var(--color-danger);
+    font-weight: 500;
+  }
+
+  /* 고쳐야 저장되는 것: 색만이 아니라 굵은 실선 테두리로 보인다 */
+  .kasl-editor-content [data-invalid] {
+    border: 2px solid var(--color-danger);
+  }
+
+  .kasl-editor-content table[data-invalid] caption {
+    color: var(--color-danger);
+  }
+
+  /* 선택된 노드(이미지, 동영상, 자리 표시, 가로줄) */
+  .kasl-editor-content .is-selected,
+  .kasl-editor-content .ProseMirror-selectednode {
+    outline: 3px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+
+  /*
+   * 글자 색: 관리자가 고른 값과 어두운 테마용 보정 값을 요소에 변수로 넣어 두고 테마에 맞는 쪽을 쓴다.
+   * Windows 대비 테마에서는 브라우저가 글자 색을 시스템 색으로 바꾼다.
+   */
+  .kasl-editor-content [data-kasl-color] {
+    color: light-dark(var(--kasl-text-light), var(--kasl-text-dark));
+  }
+
+  /* 표 앞뒤처럼 글자를 둘 수 없는 자리의 커서 */
+  .kasl-editor-content .ProseMirror-gapcursor {
+    position: relative;
+    display: none;
+    pointer-events: none;
+  }
+
+  .kasl-editor-content .ProseMirror-gapcursor::after {
+    position: absolute;
+    top: -2px;
+    display: block;
+    width: 1.25rem;
+    border-top: 2px solid var(--color-text);
+    content: '';
+  }
+
+  .kasl-editor-content.ProseMirror-focused .ProseMirror-gapcursor {
+    display: block;
+  }
+
+  /*
+   * ProseMirror가 편집에 필요로 하는 기본 규칙. Tiptap은 이것을 <style>로 끼워 넣지만
+   * 본 사이트의 CSP가 <style> 블록을 막으므로 끼워 넣기를 끄고 여기에 둔다.
+   */
+
+  .kasl-editor-content [contenteditable='false'] {
+    white-space: normal;
+  }
+
+  .kasl-editor-content img.ProseMirror-separator {
+    display: inline !important;
+    width: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+  }
+
+  .kasl-editor-content.ProseMirror-hideselection *::selection {
+    background: transparent;
+  }
+
+  .kasl-editor-content.ProseMirror-hideselection * {
+    caret-color: transparent;
+  }
+}

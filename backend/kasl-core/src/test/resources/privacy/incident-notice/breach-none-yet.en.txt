@@ -1,0 +1,39 @@
+==== ALL ====
+제목: Notice of a personal information leak
+
+[intro]
+Demo Foundation has confirmed that your personal information was leaked and is notifying you under Article 34 of the Personal Information Protection Act. Some details are not yet confirmed, so we are telling you what we know so far. We will tell you more as soon as it is confirmed.
+
+[leakedItems]
+We have not yet confirmed which items of personal information were leaked. We will tell you as soon as this is confirmed.
+
+[whenAndHow]
+We became aware of this on March 16, 2026.
+We are still establishing when and how the leak happened. We will tell you as soon as this is confirmed.
+
+[mitigation]
+- Do not follow links in text messages or emails from unknown sources, and do not give personal or financial information when asked by phone, text message or email. We will not ask for your password or financial information in connection with this notice.
+- Once the leaked items are confirmed, we will tell you what else you can do for those items.
+- If you suspect any harm, contact the department below.
+
+[response]
+We are still establishing the cause and extent of the leak. We will tell you what we have done as soon as it is confirmed.
+If you have suffered or suspect any harm, contact the department below. We will check and tell you how to seek a remedy. Dispute mediation by the Personal Information Dispute Mediation Committee and claims for damages are explained under your legal rights below.
+
+[contact]
+Department: 사무국
+Phone: 02-0000-0000
+Email: privacy@example.org
+
+[rights]
+If you have suffered loss because of this incident, you can seek a remedy in the following ways.
+- Claim for damages: if you have suffered loss because we breached the Personal Information Protection Act, you can claim damages from us. It is for us to prove that there was no intent or negligence on our part (Article 39 of the Act).
+- Statutory damages: where personal information was leaked through our intent or negligence, you can claim a reasonable amount of up to KRW 3 million as damages without proving the amount of your loss. Here too, it is for us to prove that there was no intent or negligence on our part (Article 39-2 of the Act).
+- Dispute mediation: you can apply to the Personal Information Dispute Mediation Committee for mediation (Article 43 of the Act). The phone number of the Committee is 1833-6972 (within Korea).
+
+[closing]
+We apologise for the leak of your personal information.
+재단법인 데모재단
+
+번역하지 않은 칸: 
+빠진 칸: 

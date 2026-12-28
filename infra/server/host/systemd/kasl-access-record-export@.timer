@@ -1,0 +1,10 @@
+# kasl-access-record-export@<사이트>.timer — 매일 00:30 (어제 하루치)
+[Unit]
+Description=KASL %i 서버 접속기록 내보내기 (매일 00:30)
+
+[Timer]
+OnCalendar=*-*-* 00:30:00 Asia/Seoul
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,6 @@
+# 줄 끝 고정: Windows의 git 기본값(core.autocrlf=true)으로 받아도 작업 사본이 LF로 풀리게 한다.
+# 포맷 검사(Prettier의 endOfLine lf, Spotless)와 템플릿 비교가 OS에 따라 달라지지 않게 하려는 것이다.
+# Windows 배치 파일만 CRLF다(cmd.exe가 LF만 있는 배치 파일을 잘못 읽을 수 있다).
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf

@@ -1,0 +1,17 @@
+# /etc/clamav/freshclam.conf — KASL 서버의 freshclam 설정 (server-setup이 설치한다. 손으로 고치지 않는다)
+# docs/environment/roles/malware-scan.md, docs/manual/operator/02-server-setup.md "ClamAV"
+# 데몬으로 돌리지 않는다. kasl-signature-update@<사이트>.timer가 4시간마다 한 번씩 실행한다.
+DatabaseOwner clamav
+DatabaseDirectory /var/lib/clamav
+DatabaseMirror database.clamav.net
+UpdateLogFile /var/log/clamav/freshclam.log
+LogTime true
+LogFileMaxSize 5M
+LogRotate true
+ConnectTimeout 30
+ReceiveTimeout 300
+# 받은 서명을 별도 프로세스에 한 번 올려 보는 기능. 서명 DB를 한 번 더 올리므로(약 1.2GB) 4GB 서버는 끄고 8GB 이상은 켠다.
+# 꺼도 서명 파일의 전자서명 검증은 그대로다
+TestDatabases @TEST_DATABASES@
+# 받은 뒤 clamd에 다시 읽으라고 알린다
+NotifyClamd /etc/clamav/clamd.conf

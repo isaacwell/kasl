@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# kasl-status — 서버 작업 결과 파일(status/<작업>.json)을 쓰고 읽는다
+# docs/environment/README.md "서버 작업 결과 파일". systemd 유닛의 ExecStartPre·ExecStopPost와 다른 스크립트가 부른다.
+#
+#   kasl-status begin <사이트> <작업> [--next 26h] [--details-file 파일]
+#   kasl-status end <사이트> <작업> [ok|failed|rejected] [--from-service] [--message 글] [--next 26h]
+#                   [--details-file 파일]
+#   kasl-status running <사이트> [작업 …]     실행 중인 작업 이름을 낸다(없으면 종료 코드 1, status/를 읽지 못하면 3)
+#   kasl-status show <사이트>                 모든 작업의 결과를 한 줄씩 보여 준다
+#   kasl-status record <사이트> <server-access-review|restore-drill> <ok|failed> --message 글
+#                   운영자가 손으로 한 정기 작업(매월 서버 접속기록 점검, 매년 복원 연습)의 결과를 적는다
+#
+# begin·end는 작업을 실행한 쪽(systemd 유닛)만 적는다. sudo로 부르면 거부한다: 비밀번호 없이 부르는 도구라, 실패한 백업을 성공으로
+#   적어 운영 알림을 끄는 데 쓰이지 않게 한다. 유닛의 ExecStartPre·ExecStopPost는 sudo를 거치지 않는다.
+# --from-service: systemd가 ExecStopPost에 주는 SERVICE_RESULT로 결과를 정한다.
+# --details-file: 작업이 남긴 {"message": "...", "details": {...}} 파일. begin은 지난 실행의 것을 지운다.
+#   그 사이트의 작업 상태 폴더(/srv/<사이트>/backup/state) 아래의 보통 파일만 받는다. 비밀번호 없이 부르는 도구라, 다른 파일을 지우거나
+#   그 내용을 결과 파일로 옮기는 데 쓰이지 않게 한다. 심볼릭 링크는 받지 않는다. 파일이 없는 것은 된다(첫 실행, 상세를 남기지 못한 실패).
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+usage() {
+    kasl_usage "사용법: kasl-status begin|end|running|show|record <사이트> [작업] [옵션]"
+}
+
+# details_file을 확인하고 실제 경로로 바꾼다
+check_details_file() {
+    local state path
+    [[ -n "$details_file" ]] || return 0
+    state="$(readlink -m -- "$(kasl_site_dir "$site")/backup/state")"
+    path="$(readlink -m -- "$details_file")"
+    if [[ "$path" != "$state"/* || -L "$details_file" ]] || [[ -e "$path" && ! -f "$path" ]]; then
+        kasl_usage "--details-file은 작업 상태 폴더($state) 아래의 파일이어야 합니다"
+    fi
+    details_file="$path"
+}
+
+[[ $# -ge 2 ]] || usage
+action="$1"
+site="$2"
+shift 2
+kasl_check_site "$site"
+
+if [[ -n "${SUDO_USER:-}" && ("$action" == begin || "$action" == end) ]]; then
+    kasl_die "$action: sudo로 실행할 때 쓸 수 없습니다(예약 작업의 결과는 그 작업의 서비스만 적습니다). 결과를 갱신하려면 작업을 다시 실행하세요(예: kasl-svc start $site $site-backup.service). 직접 한 점검이나 복원 연습은 kasl-status record $site <server-access-review|restore-drill> <ok|failed> --message <글>로 적습니다"
+fi
+
+case "$action" in
+    begin)
+        [[ $# -ge 1 ]] || usage
+        job="$1"
+        shift
+        next=""
+        details_file=""
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                --next) next="${2:?}" && shift 2 ;;
+                --details-file) details_file="${2:?}" && shift 2 ;;
+                *) usage ;;
+            esac
+        done
+        check_details_file
+        [[ -z "$details_file" ]] || rm -f -- "$details_file"
+        kasl_status_begin "$site" "$job" "$next"
+        ;;
+    end)
+        [[ $# -ge 1 ]] || usage
+        job="$1"
+        shift
+        result=""
+        message=""
+        next=""
+        details_file=""
+        from_service=0
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                ok | failed | rejected) result="$1" && shift ;;
+                --from-service) from_service=1 && shift ;;
+                --message) message="${2:?}" && shift 2 ;;
+                --next) next="${2:?}" && shift 2 ;;
+                --details-file) details_file="${2:?}" && shift 2 ;;
+                *) usage ;;
+            esac
+        done
+        check_details_file
+        details='{}'
+        if [[ -n "$details_file" && -r "$details_file" ]]; then
+            if jq -e 'type == "object"' "$details_file" >/dev/null 2>&1; then
+                [[ -n "$message" ]] || message="$(jq -r '.message // empty' "$details_file")"
+                details="$(jq -c '.details // {}' "$details_file")"
+            fi
+        fi
+        if ((from_service)); then
+            if [[ "${SERVICE_RESULT:-}" == "success" ]]; then
+                result="ok"
+            else
+                result="failed"
+                [[ -n "$message" ]] || message="작업이 실패했습니다 (${SERVICE_RESULT:-알 수 없음}, 종료 코드 ${EXIT_STATUS:-?})"
+            fi
+        fi
+        [[ -n "$result" ]] || usage
+        kasl_status_end "$site" "$job" "$result" "$message" "$next" "$details"
+        ;;
+    running)
+        running="$(kasl_status_running "$site" "$@")"
+        [[ -n "$running" ]] || exit 1
+        printf '%s\n' "$running"
+        ;;
+    record)
+        [[ $# -ge 2 ]] || usage
+        job="$1"
+        result="$2"
+        shift 2
+        message=""
+        while [[ $# -gt 0 ]]; do
+            case "$1" in
+                --message) message="${2:?}" && shift 2 ;;
+                *) usage ;;
+            esac
+        done
+        kasl_status_record "$site" "$job" "$result" "$message"
+        printf '작업 결과를 기록했습니다: %s %s. 다음 기한(UTC): %s\n' "$job" "$result" \
+            "$(jq -r '.next_expected_by // "-"' <<<"$KASL_STATUS_LAST_JSON")"
+        printf '관리자 화면의 대시보드(운영자 정기 작업)에 마지막 실시일로 보입니다.\n'
+        ;;
+    show)
+        dir="$(kasl_site_dir "$site")/status"
+        for file in "$dir"/*.json; do
+            [[ -r "$file" ]] || continue
+            jq -r '[.job, .result, (.finished_at // .started_at), ("다음: " + (.next_expected_by // "-")), (.message // "")]
+                | @tsv' "$file" 2>/dev/null || printf '%s\t읽을 수 없음\n' "$(basename "$file" .json)"
+        done
+        ;;
+    *) usage ;;
+esac

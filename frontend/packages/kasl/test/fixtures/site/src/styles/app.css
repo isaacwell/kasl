@@ -1,0 +1,11 @@
+@import 'tailwindcss';
+@import '@isaacwell/kasl/styles/base.css';
+@import '@isaacwell/kasl/styles/dark.css';
+@import './tokens.css';
+
+@layer base {
+  body {
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+}

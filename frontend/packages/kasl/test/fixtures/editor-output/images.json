@@ -1,0 +1,26 @@
+[
+  {
+    "fileId": "3f2b8c1e-aaaa-4bbb-8ccc-000000000001",
+    "altState": "DESCRIBED",
+    "alt": "강당에 모인 참가자들이 발표를 듣고 있다",
+    "longDescription": ""
+  },
+  {
+    "fileId": "3f2b8c1e-aaaa-4bbb-8ccc-000000000002",
+    "altState": "DECORATIVE",
+    "alt": "",
+    "longDescription": ""
+  },
+  {
+    "fileId": "3f2b8c1e-aaaa-4bbb-8ccc-000000000003",
+    "altState": "REQUESTED",
+    "alt": "",
+    "longDescription": ""
+  },
+  {
+    "fileId": "f_chart-2026",
+    "altState": "DESCRIBED",
+    "alt": "연도별 이용자 수 막대그래프",
+    "longDescription": "2023년 1,200명, 2024년 1,850명, 2025년 2,400명으로 해마다 늘었다. \"어린이\" 이용자가 가장 많이 늘었다 (<2배>)."
+  }
+]

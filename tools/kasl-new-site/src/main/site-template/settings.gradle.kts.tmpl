@@ -1,0 +1,41 @@
+pluginManagement {
+    // KASL 버전은 gradle.properties의 kaslVersion 한 곳에 적는다(Gradle 플러그인과 kasl-bom이 같은 버전이다).
+    val kaslVersion = providers.gradleProperty("kaslVersion").get()
+    // 공개 저장소에 아직 없는 KASL을 쓸 때만: 폴더 저장소의 경로 (-PkaslRepo=<경로>나 ~/.gradle/gradle.properties).
+    val kaslRepo = providers.gradleProperty("kaslRepo").orNull
+    repositories {
+        if (kaslRepo != null) {
+            maven {
+                url = uri(kaslRepo)
+                // 폴더 저장소에서는 KASL만 받는다
+                content { includeGroupAndSubgroups("dev.isaacwell") }
+            }
+        }
+        // KASL(dev.isaacwell)은 폴더 저장소와 Maven Central에서만 받는다: 다른 저장소에 누가 같은 이름으로 올린 패키지를 받지 않게 한다
+        gradlePluginPortal { content { excludeGroupAndSubgroups("dev.isaacwell") } }
+        mavenCentral()
+    }
+    plugins {
+        id("dev.isaacwell.kasl") version kaslVersion
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+    val kaslRepo = providers.gradleProperty("kaslRepo").orNull
+    repositories {
+        if (kaslRepo != null) {
+            maven {
+                url = uri(kaslRepo)
+                // 폴더 저장소에서는 KASL만 받는다
+                content { includeGroupAndSubgroups("dev.isaacwell") }
+            }
+        }
+        // 저장소를 더할 때는 KASL(dev.isaacwell)을 받지 않게 content { excludeGroupAndSubgroups("dev.isaacwell") }를 붙인다
+        mavenCentral()
+    }
+}
+
+rootProject.name = "{{site_code}}"
+
+include("backend")

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# kasl-kr-ip-fetch — APNIC 할당 통계에서 국내(KR) 대역을 뽑아 목록을 바꾼다 (kasl 사용자, kasl-kr-ip-update가 부른다)
+# docs/environment/roles/kr-ip.md
+#
+#   kasl-kr-ip-fetch <사이트> <호스트> <주소>
+#
+# - 자료: delegated-apnic-latest와 MD5 파일. MD5가 맞지 않으면 버린다.
+# - 직전 목록과 대역 수가 5% 넘게 다르면 쓰지 않고 "거부"를 남긴다(운영 알림 메일).
+# - 실패가 60일 넘게 이어지면 결과가 "실패"가 된다.
+# 목록 형식: 한 줄에 CIDR 하나(IPv4 다음 IPv6), #으로 시작하는 줄은 설명.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+[[ $# -eq 3 ]] || kasl_usage "사용법: kasl-kr-ip-fetch <사이트> <호스트> <주소>"
+site="$1"
+host="$2"
+address="$3"
+kasl_check_site "$site"
+job=kr-ip-ranges
+list="$(kasl_site_dir "$site")/data/kr-ip-ranges"
+base="https://$host/stats/apnic"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+kasl_status_begin "$site" "$job" 8d
+fail() {
+    kasl_status_fail_after "$site" "$job" 60d "$1"
+    exit 1
+}
+
+fetch() {
+    curl --silent --show-error --fail --max-time 120 --proto '=https' --tlsv1.2 \
+        --resolve "$host:443:$address" --output "$2" "$base/$1"
+}
+fetch delegated-apnic-latest "$work/delegated" || fail "할당 통계 파일을 받지 못했습니다"
+fetch delegated-apnic-latest.md5 "$work/delegated.md5" || fail "MD5 파일을 받지 못했습니다"
+
+expected="$(grep -oE '[0-9a-f]{32}' "$work/delegated.md5" | head -n 1)"
+actual="$(md5sum "$work/delegated" | cut -d' ' -f1)"
+[[ -n "$expected" && "$expected" == "$actual" ]] || fail "MD5가 맞지 않아 받은 파일을 버렸습니다"
+
+python3 -B "$KASL_HOME/host/kr-ip-convert.py" <"$work/delegated" >"$work/ranges" || fail "대역을 뽑지 못했습니다"
+new_count="$(grep -cv '^#' "$work/ranges" || true)"
+((new_count > 0)) || fail "국내 대역이 하나도 없습니다"
+
+old_count=0
+[[ -r "$list" ]] && old_count="$(grep -cv '^#' "$list" || true)"
+details="$(jq -n -c --argjson ranges "$new_count" --argjson previous "$old_count" '{ranges: $ranges, previous_ranges: $previous}')"
+if ((old_count > 0)); then
+    difference=$((new_count > old_count ? new_count - old_count : old_count - new_count))
+    if ((difference * 100 > old_count * 5)); then
+        kasl_status_end "$site" "$job" rejected "대역 수가 5% 넘게 달라 목록을 바꾸지 않았습니다($old_count → $new_count)" 8d "$details"
+        exit 0
+    fi
+fi
+
+install -m 0644 "$work/ranges" "$list.tmp" && mv -f -T "$list.tmp" "$list"
+kasl_status_end "$site" "$job" ok "국내 IP 대역 ${new_count}개" 8d "$details"

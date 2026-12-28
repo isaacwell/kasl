@@ -1,0 +1,49 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "KASL 사이트의 Renovate 설정.",
+    "새 버전은 7일을 기다린 뒤에 받는다(minimumReleaseAge).",
+    "취약점 알림(vulnerabilityAlerts, OSV)으로 올라온 갱신은 7일을 기다리지 않고 PR을 바로 연다. 등급으로 거르지 않는다(PR 본문에 등급이 실린다): 병합할 때 사람이 판단한다. HIGH 이상이면서 이미 공개된 취약점(CVE·배포처 보안 공지)을 고치는 버전이면 근거(CVE 번호, 공지, 날짜)를 커밋 메시지에 남기고 바로 병합하고, 그 밖이면 그 버전이 나온 지 7일이 지난 뒤에 병합한다.",
+    "자동 병합은 어디에도 쓰지 않는다(보안 갱신 포함). 새 버전 검사와 PR 열기는 자동이고, 병합은 사람이 CI 결과를 보고 한다.",
+    "KASL이 관리하는 사본(CI 워크플로 .github/workflows/ci.yml 또는 .forgejo/workflows/ci.yml, Gradle wrapper, Gradle 데몬 JVM 설정 gradle/gradle-daemon-jvm.properties, 실행 스크립트, .claude/)은 Renovate가 고치지 않는다: ./kasl upgrade만 바꾸고, 다르면 빌드가 실패한다.",
+    "KASL(kaslVersion과 @isaacwell/kasl)은 Renovate가 PR을 열지 않는다: 버전만 올리면 관리 사본이 달라 빌드가 실패한다. 새 KASL 버전은 의존성 대시보드에 승인 대기로만 보이고, 올릴 때는 승인하지 말고 gradle.properties의 kaslVersion과 frontend/package.json의 KASL 버전을 함께 올린 뒤 ./kasl upgrade를 실행한다(.claude/kasl/docs/site-guide/upgrade.md).",
+    "취약점 알림은 대시보드 승인을 건너뛰므로 KASL 묶음에도 취약점 갱신 PR이 승인 없이 열린다. 이 PR은 알림으로만 보고 병합하지 않는다: 위의 ./kasl upgrade 순서로 올리고 PR은 닫는다.",
+    "Renovate가 끈 것(관리 사본, 아래 React·Vite·Playwright 묶음)은 취약점 갱신 PR도 오지 않는다. 화면 번들에 드는 패키지(React, 라우터, 데이터 조회)의 취약점은 ./kasl release scan과 ./kasl check image(CI의 이미지 작업)가 찾아 알린다. 번들에 들지 않는 개발 도구(Vite, Tailwind, Playwright)와 관리 사본의 취약점은 이 검사로 찾지 못한다: KASL이 새 버전에서 올리므로 ./kasl upgrade로 받는다.",
+    "CI Action은 커밋 SHA로, 컨테이너 이미지는 다이제스트로 고정한다.",
+    "권장 인프라를 쓰는 사이트(kaslInfra=recommended)의 운영 이미지 목록(images.env)은 KASL이 관리한다(서버 도구 번들, kaslVersion을 올리면 따라온다). 쓰지 않는 사이트의 운영 이미지는 기관이 관리한다."
+  ],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests", "docker:pinDigests"],
+  "timezone": "Asia/Seoul",
+  "automerge": false,
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "dependencyDashboard": true,
+  "rangeStrategy": "pin",
+  "lockFileMaintenance": { "enabled": true, "automerge": false, "schedule": ["before 6am on monday"] },
+  "vulnerabilityAlerts": { "minimumReleaseAge": null, "labels": ["security"], "automerge": false },
+  "osvVulnerabilityAlerts": true,
+  "packageRules": [
+    {
+      "description": "KASL(코어, 선택 모듈, Gradle 플러그인, 프론트 패키지)은 PR을 열지 않고 대시보드에 한 묶음으로 알리기만 한다. 올리는 법은 ./kasl upgrade(위 설명)",
+      "matchPackageNames": ["dev.isaacwell.kasl", "dev.isaacwell.kasl:**", "@isaacwell/kasl", "@isaacwell/kasl-config"],
+      "groupName": "kasl",
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "KASL이 관리하는 사본은 ./kasl upgrade만 바꾼다(CI 워크플로의 Action, Gradle wrapper, Gradle 데몬 JVM 설정)",
+      "matchFileNames": [".github/workflows/ci.yml", ".forgejo/workflows/ci.yml", "gradle/wrapper/**", "gradle/gradle-daemon-jvm.properties", ".claude/**"],
+      "enabled": false
+    },
+    {
+      "description": "React, 라우터, 데이터 조회 라이브러리, E2E 도구(Playwright는 브라우저 이미지와도 같아야 한다)의 버전은 코어 패키지의 peerDependencies와 같아야 한다. KASL을 올릴 때 함께 올린다",
+      "matchPackageNames": ["react", "react-dom", "react-router", "@tanstack/react-query", "tailwindcss", "@tailwindcss/vite", "vite", "@playwright/test", "@axe-core/playwright"],
+      "matchFileNames": ["frontend/package.json"],
+      "enabled": false
+    },
+    {
+      "description": "TypeScript는 6.x에 둔다(API 타입 생성 도구가 7을 지원할 때까지)",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    }
+  ]
+}

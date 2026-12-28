@@ -1,0 +1,61 @@
+name: 버그
+description: KASL 코어·모듈·생성기·명령이 기대와 다르게 동작할 때
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **올리기 전에 확인해 주세요.**
+        - 보안 취약점은 여기가 아니라 비공개 신고로 알려 주세요(SECURITY.md).
+        - 로그와 화면에서 개인정보, 비밀 값(비밀번호, 토큰, 키), 사이트의 관리자 주소를 지워 주세요. 이슈는 누구나 봅니다.
+        - KASL로 만든 개별 사이트의 문제는 그 사이트의 운영 기관에 알려 주세요.
+  - type: input
+    id: version
+    attributes:
+      label: KASL 버전
+      description: 고친 버전이 이미 나왔는지 보려고 묻습니다. 사이트의 gradle.properties의 kaslVersion, 또는 KASL 저장소의 커밋입니다.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 어디서 일어났나요
+      description: 어느 부분을 볼지 정하려고 묻습니다.
+      options:
+        - 관리자 화면
+        - 공개 화면
+        - 백엔드(API, 설정, 시작)
+        - 새 사이트 생성기
+        - 개발용 명령(./kasl, ./kasl-repo)
+        - 서버 스크립트·운영자 명령
+        - 문서
+        - 모르겠음
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 한 일
+      description: 같은 일을 다시 일으켜 보려고 묻습니다. 순서대로 적어 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대한 것과 실제로 일어난 것
+      description: 버그인지, 의도한 동작인지 가르려고 묻습니다.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 환경
+      description: OS·브라우저·Java·Node·Podman 버전에 따라 달라지는 문제가 있어서 묻습니다. 관련 없어 보이면 비워 두어도 됩니다.
+      placeholder: 예) Ubuntu 24.04 x86_64, Firefox 140, JDK 25, Podman 5
+  - type: textarea
+    id: logs
+    attributes:
+      label: 로그나 출력
+      description: 원인을 찾으려고 묻습니다. 개인정보, 비밀 값, 관리자 주소는 지우고 붙여 주세요.
+      render: text

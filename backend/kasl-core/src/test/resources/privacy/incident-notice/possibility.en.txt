@@ -1,0 +1,81 @@
+==== ALL ====
+제목: Notice of a possible personal information leak
+
+[intro]
+Demo Foundation is notifying you under Article 34 of the Personal Information Protection Act that your personal information may have been leaked. We have not yet confirmed whether your information was actually leaked. This notice is sent in advance to everyone whose information may have been leaked.
+
+[leakedItems]
+The personal information that may have been leaked is: nickname, email address, password (items in total: 3). Whether it was actually leaked, and which items, may change as the investigation continues.
+If passwords were leaked, they were in one-way encrypted form.
+
+[whenAndHow]
+We became aware of signs of a possible leak on March 16, 2026.
+2026년 3월 14일 02시쯤 관리자 계정의 비밀번호가 도용되어 회원 목록이 외부로 전송되었습니다.
+
+[mitigation]
+This has not been confirmed, but you can take the steps below as a precaution.
+- Do not follow links in text messages or emails from unknown sources, and do not give personal or financial information when asked by phone, text message or email. We will not ask for your password or financial information in connection with this notice.
+- The passwords that may have been leaked were one-way encrypted, but we recommend that you change your password on our site. If you use the same password on other sites, change it there too.
+- You can check whether your account details are being circulated using the "털린 내 정보 찾기" (Find My Leaked Information) service run by the Personal Information Protection Commission and the Korea Internet & Security Agency.
+- You may receive emails pretending to be from us or other organisations. Check the sender’s address and do not open attachments from unknown sources.
+- If you suspect any harm, contact the department below.
+
+[response]
+We identified and blocked the route through which the suspected incident may have happened.
+We checked and fixed the weakness that may have caused the suspected incident.
+If you have suffered or suspect any harm, contact the department below. We will check and tell you how to seek a remedy.
+
+[contact]
+Department: 사무국
+Phone: 02-0000-0000
+Email: privacy@example.org
+
+[followUp]
+Once we have confirmed whether your personal information was actually leaked, we will tell you the result either way.
+
+[closing]
+재단법인 데모재단
+
+번역하지 않은 칸: whenAndHow
+빠진 칸: whenAndHow
+==== POSTING ====
+제목: Notice of a possible personal information leak
+
+[intro]
+Demo Foundation gives notice under Article 34 of the Personal Information Protection Act that personal information may have been leaked. Whether it was actually leaked is not yet confirmed. For people whose contact details we do not have, this posting takes the place of an individual notice.
+Who this concerns: members
+
+[leakedItems]
+The personal information that may have been leaked is: nickname, email address, password (items in total: 3). Whether it was actually leaked, and which items, may change as the investigation continues.
+If passwords were leaked, they were in one-way encrypted form.
+
+[whenAndHow]
+We became aware of signs of a possible leak on March 16, 2026.
+2026년 3월 14일 02시쯤 관리자 계정의 비밀번호가 도용되어 회원 목록이 외부로 전송되었습니다.
+
+[mitigation]
+This has not been confirmed, but you can take the steps below as a precaution.
+- Do not follow links in text messages or emails from unknown sources, and do not give personal or financial information when asked by phone, text message or email. We will not ask for your password or financial information in connection with this notice.
+- The passwords that may have been leaked were one-way encrypted, but we recommend that you change your password on our site. If you use the same password on other sites, change it there too.
+- You can check whether your account details are being circulated using the "털린 내 정보 찾기" (Find My Leaked Information) service run by the Personal Information Protection Commission and the Korea Internet & Security Agency.
+- You may receive emails pretending to be from us or other organisations. Check the sender’s address and do not open attachments from unknown sources.
+- If you suspect any harm, contact the department below.
+
+[response]
+We identified and blocked the route through which the suspected incident may have happened.
+We checked and fixed the weakness that may have caused the suspected incident.
+If you have suffered or suspect any harm, contact the department below. We will check and tell you how to seek a remedy.
+
+[contact]
+Department: 사무국
+Phone: 02-0000-0000
+Email: privacy@example.org
+
+[followUp]
+Once we have confirmed whether personal information was actually leaked, we will announce the result either way.
+
+[closing]
+재단법인 데모재단
+
+번역하지 않은 칸: whenAndHow
+빠진 칸: whenAndHow

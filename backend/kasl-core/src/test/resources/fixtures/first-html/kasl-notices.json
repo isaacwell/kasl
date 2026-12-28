@@ -1,0 +1,12 @@
+{
+  "components": [
+    {
+      "name": "react",
+      "version": "19.3.1",
+      "license": "MIT",
+      "texts": []
+    }
+  ],
+  "dataSources": [],
+  "texts": []
+}

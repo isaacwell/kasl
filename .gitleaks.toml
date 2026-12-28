@@ -1,0 +1,45 @@
+# gitleaks 설정 (./kasl-repo check all의 gitleaks 단계. 저장소의 비밀 값 유출을 찾는 정적 분석의 하나)
+#
+# 기본 규칙을 그대로 쓰고, 테스트에 일부러 둔 가짜 값만 근거와 함께 허용한다.
+# 역할 나누기: 이 파일은 gitleaks가 찾은 것만 다룬다. 규칙 기반 공개 준비 검사(./kasl-repo check leaks)가 찾은 것은
+# scripts/public/allow.txt에 적는다(두 검사는 규칙이 달라 서로의 허용을 읽지 않는다).
+# 허용은 "그 규칙의, 그 파일의, 그 이름이 든 줄"로 좁게 적는다. 파일 전체나 규칙 전체를 끄지 않는다.
+# 맨 위의 [[allowlists]](모든 규칙에 걸리는 허용)에 paths를 적으면 gitleaks 8.30은 그 파일을 아예 읽지 않는다
+# (regexes와 AND로 묶어도 같다). 그래서 규칙 아래의 [[rules.allowlists]]에만 적는다:
+# 전체 검사의 gitleaks 단계(GitleaksStage)가 허용한 파일에 심은 다른 토큰이 그대로 잡히는지 본다.
+title = "KASL"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "회원 모듈 테스트의 가짜 비밀번호. 실제 계정의 값이 아니고, 로그 전체 누출 검사의 표시 값(LogLeakMarkers)으로 쓰려고 길고 흔하지 않게 지은 문장이다"
+condition = "AND"
+regexTarget = "line"
+paths = [
+    '''(^|/)backend/kasl-member/src/test/java/dev/isaacwell/kasl/member/MemberFixtures\.java$''',
+    '''(^|/)examples/demo-site/backend/src/test/java/org/example/demo/member/DemoMemberTest\.java$''',
+    '''(^|/)examples/demo-site/backend/src/test/java/org/example/demo/memberpost/MemberPostTest\.java$''',
+    '''(^|/)examples/demo-site/backend/src/test/java/org/example/demo/memberpost/MemberPostExposureTest\.java$''',
+    '''(^|/)examples/demo-site/backend/src/test/java/org/example/demo/memberpost/MemberPostFixtures\.java$''',
+    '''(^|/)examples/demo-site/backend/src/test/java/org/example/demo/sampleorder/SampleOrderTradeRecordContractTest\.java$''',
+    '''(^|/)backend/kasl-comment/src/test/java/dev/isaacwell/kasl/comment/CommentFixtures\.java$''',
+]
+regexes = ['''static final String (OTHER_|MEMBER_)?PASSWORD = ''']
+
+[[rules.allowlists]]
+description = "공개 폼 중복 제출 테스트의 멱등 키(UUID 형식). 비밀이 아니라 클라이언트가 붙이는 제출 식별자이고, 같은 키·다른 키의 동작을 보려고 손으로 지은 값이다"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(^|/)backend/kasl-core/src/test/java/dev/isaacwell/kasl/forms/FormSubmissionsTest\.java$''']
+regexes = ['''private static final String (OTHER_)?KEY = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";''']
+
+[[rules.allowlists]]
+description = "데모 사이트 화면 E2E(가짜 API)가 미리 넣어 두는 가짜 패스키 id. 서버가 없는 테스트라 어떤 계정의 값도 아니다"
+condition = "AND"
+regexTarget = "line"
+paths = ['''(^|/)examples/demo-site/frontend/e2e/public/member\.spec\.ts$''']
+regexes = ['''memberPasskey: ''']

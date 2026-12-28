@@ -1,0 +1,24 @@
+{
+  "name": "hwp-basic",
+  "note": "한글 2024 (13.0.0.2760), 전체 선택 복사, 글머리표 하위는 왼쪽 여백으로 들여씀",
+  "how": "paste 이벤트",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "at": "2026-12-08T09:44:51.980Z",
+  "items": [
+    {
+      "type": "text/plain",
+      "file": "hwp-basic.txt",
+      "bytes": 984
+    },
+    {
+      "type": "text/html",
+      "file": "hwp-basic.html",
+      "bytes": 56183
+    },
+    {
+      "type": "text/rtf",
+      "file": "hwp-basic.rtf",
+      "bytes": 24791
+    }
+  ]
+}

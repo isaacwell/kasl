@@ -1,0 +1,196 @@
+# Caddyfile — @SITE@ 앞단 (평소 구성: Cloudflare 터널 뒤에서 HTTP만 받는다. EDGE=direct면 인터넷에서 바로 받는다)
+# docs/environment/roles/proxy.md, docs/environment/roles/maintenance.md
+#
+# 쓰는 기능은 reverse_proxy, respond, 안내 파일(점검·장애 하나씩), 접속 로그뿐이다. 다른 지시어(rewrite, file_server,
+# php_fastcgi, forward_auth 등)를 더하지 않는다. CSP·HSTS 등 보안 헤더는 앱이 붙인다.
+# Caddy는 자기가 만드는 응답(점검·장애 안내)에만 헤더를 붙인다.
+{
+	# 관리 API는 네트워크로 열지 않고 컨테이너 안의 유닉스 소켓으로만 연다. reload는 podman exec로 한다
+	admin unix//run/caddy/admin.sock
+	# 권장 구성: TLS는 Cloudflare가 받는다. 내부 네트워크에서 HTTP만 받는다(auto_https off).
+	# EDGE=direct: Caddy가 인증서를 직접 받는다(ACME). 인증서와 ACME 계정은 /data(사이트 폴더의 caddy-data)에 남는다
+	@EDGE_TLS_GLOBAL@
+	persist_config off
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 2m
+			idle 2m
+		}
+		max_header_size 16KB
+	}
+	# Caddy 자체의 로그는 journald로 (경고 이상)
+	log {
+		output stderr
+		format json
+		level WARN
+	}
+}
+
+# 방문자 접속 로그: 시각, 방문자 IP, 메서드, 경로(쿼리 문자열 제외), 상태 코드, 응답 크기, User-Agent.
+# 요청·응답 본문, 쿠키, 그 밖의 헤더는 남기지 않는다. 날마다(하루치가 100MiB를 넘으면 그때도) 파일을 바꾸고
+# 사이트가 고른 날수(site.conf의 ACCESS_LOG_KEEP_DAYS, 처리방침에 적힌 날수)가 지나면 지운다. 부가통신사업자는
+# 93일로 고정한다: 3개월은 길어야 92일이라 어느 달에도 3개월을 채운다.
+# 지우는 기준은 기간뿐이다: roll_keep(파일 수)은 기간보다 먼저 닿지 않게 크게 둔다(적지 않으면 10개만 남는다)
+(access_log) {
+	log_append visitor_ip {args[0]}
+	log_append user_agent {header.User-Agent}
+	log {
+		output file /var/log/caddy/access.log {
+			roll_interval 24h
+			roll_size 100MiB
+			roll_keep_for @ACCESS_LOG_KEEP_HOURS@h
+			roll_keep 100000
+			roll_uncompressed
+		}
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.* ""
+				request>headers delete
+				request>tls delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				resp_headers delete
+				user_id delete
+			}
+		}
+	}
+}
+
+# 점검·장애 안내: HTTP 503 + Retry-After. 서버 밖 상태 확인이 둘을 구분하도록 X-Kasl-State를 붙인다
+# 인자: 상태(maintenance|down), 안내 파일. 점검 안내는 maint on이 끝 예정 시각·사유를 넣어 쓴 /srv/maint/notice.html,
+# 장애 안내는 kasl-render가 둔 /etc/caddy/down.html이다(두 문구를 나눈다). Retry-After는 일정과 관계없이 600초다.
+# script-src의 해시는 maint가 점검 안내에 넣는 끝 예정 시각 넘김 스크립트 하나의 것이다(./kasl-repo check deploy가 비교한다)
+(notice) {
+	header {
+		X-Kasl-State {args[0]}
+		Retry-After 600
+		Cache-Control no-store
+		X-Content-Type-Options nosniff
+		X-Robots-Tag noindex
+		Referrer-Policy no-referrer
+		Strict-Transport-Security max-age=31536000
+		Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-eXVJWOrJNyJNPWfjuv2UpR7oA1gXfniQVcCS9HItoZw='"
+	}
+	@machine path /api/* /health
+	handle @machine {
+		header Content-Type application/problem+json
+		respond `{"type":"about:blank","title":"Service Unavailable","status":503,"code":"{args[0]}"}` 503
+	}
+	handle {
+		header Content-Type "text/html; charset=utf-8"
+		respond "{file.{args[1]}}" 503
+	}
+}
+
+# 요청 크기: 파일을 올리는 API(관리자 파일·이미지, 회원 업로드, 기관 요청 서류)는 site.conf의 UPLOAD_MAX_MIB(기본 27MiB), 그 밖은 2MB.
+# - UPLOAD_MAX_MIB는 앱의 요청 한도(spring.servlet.multipart.max-request-size, 기본 27MB)보다 작으면 안 된다. 앱의 한도를 올리면 함께 올린다.
+#   ops check site-conf, server-check, ./kasl-repo check deploy가 둘을 비교한다.
+# - Caddy의 MB는 1000의 제곱, 스프링의 MB는 1024의 제곱이라 여기는 MiB로 적는다.
+# - 파일을 올리는 API를 더하면 두 매처에 함께 넣는다(docs/environment/roles/proxy.md의 "본문 크기", ./kasl-repo check deploy가 본다).
+#   회원 모듈이 없는 사이트에서 /api/member/*는 앱이 본문을 읽지 않고 404로 답한다.
+# - path 매처는 퍼센트 인코딩을 풀고 점·겹친 빗금을 정리한 경로를 대소문자 구분 없이 비교한다: 인코딩한 경로가
+#   다른 한도를 받지 않는다. 앱은 /api 영역의 인코딩한 경로를 400으로 거부한다
+(body_limits) {
+	@upload path /api/admin/files/* /api/member/uploads/* /api/admin/legal-requests/with-files /api/admin/legal-requests/*/files
+	request_body @upload {
+		max_size @UPLOAD_MAX_MIB@MiB
+	}
+	@not_upload not path /api/admin/files/* /api/member/uploads/* /api/admin/legal-requests/with-files /api/admin/legal-requests/*/files
+	request_body @not_upload {
+		max_size 2MB
+	}
+}
+
+# 앱이 답하지 않으면(502·503·504) 장애 안내를, 그 밖의 Caddy 오류는 상태 코드만 낸다.
+# 점검 중이면(확인 쿠키로 넘긴 요청이 배포 중이라 앱에 닿지 않을 때) 장애가 아니라 점검(업데이트 중) 안내를 낸다
+(errors) {
+	handle_errors {
+		@down_maintenance {
+			expression `{err.status_code} in [502, 503, 504]`
+			file {
+				root /srv/maint
+				try_files /on
+			}
+		}
+		handle @down_maintenance {
+			import notice maintenance /srv/maint/notice.html
+		}
+		@down expression `{err.status_code} in [502, 503, 504]`
+		handle @down {
+			import notice down /etc/caddy/down.html
+		}
+		handle {
+			respond {err.status_code}
+		}
+	}
+}
+
+# 점검 모드 (maint on/off): 표시 파일이 있으면 안내를 낸다. 넘기는 것은 셋뿐이다:
+# 확인 쿠키(__Host-KASL-PREVIEW)가 있는 요청, 확인 링크의 화면과 그 API, media 도메인(확인하는 화면의 이미지).
+# Caddy는 쿠키의 서명을 보지 않는다: 앱이 검증하고, 틀리거나 기한이 지난 쿠키에는 X-Kasl-State: maintenance로 답한다.
+# 그 응답은 아래 reverse_proxy의 handle_response가 이 점검 안내로 바꿔 낸다
+(maintenance) {
+	@maintenance {
+		file {
+			root /srv/maint
+			try_files /on
+		}
+		not path /maintenance-preview /api/public/maintenance-preview
+		not header_regexp preview Cookie (^|;\s*)__Host-KASL-PREVIEW=
+		not host @MEDIA_DOMAIN@
+	}
+	handle @maintenance {
+		import notice maintenance /srv/maint/notice.html
+	}
+}
+
+# 터널 리스너: cloudflared만 닿는다(edge 네트워크). EDGE=external이면 server.conf의 EDGE_LISTEN으로 연 호스트 소켓을 넘겨받아
+# (<사이트>-caddy.socket, fd 3) 기관 장비의 요청을 받고, 출발지가 server.conf의 EDGE_TRUSTED 밖이면 403이다.
+# EDGE=direct면 앞단 장비가 없다: 호스트의 443을 넘겨받아(fd 4) 도메인 이름으로 받고 TLS를 직접 끝낸다. 80(fd 3)은 맨 아래 블록.
+# 본 사이트와 media 도메인이 함께 들어온다
+@EDGE_SITE_ADDRESS@ {
+	@EDGE_BIND@
+	# 접속 로그의 방문자 IP: 외부 진입이 넣은 헤더. EDGE=direct면 헤더가 아니라 TCP 연결의 주소
+	import access_log @ACCESS_LOG_IP@
+	header -Server
+	header -Via
+
+	# EDGE=external: 기관 장비가 아닌 출발지는 여기서 끝낸다. 앱은 이 Caddy가 넘긴 방문자 IP 헤더를 믿으므로, 밖에서 온 요청의
+	# 그 헤더는 앱에 닿지 않아야 한다. remote_ip는 TCP 연결의 주소다(X-Forwarded-For 등 헤더를 보지 않는다)
+	@EDGE_SOURCE_CHECK@
+
+	@unknown_host not host @SITE_DOMAIN@ www.@SITE_DOMAIN@ @MEDIA_DOMAIN@
+	handle @unknown_host {
+		respond 421
+	}
+
+	import maintenance
+
+	handle {
+		import body_limits
+		reverse_proxy @SITE@-app:8080 {
+			# 방문자 IP는 외부 진입이 넣은 @CLIENT_IP_HEADER@를 그대로 넘긴다(권장 구성은 Cloudflare의 CF-Connecting-IP).
+			# EDGE=external이면 EDGE_TRUSTED의 기관 장비에서 온 요청만 여기에 닿고, 그 장비가 방문자가 보낸 같은 이름의 헤더를
+			# 덮어써야 한다(docs/environment/roles/edge.md).
+			# EDGE=direct면 방문자가 보낸 방문자 IP 헤더를 모두 지우고 Caddy가 본 TCP 연결의 주소를 @CLIENT_IP_HEADER@에 넣는다
+			@EDGE_HEADER_UP@
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 2m
+			}
+			# 앱이 확인 쿠키를 받지 않았으면(서명이 틀림, 기한이 지남, 다른 점검 회차) 이 점검 안내와 같은 응답을 낸다
+			@app_maintenance header X-Kasl-State maintenance
+			handle_response @app_maintenance {
+				import notice maintenance /srv/maint/notice.html
+			}
+		}
+	}
+
+	import errors
+}
+
+# EDGE=direct의 80번: 인증서 발급(ACME HTTP-01)과 HTTPS로 넘기기만 한다. 앱에 닿지 않는다
+@EDGE_HTTP_SITE@

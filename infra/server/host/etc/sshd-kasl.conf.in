@@ -1,0 +1,33 @@
+# /etc/ssh/sshd_config.d/10-kasl.conf — sshd 설정 (docs/environment/roles/server-access.md)
+# 보안 키 방식(ed25519-sk)만. 비밀번호·키보드 입력 인증 끔. root 로그인 금지.
+# 계정은 출발지에 따라 나눈다: WireGuard 대역에서는 운영자(kasl-operator 그룹)만, 그 밖의 주소에서는 rescue만(비상 접속, Lightsail).
+# rescue의 인증 방식은 Lightsail 브라우저 SSH가 쓰는 방식에 맞춰야 한다(검증용 서버에서 확인, infra/server/README.md "검증용 서버에서 확인할 것" 15).
+@LISTEN_ADDRESS@
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+PubkeyAcceptedAlgorithms sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com
+AuthenticationMethods publickey
+# 운영자의 공개 키는 root가 가진 이 폴더에서만 읽는다(server-operators가 쓴다). 홈의 authorized_keys는 읽지 않는다:
+# 운영자가 등록과 기록 없이 다른 사람의 키를 더해 계정을 나눠 쓰지 못한다
+AuthorizedKeysFile /etc/ssh/kasl-keys/%u
+AuthorizedKeysCommand none
+AllowAgentForwarding no
+AllowTcpForwarding no
+X11Forwarding no
+PermitTunnel no
+MaxAuthTries 3
+LoginGraceTime 30
+LogLevel VERBOSE
+# 기본은 아무도 받지 않는다. 아래 Match가 출발지별로 허용한다
+# AllowUsers를 함께 두지 않는다: 둘 다 있으면 둘 다 맞아야 받는다
+AllowGroups @DEFAULT_ALLOW_GROUPS@
+
+Match Address @WG_SUBNET@
+    AllowGroups kasl-operator
+
+# 비상용 계정 rescue: 브라우저 SSH(Lightsail)의 인증 방식이 확인되면 여기에 맞춘다. 예(인증서 방식일 때):
+#   Match User rescue
+#       PubkeyAcceptedAlgorithms ssh-ed25519-cert-v01@openssh.com
+#       TrustedUserCAKeys /etc/ssh/lightsail_instance_ca.pub

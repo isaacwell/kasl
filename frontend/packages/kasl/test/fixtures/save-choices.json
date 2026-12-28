@@ -1,0 +1,55 @@
+{
+  "note": "관리자 화면이 고르게 하는 선택지와 서버가 받는 선택지. 화면 쪽은 frontend의 save-choices.test.ts가, 서버 쪽은 kasl-core의 PrivacySaveChoicesTest가 읽는다. 규칙을 바꾸면 화면·서버·이 표를 함께 고친다.",
+  "request": {
+    "channels": ["ONLINE", "EMAIL", "PHONE", "LETTER", "VISIT", "OTHER"],
+    "kinds": ["ACCESS", "CORRECTION", "DELETION", "SUSPENSION", "CONSENT_WITHDRAWAL", "OTHER"],
+    "proofs": {
+      "SELF": [],
+      "LEGAL_REPRESENTATIVE": ["POWER_OF_ATTORNEY", "LEGAL_REPRESENTATION_DOCUMENT", "OTHER"],
+      "OTHER_LEGAL_REPRESENTATIVE": ["POWER_OF_ATTORNEY", "LEGAL_REPRESENTATION_DOCUMENT", "OTHER"],
+      "DELEGATE": ["POWER_OF_ATTORNEY"]
+    },
+    "outcomes": {
+      "ACCESS": ["DONE", "PARTIAL", "REFUSED", "NO_DATA", "WITHDRAWN"],
+      "CORRECTION": ["DONE", "REFUSED", "NO_DATA", "WITHDRAWN"],
+      "DELETION": ["DONE", "REFUSED", "NO_DATA", "WITHDRAWN"],
+      "SUSPENSION": ["DONE", "REFUSED", "NO_DATA", "WITHDRAWN"],
+      "CONSENT_WITHDRAWAL": ["DONE", "REFUSED", "NO_DATA", "WITHDRAWN"],
+      "OTHER": ["DONE", "REFUSED", "NO_DATA", "WITHDRAWN"]
+    },
+    "outcomesOfHeld": {
+      "ACCESS": ["DONE", "PARTIAL", "REFUSED", "WITHDRAWN"]
+    },
+    "refusalBases": {
+      "ACCESS": ["A35_4_1", "A35_4_2", "OTHER_LAW"],
+      "CORRECTION": ["OTHER_LAW"],
+      "DELETION": ["A36_1", "OTHER_LAW"],
+      "SUSPENSION": ["A37_2_1", "A37_2_2", "A37_2_4", "OTHER_LAW"],
+      "CONSENT_WITHDRAWAL": ["A37_2_1", "A37_2_2", "A37_2_4", "OTHER_LAW"],
+      "OTHER": ["OTHER_LAW"]
+    }
+  },
+  "incident": {
+    "kinds": ["BREACH", "POSSIBILITY"],
+    "groups": ["MEMBERS", "FORM_SUBMITTERS", "GUEST_COMMENTERS", "REPORTERS", "ADMINS", "OTHER"],
+    "answers": ["YES", "NO", "UNKNOWN"],
+    "reportStatuses": ["REPORTED", "PENDING", "NOT_REQUIRED", "MITIGATED"],
+    "intrusionReportStatuses": ["REPORTED", "PENDING", "COVERED", "NOT_APPLICABLE"],
+    "notRequiredAllowed": [
+      { "sensitiveOrUnique": "NO", "externalIntrusion": "NO", "subjects": 0 },
+      { "sensitiveOrUnique": "NO", "externalIntrusion": "NO", "subjects": 999 }
+    ],
+    "subjects": [0, 999, 1000],
+    "noticeKinds": ["BREACH", "POSSIBILITY", "FOLLOW_UP", "NOT_LEAKED"],
+    "recordChannels": ["MANUAL", "POSTING"]
+  },
+  "provision": {
+    "useTypes": ["PURPOSE_OUT_USE", "THIRD_PARTY"],
+    "statuses": ["PROVIDED", "WARRANT_REQUESTED", "REFUSED"],
+    "requestTypes": ["WARRANT", "VOLUNTARY"],
+    "visibilities": ["SHOWN", "HIDDEN"],
+    "statusesWithBasis": ["PROVIDED"],
+    "statusesForVoluntaryOnly": ["WARRANT_REQUESTED"],
+    "basisItems": [1, 2, 3, 10]
+  }
+}

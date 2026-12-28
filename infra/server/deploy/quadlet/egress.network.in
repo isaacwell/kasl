@@ -1,0 +1,9 @@
+# @SITE@-egress.network — 아웃바운드 프록시(@SITE@-outbound)와 터널(cloudflared)만. 인터넷 있음
+# app과 서버 작업 컨테이너는 여기에 붙지 않고 인터넷 없는 outbound 네트워크의 아웃바운드 프록시를 지난다
+# docs/manual/operator/01-overview.md "컨테이너 네트워크"
+[Unit]
+Description=KASL @SITE@ 네트워크 egress
+
+[Network]
+NetworkName=@SITE@-egress
+Subnet=10.90.5.0/24

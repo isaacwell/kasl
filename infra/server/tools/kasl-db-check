@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# kasl-db-check — 외부 PostgreSQL(DB_MODE=external)에 서버에서 실제로 붙어 KASL의 조건을 갖췄는지 본다 (아무것도 바꾸지 않는다)
+# docs/site-guide/external-postgresql.md. kasl-install-site, kasl-deploy(배포 앞), server-check가 부른다.
+#
+#   kasl-db-check <사이트> [--roles "app migrator backup"]
+#
+# 앱과 같은 길(outbound 네트워크의 아웃바운드 프록시, server.conf의 DB_HOST·DB_PORT·DB_SSLMODE, secret db.ca-cert)로 DB 이미지의 psql을 일회용 컨테이너로
+# 띄워 역할마다 접속한다. 보는 것: TLS, PostgreSQL 버전, 인코딩·로캘, app의 특권과 권한, 스키마 소유자, 역할, migrator의 CREATE,
+# backup의 읽기(DB_DUMP=kasl일 때). 역할을 고르지 않으면 app, migrator와 (DB_DUMP=kasl이면) backup이다.
+# --roles에는 역할의 종류를 적는다. 실제 역할 이름은 site.conf의 DB_ROLE_PREFIX를 붙인 것이다.
+# 이 서버의 DB 컨테이너(DB_MODE=container)면 볼 것이 없다고 알리고 0으로 끝난다(server-check가 따로 본다).
+# 종료 코드: 문제가 없으면 0, 있으면 1, 사용법 오류 2.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+[[ $# -ge 1 ]] || kasl_usage "사용법: kasl-db-check <사이트> [--roles \"app migrator backup\"]"
+kasl_as_service_user "$@"
+site="$1"
+shift
+kasl_check_site "$site"
+roles=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --roles) roles="${2:?}" && shift 2 ;;
+        *) kasl_usage "모르는 인자: $1" ;;
+    esac
+done
+[[ -z "$roles" || "$roles" =~ ^(app|migrator|backup)(\ (app|migrator|backup))*$ ]] ||
+    kasl_usage "--roles에는 app, migrator, backup을 공백으로 나눠 적으세요: $roles"
+
+declare -A db=()
+kasl_read_db_settings db "$site"
+if [[ "${db[DB_MODE]}" != external ]]; then
+    kasl_info "$site: 이 서버의 DB 컨테이너를 씁니다(DB_MODE=container). 외부 DB 검사는 하지 않습니다"
+    exit 0
+fi
+if [[ -z "$roles" ]]; then
+    roles="app migrator"
+    [[ "${db[DB_DUMP]}" == kasl ]] && roles+=" backup"
+fi
+
+declare -A images=()
+kasl_read_images images "$site"
+mapfile -t options < <(kasl_db_external_options "$site" db)
+for role in $roles; do
+    case "$role" in
+        app) secret=spring.datasource.password ;;
+        migrator) secret=kasl.migrate.password ;;
+        backup) secret=db.backup-password ;;
+    esac
+    podman secret exists "$site.$secret" || kasl_die "secret이 없습니다: $site.$secret ($role 역할의 비밀번호)"
+    options+=(--secret "$site.$secret,type=mount,target=/run/kasl/secrets/role-$role,uid=999,gid=999,mode=0400")
+done
+if [[ "${db[DB_CA]}" == 1 ]]; then
+    podman secret exists "$site.db.ca-cert" ||
+        kasl_die "secret이 없습니다: $site.db.ca-cert (DBA가 준 CA 인증서: kasl-secret set $site db.ca-cert < ca.crt)"
+fi
+
+# 외부 DB에는 아웃바운드 프록시를 지나 닿는다
+kasl_outbound_start "$site"
+# 외부 DB에서는 DB 이미지를 띄우는 유닛이 없을 수 있다(DB_DUMP=dba): 다이제스트로 고정된 이미지라 없으면 받는다
+podman run --rm --name "$site-db-check-$$" --pull missing --log-driver none \
+    --read-only --cap-drop all --security-opt no-new-privileges --pids-limit 64 \
+    --tmpfs /tmp:rw,noexec,nosuid,nodev,size=1m \
+    --user 999:999 \
+    --env "KASL_SITE=$site" --env "KASL_CHECK_ROLES=$roles" --env "KASL_DB_ROLE_PREFIX=${db[DB_ROLE_PREFIX]}" \
+    "${options[@]}" \
+    --volume "$KASL_HOME/container:/opt/kasl/container:ro" \
+    --entrypoint /bin/bash \
+    "${images[IMAGE_DB]}" /opt/kasl/container/db-external-check.sh

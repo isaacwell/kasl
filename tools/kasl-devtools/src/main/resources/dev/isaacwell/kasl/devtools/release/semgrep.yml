@@ -1,0 +1,185 @@
+# KASL 사이트의 보안 패턴 규칙 (사이트와 KASL 저장소의 check code가 쓰는 한 파일).
+# 바깥에서 규칙을 받지 않는다(--config에 이 파일만 준다, --metrics off). KASL 버전과 함께 온다. 규칙마다 잡아야 할 견본과 잡지 말아야 할 견본이
+# 있고(src/test/resources/…/release/semgrep-samples) KASL 저장소의 check code가 실제로 돌려 확인한다.
+#
+# 사이트 코드(기능, 사이트 설정)에서 코어가 이미 막아 둔 것을 다시 여는 길을 찾는다. 꼭 필요하면 그 줄이나 윗줄에
+# "nosemgrep: <규칙 id> -- <까닭>" 주석을 적는다(check code가 형식을 검사하고, 덮는 결과가 없는 낡은 주석은 실패다. 리뷰에서 까닭을 본다).
+# 테스트 코드(src/test, e2e, *.test.*, *.spec.*)는 보지 않는다.
+rules:
+  # ---- Java (Spring Boot) ----
+  - id: kasl-spring-csrf-disabled
+    languages: [java]
+    severity: ERROR
+    message: >-
+      CSRF 보호를 끄지 않는다. 코어가 세션 인증의 CSRF 토큰을 다룬다(/api/public/csrf-token). 새 보안 필터 체인이 필요하면
+      코어의 확장점을 쓴다.
+    pattern-either:
+      - pattern: $HTTP.csrf($C -> $C.disable())
+      - pattern: $HTTP.csrf(AbstractHttpConfigurer::disable)
+      - pattern: $HTTP.csrf().disable()
+    paths:
+      exclude: ['**/src/test/**']
+
+  - id: kasl-spring-cors-any-origin
+    languages: [java]
+    severity: ERROR
+    message: >-
+      모든 출처(*)에 CORS를 열지 않는다. 쿠키 세션을 쓰는 API라 다른 사이트가 사용자 대신 호출할 수 있다. 필요한 출처만 적는다.
+    pattern-either:
+      - pattern: |
+          @CrossOrigin("*")
+          $RET $METHOD(...) { ... }
+      - pattern: |
+          @CrossOrigin(origins = "*", ...)
+          $RET $METHOD(...) { ... }
+      - pattern: |
+          @CrossOrigin("*")
+          class $CLASS { ... }
+      - pattern: $REG.allowedOrigins("*")
+      - pattern: $REG.allowedOriginPatterns("*")
+      - pattern: (CorsConfiguration $C).addAllowedOrigin("*")
+      - pattern: (CorsConfiguration $C).addAllowedOriginPattern("*")
+    paths:
+      exclude: ['**/src/test/**']
+
+  - id: kasl-sql-string-concat
+    languages: [java]
+    severity: ERROR
+    mode: taint
+    message: >-
+      메서드가 받은 값을 SQL 글에 이어 붙이지 않는다(SQL 주입). 값은 매개변수(:name, ?)로 넘긴다. 상수(static final)를
+      잇는 것은 괜찮다. 조건에 따라 SQL을 이어야 하면 코어의 SqlFragment(상수로만 만드는 조각)를 SqlFragment 형 변수에 담아
+      sql()로 꺼내고, 상수만 받는 매개변수에는 @CompileTimeConstant를 붙인다(Error Prone이 부르는 쪽을 검사한다).
+    # 받은 값(메서드·생성자·람다의 매개변수)이 출발점이다. @CompileTimeConstant 매개변수는 Error Prone이 상수만 들어오게 막으므로 뺀다.
+    # 메서드·람다는 선언의 매개변수 자리 하나를 출발점으로 둔다(focus-metavariable). 본문에서 그 이름이 쓰인 곳마다 출발점으로 잡는 형태와 결과가
+    # 같고 이 규칙의 시간이 약 3분의 1 적게 든다. 생성자는 쓰인 곳마다 잡는 형태로 둔다: 생성자에서 필드에 담은 값을 다른 메서드가 SQL에 잇는
+    # 것(this.roles = roles 뒤 다른 메서드의 roles.app())은 이 형태라야 semgrep이 필드를 거쳐 따라간다.
+    pattern-sources:
+      - patterns:
+          - pattern: $RET $METHOD(..., $TYPE $PARAM, ...) { ... }
+          - pattern-not: $RET $METHOD(..., @CompileTimeConstant $TYPE $PARAM, ...) { ... }
+          - focus-metavariable: $PARAM
+      - patterns:
+          - pattern-inside: $CLASS(..., $TYPE $PARAM, ...) { ... }
+          - pattern-not-inside: $CLASS(..., @CompileTimeConstant $TYPE $PARAM, ...) { ... }
+          - pattern: $PARAM
+      - patterns:
+          - pattern-either:
+              - pattern: ($TYPE $PARAM) -> $BODY
+              - pattern: ($PARAM) -> $BODY
+              - pattern: $PARAM -> $BODY
+          - focus-metavariable: $PARAM
+    # StringBuilder에 이은 받은 값은 그 StringBuilder(toString())까지 따라간다. 이어 부른 append(sb.append(a).append(x))의 둘째부터는 $SB에
+    # 옮겨 적지 못하므로(그때는 $SB를 이미 지나갔다) 같은 메소드의 $SB.toString()으로 바로 옮긴다. 다른 메소드에 넘긴 StringBuilder는
+    # 따라가지 않는다. 받은 값이 섞이는 SQL은 StringBuilder로 잇지 말고 SqlFragment를 쓴다.
+    pattern-propagators:
+      - pattern: (StringBuilder $SB).append($X)
+        from: $X
+        to: $SB
+      - patterns:
+          - pattern-inside: |
+              $RET $METHOD(...) {
+                ...
+                <... (StringBuilder $SB). ... .append($X) ...>;
+                ...
+              }
+          - pattern: $OUT
+          - pattern: $SB.toString()
+        from: $X
+        to: $OUT
+    # 안전한 글로 보는 것: 상수로만 만든 SqlFragment, 따옴표를 붙인 식별자, 등록할 때 형식을 검사한 콘텐츠 종류의 테이블·열 이름과
+    # 엔티티 클래스 이름(ContentType). SqlFragment는 형을 아는 변수(지역 변수, 필드, 매개변수)에서 부른 sql()만 알아본다.
+    # 형 이름은 패키지 없이 적는다: 패키지를 붙이면 같은 패키지 안의 코드(가져오기 없이 쓰는 곳)에서 알아보지 못한다.
+    pattern-sanitizers:
+      - pattern: (SqlFragment $F).sql()
+      - pattern: SqlFragment.quoteIdentifier(...)
+      - pattern: (ContentType $C).table()
+      - pattern: (ContentType $C).titleColumn()
+      - pattern: (ContentType $C).htmlColumns()
+      - pattern: (ContentType $C).slugColumn()
+      - pattern: (ContentType $C).entityClass().getName()
+    pattern-sinks:
+      - patterns:
+          - pattern-either:
+              - pattern-inside: (JdbcClient $J).sql($QUERY)
+              - pattern-inside: (JdbcTemplate $J).$M($QUERY, ...)
+              - pattern-inside: (NamedParameterJdbcTemplate $J).$M($QUERY, ...)
+              - pattern-inside: (EntityManager $E).createQuery($QUERY, ...)
+              - pattern-inside: (EntityManager $E).createNativeQuery($QUERY, ...)
+              - pattern-inside: (java.sql.Statement $S).$M($QUERY, ...)
+              - pattern-inside: (java.sql.Connection $C).prepareStatement($QUERY, ...)
+          - pattern: $QUERY
+    paths:
+      exclude: ['**/src/test/**']
+
+  - id: kasl-java-deserialization
+    languages: [java]
+    severity: ERROR
+    message: >-
+      Java 직렬화(ObjectInputStream)로 바깥 데이터를 읽지 않는다(원격 코드 실행). JSON(Jackson)과 record를 쓴다.
+    pattern: new ObjectInputStream(...)
+    paths:
+      exclude: ['**/src/test/**']
+
+  - id: kasl-java-process-exec
+    languages: [java]
+    severity: ERROR
+    message: >-
+      앱에서 외부 명령을 실행하지 않는다(명령 주입, 읽기 전용 이미지). 필요한 일은 코어의 확장점이나 서버 도구로 한다.
+    pattern-either:
+      - pattern: Runtime.getRuntime().exec(...)
+      - pattern: new ProcessBuilder(...)
+    paths:
+      exclude: ['**/src/test/**']
+
+  - id: kasl-java-weak-hash
+    languages: [java]
+    severity: ERROR
+    message: >-
+      MD5·SHA-1은 보안 용도로 쓰지 않는다. 비밀번호는 코어의 PasswordEncoder, 그 밖에는 SHA-256 이상을 쓴다.
+    pattern-either:
+      - pattern: MessageDigest.getInstance("MD5")
+      - pattern: MessageDigest.getInstance("SHA-1")
+      - pattern: MessageDigest.getInstance("SHA1")
+      - pattern: DigestUtils.md5DigestAsHex(...)
+    paths:
+      exclude: ['**/src/test/**']
+
+  # ---- 프론트 (React, TypeScript) ----
+  - id: kasl-react-dangerous-html
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      dangerouslySetInnerHTML을 쓰지 않는다(XSS). 서버가 소독한 본문은 코어의 본문 부품으로 보인다.
+    pattern: <$EL dangerouslySetInnerHTML={...} />
+    paths:
+      exclude: ['**/e2e/**', '**/src/test/**', '*.test.ts', '*.test.tsx', '*.spec.ts', '*.spec.tsx']
+
+  - id: kasl-dom-html-sink
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      innerHTML·outerHTML·insertAdjacentHTML·document.write로 HTML을 넣지 않는다(XSS). 글은 textContent로, 화면은 React로 만든다.
+    pattern-either:
+      - pattern: $X.innerHTML = $V
+      - pattern: $X.outerHTML = $V
+      - pattern: $X.insertAdjacentHTML(...)
+      - pattern: document.write(...)
+      - pattern: document.writeln(...)
+    paths:
+      exclude: ['**/e2e/**', '**/src/test/**', '*.test.ts', '*.test.tsx', '*.spec.ts', '*.spec.tsx']
+
+  - id: kasl-js-eval
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      eval, new Function, 글로 준 setTimeout·setInterval을 쓰지 않는다(코드 주입, 콘텐츠 보안 정책 위반).
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+      - pattern: Function(...)
+      - pattern: setTimeout("...", ...)
+      - pattern: setInterval("...", ...)
+    paths:
+      exclude: ['**/e2e/**', '**/src/test/**', '*.test.ts', '*.test.tsx', '*.spec.ts', '*.spec.tsx']
+

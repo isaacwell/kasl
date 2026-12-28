@@ -1,0 +1,32 @@
+# ./kasl-repo check deploy의 리눅스 검사를 돌리는 컨테이너. 운영 서버와 같은 Ubuntu LTS(26.04)에서 서버 스크립트·systemd-analyze·Quadlet 생성기·visudo·nft를 돌린다.
+# 리눅스·macOS·Windows 모두 이 이미지를 쓰므로 OS마다 결과가 같다. 각 PC가 자기 아키텍처로 빌드한다(레지스트리에 올리지 않는다).
+# 이미지 이름은 localhost/kasl-dev-linux-check:<이 파일 내용의 해시>다. 이 파일을 고치면 다음 check deploy가 새로 빌드한다(LinuxBox).
+#
+# 기반 이미지: ubuntu:resolute-20261123(26.04)의 amd64·arm64 등을 묶은 목록(OCI index)의 다이제스트. 2026-11-23 빌드라 새 버전 7일 대기를 채운다.
+# 올릴 때는 7일이 지난 resolute-<날짜> 태그의 목록 다이제스트로 바꾸고 아래 스냅숏 날짜도 함께 옮긴다.
+FROM docker.io/library/ubuntu:resolute-20261123@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
+
+# 패키지는 그 Ubuntu 버전의 것을 Ubuntu 스냅숏(snapshot.ubuntu.com)의 한 시각으로 고정해 받는다: 언제 빌드해도 같은 버전이고, 그 시각에 이미 7일이 지난 것만 받는다.
+# podman: Quadlet 생성기(/usr/libexec/podman/quadlet), systemd: systemd-analyze, sudo-rs·sudo: visudo(26.04 서버의 sudo는 sudo-rs다. 둘이 함께 있으면
+# sudo·visudo는 sudo-rs를 가리키고 원래의 sudo는 sudo.ws·visudo.ws다. 검사는 visudo-rs와 visudo.ws를 이름으로 부른다), nftables·util-linux: nft --check와 unshare,
+# openssh-server·wireguard-tools·iproute2·libpam-systemd·systemd-sysv: 운영자 계정의 실험(⑫, operators-lab.sh)이 /sbin/init으로 띄워 접속해 본다.
+# 나머지는 서버 스크립트가 서버에서 쓰는 도구(server-setup의 패키지 목록과 같은 것)다.
+# 기반 이미지에는 인증 기관 목록(ca-certificates)이 없어 스냅숏(https)의 인증서를 확인할 수 없다. 그래서 처음 한 번은 TLS 확인 없이 ca-certificates만
+# 받는다. 받은 색인과 패키지는 apt가 기반 이미지의 Ubuntu 서명 키로 확인하므로(InRelease 서명, 패키지 해시) 바꿔치기는 여기서도 막힌다. 그 뒤는 TLS도 확인한다.
+ARG UBUNTU_SNAPSHOT=20261201T000000Z
+# apt 패키지마다 버전을 적지 않는다(hadolint DL3008): 위의 스냅숏 시각(--snapshot)이 모든 패키지의 버전을 한꺼번에 고정한다
+# hadolint ignore=DL3008
+RUN apt-get update -q --snapshot "${UBUNTU_SNAPSHOT}" -o Acquire::https::snapshot.ubuntu.com::Verify-Peer=false \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends --snapshot "${UBUNTU_SNAPSHOT}" \
+        -o Acquire::https::snapshot.ubuntu.com::Verify-Peer=false ca-certificates \
+    && apt-get update -q --snapshot "${UBUNTU_SNAPSHOT}" \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends --snapshot "${UBUNTU_SNAPSHOT}" \
+        bash ca-certificates coreutils curl findutils gawk grep gzip iproute2 jq libpam-systemd nftables openssh-client openssh-server \
+        openssl podman procps python3 sed sudo sudo-rs systemd systemd-sysv tar util-linux wireguard-tools zstd \
+    && rm -rf /var/lib/apt/lists/*
+
+# 검사는 호스트 사용자(--userns=keep-id)로 돈다. 그 사용자의 홈은 이미지에 없으므로 누구나 쓰는 홈을 하나 둔다
+RUN mkdir -m 1777 /home/kasl-check
+ENV HOME=/home/kasl-check LANG=C.UTF-8 LC_ALL=C.UTF-8
+LABEL dev.isaacwell.kasl.purpose="check-deploy linux checks"
+CMD ["sleep", "infinity"]

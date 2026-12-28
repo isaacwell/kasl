@@ -1,0 +1,53 @@
+# 사이트 앱 이미지 (KASL 기본값). ./gradlew build가 만든 실행 jar(프론트 산출물 포함)를 JRE 이미지에 복사만 한다.
+# 이 이미지를 띄우는 유닛: 서버 도구 번들의 deploy/quadlet/app.container.in
+#
+#   ./kasl build image <이미지 파일>      CI: 빌드해 이미지 파일로 저장한다(레지스트리에 올리지 않는다)
+#   ./kasl release build <태그>          릴리스 빌드 VM: 운영에 쓰는 이미지를 만든다
+#
+# 빌드 문맥은 실행 jar 하나만 든 임시 폴더다. APP_JAR는 그 안의 jar 이름이다(명령이 찾아서 준다).
+# 사이트 루트에 Containerfile을 두면 이 파일 대신 그것을 쓴다(명령이 경고하고 릴리스 기록에 남긴다).
+#
+# 이 이미지가 지키는 것 (서버의 유닛이 기대한다):
+# - 숫자 사용자 10001로 돈다. root로 도는 것은 빌드할 때의 패키지 갱신(아래 RUN)뿐이다. 그 실행 단계 때문에 다른 CPU의 이미지
+#   (arm64 개발 PC → x86_64 서버)를 만들려면 그 PC에 에뮬레이션이 있어야 한다. 릴리스 빌드 VM은 x86_64라 필요 없다.
+# - ENTRYPOINT가 인자를 앱에 그대로 넘긴다(--kasl.mode=migrate, --kasl.ops=<명령>).
+# - 8080에서 듣는다. 상태 확인이 쓰는 bash가 기반 이미지에 있다.
+# - 읽기 전용 루트에서 돈다: 쓰는 곳은 유닛이 주는 /tmp(tmpfs)와 /data 아래의 볼륨뿐이다.
+# - JVM 옵션은 이미지에 넣지 않는다. 유닛이 JAVA_TOOL_OPTIONS로 준다(힙 비율, 출력 인코딩).
+#
+# 기반 이미지는 다이제스트(여러 CPU를 묶은 목록의 것)로 고정한다. KASL 저장소의 Dependabot이 갱신하고, 같은 태그의 새 빌드는 주간 점검
+# (./kasl-repo check pins)이 알린다. 새 버전은 7일을 기다린다. 예외는 공개적으로 알려진(CVE·배포처 보안 공지 등으로 확인) HIGH 이상의
+# 취약점을 고치는 버전뿐이다.
+# 지금 다이제스트는 25-jre의 2026-12-11 목록이다(linux/amd64·arm64 모두 2026-12-02 빌드, Ubuntu 26.04). 확인한 날 2026-12-23.
+# 이 빌드에 남은 고칠 수 있는 HIGH 11건(glibc CVE-2026-136270 4건, shadow CVE-2026-150246 2건, pebble의 Go stdlib 5건)은 아래 RUN이 없앤다.
+FROM docker.io/library/eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a
+
+# 기반 이미지에 남은 취약점을 없앤다. 숨기지 않고(예외 목록 없음) 지우거나 고친다.
+# - pebble(/usr/bin/pebble): Ubuntu 기반 이미지에 든 서비스 관리 도구다. 앱은 java를 바로 띄워 쓰지 않는다. dpkg 패키지가 아니라 apt로
+#   고칠 수 없으므로 지운다. 기반 이미지에서 pebble이 빠지면 이 줄도 지운다.
+# - glibc·shadow 패키지: Ubuntu가 고친 버전을 내놓았지만 기반 이미지가 아직 그것으로 다시 빌드되지 않았다. 이름을 적은 패키지만 올린다.
+#   고친 패키지가 든 기반 이미지로 올리면 이 갱신(UBUNTU_SNAPSHOT과 apt-get)을 지운다.
+# 버전은 Ubuntu 스냅숏(snapshot.ubuntu.com)의 한 시각으로 고정한다: 언제 빌드해도 같은 버전이 깔린다. 이 시각의 수정본은 공지된 지
+# 7일이 지났다(glibc USN-9730-1 2026-12-08, shadow USN-9867-1 2026-12-16). 그 전에 새 취약점이 나오면 시각을 옮기고 패키지 이름을 더한다.
+# 할 일의 순서는 docs/dev-setup/daily-work.md "앱 기반 이미지를 올릴 때"에 있다.
+# 빌드하는 곳에서 snapshot.ubuntu.com과 Ubuntu 저장소(archive·security.ubuntu.com, arm64는 ports.ubuntu.com)에 닿아야 한다.
+ARG UBUNTU_SNAPSHOT=20261219T000000Z
+# apt 패키지마다 버전을 적지 않는다(hadolint DL3008): 위의 스냅숏 시각이 버전을 고정한다
+# hadolint ignore=DL3008
+RUN rm -f /usr/bin/pebble \
+    && apt-get update -q --snapshot "${UBUNTU_SNAPSHOT}" \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y -q --only-upgrade --no-install-recommends \
+        --snapshot "${UBUNTU_SNAPSHOT}" \
+        libc6 libc-bin libc-gconv-modules-extra locales passwd login.defs \
+    && rm -rf /var/lib/apt/lists/* /var/log/apt /var/log/dpkg.log /var/cache/ldconfig/aux-cache
+
+# 실행 jar의 이름(빌드 문맥 기준). 이름에 버전이 들어 있어 명령이 찾아서 준다
+ARG APP_JAR
+
+# root 소유, 읽기 전용: 앱 사용자(10001)는 자기 실행 파일을 고칠 수 없다
+COPY --chown=0:0 --chmod=0444 ${APP_JAR} /app/app.jar
+
+WORKDIR /app
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

@@ -1,0 +1,23 @@
+# kasl-reboot-if-needed@<사이트>.service — 보안 업데이트 뒤 필요한 재부팅
+# docs/environment/roles/os-updates.md. 새벽 4시. 검사·백업이 끝나지 않았으면 미룬다
+[Unit]
+Description=KASL %i 필요한 재부팅
+
+[Service]
+Type=oneshot
+ExecStart=/opt/kasl/host/kasl-reboot-if-needed %i
+# root로 하는 일은 재부팅 요청뿐이다. status/의 목록과 "실행 중" 파일은 kasl 권한으로 내려서 읽는다(setpriv):
+# 이 유닛의 root에는 사이트 폴더를 열 capability(CAP_DAC_*)가 없고, 주지도 않는다.
+# 쓰는 곳은 연속으로 미룬 날 수를 세는 /var/lib/kasl-reboot(root 소유)뿐이다. 사이트 폴더에는 쓰지 않는다
+StateDirectory=kasl-reboot
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID
+TimeoutStartSec=2h

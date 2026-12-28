@@ -1,0 +1,51 @@
+{{site_i18n_import}}
+
+/*
+ * 사이트 사전. 화면에 보일 글은 모두 사전에 두고 `t('site.<기능>.<이름>')`으로 읽는다.
+ * 기준 언어는 한국어다.
+ *
+ * 사전은 기능마다 나눈다: 기능의 문구(키 `site.<기능>.`)는 `src/features/<기능>/messages.ts`에 두고(견본 기능을 복사하면
+ * 함께 온다), 여기에는 기능 폴더에 속하지 않는 사이트 공통 문구(사이트 이름, 주 메뉴, 푸터, 첫 화면, 고정 페이지(`src/pages/`))만
+ * 둔다. 기능을 더하면 그 기능의 사전을 가져와 아래 `mergeMessages`에 더하고, 기능을 지우면 뺀다:
+ *
+ *   import { koNotice } from './features/notice/messages.ts';
+ *   export const i18n = createI18n('ko', mergeMessages(ko, koNotice));
+ *
+ * 같은 키가 두 사전에 있으면 타입 오류가 나고 실행할 때도 실패한다(객체 펼치기처럼 말없이 덮어쓰지 않는다).
+ * 메뉴 이름(`site.<기능>.menu`)은 기능의 사전에 두고 백엔드의 기능 문구 파일(`messages/site/<기능>.properties`)과 같은 글로 둔다
+ * (메뉴는 서버가 준 이름으로 보인다).
+ *
+ * 언어를 더하면(`application.yaml`의 `kasl.i18n.locales`) 이 파일과 기능의 사전마다 그 언어의 사전을 더하고 언어마다 합친다:
+ *
+ *   const en: Dictionary<typeof ko> = { 'site.name': '…', … };   // 키가 하나라도 빠지거나 남으면 타입 오류가 난다
+ *   export const i18n = createI18n('ko', mergeMessages(ko, koNotice), { en: mergeMessages(en, enNotice) });
+ *
+ * 코어와 선택 모듈의 문구는 여기에 넣지 않는다. 각자 자기 사전을 갖고, 그 화면을 가져오면 사전도 함께 들어온다:
+ * 코어는 `useKaslT()`(`@isaacwell/kasl/headless`), 선택 모듈은 `useMemberT()`(`/member`)·`useBoardT()`(`/board`)·
+ * `useCommentT()`(`/comment`)·`useAiT()`(`/ai`)로 읽는다. 쓰지 않는 모듈의 문구는 번들에 들어가지 않는다.
+ */
+const ko = defineMessages({
+  // 사이트 공통 (사이트 이름, 주 메뉴, 푸터). 배치·404·스타일 가이드의 문구는 KASL의 기본 화면 레이아웃이 갖는다.
+  // 탭 제목과 머리글의 사이트 이름은 관리자가 사이트 설정에서 정한 값이 있으면 그것이 쓰인다
+  // prettier-ignore
+  'site.name': '{{site_name_ts}}',
+  'site.nav.about': '소개',
+  'site.footer.address': '주소: 데모시 중앙로 1 (우편번호 00000)',
+  'site.footer.phone': '전화: 02-0000-0000 (평일 9시~18시)',
+
+  // 소개 (고정 페이지 견본)
+  'site.about.title': '사이트 소개',
+  'site.about.description': '이 사이트를 소개합니다.',
+  'site.about.lead': '이 페이지는 내용이 코드에 있는 고정 페이지의 예시입니다.',
+  'site.about.what.title': '이 사이트는',
+  'site.about.what.body':
+    '소개하는 글을 여기에 적습니다. 글을 바꾸려면 사전을 고치고 다시 배포합니다.',
+  'site.about.how.title': '화면이 만들어지는 방식',
+  'site.about.how.prerender':
+    '이 페이지와 첫 화면은 빌드할 때 언어마다 HTML로 미리 만듭니다. 문구를 바꾸려면 다시 배포해야 합니다.',
+  'site.about.how.server': '관리자가 쓰는 글은 요청할 때 서버가 데이터로 첫 HTML을 채웁니다.',
+  'site.about.how.popupZone':
+    '공지는 자동으로 뜨는 팝업 대신 첫 화면의 알림 영역(팝업존)에 보입니다.',
+});
+
+{{site_i18n_export}}

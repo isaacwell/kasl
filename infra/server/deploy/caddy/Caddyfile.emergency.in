@@ -1,0 +1,160 @@
+# Caddyfile.emergency — @SITE@ 비상용 구성 (Cloudflare를 쓸 수 없을 때만)
+# docs/manual/operator/02-server-setup.md "Cloudflare를 쓸 수 없을 때 (비상용 리버스 프록시)". 평소에는 쓰지 않고 운영 절차에서만 바꿔 넣는다.
+#
+# 평소 구성과 다른 점: Caddy가 직접 TLS를 받고 인증서를 발급한다(ACME). 방문자 IP는 연결 주소를 쓴다.
+# 쓰는 기능 제한은 그대로다. 전제: DNS가 서버 주소를 가리키고, AWS 방화벽과 nftables에서 80·443을 열며,
+# 유닛은 quadlet-emergency/caddy-emergency.container.in을 쓴다(인증서 저장 폴더).
+# 호스트의 80·443은 소켓 유닛(@SITE@-caddy-emergency.socket)이 열어 fd 3(80)·fd 4(443)로 넘긴다: 루트 없는 Podman의 포트 연결
+# (PublishPort)은 출발지 주소를 가려 방문자 IP가 모두 같은 주소로 보인다. 넘겨받은 소켓에서는 실제 주소가 보인다.
+# HTTP/3(UDP 443)은 열지 않는다.
+{
+	admin unix//run/caddy/admin.sock
+	persist_config off
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 2m
+			idle 2m
+		}
+		max_header_size 16KB
+	}
+	log {
+		output stderr
+		format json
+		level WARN
+	}
+}
+
+# 접속 로그의 보관은 평소 구성(Caddyfile.in)과 같다: 사이트가 고른 날수(site.conf의 ACCESS_LOG_KEEP_DAYS), 기간으로만 지운다
+(access_log) {
+	log_append visitor_ip {remote_host}
+	log_append user_agent {header.User-Agent}
+	log {
+		output file /var/log/caddy/access.log {
+			roll_interval 24h
+			roll_size 100MiB
+			roll_keep_for @ACCESS_LOG_KEEP_HOURS@h
+			roll_keep 100000
+			roll_uncompressed
+		}
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.* ""
+				request>headers delete
+				request>tls delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				resp_headers delete
+				user_id delete
+			}
+		}
+	}
+}
+
+# 점검·장애 안내는 평소 구성(Caddyfile.in)과 같다: 인자는 상태와 안내 파일, CSP 해시는 maint의 스크립트
+(notice) {
+	header {
+		X-Kasl-State {args[0]}
+		Retry-After 600
+		Cache-Control no-store
+		X-Content-Type-Options nosniff
+		X-Robots-Tag noindex
+		Referrer-Policy no-referrer
+		Strict-Transport-Security max-age=31536000
+		Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-eXVJWOrJNyJNPWfjuv2UpR7oA1gXfniQVcCS9HItoZw='"
+	}
+	@machine path /api/* /health
+	handle @machine {
+		header Content-Type application/problem+json
+		respond `{"type":"about:blank","title":"Service Unavailable","status":503,"code":"{args[0]}"}` 503
+	}
+	handle {
+		header Content-Type "text/html; charset=utf-8"
+		respond "{file.{args[1]}}" 503
+	}
+}
+
+# 요청 크기는 평소 구성(Caddyfile.in)의 body_limits와 같다. 한쪽을 고치면 함께 고친다
+(body_limits) {
+	@upload path /api/admin/files/* /api/member/uploads/* /api/admin/legal-requests/with-files /api/admin/legal-requests/*/files
+	request_body @upload {
+		max_size @UPLOAD_MAX_MIB@MiB
+	}
+	@not_upload not path /api/admin/files/* /api/member/uploads/* /api/admin/legal-requests/with-files /api/admin/legal-requests/*/files
+	request_body @not_upload {
+		max_size 2MB
+	}
+}
+
+@SITE_DOMAIN@, www.@SITE_DOMAIN@, @MEDIA_DOMAIN@ {
+	bind fd/4 {
+		protocols h1 h2
+	}
+	import access_log
+	header -Server
+	header -Via
+	tls {
+		protocols tls1.2 tls1.3
+	}
+
+	# 점검 모드: 평소 구성과 같이 확인 쿠키·확인 링크·media 도메인만 넘긴다
+	@maintenance {
+		file {
+			root /srv/maint
+			try_files /on
+		}
+		not path /maintenance-preview /api/public/maintenance-preview
+		not header_regexp preview Cookie (^|;\s*)__Host-KASL-PREVIEW=
+		not host @MEDIA_DOMAIN@
+	}
+	handle @maintenance {
+		import notice maintenance /srv/maint/notice.html
+	}
+
+	handle {
+		import body_limits
+		reverse_proxy @SITE@-app:8080 {
+			# 방문자가 보낸 값을 버리고 연결 주소로 덮어쓴다
+			header_up CF-Connecting-IP {remote_host}
+			transport http {
+				dial_timeout 3s
+				response_header_timeout 2m
+			}
+			@app_maintenance header X-Kasl-State maintenance
+			handle_response @app_maintenance {
+				import notice maintenance /srv/maint/notice.html
+			}
+		}
+	}
+
+	handle_errors {
+		@down_maintenance {
+			expression `{err.status_code} in [502, 503, 504]`
+			file {
+				root /srv/maint
+				try_files /on
+			}
+		}
+		handle @down_maintenance {
+			import notice maintenance /srv/maint/notice.html
+		}
+		@down expression `{err.status_code} in [502, 503, 504]`
+		handle @down {
+			import notice down /etc/caddy/down.html
+		}
+		handle {
+			respond {err.status_code}
+		}
+	}
+}
+
+# 80번: 인증서 발급(ACME HTTP 검증)과 HTTPS로 넘기기만 한다. 앱에 닿지 않는다
+http://@SITE_DOMAIN@, http://www.@SITE_DOMAIN@, http://@MEDIA_DOMAIN@ {
+	bind fd/3 {
+		protocols h1
+	}
+	header -Server
+	redir https://{host}{uri} 308
+}

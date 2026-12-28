@@ -1,0 +1,8 @@
+"Group","Title","Username","Password","URL","Notes","TOTP","Icon","Last Modified","Created"
+"Passwords","personal","u","v-me","","","","0","2026-12-16T15:53:31Z","2026-12-16T15:53:31Z"
+"Passwords/demo/prod","tunnel.token","u","v-tunnel","","","","0","2026-12-16T15:53:30Z","2026-12-16T15:53:30Z"
+"Passwords/demo/prod","db.backup-password","u","v,""backup"" x","","","","0","2026-12-16T15:53:31Z","2026-12-16T15:53:31Z"
+"Passwords/demo/prod","spring.mail.password","u","{REF:P@T:tunnel.token}","","","","0","2026-12-16T15:53:31Z","2026-12-16T15:53:31Z"
+"Passwords/demo/prod2","tunnel.token","u","v-prod2","","","","0","2026-12-16T15:53:31Z","2026-12-16T15:53:31Z"
+"Passwords/other/prod","tunnel.token","u","v-other","","","","0","2026-12-16T15:53:31Z","2026-12-16T15:53:31Z"
+"Passwords/Recycle Bin","deleted.one","u","v-del","","","","0","2026-12-16T15:53:31Z","2026-12-16T15:53:31Z"

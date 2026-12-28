@@ -1,0 +1,888 @@
+#!/usr/bin/env bash
+# server-operators — 운영자의 서버 계정을 추가·변경·제외한다 (root)
+# docs/manual/operator/02-server-setup.md "운영자를 추가하거나 제외할 때"
+#
+#   sudo server-operators                    운영자 목록과 자주 하는 일
+#   sudo server-operators list
+#   sudo server-operators add <계정> [--person <이름>] [--access service|root] [--ssh-key <공개 키>] [--wg-key <공개 키>]
+#                                    [--reason <사유>] [--approved-by <이름>]
+#   sudo server-operators change <계정> [--access service|root] [--person <이름>] [--reason <사유>]
+#   sudo server-operators key add <계정> --ssh-key <공개 키> | --wg-key <공개 키> [--label <라벨>] [--reason <사유>]
+#   sudo server-operators key remove <계정> <SSH 키 지문 | WireGuard 공개 키> [--reason <사유>]
+#   sudo server-operators password <계정> [--reason <사유>]
+#   sudo server-operators remove <계정> [--reason <사유>] [--yes]
+#   sudo server-operators history [<계정>] [--all]
+#
+# - 빠진 값은 터미널에서 이유와 함께 묻는다. 터미널이 아니면 무엇이 빠졌는지 알리고 2로 끝난다.
+# - 여러 사람이 쓰는 계정(rescue, ubuntu, ssm-user)이나 root로 부르면 실제로 실행하는 사람(--by-person)도 받는다.
+# - 권한은 둘이다. service: kasl 사용자로 하는 서비스 작업(배포·점검 모드·서버 명령·비밀 값 넣기, sudo 비밀번호 없음).
+#   배포를 통해 사이트의 개인정보와 비밀 값에 접근할 수 있으므로, 개인정보를 처리해도 되는 사람에게만 준다.
+#   root: 거기에 더해 OS 설정, 운영자 추가·제외, kasl의 셸, 복구(sudo 비밀번호).
+# - 원본이 되는 자료와 형식은 lib/common.sh "운영자 계정"에 있다.
+# - 순서: 추가는 기록을 쓴 뒤 마지막에 그룹에 넣는다(그 전에는 들어올 수 없다). 제외는 접속을 막고 열린 연결을 끊고 기록한 뒤 계정을 지운다.
+#   어느 단계에서 죽어도 같은 명령을 다시 실행하면 이어서 끝낸다.
+# - 임시 비밀번호는 화면에 한 번만 보인다. WireGuard 개인 키는 어디에도 내지 않는다(wg showconf와 wg show … dump를 쓰지 않는다).
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+WG_TEMPORARY=/etc/wireguard/.wg0.conf
+RULE="「개인정보의 안전성 확보조치 기준」"
+
+usage() {
+    kasl_usage "사용법:
+  sudo server-operators list
+  sudo server-operators add <계정> [--person <이름>] [--access service|root] [--ssh-key <공개 키>] [--wg-key <공개 키>] [--reason <사유>] [--approved-by <이름>]
+  sudo server-operators change <계정> [--access service|root] [--person <이름>] [--reason <사유>]
+  sudo server-operators key add <계정> --ssh-key <공개 키> | --wg-key <공개 키> [--label <라벨>] [--reason <사유>]
+  sudo server-operators key remove <계정> <SSH 키 지문 | WireGuard 공개 키> [--reason <사유>]
+  sudo server-operators password <계정> [--reason <사유>]
+  sudo server-operators remove <계정> [--reason <사유>] [--yes]
+  sudo server-operators history [<계정>] [--all]"
+}
+
+# 연결이 끊겨 화면에 쓸 수 없어도 하던 일을 멈추지 않는다(아래 trap)
+say() {
+    printf '%s\n' "$*" 2>/dev/null || true
+}
+complain() {
+    printf '경고: %s\n' "$*" >&2 2>/dev/null || true
+}
+
+# --- 값의 형식 (틀리면 이유를 내고 1) --------------------------------------------
+
+problem_account() {
+    [[ "$1" =~ ^[a-z][a-z0-9-]{1,30}$ ]] || { printf '계정 이름은 영문 소문자로 시작하고 소문자·숫자·-로 2~31자여야 합니다(예: kim)' && return 1; }
+    # user-data.sh의 목록과 같다
+    ! kasl_in_list "$1" root kasl rescue ubuntu ssm-user op ops admin operator operators team dev ||
+        { printf '여러 사람이 함께 쓰는 이름이나 시스템 계정의 이름은 쓸 수 없습니다: %s' "$1" && return 1; }
+}
+problem_text() {
+    local LC_ALL=C.UTF-8
+    [[ -n "$1" ]] || { printf '값을 입력하세요' && return 1; }
+    printf '%s' "$1" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1 || { printf 'UTF-8 글자가 아닙니다' && return 1; }
+    [[ "$1" != *[[:cntrl:]]* ]] || { printf '줄바꿈이나 제어 문자를 넣을 수 없습니다' && return 1; }
+    # 글자의 방향을 뒤집거나 보이지 않는 글자(U+200B~200F, 2028~202E, 2060~206F, 061C, FEFF)는 목록과 기록을 다르게 보이게 한다
+    ! LC_ALL=C grep -qE $'\xE2\x80[\x8B-\x8F\xA8-\xAE]|\xE2\x81[\xA0-\xAF]|\xD8\x9C|\xEF\xBB\xBF' <<<"$1" ||
+        { printf '글자의 방향을 바꾸는 문자나 보이지 않는 문자를 넣을 수 없습니다' && return 1; }
+    ((${#1} <= 200)) || { printf '200자 이하여야 합니다' && return 1; }
+}
+problem_optional_text() {
+    [[ -z "$1" ]] || problem_text "$1"
+}
+problem_access() {
+    [[ "$1" == service || "$1" == root ]] || { printf 'service 또는 root를 입력하세요' && return 1; }
+}
+problem_ssh_key() {
+    local pattern='^sk-ssh-ed25519@openssh\.com [A-Za-z0-9+/]+=*( [^[:cntrl:]]*)?$' data owner
+    if [[ ! "$1" =~ $pattern ]] || ! ssh-keygen -l -f - <<<"$1" >/dev/null 2>&1; then
+        printf '하드웨어 보안 키의 공개 키 한 줄이어야 합니다(sk-ssh-ed25519@openssh.com으로 시작. 앞에 옵션을 붙이지 않습니다)'
+        return 1
+    fi
+    read -r _ data _ <<<"$1"
+    owner="$(ssh_key_owner "$data")"
+    [[ -z "$owner" || "$owner" == "${resuming:-}" ]] || { printf '이미 %s 계정에 등록된 SSH 키입니다. 키는 사람마다 따로 만듭니다' "$owner" && return 1; }
+}
+problem_wg_key() {
+    local owner
+    # 값을 되풀이해 보이지 않는다: 개인 키를 잘못 붙여 넣었을 수 있다(모양이 같아 가려낼 수 없다)
+    [[ "$1" =~ ^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$ ]] || { printf 'WireGuard 공개 키(44자)여야 합니다' && return 1; }
+    owner="$(kasl_operator_peers | awk -F'|' -v key="$1" '$3 == key {print $1; exit}')"
+    [[ -z "$owner" || "$owner" == "${resuming:-}" ]] || { printf '이미 %s 계정에 등록된 WireGuard 키입니다. 키는 PC마다 따로 만듭니다' "$owner" && return 1; }
+}
+problem_label() {
+    [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,29}$ ]] || { printf '라벨은 영문자·숫자·._-로 30자까지입니다(예: laptop)' && return 1; }
+}
+
+# 빠진 값을 묻는다. 이미 있으면 형식만 본다.
+#   ask <변수 이름> <옵션 이름> <확인 함수> <질문> <이유 …>
+ask() {
+    local -n _value="$1"
+    local option="$2" check="$3" prompt="$4" problem
+    shift 4
+    if [[ -n "${given[$option]+x}" ]]; then
+        problem="$("$check" "$_value")" || kasl_usage "$option: $problem"
+        return 0
+    fi
+    if [[ ! -t 0 ]]; then
+        problem="$("$check" "")" || kasl_usage "$option 값이 필요합니다: $prompt"
+        return 0
+    fi
+    say ""
+    say "$prompt"
+    printf '  %s\n' "$@"
+    while true; do
+        IFS= read -r -p "> " _value || kasl_die "입력이 끝났습니다. 바꾸지 않았습니다"
+        problem="$("$check" "$_value")" && break
+        say "  $problem"
+    done
+}
+ask_reason() {
+    ask reason --reason problem_text "사유를 입력하세요 (예: $1)" \
+        "$RULE 제5조 제3항에 따라 접근 권한의 부여·변경·말소 내역을 3년 이상 보관합니다." \
+        "나중에 이 사람에게 왜 권한이 있었는지(없앴는지) 확인할 때 이 사유를 봅니다."
+}
+
+# --- 읽기 -----------------------------------------------------------------------
+
+exists() { getent passwd "$1" >/dev/null; }
+# 없으면 비운다(getent가 2로 끝나도 부르는 쪽을 멈추지 않는다)
+uid_of() { { getent passwd "$1" || true; } | cut -d: -f3; }
+gid_of() { { getent group "$1" || true; } | cut -d: -f3; }
+is_operator_uid() { [[ "$1" =~ ^[0-9]+$ ]] && (($1 >= KASL_OPERATOR_UID_MIN && $1 <= KASL_OPERATOR_UID_MAX)); }
+is_operator() { kasl_in_group "$1" "$KASL_OPERATOR_GROUP"; }
+is_admin() { kasl_in_group "$1" "$KASL_ADMIN_GROUP"; }
+access_of() { if is_admin "$1"; then printf 'root'; else printf 'service'; fi; }
+
+ssh_key_owner() {
+    local keys
+    for keys in "$KASL_OPERATOR_KEYS"/*; do
+        [[ -f "$keys" ]] || continue
+        if awk -v data="$1" '$2 == data {found = 1} END {exit !found}' "$keys"; then
+            printf '%s' "${keys##*/}"
+            return 0
+        fi
+    done
+}
+fingerprints() {
+    [[ ! -s "$KASL_OPERATOR_KEYS/$1" ]] || ssh-keygen -l -f "$KASL_OPERATOR_KEYS/$1" 2>/dev/null | awk '{print $2}' || true
+}
+wg_addresses() {
+    { kasl_operator_peers 2>/dev/null || true; } | awk -F'|' -v account="$1" '$1 == account {sub(/\/32$/, "", $4); print $4}'
+}
+# 추가하다 멈춘 계정: 운영자의 uid인데 운영자 그룹에도 기록에도 없다
+is_unfinished() {
+    local uid
+    uid="$(uid_of "$1")"
+    # 그룹만 만들고 멈췄으면 계정이 없다
+    [[ -n "$uid" ]] || uid="$(gid_of "$1")"
+    is_operator_uid "$uid" && ! is_operator "$1" &&
+        [[ "$(kasl_operator_recorded "$1")" == none ]]
+}
+# 이름이 형식에 맞고, 제외하다 남은 것(운영자 uid의 계정, 키 파일, 피어)이 있는가
+has_remains() {
+    [[ "$1" =~ ^[a-z][a-z0-9-]{1,30}$ ]] || return 1
+    is_operator_uid "$(uid_of "$1")" || [[ -e "$KASL_OPERATOR_KEYS/$1" || -n "$(wg_addresses "$1")" ]]
+}
+# 읽을 수 없는 기록에 나오는 이름과 번호: 제외한 사람의 것일 수 있어 다시 쓰지 않는다
+in_broken_history() {
+    grep -qE "(^|[^a-z0-9-])$1([^a-z0-9-]|\$)" < <(kasl_operator_history_broken)
+}
+warn_broken_history() {
+    local count
+    count="$(kasl_operator_history_broken | grep -c . || true)"
+    ((count == 0)) || complain "기록에 읽을 수 없는 줄이 ${count}개 있어 건너뜁니다: $KASL_OPERATOR_HISTORY (지우지 말고 원인을 확인하세요)"
+}
+require_operator() {
+    [[ -n "$1" ]] || usage
+    is_operator "$1" || kasl_die "운영자 계정이 아닙니다: $1 (목록: sudo server-operators list)"
+}
+
+# --- 쓰기 -----------------------------------------------------------------------
+
+# 다른 실행과 겹치지 않게 하고, SSH 연결이 끊겨도(HUP, 닫힌 화면에 쓰기) 하던 일을 끝낸다
+begin() {
+    install -d -m 0700 -o root -g root "$KASL_OPERATOR_STATE"
+    exec 9>"$KASL_OPERATOR_STATE/lock"
+    flock --wait 30 9 || kasl_die "다른 server-operators가 실행 중입니다. 잠시 뒤 다시 실행하세요"
+    [[ -s "$KASL_WG_CONF" ]] || kasl_die "WireGuard 설정($KASL_WG_CONF)이 없습니다. 서버 생성 단계(user-data.sh)를 확인하세요"
+    rm -f "$WG_TEMPORARY".*
+    warn_broken_history
+}
+uninterrupted() {
+    trap '' HUP PIPE
+}
+
+# 이 명령을 실행하는 사람. 운영자 계정이면 그 이름, 여러 사람이 쓰는 계정이면 실제 사람을 함께 적는다
+find_actor() {
+    actor="$(kasl_invoker)"
+    if [[ "$actor" != root ]] && is_operator "$actor"; then
+        [[ -z "$by_person" ]] || kasl_usage "--by-person은 여러 사람이 쓰는 계정으로 실행할 때만 씁니다(지금 계정: $actor)"
+        return 0
+    fi
+    ask by_person --by-person problem_text "지금 이 명령을 실행하는 사람의 이름을 입력하세요" \
+        "$actor 계정은 여러 사람이 쓸 수 있어, 계정 이름만으로는 누가 했는지 알 수 없습니다." \
+        "$RULE 제5조 제3항·제4항에 따라 실제로 실행한 사람을 기록합니다."
+    actor="$actor($by_person)"
+}
+
+# 권한 부여·변경·말소의 기록. 쓰지 못하면 실패한다(부르는 쪽이 권한을 주지 않는다)
+#   record <action> <account> <access>
+record() {
+    local line uid size=0
+    uid="$(uid_of "$2")"
+    # 계정이 이미 없으면 기록에 있던 번호를 적는다
+    [[ -n "$uid" ]] || uid="$(kasl_operator_recorded_value "$2" uid)" || return 1
+    line="$(jq -n -c --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg action "$1" --arg account "$2" --arg person "$person" \
+        --arg uid "$uid" --arg access "$3" --arg by "$actor" --arg approved_by "$approved_by" --arg reason "$reason" \
+        --arg ssh "$(fingerprints "$2")" --arg wg "$(wg_addresses "$2")" \
+        '{at: $at, action: $action, account: $account, person: $person, uid: ($uid | tonumber? // null), access: $access, by: $by,
+          approved_by: $approved_by, reason: $reason, ssh_fingerprints: ($ssh | split("\n") | map(select(. != ""))),
+          wg_addresses: ($wg | split("\n") | map(select(. != "")))}')" || return 1
+    # 앞줄이 줄바꿈 없이 끊겼으면 새 줄에서 시작한다. 다 쓰지 못했으면 쓰다 만 줄을 남기지 않는다
+    if [[ -s "$KASL_OPERATOR_HISTORY" ]]; then
+        size="$(stat -c %s "$KASL_OPERATOR_HISTORY")" || return 1
+        [[ -z "$(tail -c 1 "$KASL_OPERATOR_HISTORY")" ]] || line=$'\n'"$line"
+    fi
+    if ! (umask 077 && printf '%s\n' "$line" >>"$KASL_OPERATOR_HISTORY" && sync "$KASL_OPERATOR_HISTORY") 2>/dev/null; then
+        [[ ! -f "$KASL_OPERATOR_HISTORY" ]] || truncate --size "$size" "$KASL_OPERATOR_HISTORY" || true
+        return 1
+    fi
+    line="${line#$'\n'}"
+    kasl_operator_log "$line" || complain "journald에 기록하지 못했습니다. 서버의 기록($KASL_OPERATOR_HISTORY)에는 남았습니다"
+}
+
+# wg0.conf를 표준 입력의 내용으로 바꾸고 실행 중인 WireGuard에 적용한다. 실패하면 이전 파일로 되돌린다.
+# 개인 키가 든 파일이라 임시 파일도 /etc/wireguard 안에 0600으로 두고 끝나면 지운다. wg의 오류에는 키가 섞일 수 있어 내지 않는다
+wg_replace() {
+    local draft previous result=0
+    draft="$(umask 077 && mktemp "$WG_TEMPORARY.XXXXXXXX")" || return 1
+    previous="$(umask 077 && mktemp "$WG_TEMPORARY.XXXXXXXX")" || { rm -f "$draft" && return 1; }
+    if cat >"$draft" && grep -q '^PrivateKey = .' "$draft" && cat "$KASL_WG_CONF" >"$previous"; then
+        if ! mv -f "$draft" "$KASL_WG_CONF" || ! wg_apply; then
+            mv -f "$previous" "$KASL_WG_CONF"
+            wg_apply || true
+            result=1
+        fi
+    else
+        result=1
+    fi
+    rm -f "$draft" "$previous"
+    return "$result"
+}
+wg_apply() {
+    (set -o pipefail && wg-quick strip wg0 | wg syncconf wg0 /dev/stdin) >/dev/null 2>&1
+}
+wg_add() {
+    local account="$1" key="$2" label="${3:-}" address
+    address="$(wg_free_address)" || return 1
+    { cat "$KASL_WG_CONF" && printf '\n[Peer]\n# operator: %s%s\nPublicKey = %s\nAllowedIPs = %s/32\n' "$account" "${label:+ $label}" "$key" "$address"; } |
+        wg_replace
+}
+# 비어 있는 가장 낮은 주소(서버는 .1)
+wg_free_address() {
+    local base used last
+    base="$(sed -n 's/^Address = \(10\.88\.[0-9]*\)\.1\/24$/\1/p' "$KASL_WG_CONF" | head -n 1)"
+    [[ -n "$base" ]] || return 1
+    used="$(kasl_operator_peers | cut -d'|' -f4 | tr ',' '\n')"
+    for ((last = 2; last <= 254; last++)); do
+        if ! grep -qxF "$base.$last/32" <<<"$used"; then
+            printf '%s.%s' "$base" "$last"
+            return 0
+        fi
+    done
+    return 1
+}
+# 조건에 맞는 피어를 뺀 설정으로 바꾼다. 뺄 것이 없어도 적용은 한다(앞선 실행이 적용 전에 멈췄을 수 있다)
+#   wg_drop account <계정> | wg_drop key <공개 키>
+wg_drop() {
+    awk -v mode="$1" -v wanted="$2" '
+        function flush() { if (!drop) printf "%s", section; section = ""; drop = 0 }
+        /^[ \t]*\[/ { flush() }
+        mode == "account" && /^# operator: / && $3 == wanted { drop = 1 }
+        mode == "key" && /^[ \t]*PublicKey[ \t]*=/ { value = $0; sub(/^[^=]*=[ \t]*/, "", value); sub(/[ \t]*$/, "", value); if (value == wanted) drop = 1 }
+        { section = section $0 "\n" }
+        END { flush() }
+    ' "$KASL_WG_CONF" | wg_replace
+}
+
+# 키 파일을 표준 입력의 내용으로 통째로 바꾼다
+keys_replace() {
+    local draft
+    install -d -m 0755 -o root -g root "$KASL_OPERATOR_KEYS" || return 1
+    draft="$(mktemp "$KASL_OPERATOR_KEYS/.draft.XXXXXXXX")" || return 1
+    if cat >"$draft" && chmod 0644 "$draft" && mv -f "$draft" "$KASL_OPERATOR_KEYS/$1"; then return 0; fi
+    rm -f "$draft"
+    return 1
+}
+ssh_key_line() {
+    local type data
+    read -r type data _ <<<"$2"
+    printf '%s %s %s %s%s\n' "$type" "$data" "$1" "$(TZ=Asia/Seoul date +%Y-%m-%d)" "${3:+ $3}"
+}
+
+# 임시 비밀번호를 정하고 다음 로그인 때 바꾸게 한다. 값은 표준 입력으로만 넘긴다(인자는 프로세스 목록에 보인다)
+set_temporary_password() {
+    local letters
+    letters="$(head -c 300 /dev/urandom | base64 --wrap=0 | tr -d '+/=0OIl1')"
+    temporary="${letters:0:5}-${letters:5:5}-${letters:10:5}-${letters:15:5}"
+    printf '%s:%s\n' "$1" "$temporary" | chpasswd && chage --lastday 0 "$1"
+}
+show_temporary_password() {
+    say ""
+    say "$1의 임시 sudo 비밀번호 (지금 한 번만 보입니다)"
+    say "    $temporary"
+    say "  이 화면을 닫으면 다시 볼 수 없습니다. 공개 키를 받은 길과 다른 길로(전화 등) 전하세요."
+    say "  $1이(가) SSH로 처음 들어오면 새 비밀번호를 정하게 됩니다. SSH 로그인에는 쓰지 않고 root 작업에만 씁니다."
+    temporary=""
+}
+
+# 그 계정이 예약해 둔 작업(cron, at)을 지운다
+drop_scheduled() {
+    local id
+    rm -f "/var/spool/cron/crontabs/$1" || return 1
+    if command -v atq >/dev/null 2>&1; then
+        while read -r id; do atrm "$id" || return 1; done < <(atq 2>/dev/null | awk -v account="$1" '$NF == account {print $1}')
+    fi
+}
+
+# 그 계정의 열린 연결과 실행 중인 프로세스를 끝낸다. 계정이 있는 동안 불러야 한다(userdel은 접속 중이어도 성공하고, 그 뒤에는 이름으로 끊을 수 없다)
+end_sessions() {
+    local account="$1" uid="$2" waited
+    loginctl disable-linger "$account" >/dev/null 2>&1 || true
+    rm -f "/var/lib/systemd/linger/$account"
+    # sudo로 연 root 셸도 그 사람의 세션에 들어 있어 함께 끝난다
+    loginctl terminate-user "$account" >/dev/null 2>&1 || true
+    for ((waited = 0; waited < 15; waited++)); do
+        has_sessions "$account" "$uid" || return 0
+        sleep 1
+    done
+    loginctl kill-user --signal=KILL "$account" >/dev/null 2>&1 || true
+    pkill -KILL -u "$uid" || true
+    sleep 1
+    ! has_sessions "$account" "$uid"
+}
+has_sessions() {
+    pgrep -u "$2" >/dev/null 2>&1 || pgrep -U "$2" >/dev/null 2>&1 ||
+        grep -qxF -- "$1" < <(loginctl list-sessions --no-legend 2>/dev/null | awk '{print $3}')
+}
+
+# 계정과 홈, /tmp에 남긴 파일을 지운다
+delete_account() {
+    local account="$1" uid="$2"
+    find /tmp /var/tmp /dev/shm -xdev -uid "$uid" -delete 2>/dev/null || true
+    userdel --remove "$account" >/dev/null 2>&1 || true
+    ! exists "$account" || return 1
+    ! getent group "$account" >/dev/null || groupdel "$account" || return 1
+}
+
+next_uid() {
+    local stored="$KASL_OPERATOR_STATE/next-uid" next="" uid
+    [[ ! -s "$stored" ]] || next="$(<"$stored")"
+    [[ "$next" =~ ^[0-9]{5}$ ]] && ((next >= KASL_OPERATOR_UID_MIN)) || next="$KASL_OPERATOR_UID_MIN"
+    # 파일을 잃었어도 지금 계정과 기록에 있는 번호는 다시 쓰지 않는다
+    while read -r uid; do
+        [[ "$uid" =~ ^[0-9]{5}$ ]] || continue
+        if ((uid >= next && uid <= KASL_OPERATOR_UID_MAX)); then next=$((uid + 1)); fi
+    done < <(getent passwd | cut -d: -f3 && getent group | cut -d: -f3 &&
+        kasl_operator_history | jq -r '.uid // empty' && { kasl_operator_history_broken | grep -oE '[0-9]+' || true; })
+    ((next <= KASL_OPERATOR_UID_MAX)) || return 1
+    printf '%s\n' "$((next + 1))" >"$stored" || return 1
+    printf '%s' "$next"
+}
+
+# 그 사람을 빼면 root 작업을 할 사람이 없어지는가. 비밀번호를 스스로 정한 사람만 센다(추가만 하고 들어온 적 없는 사람은 sudo를 쓸 수 없다)
+is_last_admin() {
+    local account others=0 usable=0
+    is_admin "$1" || return 1
+    while IFS= read -r account; do
+        [[ "$account" != "$1" ]] || continue
+        others=$((others + 1))
+        [[ "$(kasl_password_state "$account")" != ok ]] || usable=$((usable + 1))
+    done < <(kasl_ready_admins)
+    ((usable > 0)) && return 1
+    # 그 사람 자신이 sudo를 쓸 수 없던 계정이면 다른 root 작업 운영자가 있기만 하면 된다
+    ((others == 0)) || [[ "$(kasl_password_state "$1")" == ok ]]
+}
+refuse_unsafe() {
+    [[ "$(kasl_invoker)" != "$1" ]] || kasl_die "자기 자신은 $2할 수 없습니다(실행 중에 연결이 끊깁니다). 다른 root 작업 운영자가 실행하세요"
+    ! is_last_admin "$1" || kasl_die "$1은(는) root 작업을 할 수 있는 마지막 운영자라 $2할 수 없습니다.
+  다른 root 작업 운영자를 먼저 추가하고, 그 사람이 SSH로 들어와 비밀번호를 정한 뒤 다시 실행하세요(지금 상태: sudo server-operators list)"
+}
+
+# --- 하위 명령 ------------------------------------------------------------------
+
+show_list() {
+    local account name state keys addresses
+    warn_broken_history
+    say "운영자 (사람마다 계정이 하나입니다)"
+    while IFS= read -r account; do
+        name="$(kasl_operator_recorded_value "$account" person)"
+        say ""
+        say "  $account  ${name:-(이름 없음: sudo server-operators change $account --person \"<이름>\" --reason \"이름 기록\")}"
+        if is_admin "$account"; then
+            state="$(kasl_password_state "$account")"
+            case "$state" in
+                ok) say "    권한        root 작업까지" ;;
+                temporary) say "    권한        root 작업까지 (임시 비밀번호를 아직 바꾸지 않았습니다. 본인이 SSH로 들어오면 바꾸게 됩니다)" ;;
+                *) say "    권한        root 작업까지 (sudo 비밀번호가 없습니다: sudo server-operators password $account)" ;;
+            esac
+        else
+            say "    권한        서비스 작업"
+            ! kasl_password_change_forced "$account" ||
+                say "    접속        막혀 있습니다(비밀번호 변경 표시가 남음). 풀려면: sudo server-operators change $account --access service"
+        fi
+        keys="$(fingerprints "$account" | tr '\n' ' ')"
+        addresses="$({ kasl_operator_peers 2>/dev/null || true; } | awk -F'|' -v account="$account" '$1 == account {sub(/\/32$/, "", $4); printf "%s%s ", $4, ($2 == "" ? "" : "(" $2 ")")}')"
+        say "    SSH 키      ${keys:-없음}"
+        say "    VPN 주소    ${addresses:-없음}"
+    done < <(kasl_group_members "$KASL_OPERATOR_GROUP" | sort)
+    while IFS=: read -r account _; do
+        if is_unfinished "$account"; then
+            say ""
+            say "  $account  추가를 끝내지 못한 계정입니다. 같은 add를 다시 실행하면 처음부터 만듭니다"
+        elif [[ "$(kasl_operator_recorded "$account")" == active ]] && ! is_operator "$account"; then
+            say ""
+            say "  $account  추가를 마치지 못한 계정입니다. 같은 add를 다시 실행하면 이어서 끝냅니다"
+        elif [[ "$(kasl_operator_recorded "$account")" == removed ]]; then
+            say ""
+            say "  $account  제외했지만 계정이 남았습니다: sudo server-operators remove $account"
+        fi
+    done < <(getent passwd)
+}
+
+run_overview() {
+    show_list
+    cat <<'TEXT'
+
+자주 하는 일
+  새 운영자 추가    sudo server-operators add <계정>
+  운영자 제외       sudo server-operators remove <계정>
+  보안 키 분실      sudo server-operators key add <계정> --ssh-key "<새 공개 키>"
+                    새 키로 들어오는지 확인하고 sudo server-operators key remove <계정> <잃은 키의 지문>
+TEXT
+}
+
+run_add() {
+    local account="$1" recorded uid problem resuming="" fresh=0
+    [[ $# -eq 1 ]] || usage
+    problem="$(problem_account "$account")" || kasl_usage "$problem"
+    begin
+    is_operator "$account" && kasl_die "이미 운영자입니다: $account (권한은 change, 키는 key add로 바꿉니다)"
+    recorded="$(kasl_operator_recorded "$account")"
+    if [[ "$recorded" == removed ]]; then
+        kasl_die "제외한 운영자의 이름입니다: $account. 옛 접속기록과 섞이지 않게 다른 이름을 쓰세요(예: ${account}2)"
+    elif in_broken_history "$account"; then
+        kasl_die "읽을 수 없는 기록에 나오는 이름이라 제외한 운영자인지 확인할 수 없습니다: $account. 다른 이름을 쓰세요(기록: $KASL_OPERATOR_HISTORY)"
+    elif is_unfinished "$account"; then
+        say "앞선 추가가 중간에 멈춰 끝나지 않은 $account 계정이 있습니다. 지우고 처음부터 만듭니다"
+        clean_unfinished "$account" || kasl_die "끝나지 않은 계정을 지우지 못했습니다: $account"
+    elif [[ "$recorded" == active ]]; then
+        exists "$account" || kasl_die "기록에는 있는데 계정이 없습니다: $account. sudo server-operators remove $account 로 먼저 정리하세요"
+        resuming="$account"
+        say "앞선 추가가 권한을 주기 전에 멈췄습니다. 같은 값이면 이어서 끝냅니다"
+    elif exists "$account" || getent group "$account" >/dev/null; then
+        kasl_die "이미 있는 계정이나 그룹의 이름입니다: $account"
+    fi
+    # 계정 없이 남은 키와 피어(손으로 계정만 지운 경우)를 새 사람이 물려받지 않게 한다
+    if [[ -z "$resuming" ]] && { [[ -e "$KASL_OPERATOR_KEYS/$account" ]] || [[ -n "$(wg_addresses "$account")" ]]; }; then
+        rm -f "${KASL_OPERATOR_KEYS:?}/$account"
+        wg_drop account "$account" || kasl_die "WireGuard 설정에서 남은 피어를 지우지 못했습니다"
+    fi
+
+    find_actor
+    ask person --person problem_text "이 계정을 쓸 사람의 이름을 입력하세요" \
+        "계정은 한 사람만 씁니다($RULE 제5조 제4항). 접속기록의 $account 이(가) 누구인지 이 이름으로 확인합니다."
+    ask access --access problem_access "권한을 입력하세요 (service / root)" \
+        "service: 배포, 점검 모드, 서버 명령, 비밀 값 넣기. sudo 비밀번호가 없습니다." \
+        "root: 거기에 더해 OS 설정, 운영자 추가·제외, kasl의 셸(DB 직접 접속), 복구." \
+        "service 권한만 있는 운영자도 배포를 통해 사이트의 개인정보와 비밀 값에 접근할 수 있습니다. 개인정보를 처리해도 되는 사람에게만 줍니다." \
+        "맡은 일에 필요한 만큼만 줍니다($RULE 제5조 제1항). 나중에 change로 바꿀 수 있습니다."
+    ask ssh_key --ssh-key problem_ssh_key "새 운영자의 SSH 공개 키를 붙여 넣으세요 (sk-ssh-ed25519@openssh.com …)" \
+        "본인이 자기 PC에서 하드웨어 보안 키로 만든 키입니다: ssh-keygen -t ed25519-sk" \
+        "공개 키(.pub 파일)만 받습니다. 개인 키는 받지 않습니다."
+    ask wg_key --wg-key problem_wg_key "새 운영자 PC의 WireGuard 공개 키를 붙여 넣으세요" \
+        "서버의 SSH는 WireGuard(VPN) 안에서만 열려 있습니다. 공개 키만 받습니다."
+    ask_reason "운영 담당 입사"
+    ask approved_by --approved-by problem_optional_text "승인한 사람이 따로 있으면 이름을 입력하세요 (없으면 Enter)" \
+        "$RULE 제5조 제3항의 기록에 남습니다."
+
+    if [[ -n "$resuming" ]]; then
+        if [[ "$(ssh_key_owner "$(awk '{print $2}' <<<"$ssh_key")")" != "$account" ]] ||
+            [[ "$(kasl_operator_recorded_value "$account" access)" != "$access" ]] ||
+            [[ "$(kasl_operator_peers | awk -F'|' -v key="$wg_key" '$3 == key {print $1; exit}')" != "$account" ]]; then
+            kasl_die "앞선 추가와 값(권한, SSH 키, WireGuard 키)이 다릅니다. sudo server-operators remove $account 로 정리한 뒤 다른 이름으로 추가하세요"
+        fi
+    fi
+    uninterrupted
+    if [[ -z "$resuming" ]]; then
+        fresh=1
+        kasl_reserve_operator_uids
+        uid="$(next_uid)" || kasl_die "운영자의 uid를 정하지 못했습니다($KASL_OPERATOR_STATE/next-uid)"
+        if ! { groupadd --key "GID_MAX=$KASL_OPERATOR_UID_MAX" --gid "$uid" "$account" &&
+            useradd --key "UID_MAX=$KASL_OPERATOR_UID_MAX" --uid "$uid" --gid "$account" --create-home --shell /bin/bash "$account" &&
+            ssh_key_line "$account" "$ssh_key" | keys_replace "$account" &&
+            wg_add "$account" "$wg_key" &&
+            record add "$account" "$access"; }; then
+            clean_unfinished "$account" || true
+            kasl_die "운영자를 추가하지 못해 만들던 것을 되돌렸습니다: $account"
+        fi
+    fi
+    # 여기서 처음으로 들어올 수 있게 된다
+    if ! usermod --append --groups "$(groups_of "$access")" "$account"; then
+        kasl_die "권한을 주지 못했습니다. 같은 add를 다시 실행하면 이어서 끝냅니다: $account"
+    fi
+    say ""
+    say "운영자를 추가했습니다: $account ($person, $(access_text "$access"))"
+    ((fresh)) || say "앞선 추가를 이어서 마쳤습니다"
+    say "기록: $KASL_OPERATOR_HISTORY (3년 이상 보관, sudo server-operators history $account)"
+    [[ "$access" == root ]] || show_service_reach "$account"
+    show_onboarding "$account" "$access"
+    if [[ "$access" == root ]]; then
+        set_temporary_password "$account" || kasl_die "임시 비밀번호를 정하지 못했습니다: sudo server-operators password $account"
+        show_temporary_password "$account"
+    fi
+}
+groups_of() {
+    if [[ "$1" == root ]]; then printf '%s,%s' "$KASL_OPERATOR_GROUP" "$KASL_ADMIN_GROUP"; else printf '%s' "$KASL_OPERATOR_GROUP"; fi
+}
+access_text() {
+    if [[ "$1" == root ]]; then printf 'root 작업까지'; else printf '서비스 작업'; fi
+}
+# --access를 인자로 주면 권한을 묻는 안내를 보지 못하므로 끝에도 알린다
+show_service_reach() {
+    say "알림: 서비스 작업 권한만 있는 $1도 배포를 통해 사이트의 개인정보와 비밀 값에 접근할 수 있습니다. 개인정보를 처리해도 되는 사람인지 확인하세요"
+}
+clean_unfinished() {
+    local account="$1" uid
+    uid="$(uid_of "$account")"
+    rm -f "${KASL_OPERATOR_KEYS:?}/$account" "$KASL_OPERATOR_KEYS"/.draft.*
+    [[ -z "$(wg_addresses "$account")" ]] || wg_drop account "$account" || return 1
+    [[ -z "$uid" ]] || delete_account "$account" "$uid" || return 1
+    ! getent group "$account" >/dev/null || groupdel "$account"
+}
+
+# 새 운영자가 자기 PC에서 할 일. 그대로 복사해 보낼 수 있게 낸다(비밀 값은 없다)
+show_onboarding() {
+    local account="$1" access="$2" address server alias="" site="" fingerprint
+    local -A setup=()
+    if [[ -r "$KASL_SETUP_CONF" ]]; then
+        kasl_read_conf setup "$KASL_SETUP_CONF"
+        alias="${setup[NAME]:-}"
+        site="${setup[SITE]:-}"
+    fi
+    address="$(wg_addresses "$account" | tail -n 1)"
+    server="${address%.*}.1"
+    fingerprint="$(ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub 2>/dev/null | awk '{print $2}' || true)"
+    say ""
+    say "아래를 $person 님에게 보내세요."
+    say "----------------------------------------------------------------"
+    say "[1] 자기 PC의 WireGuard에 터널을 하나 만들고 다음을 넣습니다."
+    say ""
+    say "    [Interface]"
+    say "    PrivateKey = <이 PC에서 만든 WireGuard 개인 키. 아무에게도 보내지 않습니다>"
+    say "    Address = $address/32"
+    say ""
+    say "    [Peer]"
+    say "    # ${site:-사이트} ${alias:-서버}"
+    say "    PublicKey = $(wg show wg0 public-key 2>/dev/null || printf '<서버의 WireGuard 공개 키>')"
+    say "    AllowedIPs = $server/32"
+    say "    Endpoint = <서버의 공인 주소:포트. 계정을 추가한 운영자의 WireGuard 설정에 있는 Endpoint와 같은 값>"
+    say ""
+    say "[2] WireGuard를 켜고 터미널에서 접속합니다."
+    say ""
+    say "    ssh $account@$server"
+    say ""
+    say "    호스트 키 지문을 물으면 아래와 같을 때만 yes를 입력합니다."
+    say "    ${fingerprint:-<서버의 SSH 호스트 키 지문>}"
+    if [[ "$access" == root ]]; then
+        say "    처음 들어가면 따로 받은 임시 비밀번호를 넣고 새 비밀번호를 정합니다."
+        say "    정하고 나면 연결이 닫힙니다. 같은 명령으로 다시 들어갑니다."
+    fi
+    say ""
+    say "[3] 사이트 저장소를 받은 폴더에서 이 서버를 등록합니다."
+    say ""
+    say "    ./kasl ops add server --from-server $account@$server"
+    say "----------------------------------------------------------------"
+}
+
+as_service() {
+    local user="$1" home="$2"
+    shift 2
+    runuser -u "$user" -- env "HOME=$home" "XDG_RUNTIME_DIR=/run/user/$(id -u "$user")" "$@"
+}
+# 그 사람의 DB 역할(kasl-db가 만든 것)을 이 서버의 사이트마다 없애고 열린 DB 세션을 끊는다. 하지 못하면 알리고 넘어간다: 이 역할로 접속하려면
+# kasl 사용자가 되어야 하는데 그 길은 이미 막혔고, 남은 역할은 server-check가 찾는다
+drop_database_roles() {
+    local account="$1" user="${KASL_SERVICE_USER:-kasl}" home conf ops role site
+    home="$(getent passwd "$user" | cut -d: -f6)"
+    [[ -n "$home" ]] || return 0
+    conf="$home/.config/kasl"
+    # 서비스 사용자의 폴더는 그 권한으로 읽는다
+    while IFS= read -r site; do
+        [[ "$site" =~ ^[a-z][a-z0-9]{0,30}$ ]] || continue
+        [[ "$(kasl_site_read "$conf/$site/deploy/site.conf" 2>/dev/null | sed -n 's/^DB_MODE=//p' | tail -n 1)" != external ]] || continue
+        if ! ops="$(KASL_CONF_ROOT="$conf" kasl_site_ops_role "$site" 2>/dev/null)" || ! role="$(kasl_db_operator_role "$ops" "$account" 2>/dev/null)"; then
+            complain "$site: DB 역할의 이름을 알아내지 못해 이 사람의 DB 역할을 확인하지 못했습니다. sudo server-check $site 로 확인하세요"
+            continue
+        fi
+        # shellcheck disable=SC2016  # $1~$3은 안쪽 bash가 푼다
+        as_service "$user" "$home" timeout 60 bash -c 'source "$1"; kasl_db_operator_drop "$2" "$3"' _ "$KASL_HOME/lib/common.sh" "$site" "$role" >/dev/null 2>&1 </dev/null ||
+            complain "$site: DB 역할($role)을 없애지 못했습니다(DB가 멈춰 있을 수 있습니다). DB가 실행 중일 때 sudo server-check $site 로 확인하고 없애세요"
+    done < <(kasl_site_run find "$conf" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null)
+}
+
+run_change() {
+    local account="$1" now recorded
+    [[ $# -eq 1 ]] || usage
+    require_operator "$account"
+    [[ -n "${given[--access]+x}${given[--person]+x}" ]] || kasl_usage "바꿀 것을 주세요: --access service|root 또는 --person <이름>"
+    [[ -z "${given[--access]+x}" ]] || ask access --access problem_access ""
+    [[ -z "${given[--person]+x}" ]] || ask person --person problem_text ""
+    begin
+    now="$(access_of "$account")"
+    recorded="$(kasl_operator_recorded_value "$account" access)"
+    access="${access:-$now}"
+    if [[ "$access" == "$now" && "$access" == "$recorded" && -z "${given[--person]+x}" ]] &&
+        ! { [[ "$access" == service ]] && kasl_password_change_forced "$account"; }; then
+        say "이미 $(access_text "$access") 권한입니다: $account"
+        return 0
+    fi
+    [[ "$access" != service || "$now" != root ]] || refuse_unsafe "$account" "서비스 작업으로 변경"
+    find_actor
+    ask_reason "담당 업무 변경"
+    person="${person:-$(kasl_operator_recorded_value "$account" person)}"
+    uninterrupted
+    if [[ "$access" == service ]] && { [[ "$recorded" != service || "$now" == root ]] || kasl_password_change_forced "$account"; }; then
+        # 줄이는 것은 바로 막고 기록한다. 이미 연 root 셸이 남지 않게 연결도 끊는다
+        if ! usermod --groups "$KASL_OPERATOR_GROUP" "$account" || ! passwd --lock "$account" >/dev/null ||
+            # 임시 비밀번호의 "다음에 바꾸기" 표시가 남으면 잠긴 비밀번호를 바꾸라고 하며 SSH가 막힌다
+            ! chage --lastday -1 "$account"; then
+            kasl_die "권한을 줄이지 못했습니다. 다시 실행하세요: $account"
+        fi
+        end_sessions "$account" "$(uid_of "$account")" ||
+            complain "$account의 열린 연결을 모두 끊지 못했습니다. loginctl list-sessions 로 확인하세요"
+        drop_database_roles "$account"
+        record change "$account" service || kasl_die "권한은 줄였지만 기록하지 못했습니다. 같은 명령을 다시 실행하세요"
+    else
+        record change "$account" "$access" || kasl_die "기록하지 못해 바꾸지 않았습니다"
+        if [[ "$access" == root && "$now" != root ]]; then
+            usermod --append --groups "$KASL_ADMIN_GROUP" "$account" || kasl_die "권한을 주지 못했습니다. 다시 실행하세요: $account"
+        fi
+    fi
+    say "변경했습니다: $account (${person:-이름 없음}, $(access_text "$access"))"
+    [[ "$access" == root ]] || show_service_reach "$account"
+    if [[ "$access" == root && "$now" != root ]]; then
+        set_temporary_password "$account" || kasl_die "임시 비밀번호를 정하지 못했습니다: sudo server-operators password $account"
+        show_temporary_password "$account"
+    fi
+}
+
+run_key_add() {
+    local account="$1" before=""
+    [[ $# -eq 1 ]] || usage
+    require_operator "$account"
+    [[ -n "${given[--ssh-key]+x}" && -z "${given[--wg-key]+x}" || -z "${given[--ssh-key]+x}" && -n "${given[--wg-key]+x}" ]] ||
+        kasl_usage "--ssh-key와 --wg-key 가운데 하나를 주세요"
+    begin
+    [[ -z "${given[--label]+x}" ]] || ask label --label problem_label ""
+    [[ -z "${given[--ssh-key]+x}" ]] || ask ssh_key --ssh-key problem_ssh_key ""
+    [[ -z "${given[--wg-key]+x}" ]] || ask wg_key --wg-key problem_wg_key ""
+    find_actor
+    ask_reason "예비 보안 키 등록"
+    person="$(kasl_operator_recorded_value "$account" person)"
+    uninterrupted
+    if [[ -n "$ssh_key" ]]; then
+        [[ ! -s "$KASL_OPERATOR_KEYS/$account" ]] || before="$(<"$KASL_OPERATOR_KEYS/$account")"$'\n'
+        { printf '%s' "$before" && ssh_key_line "$account" "$ssh_key" "$label"; } | keys_replace "$account" ||
+            kasl_die "SSH 키를 더하지 못했습니다"
+    else
+        wg_add "$account" "$wg_key" "$label" || kasl_die "WireGuard 피어를 더하지 못했습니다"
+    fi
+    record key-add "$account" "$(access_of "$account")" || {
+        # 기록 없는 접속 수단을 남기지 않는다
+        if [[ -n "$ssh_key" ]]; then
+            printf '%s' "$before" | keys_replace "$account"
+        else
+            wg_drop key "$wg_key"
+        fi || kasl_die "기록하지 못했고, 더한 키를 되돌리지도 못했습니다. 바로 빼세요: sudo server-operators key remove $account <지문 또는 WireGuard 공개 키>"
+        kasl_die "기록하지 못해 키를 더하지 않았습니다"
+    }
+    say "키를 더했습니다: $account"
+    if [[ -n "$wg_key" ]]; then show_onboarding "$account" service; fi
+}
+
+run_key_remove() {
+    local account="$1" wanted="${2:-}" line print remaining="" found=0 left=0
+    [[ $# -eq 2 ]] || usage
+    # 값을 되풀이해 보이지 않는다: 개인 키를 잘못 붙여 넣었을 수 있다
+    [[ "$wanted" =~ ^SHA256:[A-Za-z0-9+/]{43}$ || "$wanted" =~ ^[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=$ ]] ||
+        kasl_usage "SSH 키의 지문(SHA256:…)이나 WireGuard 공개 키(44자)를 앞뒤의 빈칸이나 따옴표 없이 주세요(sudo server-operators list)"
+    require_operator "$account"
+    begin
+    if [[ "$wanted" == SHA256:* ]]; then
+        [[ -s "$KASL_OPERATOR_KEYS/$account" ]] || kasl_die "$account의 SSH 키 파일이 없습니다"
+        while IFS= read -r line || [[ -n "$line" ]]; do
+            # 읽을 수 없는 줄은 키로 세지 않고 그대로 둔다
+            print="$(ssh-keygen -l -f - <<<"$line" 2>/dev/null | awk '{print $2}' || true)"
+            if [[ "$print" == "$wanted" ]]; then
+                found=1
+                continue
+            fi
+            [[ -z "$print" ]] || left=$((left + 1))
+            remaining+="$line"$'\n'
+        done <"$KASL_OPERATOR_KEYS/$account"
+        ((found)) || kasl_die "$account의 SSH 키가 아닙니다: $wanted"
+        ((left > 0)) || kasl_die "마지막 SSH 키는 뺄 수 없습니다. 새 키를 먼저 더하세요(사람을 제외하려면 remove)"
+    else
+        found="$(kasl_operator_peers | awk -F'|' -v account="$account" -v key="$wanted" '$1 == account && $3 == key {n++} END {print n + 0}')"
+        left="$(kasl_operator_peers | awk -F'|' -v account="$account" -v key="$wanted" '$1 == account && $3 != key {n++} END {print n + 0}')"
+        ((found > 0)) || kasl_die "$account의 WireGuard 공개 키가 아닙니다"
+        ((left > 0)) || kasl_die "마지막 WireGuard 키는 뺄 수 없습니다. 새 키를 먼저 더하세요(사람을 제외하려면 remove)"
+    fi
+    find_actor
+    ask_reason "보안 키 분실"
+    person="$(kasl_operator_recorded_value "$account" person)"
+    uninterrupted
+    # 정말 없어졌는지 본 뒤에만 뺐다고 하고 기록한다
+    if [[ "$wanted" == SHA256:* ]]; then
+        printf '%s' "$remaining" | keys_replace "$account" || kasl_die "SSH 키를 빼지 못했습니다"
+        ! grep -qxF -- "$wanted" < <(fingerprints "$account") || kasl_die "SSH 키가 아직 남아 있습니다: $KASL_OPERATOR_KEYS/$account"
+    else
+        wg_drop key "$wanted" || kasl_die "WireGuard 피어를 빼지 못했습니다"
+        ! grep -qF -- "$wanted" < <(kasl_operator_peers && wg show wg0 allowed-ips 2>/dev/null) ||
+            kasl_die "WireGuard 피어가 아직 남아 있습니다. $KASL_WG_CONF 와 wg show를 확인하세요"
+    fi
+    record key-remove "$account" "$(access_of "$account")" || kasl_die "키는 뺐지만 기록하지 못했습니다. 디스크와 $KASL_OPERATOR_HISTORY 를 확인하고, 뺀 때와 사유를 따로 적어 두세요"
+    say "키를 뺐습니다: $account. 그 키로 이미 열린 연결은 남아 있을 수 있습니다: loginctl terminate-user $account"
+}
+
+run_password() {
+    local account="$1"
+    [[ $# -eq 1 ]] || usage
+    require_operator "$account"
+    is_admin "$account" || kasl_die "서비스 작업 운영자는 sudo 비밀번호를 쓰지 않습니다: $account"
+    [[ "$(kasl_invoker)" != "$account" ]] || kasl_die "자기 비밀번호는 sudo 없이 passwd로 바꿉니다"
+    begin
+    find_actor
+    ask_reason "비밀번호 분실"
+    person="$(kasl_operator_recorded_value "$account" person)"
+    uninterrupted
+    record password "$account" root || kasl_die "기록하지 못해 바꾸지 않았습니다"
+    set_temporary_password "$account" || kasl_die "임시 비밀번호를 정하지 못했습니다"
+    show_temporary_password "$account"
+}
+
+run_remove() {
+    local account="$1" recorded uid was_admin=0 failures=() answer unrecorded=0
+    [[ $# -eq 1 ]] || usage
+    begin
+    # 계정이 이미 없어도(손으로 지웠거나 앞선 실행이 기록 전에 멈춤) 남은 키와 피어를 지우고 말소를 기록한다
+    recorded="$(kasl_operator_recorded "$account")"
+    is_operator "$account" || [[ "$recorded" == active ]] || { [[ "$recorded" == removed ]] && exists "$account"; } || has_remains "$account" ||
+        kasl_die "운영자 계정이 아닙니다: $account (목록: sudo server-operators list)"
+    refuse_unsafe "$account" "제외"
+    uid="$(uid_of "$account")"
+    if is_admin "$account" || [[ "$(kasl_operator_recorded_value "$account" access)" == root ]]; then was_admin=1; fi
+    if [[ "$recorded" != removed ]]; then
+        find_actor
+        ask_reason "퇴사"
+    fi
+    person="$(kasl_operator_recorded_value "$account" person)"
+    if ((!yes)); then
+        [[ -t 0 ]] || kasl_usage "터미널이 아니면 --yes가 필요합니다"
+        say ""
+        say "$account(${person:-이름 없음}) 계정을 제외합니다. 되돌릴 수 없습니다."
+        say "  - SSH 키와 VPN, sudo 권한을 없애고 열려 있는 연결을 끊습니다."
+        say "  - DB에 접속하던 이 사람의 역할을 없애고 DB 세션을 끊습니다."
+        say "  - 계정과 홈 폴더(/home/$account), /tmp에 있는 이 사람의 파일을 지웁니다."
+        IFS= read -r -p "계속할까요? [y/N] " answer || answer=""
+        [[ "$answer" == y || "$answer" == Y ]] || kasl_die "제외하지 않았습니다"
+    fi
+    uninterrupted
+    # 막는 일은 하나가 실패해도 나머지를 계속한다. 되돌리지 않는다
+    rm -f "${KASL_OPERATOR_KEYS:?}/$account" || failures+=("SSH 키 파일 삭제")
+    if exists "$account"; then
+        usermod --groups "" "$account" || failures+=("그룹에서 빼기")
+        usermod --lock --expiredate 1 "$account" || failures+=("계정 잠그기")
+    fi
+    { wg_drop account "$account" && [[ -z "$(wg_addresses "$account")" ]]; } || failures+=("WireGuard 피어 빼기")
+    if exists "$account"; then
+        drop_scheduled "$account" || failures+=("예약 작업(cron, at) 지우기")
+        end_sessions "$account" "$uid" || failures+=("열린 연결 끊기(loginctl list-sessions)")
+    fi
+    drop_database_roles "$account"
+    # 접속과 권한이 막힌 이때가 말소 시각이다. 다시 실행한 것이면 또 적지 않는다
+    if [[ "$recorded" != removed ]]; then
+        record remove "$account" "$(if ((was_admin)); then printf root; else printf service; fi)" || {
+            failures+=("기록($KASL_OPERATOR_HISTORY). 접속은 막았고, 말소를 기록할 때까지 계정을 지우지 않습니다")
+            unrecorded=1
+        }
+    fi
+    # 연결이 남았으면 계정을 지우지 않는다: 지우면 이름으로 끊을 수 없다. 기록하지 못했을 때도 남겨 다시 실행하게 한다
+    if ((!unrecorded)) && exists "$account" && ! has_sessions "$account" "$uid"; then
+        delete_account "$account" "$uid" || failures+=("계정 지우기(userdel)")
+    fi
+    if ((${#failures[@]} > 0)); then
+        printf '오류: 끝내지 못한 일이 있습니다. 원인을 고치고 다시 실행하세요: sudo server-operators remove %s\n' "$account" >&2 2>/dev/null || true
+        printf '  - %s\n' "${failures[@]}" >&2 2>/dev/null || true
+        exit 1
+    fi
+    say "운영자를 제외했습니다: $account (${person:-이름 없음})"
+    show_after_remove "$account" "$was_admin"
+}
+
+show_after_remove() {
+    say ""
+    say "이어서 할 일 ($RULE 제5조 제2항: 이 서버 밖의 권한도 지체 없이 없앱니다)"
+    say "  - 이 사람이 등록된 다른 서버에서도 제외합니다: sudo server-operators remove $1"
+    say "  - AWS, Cloudflare, 이메일 발송 업체의 계정에서 이 사람을 뺍니다."
+    say "  - 비밀 값 보관소를 열 수 있던 사람이면 보관소의 암호와 비밀 값을 바꿉니다(운영자 설명서 3장)."
+    say "    보관소를 열지 못했어도 배포를 통해 비밀 값에 접근할 수 있었으므로, 의심할 이유가 있으면 비밀 값을 바꿉니다."
+    say "  - 이 사람이 실행하던 서버 명령이 있으면 kasl-svc status <사이트>로 봅니다(서비스 사용자의 것이라 끝내지 않았습니다)."
+    if (($2)); then
+        say ""
+        say "root 작업을 하던 사람이라 더 할 일"
+        say "  - 비상 계정의 비밀번호를 바꿉니다: sudo passwd rescue"
+        say "  - 이 사람은 서버의 SSH 호스트 키와 WireGuard 서버 키를 읽거나 서버에 다른 것을 남겨 둘 수 있었습니다."
+        say "    의심할 이유가 있으면 서버를 새로 만드는 것이 확실한 방법입니다."
+    fi
+}
+
+run_history() {
+    [[ $# -le 1 ]] || usage
+    if [[ ! -s "$KASL_OPERATOR_HISTORY" ]]; then
+        say "기록이 없습니다"
+        return 0
+    fi
+    if ((all)); then
+        cat "$KASL_OPERATOR_HISTORY"
+        printf '서버를 없애거나 새로 만들기 전에 이 출력을 3년 이상 보관할 곳에 두세요(%s 제5조 제3항)\n' "$RULE" >&2
+        return 0
+    fi
+    warn_broken_history
+    kasl_operator_history | jq -r --arg account "${1:-}" 'select($account == "" or .account == $account)
+        | {add: "추가", change: "변경", "key-add": "키 추가", "key-remove": "키 삭제", password: "임시 비밀번호", remove: "제외"} as $actions
+        | {root: "root 작업까지", service: "서비스 작업"} as $accesses
+        | [(.at | fromdate + 32400 | strftime("%Y-%m-%d %H:%M")), ($actions[.action] // .action), .account, (if (.person // "") == "" then "-" else .person end), ($accesses[.access // ""] // .access // "-"),
+           "실행 " + (.by // "-"), (if (.approved_by // "") == "" then empty else "승인 " + .approved_by end), "사유 " + (.reason // "-")] | join("  ")'
+}
+
+# --- 인자 -----------------------------------------------------------------------
+
+declare -A given=()
+person="" access="" ssh_key="" wg_key="" reason="" approved_by="" by_person="" label="" temporary="" actor=""
+yes=0
+all=0
+words=()
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --person | --access | --ssh-key | --wg-key | --reason | --approved-by | --by-person | --label)
+            [[ $# -ge 2 && -n "$2" ]] || kasl_usage "$1에 값이 없습니다"
+            given["$1"]=1
+            declare "$(tr '-' '_' <<<"${1#--}")=$2"
+            shift 2
+            ;;
+        --yes) yes=1 && shift ;;
+        --all) all=1 && shift ;;
+        -*) usage ;;
+        *) words+=("$1") && shift ;;
+    esac
+done
+[[ "$(id -u)" -eq 0 ]] || kasl_die "root로 실행하세요(sudo). 서비스 작업 운영자는 쓸 수 없습니다"
+command="${words[0]:-}"
+case "$command" in
+    "") run_overview ;;
+    list) show_list ;;
+    add | change | password | remove) [[ ${#words[@]} -eq 2 ]] || usage; "run_$command" "${words[1]}" ;;
+    history) run_history "${words[@]:1}" ;;
+    key)
+        case "${words[1]:-}" in
+            add) run_key_add "${words[@]:2}" ;;
+            remove) run_key_remove "${words[@]:2}" ;;
+            *) usage ;;
+        esac
+        ;;
+    *) usage ;;
+esac

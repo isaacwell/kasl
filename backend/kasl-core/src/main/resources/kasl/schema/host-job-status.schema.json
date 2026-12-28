@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kasl.isaacwell.dev/schema/host-job-status.schema.json",
+  "title": "KASL 서버 작업 결과 파일 (status/<작업>.json)",
+  "description": "서버 작업(백업, 검사, 접속기록 내보내기, 디스크 점검 등)이 결과를 알리는 파일. 작업마다 하나를 임시 파일에 쓴 뒤 이름을 바꿔 통째로 교체한다. 개인정보, 파일 내용, 비밀 값은 넣지 않는다. 스크립트 테스트와 앱 테스트가 이 파일 하나로 검증한다.",
+  "type": "object",
+  "required": ["schema", "job", "started_at", "result"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "description": "형식 버전",
+      "const": 1
+    },
+    "job": {
+      "description": "작업 이름. 파일 이름(<작업>.json)과 같아야 한다",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "started_at": {
+      "description": "시작 시각 (RFC 3339)",
+      "type": "string",
+      "format": "date-time"
+    },
+    "finished_at": {
+      "description": "끝난 시각. 실행 중이면 없거나 null",
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "result": {
+      "description": "결과. 시작할 때 running으로 먼저 쓴다",
+      "enum": ["running", "ok", "failed", "rejected"]
+    },
+    "message": {
+      "description": "짧은 설명",
+      "type": ["string", "null"],
+      "maxLength": 500
+    },
+    "next_expected_by": {
+      "description": "다음 결과가 나와야 하는 시각. 이 시각이 지나도록 파일이 바뀌지 않으면 지연이다. 주기 없이 한 번 도는 작업은 없거나 null",
+      "type": ["string", "null"],
+      "format": "date-time"
+    },
+    "details": {
+      "description": "작업별 상세(백업 크기, 서명 버전, 탐지 목록, 디스크 사용률 등)",
+      "type": ["object", "null"]
+    }
+  },
+  "if": {
+    "properties": { "result": { "const": "running" } }
+  },
+  "else": {
+    "required": ["finished_at"],
+    "properties": { "finished_at": { "type": "string" } }
+  }
+}

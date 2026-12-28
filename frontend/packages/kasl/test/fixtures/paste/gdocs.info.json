@@ -1,0 +1,29 @@
+{
+  "name": "gdocs",
+  "note": "구글 문서(웹), Chrome(158.0.8127.108), 전체 선택 복사",
+  "how": "paste 이벤트",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "at": "2026-12-08T11:46:05.742Z",
+  "items": [
+    {
+      "type": "text/plain",
+      "file": "gdocs.txt",
+      "bytes": 479
+    },
+    {
+      "type": "text/html",
+      "file": "gdocs.html",
+      "bytes": 13750
+    },
+    {
+      "type": "application/x-vnd.google-docs-document-slice-clip+wrapped",
+      "bytes": 76206,
+      "omitted": "구글 문서 내부 형식. 문서 식별자가 들어 있고 편집기는 읽지 않아 뺐다"
+    },
+    {
+      "type": "application/x-vnd.google-docs-internal-clip-id",
+      "bytes": 36,
+      "omitted": "구글 문서 내부 형식. 문서 식별자가 들어 있고 편집기는 읽지 않아 뺐다"
+    }
+  ]
+}

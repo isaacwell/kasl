@@ -1,0 +1,62 @@
+# @SITE@-db.container — PostgreSQL 18
+# DB 몫의 메모리와 shared_buffers·max_connections·work_mem은 서버 규모(deploy/sizes)가 정한다
+# 외부 PostgreSQL(DB_MODE=external)이면 이 유닛을 만들지 않는다 (docs/site-guide/external-postgresql.md)
+# kasl-render-if: DB_MODE=container
+[Unit]
+Description=KASL @SITE@ DB (PostgreSQL 18)
+# 앱·DB 유닛이 실패 상태가 되면 호스트에서 바로 알림 메일을 보낸다
+OnFailure=@SITE@-alert@%N.service
+
+[Container]
+ContainerName=@SITE@-db
+Image=@IMAGE_DB@
+Network=@SITE@-backend.network
+# 호스트의 kasl 사용자를 컨테이너의 postgres(999)로 맞춘다. /srv/<사이트>/db가 호스트에서 kasl 소유로 보인다
+UserNS=keep-id:uid=999,gid=999
+User=999:999
+ReadOnly=true
+Tmpfs=/tmp:rw,noexec,nosuid,nodev,size=64m
+Tmpfs=/run/postgresql:rw,noexec,nosuid,nodev,size=1m,mode=1777
+DropCapability=all
+NoNewPrivileges=true
+PidsLimit=256
+# ReadOnlyTmpfs=false를 넣지 않는다: PostgreSQL이 쓰는 /dev/shm까지 읽기 전용이 된다
+ShmSize=128m
+Volume=@SITE_DIR@/db:/var/lib/postgresql:rw
+# 누가 어느 역할로 접속할 수 있는지(pg_hba.conf, pg_ident.conf). 데이터 폴더 밖에 두어 복구나 새 서버에서도 같다
+Volume=@CONF_DIR@/rendered/db:/etc/kasl-db:ro
+# 처음 뜰 때만 쓰인다: DB 이름 = 사이트 코드. 역할과 권한은 kasl-install-site가 bootstrap.sql로 만든다
+Environment=POSTGRES_DB=@SITE@
+Environment="POSTGRES_INITDB_ARGS=--encoding=UTF8 --locale-provider=builtin --locale=C.UTF-8 --auth-host=scram-sha-256 --auth-local=peer"
+Environment=POSTGRES_PASSWORD_FILE=/run/kasl/secrets/postgres-password
+# postgres(superuser) 비밀번호. 비상시에만 쓴다. 평소 운영자 접속은 kasl-db가 여는 운영자마다의 역할이다
+Secret=@SITE@.db.postgres-password,type=mount,target=/run/kasl/secrets/postgres-password,uid=999,gid=999,mode=0400
+Exec=postgres \
+    -c shared_buffers=@DB_SHARED_BUFFERS@ \
+    -c max_connections=@DB_MAX_CONNECTIONS@ \
+    -c work_mem=@DB_WORK_MEM@ \
+    -c password_encryption=scram-sha-256 \
+    -c timezone=UTC \
+    -c log_timezone=UTC \
+    -c log_connections=on \
+    -c log_line_prefix='%%m [%%p] %%u@%%d ' \
+    -c hba_file=/etc/kasl-db/pg_hba.conf \
+    -c ident_file=/etc/kasl-db/pg_ident.conf \
+    -c shared_preload_libraries=@DB_PRELOAD_LIBRARIES@
+HealthCmd=pg_isready --username=postgres --dbname=@SITE@ --quiet
+HealthInterval=10s
+HealthTimeout=5s
+HealthRetries=3
+HealthStartPeriod=60s
+Notify=healthy
+
+[Service]
+MemoryMax=@DB_MEMORY@
+Restart=always
+RestartSec=10
+TimeoutStartSec=300
+# 진행 중인 쓰기를 마치고 내려가게 넉넉히 기다린다
+TimeoutStopSec=120
+
+[Install]
+WantedBy=default.target

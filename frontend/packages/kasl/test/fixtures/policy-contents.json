@@ -1,0 +1,142 @@
+{
+  "description": "공개 처리방침의 자동 목차 사례 표. 백엔드 PolicyContentsTest(PolicyContents.withContents)와 프론트의 policy-contents.test.ts(가짜 서버의 같은 규칙)가 함께 읽는다. toc는 목차 항목(depth 1은 h2, 2는 그 아래 h3), null이면 목차가 없다. headingIds는 본문의 h2·h3마다 붙은 id(없으면 null). navIndex는 목차가 본문의 몇 번째 최상위 요소인지(0부터).",
+  "label": "목차",
+  "cases": [
+    {
+      "name": "서문 다음, 첫 제목 앞에 목차를 넣는다",
+      "html": "<p>서문입니다.</p><h2>처리 목적</h2><p>가</p><h2>보유 기간</h2><p>나</p><h2>보호책임자</h2><p>다</p>",
+      "toc": [
+        { "id": "sec-처리-목적", "text": "처리 목적", "depth": 1 },
+        { "id": "sec-보유-기간", "text": "보유 기간", "depth": 1 },
+        { "id": "sec-보호책임자", "text": "보호책임자", "depth": 1 }
+      ],
+      "headingIds": ["sec-처리-목적", "sec-보유-기간", "sec-보호책임자"],
+      "navIndex": 1
+    },
+    {
+      "name": "서문이 없으면 본문 맨 앞에 넣는다",
+      "html": "<h2>처리 목적</h2><p>가</p><h2>보유 기간</h2><p>나</p>",
+      "toc": [
+        { "id": "sec-처리-목적", "text": "처리 목적", "depth": 1 },
+        { "id": "sec-보유-기간", "text": "보유 기간", "depth": 1 }
+      ],
+      "headingIds": ["sec-처리-목적", "sec-보유-기간"],
+      "navIndex": 0
+    },
+    {
+      "name": "제목이 없는 본문은 목차가 없다",
+      "html": "<p>제목 없는 본문</p><p>둘째 문단</p>",
+      "toc": null,
+      "headingIds": [],
+      "navIndex": null
+    },
+    {
+      "name": "제목이 하나뿐이면 목차가 없다",
+      "html": "<p>서문</p><h2>처리 목적</h2><p>가</p>",
+      "toc": null,
+      "headingIds": [null],
+      "navIndex": null
+    },
+    {
+      "name": "같은 제목은 -2, -3을 붙인다",
+      "html": "<h2>처리 목적</h2><p>가</p><h2>처리 목적</h2><p>나</p><h2>처리  목적</h2><p>다</p>",
+      "toc": [
+        { "id": "sec-처리-목적", "text": "처리 목적", "depth": 1 },
+        { "id": "sec-처리-목적-2", "text": "처리 목적", "depth": 1 },
+        { "id": "sec-처리-목적-3", "text": "처리 목적", "depth": 1 }
+      ],
+      "headingIds": ["sec-처리-목적", "sec-처리-목적-2", "sec-처리-목적-3"],
+      "navIndex": 0
+    },
+    {
+      "name": "글자가 없는 제목은 목차에 넣지 않고 id도 붙이지 않는다",
+      "html": "<h2></h2><p>가</p><h2>처리 목적</h2><h2> </h2><h2>보유 기간</h2>",
+      "toc": [
+        { "id": "sec-처리-목적", "text": "처리 목적", "depth": 1 },
+        { "id": "sec-보유-기간", "text": "보유 기간", "depth": 1 }
+      ],
+      "headingIds": [null, "sec-처리-목적", null, "sec-보유-기간"],
+      "navIndex": 2
+    },
+    {
+      "name": "앞의 번호는 id에서 뗀다(판마다 번호가 밀려도 같은 주소)",
+      "html": "<h2>1. 개인정보의 처리 목적</h2><h2>제2조 보유 기간</h2><h2>Ⅲ. 권리</h2><h2>① 파기</h2><h2>가. 위탁</h2><h2>(6) 구제</h2><h2>7) 변경</h2>",
+      "toc": [
+        { "id": "sec-개인정보의-처리-목적", "text": "1. 개인정보의 처리 목적", "depth": 1 },
+        { "id": "sec-보유-기간", "text": "제2조 보유 기간", "depth": 1 },
+        { "id": "sec-권리", "text": "Ⅲ. 권리", "depth": 1 },
+        { "id": "sec-파기", "text": "① 파기", "depth": 1 },
+        { "id": "sec-위탁", "text": "가. 위탁", "depth": 1 },
+        { "id": "sec-구제", "text": "(6) 구제", "depth": 1 },
+        { "id": "sec-변경", "text": "7) 변경", "depth": 1 }
+      ],
+      "headingIds": [
+        "sec-개인정보의-처리-목적",
+        "sec-보유-기간",
+        "sec-권리",
+        "sec-파기",
+        "sec-위탁",
+        "sec-구제",
+        "sec-변경"
+      ],
+      "navIndex": 0
+    },
+    {
+      "name": "아주 긴 제목은 id를 40글자에서 자르고 목차에는 다 적는다",
+      "html": "<h2>개인정보 보호책임자의 성명 또는 개인정보 업무 담당부서 및 고충사항을 처리하는 부서에 관한 사항</h2><h2>보유 기간</h2>",
+      "toc": [
+        {
+          "id": "sec-개인정보-보호책임자의-성명-또는-개인정보-업무-담당부서-및-고충사항을-처",
+          "text": "개인정보 보호책임자의 성명 또는 개인정보 업무 담당부서 및 고충사항을 처리하는 부서에 관한 사항",
+          "depth": 1
+        },
+        { "id": "sec-보유-기간", "text": "보유 기간", "depth": 1 }
+      ],
+      "headingIds": [
+        "sec-개인정보-보호책임자의-성명-또는-개인정보-업무-담당부서-및-고충사항을-처",
+        "sec-보유-기간"
+      ],
+      "navIndex": 0
+    },
+    {
+      "name": "번호나 기호뿐인 제목은 목차의 순번으로",
+      "html": "<h2>※</h2><h2>1.</h2><h2>보유 기간</h2>",
+      "toc": [
+        { "id": "sec-1", "text": "※", "depth": 1 },
+        { "id": "sec-2", "text": "1.", "depth": 1 },
+        { "id": "sec-보유-기간", "text": "보유 기간", "depth": 1 }
+      ],
+      "headingIds": ["sec-1", "sec-2", "sec-보유-기간"],
+      "navIndex": 0
+    },
+    {
+      "name": "h3은 앞의 h2 아래에 두고, 첫 h2 앞의 h3은 바깥 목록에 둔다. 영문은 소문자로",
+      "html": "<h3>Before All</h3><h2>처리 목적</h2><h3>회원 가입</h3><h3>문의</h3><h2>보유 기간</h2><h4>세부</h4>",
+      "toc": [
+        { "id": "sec-before-all", "text": "Before All", "depth": 1 },
+        { "id": "sec-처리-목적", "text": "처리 목적", "depth": 1 },
+        { "id": "sec-회원-가입", "text": "회원 가입", "depth": 2 },
+        { "id": "sec-문의", "text": "문의", "depth": 2 },
+        { "id": "sec-보유-기간", "text": "보유 기간", "depth": 1 }
+      ],
+      "headingIds": [
+        "sec-before-all",
+        "sec-처리-목적",
+        "sec-회원-가입",
+        "sec-문의",
+        "sec-보유-기간"
+      ],
+      "navIndex": 0
+    },
+    {
+      "name": "제목 안의 태그와 특수 글자: 목차에는 글자만, 이스케이프해서",
+      "html": "<h2><strong>처리</strong> &amp; 목적</h2><h2>&lt;script&gt;보유&lt;/script&gt;</h2>",
+      "toc": [
+        { "id": "sec-처리-목적", "text": "처리 & 목적", "depth": 1 },
+        { "id": "sec-script-보유-script", "text": "<script>보유</script>", "depth": 1 }
+      ],
+      "headingIds": ["sec-처리-목적", "sec-script-보유-script"],
+      "navIndex": 0
+    }
+  ]
+}

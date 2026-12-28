@@ -1,0 +1,19 @@
+{
+  "name": "word-online-chrome",
+  "note": "Word 웹, Chrome(158.0.8127.108), 전체 선택 복사",
+  "how": "paste 이벤트",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "at": "2026-12-08T11:14:53.798Z",
+  "items": [
+    {
+      "type": "text/plain",
+      "file": "word-online-chrome.txt",
+      "bytes": 513
+    },
+    {
+      "type": "text/html",
+      "file": "word-online-chrome.html",
+      "bytes": 55200
+    }
+  ]
+}

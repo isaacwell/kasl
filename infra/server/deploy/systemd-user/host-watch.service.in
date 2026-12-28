@@ -1,0 +1,10 @@
+# @SITE@-host-watch.service — 호스트 점검: 디스크 사용률, 앱·DB의 재시작 반복, 미뤄진 재부팅
+# 디스크 80%·95%와 재시작 반복(10분에 3회 이상), 미뤄진 재부팅은 앱을 거치지 않고 알린다.
+# root 권한이 필요 없으므로 kasl 사용자로 돌고, 메일은 @SITE@-alert@ 컨테이너가 보낸다.
+[Unit]
+Description=KASL @SITE@ 호스트 점검 (디스크, 재시작 반복)
+
+[Service]
+Type=oneshot
+ExecStart=@KASL_HOME@/tools/kasl-host-watch @SITE@
+Nice=10

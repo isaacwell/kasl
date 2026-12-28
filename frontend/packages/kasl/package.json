@@ -1,0 +1,221 @@
+{
+  "name": "@isaacwell/kasl",
+  "version": "0.1.0",
+  "description": "KASL 프론트엔드 코어: API 클라이언트, 스타일 없는 동작, 기본 UI, 기본 화면 레이아웃, 관리자 화면, Vite 플러그인, 테스트 묶음",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/isaacwell/kasl.git",
+    "directory": "frontend/packages/kasl"
+  },
+  "homepage": "https://github.com/isaacwell/kasl#readme",
+  "bugs": {
+    "url": "https://github.com/isaacwell/kasl/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "files": [
+    "dist",
+    "src",
+    "styles",
+    "assets",
+    "swizzle",
+    "swizzle.json"
+  ],
+  "exports": {
+    "./api": {
+      "types": "./dist/api/index.d.ts",
+      "default": "./dist/api/index.js"
+    },
+    "./headless": {
+      "types": "./dist/headless/index.d.ts",
+      "default": "./dist/headless/index.js"
+    },
+    "./site": {
+      "types": "./dist/site/index.d.ts",
+      "default": "./dist/site/index.js"
+    },
+    "./site/admin": {
+      "types": "./dist/site/admin/index.d.ts",
+      "default": "./dist/site/admin/index.js"
+    },
+    "./site-ui": {
+      "types": "./dist/site-ui/index.d.ts",
+      "default": "./dist/site-ui/index.js"
+    },
+    "./ui": {
+      "types": "./dist/ui/index.d.ts",
+      "default": "./dist/ui/index.js"
+    },
+    "./admin": {
+      "types": "./dist/admin/index.d.ts",
+      "default": "./dist/admin/index.js"
+    },
+    "./vite": {
+      "types": "./dist/vite/index.d.ts",
+      "default": "./dist/vite/index.js"
+    },
+    "./prerender": {
+      "types": "./dist/prerender/index.d.ts",
+      "default": "./dist/prerender/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    },
+    "./testing/axe": {
+      "types": "./dist/testing/axe.d.ts",
+      "default": "./dist/testing/axe.js"
+    },
+    "./testing/e2e-real": {
+      "types": "./dist/testing/e2e-real.d.ts",
+      "default": "./dist/testing/e2e-real.js"
+    },
+    "./board": {
+      "types": "./dist/board/index.d.ts",
+      "default": "./dist/board/index.js"
+    },
+    "./board/site": {
+      "types": "./dist/board/site.d.ts",
+      "default": "./dist/board/site.js"
+    },
+    "./board/admin": {
+      "types": "./dist/board/admin/index.d.ts",
+      "default": "./dist/board/admin/index.js"
+    },
+    "./member": {
+      "types": "./dist/member/index.d.ts",
+      "default": "./dist/member/index.js"
+    },
+    "./member/site": {
+      "types": "./dist/member/site.d.ts",
+      "default": "./dist/member/site.js"
+    },
+    "./member/admin": {
+      "types": "./dist/member/admin/index.d.ts",
+      "default": "./dist/member/admin/index.js"
+    },
+    "./moderation": {
+      "types": "./dist/moderation/index.d.ts",
+      "default": "./dist/moderation/index.js"
+    },
+    "./moderation/site": {
+      "types": "./dist/moderation/site.d.ts",
+      "default": "./dist/moderation/site.js"
+    },
+    "./moderation/admin": {
+      "types": "./dist/moderation/admin/index.d.ts",
+      "default": "./dist/moderation/admin/index.js"
+    },
+    "./comment": {
+      "types": "./dist/comment/index.d.ts",
+      "default": "./dist/comment/index.js"
+    },
+    "./comment/site": {
+      "types": "./dist/comment/site.d.ts",
+      "default": "./dist/comment/site.js"
+    },
+    "./comment/admin": {
+      "types": "./dist/comment/admin/index.d.ts",
+      "default": "./dist/comment/admin/index.js"
+    },
+    "./ai": {
+      "types": "./dist/ai/index.d.ts",
+      "default": "./dist/ai/index.js"
+    },
+    "./ai/site": {
+      "types": "./dist/ai/site.d.ts",
+      "default": "./dist/ai/site.js"
+    },
+    "./ai/admin": {
+      "types": "./dist/ai/admin/index.d.ts",
+      "default": "./dist/ai/admin/index.js"
+    },
+    "./styles/*.css": "./styles/*.css",
+    "./assets/*": "./assets/*",
+    "./swizzle.json": "./swizzle.json",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "kasl-contrast": "./dist/cli/contrast.js"
+  },
+  "scripts": {
+    "build": "npm run typecheck && npm run build:dist && npm run contrast",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:dist": "node scripts/clean.js && tsc -p tsconfig.build.json && node scripts/mark-executable.js && node scripts/build-swizzle.js",
+    "contrast": "node dist/cli/contrast.js styles/admin-tokens.css styles/public-tokens.css",
+    "test:only": "tsc --noEmit -p test/fixtures/site/tsconfig.json && tsc --noEmit -p test/fixtures/thin-site/tsconfig.json && vitest run",
+    "dev:styleguide": "vite --config styleguide/vite.config.ts",
+    "e2e:bundle": "node scripts/e2e-styleguide.js build",
+    "e2e": "playwright test --project=chromium --project=firefox",
+    "e2e:all": "playwright test",
+    "e2e:container": "../../../kasl-repo test ui core",
+    "gen:api": "node scripts/gen-api.js"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.35.2",
+    "@tiptap/extension-link": "3.35.2",
+    "@tiptap/extension-list": "3.35.2",
+    "@tiptap/extension-table": "3.35.2",
+    "@tiptap/pm": "3.35.2",
+    "@tiptap/react": "3.35.2",
+    "@tiptap/starter-kit": "3.35.2",
+    "postcss": "8.5.35"
+  },
+  "peerDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/react-query": "5.108.7",
+    "@vitejs/plugin-react": "6.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.5",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@isaacwell/kasl-config": "0.1.0",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/react-query": "5.108.7",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "axe-core": "4.14.1",
+    "jsdom": "31.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router": "8.5.5",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  },
+  "peerDependenciesMeta": {
+    "@axe-core/playwright": {
+      "optional": true
+    },
+    "@playwright/test": {
+      "optional": true
+    },
+    "@tanstack/react-query": {
+      "optional": true
+    },
+    "react-router": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
+  }
+}

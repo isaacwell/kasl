@@ -1,0 +1,84 @@
+# 고정 버전 점검(./kasl-repo check pins)이 보는 자리. Dependabot(.github/dependabot.yml)이 보지 못하는 고정 버전·다이제스트를 여기에 모은다.
+# 한 줄에 하나: <이름> <파일> <자리> <종류> [tags=<정규식>] [tag=<태그>] [rebuilds=no] [scan=built]
+#
+#   이름   결과에 찍는 이름. 겹치지 않는다
+#   파일   저장소 루트에 대한 경로
+#   자리   env:<키>          .env 파일에서 그 키의 값
+#          from              Containerfile의 첫 FROM 이미지
+#          ref               파일 안의 첫 이미지 참조(<저장소>[:<태그>]@sha256:<다이제스트>). 태그가 없으면 tag=로 준다
+#          file              파일 전체(앞뒤 빈칸은 뺀다)
+#          wrapper           gradle-wrapper.properties의 distributionUrl의 버전
+#          uses:<Action>     워크플로의 "uses: <Action>@<커밋> # <태그>"의 태그
+#   종류   image             컨테이너 이미지. 새 태그와 같은 태그의 새 빌드(다이제스트)를 본다. 배포일은 Docker Hub의 push 시각,
+#                            그 밖의 레지스트리는 linux/amd64 이미지의 만든 시각이다
+#          pypi              PyPI 패키지(<패키지>==<버전>). 배포일은 파일을 올린 시각
+#          github-release    GitHub 릴리스(받는 주소의 /releases/download/<태그>/ 또는 Action의 태그). 배포일은 릴리스의 공개 시각
+#          node              Node.js(nodejs.org의 배포 목록)
+#          gradle            Gradle 배포 파일(services.gradle.org의 목록, 정식 버전만)
+#   rebuilds=no  같은 태그의 새 빌드는 보지 않는다(서명 DB를 담아 날마다 다시 빌드하는 ClamAV처럼 늘 새 빌드가 있는 이미지)
+#   scan=built   취약점은 기반 이미지가 아니라 이 Containerfile로 만든 이미지(linux/amd64)에서 본다. KASL이 기반 이미지의 패키지를 고치는
+#                Containerfile(자리가 from)에만 쓴다. 새 태그와 새 빌드는 그대로 기반 이미지에서 본다
+#   tag=   자리에 태그가 없을 때(다이제스트만 적은 테스트) 그 다이제스트의 태그
+#   tags=  새 버전으로 볼 태그의 정규식. 없으면 지금 태그의 숫자 자리만 바꾼 형태다(v0.12.0이면 v<숫자>.<숫자>.<숫자>).
+#          메이저 버전이나 LTS 줄을 지키는 것은 여기서 좁힌다
+#
+# 같은 값이 여러 파일에 있으면(운영·개발 이미지 목록, Containerfile) 한 번만 묻고 줄마다 같은 결과를 찍는다.
+# 이 목록과 실제 고정 자리가 어긋나지 않는지는 kasl-repo-tools의 테스트(PinsCoverageTest)가 본다.
+
+# 운영 이미지 목록(서버 도구 번들)
+deploy-db              infra/server/deploy/images.env  env:IMAGE_DB        image  tags=^18$
+deploy-imaging         infra/server/deploy/images.env  env:IMAGE_IMAGING   image
+deploy-caddy           infra/server/deploy/images.env  env:IMAGE_CADDY     image
+deploy-tunnel          infra/server/deploy/images.env  env:IMAGE_TUNNEL    image
+deploy-restic          infra/server/deploy/images.env  env:IMAGE_RESTIC    image
+deploy-rclone          infra/server/deploy/images.env  env:IMAGE_RCLONE    image
+deploy-outbound        infra/server/deploy/images.env  env:IMAGE_OUTBOUND  image  tags=^3\.4\.\d+-alpine\d+\.\d+$
+deploy-curl            infra/server/deploy/images.env  env:IMAGE_CURL      image
+
+# 개발 PC의 이미지
+dev-db                 tools/kasl-devtools/src/main/resources/kasl/dev-images.env  env:IMAGE_DB        image  tags=^18$
+dev-imaging            tools/kasl-devtools/src/main/resources/kasl/dev-images.env  env:IMAGE_IMAGING   image
+dev-mail               tools/kasl-devtools/src/main/resources/kasl/dev-images.env  env:IMAGE_DEV_MAIL  image
+dev-browsers           tools/kasl-devtools/src/main/resources/kasl/dev-images.env  env:IMAGE_BROWSERS  image
+
+# 릴리스 이미지 검사
+release-trivy          tools/kasl-devtools/src/main/resources/dev/isaacwell/kasl/devtools/release/trivy.env  env:IMAGE_TRIVY  image
+
+# 검사 도구
+check-shellcheck       tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:IMAGE_SHELLCHECK          image
+check-shellcheck-amd64 tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:BIN_SHELLCHECK_LINUX_AMD64  github-release
+check-shellcheck-arm64 tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:BIN_SHELLCHECK_LINUX_ARM64  github-release
+check-gitleaks         tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:IMAGE_GITLEAKS            image
+check-gitleaks-amd64   tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:BIN_GITLEAKS_LINUX_AMD64   github-release
+check-gitleaks-arm64   tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:BIN_GITLEAKS_LINUX_ARM64   github-release
+check-squawk           tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:PYPI_SQUAWK               pypi
+check-semgrep          tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:IMAGE_SEMGREP             image
+check-hadolint         tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:IMAGE_HADOLINT            image
+check-hadolint-amd64   tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:BIN_HADOLINT_LINUX_AMD64   github-release
+check-hadolint-arm64   tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:BIN_HADOLINT_LINUX_ARM64   github-release
+check-actionlint       tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:IMAGE_ACTIONLINT          image
+check-actionlint-amd64 tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:BIN_ACTIONLINT_LINUX_AMD64  github-release
+check-actionlint-arm64 tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:BIN_ACTIONLINT_LINUX_ARM64  github-release
+check-zizmor           tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:PYPI_ZIZMOR               pypi
+check-uv-amd64         tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:BIN_UV_LINUX_AMD64         github-release
+check-uv-arm64         tools/kasl-devtools/src/main/resources/kasl/check-images.env  env:BIN_UV_LINUX_ARM64         github-release
+
+# Containerfile. 앱 기반 이미지(release)와 리눅스 검사 상자(linux-check)는 Dependabot도 보지만, 같은 태그의 새 빌드가 7일보다 자주
+# 나오면 Dependabot의 대기가 끝나지 않으므로 여기서도 본다. 리눅스 검사 상자의 기반 이미지를 올릴 때는 같은 파일의 UBUNTU_SNAPSHOT도 함께 옮긴다
+containerfile-db       infra/kasl-infra-tools/src/main/resources/dev/isaacwell/kasl/infra/dbimage/Containerfile  from  image  tags=^18$
+containerfile-release  tools/kasl-devtools/src/main/resources/dev/isaacwell/kasl/devtools/release/Containerfile  from  image  tags=^25-jre$ scan=built
+containerfile-linux    tools/kasl-repo-tools/src/main/linux-check/Containerfile  from  image  tags=^resolute-\d{8}$
+containerfile-manual   tools/kasl-repo-tools/src/main/manual-browser/Containerfile  from  image
+
+# 테스트가 고정한 이미지. ClamAV는 1.5.5 태그의 2026-12-21 빌드(서명 DB 포함)다
+test-clamd             backend/kasl-core/src/test/java/dev/isaacwell/kasl/files/ClamdScannerContainerTest.java  ref  image  tag=1.5.5 rebuilds=no
+test-imaging           backend/kasl-core/src/test/java/dev/isaacwell/kasl/files/ImgproxyContainerTest.java  ref  image  tag=v4.0.28
+
+# Node.js(LTS 24 줄)와 Gradle wrapper(새 사이트 템플릿의 사본과 체크섬을 함께 올린다)
+node                   frontend/.nvmrc  file  node  tags=^24\.\d+\.\d+$
+gradle-wrapper         gradle/wrapper/gradle-wrapper.properties  wrapper  gradle  tags=^\d+\.\d+(\.\d+)?$
+
+# 새 사이트 템플릿의 Forgejo 워크플로(Dependabot은 .forgejo를 보지 않는다).
+# 템플릿의 GitHub 워크플로(.github/workflows/ci.yml)는 여기에 두지 않는다: 그 Action은 저장소 CI(.github/workflows/ci.yml)와 같은 커밋이어야 하고
+# (SiteCiWorkflowsTest), 저장소 CI는 Dependabot이 올린다. Dependabot PR에서 그 테스트가 실패하면 템플릿의 사본도 같은 브랜치에서 옮긴다
+template-checkout      tools/kasl-new-site/src/main/site-template/.forgejo/workflows/ci.yml  uses:actions/checkout  github-release  tags=^v4\.\d+\.\d+$

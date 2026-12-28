@@ -1,0 +1,65 @@
+[versions]
+java = "25"
+spring-boot = "4.2.1"
+errorprone = "2.53.0"
+nullaway = "0.14.4"
+springdoc = "3.2.1"
+shedlock = "7.12.0"
+archunit = "1.5.1"
+# 커버리지 보고서(JaCoCo). Java 25의 클래스 파일을 읽는 판이어야 한다. 공통 플러그인이 쓴다
+jacoco = "0.8.16"
+webauthn4j = "0.32.1.RELEASE"
+jetbrains-annotations = "17.0.0"
+json-schema-validator = "3.0.9"
+jsoup = "1.24.1"
+bouncycastle = "1.87"
+guava = "33.8.0-jre"
+# Gradle 플러그인(backend/gradle-plugin)이 전이 의존성의 취약한 버전을 올리는 제약에만 쓴다. Spring Boot BOM과 같은 버전이다
+commons-lang3 = "3.21.0"
+# AI 공급자의 공식 Java SDK. 공급자 모듈(kasl-ai-anthropic, kasl-ai-openai)만 쓴다. 판이 나온 지 7일이 지난 것으로 고정한다
+anthropic-java = "3.24.0"
+openai-java = "4.119.0"
+# 개발 도구가 쓰는 라이브러리. zstd-jni는 운영자 PC의 배포(kasl-devtools)가 써서 kasl-bom에 넣고,
+# commons-compress는 저장소 검사(kasl-repo-tools, 내보내지 않음)만 써서 kasl-bom에 넣지 않는다
+zstd-jni = "1.5.7-29"
+commons-compress = "1.28.0"
+# 옛 형식(OLE2) 문서를 테스트가 만들 때만 쓴다(kasl-core의 테스트 전용, 운영 코드와 kasl-bom에 넣지 않는다).
+# 버전이 나온 지 7일이 지난 것으로 고정한다
+poi = "6.0.1"
+errorprone-plugin = "5.2.0"
+nullaway-plugin = "3.3.0"
+spotless-plugin = "8.12.0"
+# SBOM(CycloneDX). 사이트 플러그인이 백엔드 SBOM을 만들고 Spring Boot가 실행 jar의 META-INF/sbom/에 넣는다. 판이 나온 지 7일이 지난 것으로 고정한다
+cyclonedx-plugin = "3.6.1"
+
+[libraries]
+spring-boot-dependencies = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "spring-boot" }
+errorprone-core = { module = "com.google.errorprone:error_prone_core", version.ref = "errorprone" }
+errorprone-annotations = { module = "com.google.errorprone:error_prone_annotations", version.ref = "errorprone" }
+nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
+springdoc-webmvc-api = { module = "org.springdoc:springdoc-openapi-starter-webmvc-api", version.ref = "springdoc" }
+shedlock-spring = { module = "net.javacrumbs.shedlock:shedlock-spring", version.ref = "shedlock" }
+shedlock-jdbc = { module = "net.javacrumbs.shedlock:shedlock-provider-jdbc-template", version.ref = "shedlock" }
+archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+webauthn4j-core = { module = "com.webauthn4j:webauthn4j-core", version.ref = "webauthn4j" }
+jetbrains-annotations = { module = "org.jetbrains:annotations", version.ref = "jetbrains-annotations" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+bouncycastle-provider = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+commons-lang3 = { module = "org.apache.commons:commons-lang3", version.ref = "commons-lang3" }
+json-schema-validator = { module = "com.networknt:json-schema-validator", version.ref = "json-schema-validator" }
+anthropic-java = { module = "com.anthropic:anthropic-java", version.ref = "anthropic-java" }
+openai-java = { module = "com.openai:openai-java", version.ref = "openai-java" }
+commons-compress = { module = "org.apache.commons:commons-compress", version.ref = "commons-compress" }
+zstd-jni = { module = "com.github.luben:zstd-jni", version.ref = "zstd-jni" }
+poi = { module = "org.apache.poi:poi", version.ref = "poi" }
+# JaCoCo는 공통 플러그인이 도구 버전(KaslVersions.JACOCO)으로만 넘기고 이 항목을 의존성으로 쓰지 않는다.
+# Dependabot은 라이브러리 항목이 가리키는 버전만 알아보므로 버전 갱신을 받으려고 둔다
+jacoco-agent = { module = "org.jacoco:org.jacoco.agent", version.ref = "jacoco" }
+
+# Gradle 플러그인(backend/gradle-plugin)이 쓰는 플러그인 아티팩트
+plugin-spring-boot = { module = "org.springframework.boot:spring-boot-gradle-plugin", version.ref = "spring-boot" }
+plugin-errorprone = { module = "net.ltgt.gradle:gradle-errorprone-plugin", version.ref = "errorprone-plugin" }
+plugin-nullaway = { module = "net.ltgt.gradle:gradle-nullaway-plugin", version.ref = "nullaway-plugin" }
+plugin-spotless = { module = "com.diffplug.spotless:spotless-plugin-gradle", version.ref = "spotless-plugin" }
+plugin-cyclonedx = { module = "org.cyclonedx:cyclonedx-gradle-plugin", version.ref = "cyclonedx-plugin" }

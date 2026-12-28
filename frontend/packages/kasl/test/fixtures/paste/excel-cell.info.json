@@ -1,0 +1,29 @@
+{
+  "name": "excel-cell",
+  "note": "엑셀(버전 2611), B2 셀 복사",
+  "how": "paste 이벤트",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "at": "2026-12-08T11:34:33.153Z",
+  "items": [
+    {
+      "type": "text/plain",
+      "file": "excel-cell.txt",
+      "bytes": 5
+    },
+    {
+      "type": "text/html",
+      "file": "excel-cell.html",
+      "bytes": 2257
+    },
+    {
+      "type": "text/rtf",
+      "file": "excel-cell.rtf",
+      "bytes": 4170
+    },
+    {
+      "type": "image/png",
+      "file": "excel-cell.file1.png",
+      "bytes": 383
+    }
+  ]
+}

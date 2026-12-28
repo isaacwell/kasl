@@ -1,0 +1,13 @@
+Object Descriptor
+Rich Text Format
+HTML Format
+System.String
+UnicodeText
+Text
+EnhancedMetafile
+MetaFilePict
+Embed Source
+Link Source
+Link Source Descriptor
+ObjectLink
+Hyperlink

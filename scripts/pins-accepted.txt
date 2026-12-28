@@ -1,0 +1,74 @@
+# 고정 버전 점검(./kasl-repo check pins)의 이미지 취약점 검사에서 받아들인 것. 고친 패키지가 그 이미지의 새 빌드에 아직 오지 않았거나 그 이미지에서 쓰지 않는 경로라서
+# 매주 같은 실패를 내지 않게 할 때만 적는다. 만료일이 지나면 다시 실패한다(그때 다시 보고 지우거나 날짜를 옮긴다).
+# 한 줄에 하나: <이름(pins.txt)> <대상> <만료일 YYYY-MM-DD> <근거>
+#
+#   대상     CVE-<연도>-<번호>               그 취약점 하나
+#            <경로>|<패키지>|<들어 있는 버전>  그 파일(trivy 결과의 Target)의 그 패키지 그 버전에서 나온 발견 모두. 이미지가 그 파일을 다시
+#                                             빌드해 버전이 바뀌면 더는 맞지 않는다. 그 파일의 새 취약점도 함께 받아들이므로 만료 때마다 다시 본다
+#   만료일   오늘부터 90일 안. 더 먼 날짜는 목록 오류다
+#
+# 이 목록은 저장소의 고정 이미지(제3자 이미지)에만 쓴다. 사이트가 받는 릴리스 이미지 검사(release scan)는 받아들임 목록을 두지 않는다.
+
+# 공식 postgres 이미지의 gosu(Go 1.24.6으로 빌드). 컨테이너를 root로 시작할 때 postgres 사용자로 바꾸는 데만 쓰고 네트워크·TLS·입력 해석 경로는 없다.
+# 운영 유닛은 999로 띄워 gosu가 돌지 않고, 개발용 DB는 root로 시작해 한 번 돈다. os.Root(CVE-2026-39822)에 닿는지는 확인하지 못했다.
+# KASL의 pgaudit DB 이미지는 gosu를 지운다. 만료 때 공식 이미지가 gosu를 다시 빌드했는지와 새 CVE를 다시 본다
+deploy-db  usr/local/bin/gosu|stdlib|v1.24.6  2027-03-22  gosu는 시작할 때 권한을 낮추는 데만 쓰고 네트워크·TLS·입력 해석 경로가 없음. os.Root(CVE-2026-39822) 도달 여부는 확인하지 못함. 만료 때 다시 봄. KASL pgaudit 이미지는 gosu를 지움
+dev-db     usr/local/bin/gosu|stdlib|v1.24.6  2027-03-22  gosu는 시작할 때 권한을 낮추는 데만 쓰고 네트워크·TLS·입력 해석 경로가 없음. os.Root(CVE-2026-39822) 도달 여부는 확인하지 못함. 만료 때 다시 봄. KASL pgaudit 이미지는 gosu를 지움
+
+# 2026-12-25에 CVE마다 공식 자료와 이미지의 실행 방식(유닛·스크립트)을 대조해 그 이미지에서 닿지 않거나, 결과가 그 작업의 실패에 그치는 것만 받아들였다.
+# deploy-caddy의 CVE-2026-97044(EDGE=direct·비상 구성에 영향)는 받아들이지 않는다. 고친 버전이 나오면 올려야 한다.
+# 앱 이미지(containerfile-release)도 받아들이지 않는다: 점검이 실제로 만든 이미지를 보므로, 나오면 Containerfile에서 고친다
+deploy-caddy  CVE-2026-107494  2027-03-22  OpenSSL QUIC 결함. caddy는 정적 링크한 Go 실행 파일이라 이미지의 OpenSSL을 쓰지 않음
+deploy-caddy  CVE-2026-124709  2027-03-22  OpenSSL QUIC 서버 결함. caddy는 정적 링크한 Go 실행 파일이라 이미지의 OpenSSL을 쓰지 않음
+deploy-caddy  CVE-2026-124747  2027-03-22  busybox wget의 FTP 이어받기 결함. 유닛이 caddy를 바로 실행하고 이미지에 진입 스크립트가 없어 busybox가 돌지 않음
+deploy-caddy  CVE-2026-140044  2027-03-22  busybox httpd의 OpenRC 시작 스크립트 결함. 이미지에서 OpenRC와 httpd가 돌지 않음
+deploy-caddy  CVE-2026-38754  2027-03-22  busybox ash의 결함. 유닛이 caddy를 바로 실행하고 이미지에 진입 스크립트가 없어 셸이 돌지 않음
+deploy-caddy  CVE-2026-116591  2027-03-22  zstd를 풀 때의 panic. Caddy 소스에 zstd 풀기가 없고 Caddyfile에 encode·ACME 서버가 없으며 접속 로그는 roll_uncompressed
+deploy-caddy  CVE-2026-78661  2027-03-22  x/net/html 해석 결함. Caddy 소스에 HTML 해석 호출이 없고 쓰는 지시어(reverse_proxy·respond·header·request_body·log)는 HTML을 읽지 않음
+deploy-caddy  CVE-2026-97048  2027-03-22  고친 함수(net/http 폼 해석·httputil.ReverseProxy·multipart)를 Caddy가 쓰지 않음. Caddy가 직접 하는 응답 Content-Type 해석은 앱의 헤더 한도(8KB) 안이라 1MB 아래의 일시 할당
+deploy-caddy  CVE-2026-97049  2027-03-22  multipart 해석 결함. Caddy는 요청 본문을 해석하지 않고 그대로 넘김
+deploy-caddy  CVE-2026-97050  2027-03-22  JSON 해석 결함. JSON을 읽는 곳은 설정, 컨테이너 안 유닉스 소켓의 관리 API, (EDGE=direct만) TLS로 확인한 ACME 발급처 응답뿐
+deploy-caddy  CVE-2026-97053  2027-03-22  https:// 프록시를 거치는 클라이언트의 결함. 유닛에 프록시 환경 변수가 없고 Caddyfile에 프록시 설정이 없음(아웃바운드는 SNI 전달)
+
+deploy-restic  CVE-2026-107494  2027-03-22  OpenSSL QUIC 결함. restic은 정적 Go 실행 파일이라 이미지의 OpenSSL을 쓰지 않음
+deploy-restic  CVE-2026-124709  2027-03-22  OpenSSL QUIC 서버 결함. restic은 정적 Go 실행 파일이라 이미지의 OpenSSL을 쓰지 않음
+deploy-restic  CVE-2026-124747  2027-03-22  busybox wget의 FTP 이어받기 결함. backup-restic.sh가 wget을 부르지 않음
+deploy-restic  CVE-2026-140044  2027-03-22  busybox httpd의 OpenRC 시작 스크립트 결함. 이미지에서 OpenRC와 httpd가 돌지 않음
+deploy-restic  CVE-2026-38754  2027-03-22  busybox ash의 낱말 나누기 결함(서비스 거부). ash는 backup-restic.sh를 돌리지만 따옴표 없이 펼치는 값은 스크립트의 고정 경로뿐이고 결과는 백업 작업 실패까지
+deploy-restic  CVE-2026-97044  2027-03-22  IDNA 변환의 CPU 소모. 호스트 이름은 설정의 백업 저장소 끝점(ASCII)뿐이고 다른 이름을 줄 수 있는 것은 TLS로 확인한 그 서버뿐. 결과는 백업 작업 지연까지
+deploy-restic  CVE-2026-97048  2027-03-22  고친 함수(net/http 폼 해석·httputil.ReverseProxy·multipart)는 서버 쪽. restic은 클라이언트로만 씀
+deploy-restic  CVE-2026-97049  2027-03-22  multipart 해석 결함. restic은 multipart를 읽지 않음
+deploy-restic  CVE-2026-97050  2027-03-22  JSON 해석의 메모리 소모. JSON은 TLS로 확인한 백업 저장소 응답과 저장소 자료에서만 오고 결과는 백업 작업의 실패(MemoryMax 안)와 실패 알림까지
+deploy-restic  CVE-2026-97053  2027-03-22  https:// 프록시를 거치는 클라이언트의 결함. 유닛에 프록시 환경 변수가 없음(아웃바운드는 SNI 전달)
+
+deploy-rclone  CVE-2026-124747  2027-03-22  busybox wget의 FTP 이어받기 결함. audit-upload.sh가 wget을 부르지 않음
+deploy-rclone  CVE-2026-97044  2027-03-22  IDNA 변환의 CPU 소모. 호스트 이름은 설정의 객체 저장소 끝점(ASCII)뿐이고 결과는 올리기 작업 지연까지
+
+deploy-outbound  CVE-2026-124747  2027-03-22  busybox wget의 FTP 이어받기 결함. 유닛은 haproxy만 실행하고 진입 스크립트는 인자를 넘길 뿐 wget을 부르지 않음
+
+deploy-curl  CVE-2026-124747  2027-03-22  busybox wget의 FTP 이어받기 결함. alert-mail.sh는 curl만 부르고 wget을 부르지 않음
+deploy-curl  CVE-2026-137717  2027-03-22  krb5 KDC를 죽이는 결함. 컨테이너에 KDC가 없음
+deploy-curl  CVE-2026-144713  2027-03-22  krb5에서 다른 영역의 주체가 받는 쪽의 auth_to_local 규칙에 잘못 맞는 결함. curl은 보내는 쪽이고 알림 메일은 SMTP 계정·비밀번호로 보냄
+
+dev-mail  CVE-2026-124747  2027-03-22  busybox wget의 FTP 이어받기 결함. 개발용 메일 수신기의 진입점은 /mailpit이고 셸·wget이 돌지 않음
+
+dev-browsers  Node.js|tar|7.5.22  2027-03-22  npm에 든 node-tar의 결함(22건 가운데 3건만 읽음). node-tar는 npm만 쓰고 브라우저 컨테이너에서 npm을 돌리지 않음(npm은 이 PC에서 돌고 Playwright는 읽기 전용으로 붙임)
+
+release-trivy  CVE-2026-107494  2027-03-22  OpenSSL QUIC 결함. trivy는 정적 Go 실행 파일이라 이미지의 OpenSSL을 쓰지 않음
+release-trivy  CVE-2026-124747  2027-03-22  busybox wget의 FTP 이어받기 결함. 진입점이 trivy라 busybox가 돌지 않음
+release-trivy  CVE-2026-38754  2027-03-22  busybox ash의 결함. 진입점이 trivy라 셸이 돌지 않음
+release-trivy  CVE-2026-97044  2027-03-22  IDNA 변환의 CPU 소모. 상대는 이미지 레지스트리와 DB 저장소뿐이고 결과는 검사 중단까지(읽기 전용·권한 없음·비밀 값 없음)
+release-trivy  CVE-2026-97048  2027-03-22  고친 함수(net/http 폼 해석·httputil.ReverseProxy·multipart)는 서버 쪽. trivy image는 클라이언트로만 씀
+release-trivy  CVE-2026-97049  2027-03-22  multipart 해석 결함. trivy image는 multipart를 읽지 않음
+release-trivy  CVE-2026-97050  2027-03-22  JSON 해석의 메모리 소모. 읽는 것은 다이제스트로 고정한 이미지와 직접 만든 이미지의 설정이고 결과는 검사 중단까지
+release-trivy  CVE-2026-97053  2027-03-22  https:// 프록시를 거치는 클라이언트의 결함. 컨테이너에 환경 변수를 넘기지 않음
+
+check-semgrep  CVE-2026-115563  2027-03-22  MCP 클라이언트의 OAuth 결함. semgrep은 네트워크 없는 컨테이너에서 scan만 돌리고 MCP를 쓰지 않음
+
+containerfile-linux  CVE-2026-136270  2027-03-22  setuid 프로그램을 통한 로컬 권한 상승. 개발 PC·CI의 검사 상자는 저장소의 스크립트만 돌리고 다른 사용자가 없음
+containerfile-linux  CVE-2026-150246  2027-03-22  root 프로세스가 usermod에 남이 정한 문자열을 넘길 때의 결함. 검사 상자에서 usermod에 바깥 입력을 넘기지 않음
+containerfile-linux  CVE-2026-97044  2027-03-22  pebble은 기반 이미지에 들어 있을 뿐 실행하지 않음(검사 상자는 sleep으로 떠서 저장소의 스크립트만 돌림)
+containerfile-linux  CVE-2026-97048  2027-03-22  pebble은 기반 이미지에 들어 있을 뿐 실행하지 않음(검사 상자는 sleep으로 떠서 저장소의 스크립트만 돌림)
+containerfile-linux  CVE-2026-97049  2027-03-22  pebble은 기반 이미지에 들어 있을 뿐 실행하지 않음(검사 상자는 sleep으로 떠서 저장소의 스크립트만 돌림)
+containerfile-linux  CVE-2026-97050  2027-03-22  pebble은 기반 이미지에 들어 있을 뿐 실행하지 않음(검사 상자는 sleep으로 떠서 저장소의 스크립트만 돌림)
+containerfile-linux  CVE-2026-97053  2027-03-22  pebble은 기반 이미지에 들어 있을 뿐 실행하지 않음(검사 상자는 sleep으로 떠서 저장소의 스크립트만 돌림)

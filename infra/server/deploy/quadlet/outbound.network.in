@@ -1,0 +1,11 @@
+# @SITE@-outbound.network — 앱과 서버 작업 컨테이너가 바깥으로 나가는 길. 인터넷 없음
+# docs/manual/operator/01-overview.md "컨테이너 네트워크"
+# 바깥으로는 이 네트워크의 아웃바운드 프록시(@SITE@-outbound, 고정 주소 10.90.6.10)만 egress로 나간다. 이 네트워크의 컨테이너는
+# 바깥 이름을 풀지 못한다(aardvark-dns가 인터넷 없는 네트워크의 질의를 넘기지 않는다). 허용한 이름은 AddHost로 아웃바운드 프록시의 주소를 안다
+[Unit]
+Description=KASL @SITE@ 네트워크 outbound
+
+[Network]
+NetworkName=@SITE@-outbound
+Subnet=10.90.6.0/24
+Internal=true

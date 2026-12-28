@@ -1,0 +1,123 @@
+import type { Dictionary } from '../../../i18n/dictionary.ts';
+import type { koBoardAdmin } from './ko.ts';
+
+export const enBoardAdmin: Dictionary<typeof koBoardAdmin> = {
+  'kasl.board.settings.title': 'Board settings',
+  'kasl.board.settings.description':
+    'Set the description and categories of each board. To add or delete a board, or to change its name, address or order, ask the site developer.',
+  'kasl.board.settings.edit': 'Edit board',
+  'kasl.board.settings.empty': 'There are no boards',
+  'kasl.board.settings.emptyBody': 'This site has no boards. To add one, ask the site developer.',
+  'kasl.board.settings.list.label': 'Boards',
+  'kasl.board.settings.item.address': 'Public address: {path}',
+  'kasl.board.settings.item.meta': '{categories} categories · {posts} posts',
+  'kasl.board.settings.closed': 'Not used on the site',
+  'kasl.board.settings.closed.body':
+    'This board was taken off the site, so visitors cannot see the posts left in it. To publish them again, move them to another board in the [Boards] menu, and move the ones you no longer need to the trash.',
+  'kasl.board.settings.action.edit': 'Edit',
+  'kasl.board.settings.action.editOf': 'Edit {name}',
+  'kasl.board.settings.saved': 'Saved the board "{name}" at {time}.',
+  'kasl.board.settings.field.name': 'Board name',
+  'kasl.board.settings.field.address': 'Public address',
+  'kasl.board.settings.fixed':
+    'The name and public address were set together with the menu when the site was built. To change them, ask the site developer.',
+  'kasl.board.settings.field.description': 'Description',
+  'kasl.board.settings.field.description.help':
+    'Shown under the title of the board and in search results (optional, up to 500 characters).',
+  'kasl.board.settings.error.categoryRequired': 'Enter the category name or delete this category.',
+  'kasl.board.settings.error.categoryDuplicate':
+    'A category with this name already exists. Enter another name.',
+  'kasl.board.settings.categories': 'Categories',
+  'kasl.board.settings.categories.help':
+    'Categories for grouping posts (optional, up to 50), shown on the public site in this order. When you delete a category that has posts, you choose where its posts go.',
+  'kasl.board.settings.categories.empty': 'There are no categories. A board works without them.',
+  'kasl.board.settings.category.numbered': 'Category {number}',
+  'kasl.board.settings.category.unnamed': 'unnamed category',
+  'kasl.board.settings.category.remove': 'Delete',
+  'kasl.board.settings.category.removeOf': 'Delete {name}',
+  'kasl.board.settings.category.add': 'Add category',
+  'kasl.board.settings.categories.otherHelp':
+    'Categories left blank show the default language name. Add, delete and reorder categories on the {language} tab.',
+  'kasl.board.settings.fallback': 'If left blank, the default language value is shown.',
+  'kasl.board.settings.fallbackValue':
+    'If left blank, the default language value is shown: {value}',
+  'kasl.board.settings.category.list': 'Category order',
+  'kasl.board.settings.category.nameLabel': 'Category name',
+  'kasl.board.settings.category.nameOf': 'Name of category "{name}"',
+  'kasl.board.settings.category.position': '{position} of {total}',
+  'kasl.board.settings.category.posts': '{count} posts · ',
+  'kasl.board.settings.category.removedMoving':
+    'Removed {name} from the list. When you save, its {count} posts move to {target}.',
+  'kasl.board.settings.removal.title': 'Categories to delete when you save',
+  'kasl.board.settings.removal.item': '{name}: move {count} posts to {target}',
+  'kasl.board.settings.removal.undo': 'Undo',
+  'kasl.board.settings.removal.undoOf': 'Undo deleting {name}',
+  'kasl.board.settings.removal.undone': 'Put {name} back at the end of the list.',
+  'kasl.board.settings.removal.none': 'No category',
+  'kasl.board.settings.removal.dialogTitle': 'Delete the category "{name}"',
+  'kasl.board.settings.removal.dialogBody':
+    'This category has {count} posts (not counting the trash). Choose where to move them. This takes effect when you save.',
+  'kasl.board.settings.removal.unsaved':
+    'To move them to a category you just added, close this window, save the board first, then delete again.',
+  'kasl.board.settings.removal.moveTo': 'Move posts to',
+  'kasl.board.settings.removal.required': 'Choose where to move the posts.',
+  'kasl.board.settings.removal.cancel': 'Cancel',
+  'kasl.board.settings.category.removed': 'Removed {name} from the list. Save to apply.',
+  'kasl.board.post.kind': 'Board post',
+  'kasl.board.post.title': 'Boards',
+  'kasl.board.post.description': 'Write and edit board posts. Newest first.',
+  'kasl.board.post.new': 'New post',
+  'kasl.board.post.new.description':
+    '[Save] stores a draft. Publish it later under Publishing, or use [Save and publish] to do both at once.',
+  'kasl.board.post.edit': 'Edit post',
+  'kasl.board.post.preview': 'Post preview',
+  'kasl.board.post.previewOf': 'Preview: {title}',
+  'kasl.board.post.filter.form': 'Post filter',
+  'kasl.board.post.filter.label': 'Board',
+  'kasl.board.post.filter.all': 'All',
+  'kasl.board.post.filter.unknown': '(unknown board)',
+  'kasl.board.post.search': 'Search titles',
+  'kasl.board.post.list.caption': 'Board posts',
+  'kasl.board.post.list.summary': 'Newest first. {total} in total.',
+  'kasl.board.post.column.status': 'Status',
+  'kasl.board.post.column.updatedAt': 'Updated',
+  'kasl.board.post.pinned': 'Pinned',
+  'kasl.board.post.boardAndCategory': '{board} · {category}',
+  'kasl.board.post.board.closed': '{board} (not used)',
+  'kasl.board.post.empty': 'There are no posts yet. Write the first one with [New post].',
+  'kasl.board.post.empty.noBoards': 'There are no posts yet. This site has no board to post to.',
+  'kasl.board.post.emptySearch': 'No posts match "{q}". Try another search.',
+  'kasl.board.post.action.edit': 'Edit',
+  'kasl.board.post.action.preview': 'Preview',
+  'kasl.board.post.action.trash': 'Move to trash',
+  'kasl.board.post.trashed': 'Moved "{title}" to the trash.',
+  'kasl.board.post.createdPublished': 'Post created and published. It is now visible to visitors.',
+  'kasl.board.post.created':
+    'Saved as a draft. To show it to visitors, publish it under Publishing.',
+  'kasl.board.post.moved':
+    'Moving the post to another board changes its public address. Visitors to the old address are sent to the new one automatically.',
+  'kasl.board.post.closed.title': 'Visitors cannot see this post',
+  'kasl.board.post.closed.body':
+    'The board of this post is not used on the site. To publish the post to visitors, choose another board and save.',
+  'kasl.board.post.field.board': 'Board',
+  'kasl.board.post.field.category': 'Category',
+  'kasl.board.post.category.none': 'No category',
+  'kasl.board.post.field.title': 'Title',
+  'kasl.board.post.field.pinned': 'Pin to the top of the list',
+  'kasl.board.post.field.pinned.help':
+    'A pinned post appears at the top of the public list with "[Notice]".',
+  'kasl.board.post.field.locale': 'Language',
+  'kasl.board.post.field.locale.help': 'The language cannot be changed after the post is created.',
+  'kasl.board.post.field.body': 'Body',
+  'kasl.board.post.field.attachments': 'Attachments',
+  'kasl.board.post.error.boardRequired': 'Choose a board.',
+  'kasl.board.post.error.titleRequired': 'Enter the title.',
+  'kasl.board.post.boards.forbidden.title': 'The board list is not available',
+  'kasl.board.post.boards.forbidden.body':
+    'Writing a post needs the list of boards and categories, but this account cannot get it. Ask a super administrator to check your board permissions.',
+  'kasl.board.post.boards.none.title': 'There are no boards',
+  'kasl.board.post.boards.none.body':
+    'This site has no board to post to. To add one, ask the site developer.',
+  'kasl.board.post.menuHint': 'Write and edit board posts.',
+  'kasl.board.settings.menuHint': 'Set the description and categories of each board.',
+};

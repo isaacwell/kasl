@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# kasl-kr-ip-update — 국내 IP 대역 목록 갱신 (root가 시작하고, 받는 일은 권한을 줄인 일회용 유닛이 한다. 주 1회)
+# docs/environment/roles/kr-ip.md. 네트워크는 APNIC 주소로만 나가고 쓰기는 목록 폴더와 status/만.
+#
+#   kasl-kr-ip-update <사이트>
+#
+# APNIC 주소를 먼저 알아낸 뒤, 그 주소로만 나갈 수 있는 유닛(systemd-run, IPAddressAllow)에서 kasl 사용자로 받는다.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+[[ $# -eq 1 ]] || kasl_usage "사용법: kasl-kr-ip-update <사이트>"
+site="$1"
+kasl_check_site "$site"
+site_dir="$(kasl_site_dir "$site")"
+host=ftp.apnic.net
+
+address="$(getent ahostsv4 "$host" | awk 'NR == 1 {print $1}')"
+if [[ ! "$address" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    kasl_status_begin "$site" kr-ip-ranges
+    kasl_status_fail_after "$site" kr-ip-ranges 60d "APNIC 주소를 찾지 못했습니다"
+    exit 1
+fi
+
+exec systemd-run --wait --collect --quiet --pipe \
+    --unit "kasl-kr-ip-fetch-$site" \
+    --property "User=${KASL_SERVICE_USER:-kasl}" \
+    --property IPAddressDeny=any \
+    --property "IPAddressAllow=$address" \
+    --property ProtectSystem=strict \
+    --property ProtectHome=yes \
+    --property PrivateTmp=yes \
+    --property PrivateDevices=yes \
+    --property NoNewPrivileges=yes \
+    --property CapabilityBoundingSet= \
+    --property "ReadWritePaths=$site_dir/data $site_dir/status" \
+    --property MemoryMax=128M \
+    "$KASL_HOME/host/kasl-kr-ip-fetch" "$site" "$host" "$address"

@@ -1,0 +1,41 @@
+# @SITE@-gate.container — 기관 프록시가 닿는 게이트 (PROXY=external일 때만. 실제 서버 확인 전)
+# docs/environment/roles/proxy.md
+# 앞단 프록시를 기관 웹서버가 맡으면 Caddy 유닛(@SITE@-caddy) 대신 이 유닛이 뜬다. 하는 일은 둘뿐이다:
+# ① 호스트 소켓 유닛(@SITE@-gate.socket)이 연 server.conf의 PROXY_LISTEN을 fd 3으로 넘겨받아 듣는다
+# ② TCP 연결의 출발지가 PROXY_TRUSTED(기관 프록시의 주소) 밖이면 403, 안이면 요청을 그대로 앱에 넘긴다.
+# 점검 모드·장애 안내·본문 한도·방문자 접속 로그는 하지 않는다: 그것은 기관 프록시의 약속이다.
+# 앱의 웹 포트를 PublishPort로 열지 않는 까닭: 루트 없는 Podman의 포트 넘김(rootlessport)을 거치면 앱이 보는 출발지가 늘 네트워크의
+# 게이트웨이라 PROXY_TRUSTED로 기관 프록시를 가를 수 없다(실제로 재서 확인했다). 앱(Tomcat)은 넘겨받은 소켓에서 듣지 못한다.
+# kasl-render-if: PROXY=external
+[Unit]
+Description=KASL @SITE@ 기관 프록시가 닿는 게이트 (Caddy)
+Requires=@SITE@-gate.socket
+After=@SITE@-gate.socket
+
+[Container]
+ContainerName=@SITE@-gate
+Image=@IMAGE_CADDY@
+# proxy 네트워크의 고정 주소(권장 구성의 Caddy와 같은 주소). 앱은 이 주소에서 온 연결만 받는다 (kasl.proxy.trusted-addresses).
+# 인터넷 있는 네트워크에는 붙지 않는다: 바깥으로 나갈 일이 없다
+Network=@SITE@-proxy.network:ip=10.90.3.10
+UserNS=keep-id:uid=10002,gid=10002
+User=10002:10002
+ReadOnly=true
+# 읽기 전용 루트에 Podman이 저절로 붙이는 쓰기·실행 가능한 tmpfs(/run·/var/tmp·/dev/shm)를 끈다
+ReadOnlyTmpfs=false
+Tmpfs=/tmp:rw,noexec,nosuid,nodev,size=8m
+DropCapability=all
+NoNewPrivileges=true
+PidsLimit=128
+Environment=XDG_CONFIG_HOME=/tmp/config
+Environment=XDG_DATA_HOME=/tmp/data
+Volume=@CONF_DIR@/rendered/caddy:/etc/caddy:ro
+Exec=caddy run --config /etc/caddy/Caddyfile.gate --adapter caddyfile
+
+[Service]
+MemoryMax=@CADDY_MEMORY@
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

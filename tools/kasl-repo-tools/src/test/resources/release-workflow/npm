@@ -1,0 +1,17 @@
+#!/bin/bash
+# 가짜 npm: stage list는 $FAKE/staged.json에서 그 패키지의 것만 돌려주고(파일이 없으면 권한 오류), 다른 명령은 적기만 한다.
+# $FAKE/npm-fails가 있으면 다른 명령은 실패한다.
+if [ "$1 $2" = 'stage list' ]; then
+  if [ ! -e "$FAKE/staged.json" ]; then
+    echo '{"error":{"code":"E403","summary":"Forbidden"}}'
+    echo 'npm error code E403' >&2
+    exit 1
+  fi
+  jq --arg name "$3" '[.[] | select(.packageName == $name)]' "$FAKE/staged.json"
+  exit
+fi
+echo "npm $*" >>"$FAKE/calls"
+if [ -e "$FAKE/npm-fails" ]; then
+  echo 'npm error code E404' >&2
+  exit 1
+fi

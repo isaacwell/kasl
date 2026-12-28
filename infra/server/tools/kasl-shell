@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# kasl-shell — 서비스 사용자(kasl)의 셸을 연다. kasl-svc와 kasl-secret으로 못 하는 일(podman exec, podman run 등)에 쓴다
+# docs/manual/operator/05-server-commands.md "그 밖의 서버 도구"
+#
+#   kasl-shell --reason <사유>                    kasl의 bash를 연다. exit로 닫는다
+#   kasl-shell --reason <사유> -- <명령> [인자…]   그 명령 하나만 kasl로 실행한다
+#   예: kasl-shell --reason "이미지 용량 확인" -- podman system df
+#   DB를 조회할 때는 kasl-db를 쓴다(누가 무엇을 조회했는지 남는다)
+#
+# - sudo 비밀번호를 묻는다(root 작업 운영자의 일반 규칙. 비밀번호 없는 도구 규칙에 넣지 않으므로 서비스 작업 운영자는 쓰지 못한다).
+# - kasl은 로그인 셸이 없는(nologin) 계정이다. 루트 없는 Podman과 사용자 systemd에 닿도록 HOME, XDG_RUNTIME_DIR,
+#   DBUS_SESSION_BUS_ADDRESS를 맞추고 홈 폴더에서 시작한다. 프롬프트에 kasl임을 보인다.
+# - 사유와 열고 닫은 것(한 번 실행이면 그 명령도)을 journald에 남긴다(서버 접속기록에 들어간다).
+#   셸 안에서 친 명령은 남기지 않는다(sudo의 입출력 기록을 쓰지 않는다).
+# - 사유는 운영자가 쓴 글이라 따옴표로 싸서 줄의 맨 끝에 둔다: 사유에 "command=" 같은 글자가 있어도 앞의 칸(user·action·command)을
+#   흉내 내지 못한다.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+usage() {
+    kasl_usage "사용법: kasl-shell --reason <사유> [-- <명령> [인자…]]"
+}
+
+# 인자를 읽어 reason과 command(배열)에 넣는다. 비밀번호를 묻기 전에 한 번, kasl로 바뀐 뒤에 한 번 부른다
+parse() {
+    reason=""
+    command=()
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --reason)
+                [[ $# -ge 2 ]] || usage
+                reason="$2"
+                shift 2
+                ;;
+            --reason=*)
+                reason="${1#--reason=}"
+                shift
+                ;;
+            --)
+                shift
+                [[ $# -gt 0 ]] || usage
+                command=("$@")
+                break
+                ;;
+            *) usage ;;
+        esac
+    done
+    [[ -n "$reason" ]] || kasl_usage "--reason <사유>가 필요합니다(서버 접속기록에 남습니다)"
+    kasl_check_reason "$reason" 200
+}
+
+parse "$@"
+kasl_as_service_user "$@"
+parse "$@"
+
+XDG_RUNTIME_DIR="/run/user/$(id -u)"
+DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+export XDG_RUNTIME_DIR DBUS_SESSION_BUS_ADDRESS
+export HOME
+cd "$HOME" || kasl_die "홈 폴더로 이동할 수 없습니다"
+
+if ((${#command[@]} > 0)); then
+    printf -v shown '%q ' "${command[@]}"
+    logger --tag kasl-shell --priority auth.notice -- "user=$KASL_INVOKER action=run command=${shown% } reason=${reason@Q}"
+    code=0
+    "${command[@]}" || code=$?
+    logger --tag kasl-shell --priority auth.notice -- "user=$KASL_INVOKER action=done status=$code"
+    exit "$code"
+fi
+
+logger --tag kasl-shell --priority auth.notice -- "user=$KASL_INVOKER action=open reason=${reason@Q}"
+kasl_info "kasl 사용자의 셸입니다. 끝나면 exit를 입력하세요"
+# 홈의 설정 파일은 읽지 않는다. 대신 읽는 파일이 프롬프트로 kasl임을 보이고, 15분 동안 입력이 없으면 셸을 닫는다(명령이 도는 동안은 재지 않는다)
+code=0
+bash --noprofile --rcfile "$KASL_HOME/lib/kasl-shell.bashrc" -i || code=$?
+logger --tag kasl-shell --priority auth.notice -- "user=$KASL_INVOKER action=close status=$code"
+exit "$code"

@@ -1,0 +1,29 @@
+{
+  "name": "excel-range",
+  "note": "엑셀(버전 2611), A1:C5 복사",
+  "how": "paste 이벤트",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "at": "2026-12-08T11:32:50.805Z",
+  "items": [
+    {
+      "type": "text/plain",
+      "file": "excel-range.txt",
+      "bytes": 103
+    },
+    {
+      "type": "text/html",
+      "file": "excel-range.html",
+      "bytes": 3604
+    },
+    {
+      "type": "text/rtf",
+      "file": "excel-range.rtf",
+      "bytes": 7037
+    },
+    {
+      "type": "image/png",
+      "file": "excel-range.file1.png",
+      "bytes": 4513
+    }
+  ]
+}

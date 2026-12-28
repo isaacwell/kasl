@@ -1,0 +1,11 @@
+/*
+ * 스타일 가이드(개발 전용)의 스타일. 사이트의 관리자 진입 파일처럼 admin.css 하나를 가져온다.
+ * 빌드 결과(dist)가 아니라 소스를 바로 보므로 Tailwind가 클래스를 찾을 경로를 더한다.
+ */
+@import '../styles/admin.css';
+
+@source '../src/admin';
+@source '../src/headless';
+@source '../src/ui';
+@source '../src/routing';
+@source './';

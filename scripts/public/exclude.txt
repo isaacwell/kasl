@@ -1,0 +1,8 @@
+# 공개 저장소에 넣지 않는 경로. 저장소 루트 기준, 한 줄에 하나. 폴더는 /로 끝낸다.
+# ./kasl-repo build public-tree가 공개 트리를 꺼낼 때 이 경로를 뺀다(꺼낸 트리에 남아 있으면 멈춘다).
+# ./kasl-repo check leaks는 여기 적은 경로에 금지 단어·내부 문서 참조 검사(forbidden-word, private-doc, internal-ref)를 하지 않는다. 비밀 값·개인정보 규칙은 그대로 건다.
+# 이 경로가 하나도 없는 트리(공개 트리)에서 check leaks의 금지 단어 규칙은 "해당 없음"이다.
+# 내부 문서: 설계 문서와 결정 기록, 금지 단어 목록(실제 이름이 적혀 있다), 내부 지침
+internal-docs/
+# 사전 검증 코드. git에서도 빼지만(.gitignore) 공개 트리를 만들 때 한 번 더 막는다
+spikes/

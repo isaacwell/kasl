@@ -1,0 +1,25 @@
+# kasl-access-record-export@<사이트>.service — 서버 접속기록 하루치 파일 만들기
+# docs/environment/roles/server-access.md. journald를 읽으므로 root로 돈다. 네트워크가 없고 비밀 값을 갖지 않는다.
+# 올리는 것은 kasl 사용자의 <사이트>-audit-upload가 한다.
+[Unit]
+Description=KASL %i 서버 접속기록 내보내기
+
+[Service]
+Type=oneshot
+ExecStart=/opt/kasl/host/kasl-access-record-export %i
+Nice=10
+PrivateNetwork=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+ReadWritePaths=/srv/%i/status /srv/%i/export/host /srv/%i/logs/access -/var/lib/kasl-operators
+PrivateTmp=yes
+# 사이트 폴더(kasl 소유)에는 root 권한으로 쓰지 않는다: 스크립트가 kasl 권한으로 내려서 쓴다(setpriv).
+# /var/lib/kasl-operators(root 소유)에서는 보관 기간이 지난 운영자 기록을 지운다.
+# 그래서 남기는 권한은 모든 파일을 읽는 것(journald)과 권한을 내리는 것뿐이다
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_SETUID CAP_SETGID
+TimeoutStartSec=30min

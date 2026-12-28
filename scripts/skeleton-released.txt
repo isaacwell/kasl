@@ -1,0 +1,7 @@
+# 릴리스한 버전의 사이트 템플릿 지문 (./kasl-repo test new-site ①-3).
+# 템플릿 원본(tools/kasl-new-site/src/main/site-template)이 직전 릴리스와 달라졌는데 이 버전의 업그레이드 안내
+# (tools/kasl-devtools/src/main/resources/kasl/upgrade/<버전>.txt)가 없으면 test new-site가 실패한다: 이미 만든 사이트는
+# 관리 사본 밖의 템플릿 변경을 받지 못하므로 할 일을 안내에 적는다.
+# 손으로 고치지 않는다. 릴리스할 때 `./kasl-repo release freeze <버전>`이 한 줄을 더한다.
+# 첫 릴리스 전에는 비어 있다(검사는 지금 지문을 보이고 건너뛴다).
+# 형식: <버전> <sha256>

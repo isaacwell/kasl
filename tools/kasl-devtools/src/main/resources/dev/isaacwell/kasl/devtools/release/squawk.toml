@@ -1,0 +1,21 @@
+# squawk 설정: 스키마 변경 SQL에서 테이블을 오래 잠그는 문장을 찾는다 (./kasl check code. squawk 2.75.0으로 확인한 키다).
+# KASL 기본값이다. 사이트 루트에 .squawk.toml을 두면 이 파일 대신 그것을 쓴다(./kasl check code가 경고한다).
+# 오래 잠그는 변경이 꼭 필요하면 그 파일 첫 줄에 "-- kasl:maintenance-required"를 적는다(점검 모드로 배포한다).
+pg_version = "18"
+
+# 스키마 변경은 파일마다 한 트랜잭션으로 실행된다(Flyway).
+assume_in_transaction = true
+
+excluded_rules = [
+    # 한 번 적용한 파일은 다시 실행되지 않으므로 IF NOT EXISTS를 요구하지 않는다.
+    "prefer-robust-stmts",
+    # 잠금 대기 한도와 문장 실행 한도는 파일마다 SET으로 적지 않는다: 스키마 변경을 실행하는 migrate 모드가 모든
+    # 연결에 건다(kasl.migrate.lock-timeout 기본 5초, kasl.migrate.statement-timeout 기본 60초. CONCURRENTLY가 든
+    # 파일은 kasl.migrate.concurrent-statement-timeout 기본 30분. 점검 표시가 있는 변경을 허용한 실행에서만 푼다).
+    # KASL의 KaslMigrator와 그 테스트가 근거다.
+    "require-lock-timeout",
+    "require-statement-timeout",
+    # 버전 번호(html_sanitizer_version), 정렬 순서(sort_order)처럼 범위가 작은 값에는 integer를 쓴다.
+    # id와 외래 키는 bigint다(레시피의 견본을 따른다). 이 규칙은 열의 뜻을 가리지 못해 그런 열까지 지적한다.
+    "prefer-bigint-over-int",
+]

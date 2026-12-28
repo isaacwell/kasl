@@ -1,0 +1,11 @@
+# @SITE@-backend.network — app, db. 인터넷 없음
+# docs/manual/operator/01-overview.md "컨테이너 네트워크"
+# 외부 PostgreSQL(DB_MODE=external)이면 만들지 않는다: app과 스키마 변경은 outbound 네트워크의 아웃바운드 프록시로 외부 DB에 닿는다
+# kasl-render-if: DB_MODE=container
+[Unit]
+Description=KASL @SITE@ 네트워크 backend
+
+[Network]
+NetworkName=@SITE@-backend
+Subnet=10.90.1.0/24
+Internal=true

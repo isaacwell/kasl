@@ -1,0 +1,854 @@
+/*
+ * 기본 UI 부품의 모양 가운데 Tailwind 클래스로 적기 어려운 것(입력란의 아래 선, 직접 그린 체크박스, 슬라이더 손잡이,
+ * 분할 막대, 스핀 버튼, 도구 모음, 버튼의 대비 테마 모양). 관리자·공개 화면이 함께 쓴다(base.css가 가져온다).
+ * 색은 토큰만 쓴다. 부품은 아래 `kasl-*` 클래스를 붙이고, 여백·크기 같은 나머지는 Tailwind 클래스로 준다.
+ *
+ * 층(layer): 부품 모양은 components 층이라 부품에 붙인 Tailwind 유틸리티(여백, 폭)가 이긴다.
+ * Windows 대비 테마와 "선명하게"의 쓸 수 없는 모양처럼 유틸리티보다 앞서야 하는 규칙은 층 밖에 둔다.
+ * 클래스의 쓰임은 `docs/recipes/components.md` "모양 클래스"에 있다.
+ */
+/* stylelint-disable no-descending-specificity -- 부품마다 평소·마우스·초점·오류·쓸 수 없음의 차례로 모아 둔다 */
+
+/*
+ * 입력란과 그 옆에 붙는 버튼(`Combobox`의 `aside`, 예: [태그 추가])의 두 칸: 입력란은 다른 입력란과 같은 최대 폭(36rem),
+ * 버튼은 제 폭. 버튼은 입력란과 같은 줄에서 같은 높이로 늘어난다
+ */
+@utility field-aside-cols {
+  grid-template-columns: minmax(0, var(--container-xl)) auto;
+}
+
+/*
+ * 공개 목록의 검색 줄: 검색 칸이 남는 폭을 모두 쓰고 [검색]은 제 폭이다. 레이블, 칸, 오류를 첫 열의 세 줄로 두고 버튼을 칸의 줄에
+ * 놓아, 오류가 보여도 버튼이 칸에서 어긋나지 않게 한다
+ */
+@utility search-row-cols {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/*
+ * 한 줄에 놓는 칸(`FieldRow`)의 한 칸: 12rem 이상을 차지하고 남는 자리를 나눠 가진다. 자리가 모자라면 다음 줄로 넘어간다.
+ * 폭(`width`)을 준 칸은 그 최대 폭에서 멈춘다. 임의 값 대신 여기서 이름을 붙인다.
+ */
+@utility field-row-item {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+/*
+ * 칸을 세로로 쌓는 단(`formColumnClass`: 폼, 글 편집 화면의 본문 단)의 폭. 글과 칸은 읽기 좋은 48rem까지다.
+ * 본문 편집기는 넓을수록 쓰기 편하므로(표, 이미지, 도구 모음의 줄 수) 편집기를 놓은 단은 놓인 자리의 너비를 모두 쓰고,
+ * 편집기가 아닌 직계 자식만 48rem으로 묶는다. 칸마다의 폭(`max-w-*` 유틸리티, 제목의 `width="wide"`)은 층이 뒤라 그대로 이긴다.
+ * `data-kasl-member-body`는 회원의 본문 칸이 편집기를 받는 동안의 자리다(받은 뒤 폭이 바뀌지 않게 한다)
+ */
+@layer components {
+  .kasl-form {
+    max-width: var(--container-3xl);
+  }
+
+  .kasl-form:has([data-kasl-body-field], [data-kasl-member-body]) {
+    max-width: none;
+  }
+
+  .kasl-form:has([data-kasl-body-field], [data-kasl-member-body])
+    > :not(
+      [data-kasl-body-field],
+      [data-kasl-member-body],
+      :has([data-kasl-body-field], [data-kasl-member-body])
+    ) {
+    max-width: var(--container-3xl);
+  }
+}
+
+/*
+ * 테두리 있는 보통 크기 버튼(`buttonClass`)의 옆 여백: 테두리가 2px이라 px-4에서 1px을 줄여
+ * 1px 테두리에 px-4를 둔 버튼과 폭이 같게 한다. 높이는 min-h가 정한다. 작은 버튼은 1px 테두리라 px-3 그대로다
+ */
+@utility kasl-button-px {
+  padding-inline: calc(1rem - 1px);
+}
+
+/* ---------- 입력란의 채움과 옆 선 ----------
+ * 입력란은 채움 + 아래 선(Carbon)이다. 채움은 놓인 판에 따라 불투명한 색이다: 흰 판(`bg-surface`) 위에서는
+ * 한 단 올린 바탕(surface-raised), 회색 상자(`bg-surface-raised`) 안에서는 상자보다 밝은 색(바탕 65% 섞음).
+ * 판 클래스가 변수만 바꾸므로 부품은 어느 판에 놓였는지 몰라도 된다.
+ * 글자 색을 겹치는 반투명 채움은 쓰지 않는다: 회색 상자 안에서 상자보다 어두워 무거워 보이고, 바탕이 비쳐 선과 채움의 대비를 계산값으로 잴 수 없다.
+ * 마우스를 올리면 채움이 한 단 진해진다(글자 색 7%, 회색 상자 안 6%).
+ * "선명하게"에서는 채움 대신 흰 바탕에 네 변 테두리(line-input, 오류면 위험 색)를 둔다(경계를 아래 선 하나에 맡기지 않는다). */
+@layer base {
+  :root,
+  .bg-surface {
+    --kasl-control-fill: var(--color-surface-raised);
+    --kasl-control-fill-hover: color-mix(
+      in sRGB,
+      var(--color-text) 7%,
+      var(--color-surface-raised)
+    );
+    --kasl-control-side: 0 0 #0000;
+    --kasl-control-error-side: 0 0 #0000;
+  }
+
+  .bg-surface-raised {
+    --kasl-control-fill: color-mix(in sRGB, var(--color-surface) 65%, var(--color-surface-raised));
+    --kasl-control-fill-hover: color-mix(
+      in sRGB,
+      var(--color-text) 6%,
+      color-mix(in sRGB, var(--color-surface) 65%, var(--color-surface-raised))
+    );
+  }
+
+  :root[data-contrast='more'],
+  :root[data-contrast='more'] :is(.bg-surface, .bg-surface-raised) {
+    --kasl-control-fill: var(--color-surface);
+    --kasl-control-fill-hover: var(--color-surface-raised);
+    --kasl-control-side: inset 0 0 0 1px var(--color-line-input);
+    --kasl-control-error-side: inset 0 0 0 1px var(--color-danger);
+  }
+
+  @media (prefers-contrast: more) {
+    :root,
+    .bg-surface,
+    .bg-surface-raised {
+      --kasl-control-fill: var(--color-surface);
+      --kasl-control-fill-hover: var(--color-surface-raised);
+      --kasl-control-side: inset 0 0 0 1px var(--color-line-input);
+      --kasl-control-error-side: inset 0 0 0 1px var(--color-danger);
+    }
+  }
+}
+
+@layer components {
+  /* ---------- 입력란(한 줄·여러 줄·선택 칸·콤보 상자 입력) ----------
+   * 선택 칸은 `<select>`가 아니라 직접 그린 칸(`role="combobox"`)이라 쓸 수 없음은 `aria-disabled`로도 맞춘다.
+   * 선은 테두리 대신 안쪽 그림자로 그린다: 초점의 네 변 선이 크기를 바꾸지 않고, 아래 선이 옆 선 위에 겹쳐도 모서리가 갈리지 않는다.
+   * 위 모서리만 둥글고 아래는 각진다(아래 선이 끝까지 곧다).
+   * 평소: 채움 + 아래 선 2px(line-strong). 마우스: 채움 한 단 진하게 + 아래 선 보조 글자 색.
+   * 초점: 아래 선 하나가 네 변 2px 초점 색 테두리로 바뀐다(모양이 바뀌어 색각 이상에서도 구별된다). 채움은 평소 그대로이고
+   * 마우스를 올려도 바뀌지 않는다. outline은 투명하게 남겨 Windows 대비 테마에서 보인다.
+   * 오류: 위험 색 옅은 바탕 + 아래 선 2px 위험 색(마우스·초점에도 바탕 그대로), 초점이면 네 변 2px 위험 색.
+   * 쓸 수 없음: 채움 없이 아래 선 2px 장식 선(line), 글자 보조 색, 마우스 반응 없음.
+   * 마우스 반응은 변수(--kasl-control-edge, --kasl-control-bg)로만 바꾸고 오류·초점·쓸 수 없음은 속성을 직접 준다:
+   * 마우스 규칙의 선택자가 더 구체적이어도 오류·초점 모양이 이긴다. */
+  .kasl-control {
+    --kasl-control-edge: var(--color-line-strong);
+    --kasl-control-bg: var(--kasl-control-fill);
+
+    border: 0;
+    border-radius: var(--radius-control) var(--radius-control) 0 0;
+    background-color: var(--kasl-control-bg);
+    box-shadow:
+      inset 0 -2px 0 0 var(--kasl-control-edge),
+      var(--kasl-control-side);
+    color: var(--color-text);
+  }
+
+  /* 시각 칸: 컴퓨터의 Chrome·Edge가 여는 시간 선택 창에는 확인 버튼이 없어 밖을 눌러야 닫힌다. 창을 여는 아이콘을 숨겨 직접 입력하게
+   * 한다(Firefox·Safari와 같다). 휴대전화는 칸을 누르면 확인 버튼이 있는 운영체제의 창이 그대로 열린다 */
+  .kasl-control[type='time']::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+
+  .kasl-control:hover:not(:disabled, [aria-disabled='true'], :focus-visible) {
+    --kasl-control-edge: var(--color-text-muted);
+  }
+
+  .kasl-control:hover:not(:disabled, [aria-disabled='true'], :focus) {
+    --kasl-control-bg: var(--kasl-control-fill-hover);
+  }
+
+  .kasl-control[aria-invalid='true'] {
+    background-color: var(--color-danger-surface);
+    box-shadow:
+      inset 0 -2px 0 0 var(--color-danger),
+      var(--kasl-control-error-side);
+  }
+
+  .kasl-control:focus-visible {
+    outline-color: transparent;
+    box-shadow: inset 0 0 0 2px var(--color-focus-ring);
+  }
+
+  .kasl-control[aria-invalid='true']:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--color-danger);
+  }
+
+  .kasl-control:is(:disabled, [aria-disabled='true']) {
+    background-color: transparent;
+    box-shadow:
+      inset 0 -2px 0 0 var(--color-line),
+      var(--kasl-control-side);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+
+  /* ---------- 스핀 버튼 [− 값 +] ----------
+   * 감싼 상자가 입력란과 같은 채움 + 아래 선 2px이고, 초점·오류·쓸 수 없음도 입력란과 같다(초점이면 상자 네 변 2px).
+   * −·+ 칸은 양 끝의 40px 정사각이다. 칸 사이에 높이 60%의 옅은 구분선.
+   * 마우스를 올리면 그 칸만 한 단 진하게. 최솟값·최댓값에서는 그 칸의 아이콘을 옅게 한다(누를 수 없다). */
+  .kasl-spin {
+    --kasl-control-edge: var(--color-line-strong);
+    --kasl-control-bg: var(--kasl-control-fill);
+
+    display: inline-flex;
+    align-items: stretch;
+    width: fit-content;
+    border-radius: var(--radius-control) var(--radius-control) 0 0;
+    background-color: var(--kasl-control-bg);
+    box-shadow:
+      inset 0 -2px 0 0 var(--kasl-control-edge),
+      var(--kasl-control-side);
+  }
+
+  .kasl-spin:hover:not(:has(> .kasl-spin-input:is(:disabled, :focus-visible))) {
+    --kasl-control-edge: var(--color-text-muted);
+  }
+
+  .kasl-spin:hover:not(:has(> .kasl-spin-input:is(:disabled, :focus))) {
+    --kasl-control-bg: var(--kasl-control-fill-hover);
+  }
+
+  .kasl-spin:has(> .kasl-spin-input[aria-invalid='true']) {
+    background-color: var(--color-danger-surface);
+    box-shadow:
+      inset 0 -2px 0 0 var(--color-danger),
+      var(--kasl-control-error-side);
+  }
+
+  .kasl-spin:has(> .kasl-spin-input:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--color-focus-ring);
+  }
+
+  .kasl-spin:has(> .kasl-spin-input[aria-invalid='true']:focus-visible) {
+    box-shadow: inset 0 0 0 2px var(--color-danger);
+  }
+
+  .kasl-spin:has(> .kasl-spin-input:disabled) {
+    background-color: transparent;
+    box-shadow:
+      inset 0 -2px 0 0 var(--color-line),
+      var(--kasl-control-side);
+  }
+
+  .kasl-spin-input {
+    width: 4.5rem;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .kasl-spin-input:focus-visible {
+    outline-color: transparent;
+  }
+
+  .kasl-spin-input:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+
+  .kasl-spin-button {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    min-height: 2.5rem;
+    border: 0;
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .kasl-spin-button::before {
+    content: '';
+    position: absolute;
+    inset-block: 20%;
+    border-inline-start: 1px solid var(--color-line);
+  }
+
+  .kasl-spin-button:first-child {
+    border-start-start-radius: var(--radius-control);
+  }
+
+  .kasl-spin-button:first-child::before {
+    inset-inline-end: 0;
+  }
+
+  .kasl-spin-button:last-child {
+    border-start-end-radius: var(--radius-control);
+  }
+
+  .kasl-spin-button:last-child::before {
+    inset-inline-start: 0;
+  }
+
+  .kasl-spin-button:hover:not(:disabled) {
+    background: color-mix(in sRGB, var(--color-text) 8%, transparent);
+  }
+
+  .kasl-spin-button:disabled {
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+  }
+
+  /* 선명하게에서는 보조 글자가 본문 글자와 같아지므로 반투명으로 밝기 차이를 남긴다 */
+  .kasl-spin-button:disabled > * {
+    opacity: 0.4;
+  }
+
+  /* ---------- 체크박스·라디오 ----------
+   * 브라우저의 모양(appearance)으로는 초점 선이 모양을 따르지 않아(체크박스는 엔진마다 사각형) 직접 그린다.
+   * 초점 선(base.css의 2px 틈 + 2px 선)이 체크박스의 둥근 모서리, 라디오의 원을 따른다.
+   * 체크 표시·가운데 점·일부 선택 줄은 테두리로 그려 Windows 대비 테마에서도 남는다.
+   * 체크박스 켜짐은 채움 토큰(흰 체크), 라디오의 고름은 표시 토큰(테두리와 점). */
+  .kasl-check {
+    display: inline-grid;
+    box-sizing: border-box;
+    margin: 0;
+    border: 2px solid var(--color-line-input);
+    border-radius: 0.25rem;
+    background-color: var(--color-surface);
+    appearance: none;
+    cursor: pointer;
+    place-content: center;
+  }
+
+  .kasl-check[type='radio'] {
+    border-radius: 50%;
+  }
+
+  .kasl-check:hover:not(:disabled, [aria-disabled='true']) {
+    border-color: var(--color-text-muted);
+  }
+
+  .kasl-check[type='checkbox']:is(:checked, :indeterminate) {
+    border-color: var(--color-primary-fill);
+    background-color: var(--color-primary-fill);
+  }
+
+  .kasl-check[type='checkbox']:checked::before {
+    content: '';
+    width: 0.4375rem;
+    height: 0.8125rem;
+    border: solid var(--color-on-primary-fill);
+    border-width: 0 3px 3px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
+
+  /* 일부 선택: 가로줄(색이 아니라 모양으로 구별, KWCAG 5.4.1) */
+  .kasl-check[type='checkbox']:indeterminate::before {
+    content: '';
+    width: 0.625rem;
+    border-top: 3px solid var(--color-on-primary-fill);
+  }
+
+  .kasl-check[type='radio']:checked {
+    border-color: var(--color-primary);
+  }
+
+  .kasl-check[type='radio']:checked::before {
+    content: '';
+    box-sizing: border-box;
+    width: 0.625rem;
+    height: 0.625rem;
+    border: 5px solid var(--color-primary);
+    border-radius: 50%;
+  }
+
+  /* 이유가 있어 고를 수 없는 라디오는 초점을 받으므로 aria-disabled로 같은 모양을 준다 */
+  .kasl-check:is(:disabled, [aria-disabled='true']) {
+    border-color: var(--color-line);
+    background-color: var(--color-surface-raised);
+    cursor: not-allowed;
+  }
+
+  .kasl-check[type='checkbox']:is(:checked, :indeterminate):is(:disabled, [aria-disabled='true']) {
+    border-color: var(--color-text-muted);
+    background-color: var(--color-text-muted);
+  }
+
+  .kasl-check[type='radio']:checked:is(:disabled, [aria-disabled='true']) {
+    border-color: var(--color-text-muted);
+  }
+
+  .kasl-check[type='radio']:checked:is(:disabled, [aria-disabled='true'])::before {
+    border-color: var(--color-text-muted);
+  }
+
+  /* 오류: 입력란의 오류와 같다. 상자 테두리 2px과 위험 색 옅은 바탕이고, 바탕은 상자만으로는 작아 레이블까지 한 줄 전체에 깐다.
+   * 줄은 상자를 바로 감싼 요소라 화면마다 클래스를 더하지 않아도 된다. 바탕의 바깥 여백은 그림자로 그려 배치가 밀리지 않고,
+   * 6px이라 초점 선(틈 2px + 선 2px)이 바탕 안에 들며 묶음에서는 줄 사이(6~8px)가 이어진다.
+   * 라디오는 오류를 받지 않으므로 묶음(radiogroup)의 상태를 따른다. 고른 표시와 채움은 그대로 둔다. 쓸 수 없는 칸은 바꾸지 않는다 */
+  .kasl-check:is([aria-invalid='true'], [role='radiogroup'][aria-invalid='true'] *):not(
+      :disabled,
+      [aria-disabled='true']
+    ) {
+    border-color: var(--color-danger);
+  }
+
+  :has(
+    > .kasl-check:is([aria-invalid='true'], [role='radiogroup'][aria-invalid='true'] *):not(
+        :disabled,
+        [aria-disabled='true']
+      )
+  ) {
+    background-color: var(--color-danger-surface);
+    box-shadow: 0 0 0 6px var(--color-danger-surface);
+  }
+
+  /* ---------- 체크박스·라디오·스위치의 마우스 반응 ----------
+   * 상자(스위치는 막대) 둘레에 3px 옅은 판을 두른다. 고른 상태든 아니든 같고, 쓸 수 없으면 없다.
+   * 레이블을 눌러도 바뀌므로 레이블 글자 위에서도 나타난다: 바로 뒤의 레이블, 바로 뒤 묶음 안의 레이블(라디오의 레이블과
+   * 도움말), 감싸는 레이블(표의 행 선택). 초점 선(2px 틈 + 2px 선)은 그림자 위에 그려지므로 겹쳐도 보인다.
+   * Windows 대비 테마는 그림자가 지워지므로 점선 outline으로 그린다(아래 forced-colors). */
+  :is(.kasl-check, .kasl-switch):not(:disabled, [aria-disabled='true']):is(
+      :hover,
+      :has(+ label:hover),
+      :has(+ * label:hover)
+    ),
+  label:hover > :is(.kasl-check, .kasl-switch):not(:disabled, [aria-disabled='true']) {
+    box-shadow: 0 0 0 3px color-mix(in sRGB, var(--color-text) 12%, transparent);
+  }
+
+  /* ---------- 슬라이더 ----------
+   * 막대 4px(line-strong), 고른 구간은 대표 색(표시) 6px: 색 없이도 굵기로 구별한다.
+   * 손잡이는 세로로 선 알약(14×28px, 대표 색 채움 + 바탕색 2px 테두리). 누를 자리는 입력 전체(높이 40px)다.
+   * 초점: 바탕색 테두리가 틈이 되고 그 바깥에 2px 초점 선(알약 모양). 고른 구간의 끝은 부품이 --kasl-range-pct로 준다. */
+  .kasl-range {
+    --kasl-range-pct: 50%;
+    --kasl-range-fill: var(--color-primary);
+
+    min-height: 2.5rem;
+    background: transparent;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .kasl-range:disabled {
+    --kasl-range-fill: var(--color-text-muted);
+
+    cursor: not-allowed;
+  }
+
+  .kasl-range::-webkit-slider-runnable-track {
+    height: 6px;
+    border: 0;
+    border-radius: 9999px;
+    background:
+      linear-gradient(
+        to right,
+        var(--kasl-range-fill) var(--kasl-range-pct),
+        transparent var(--kasl-range-pct)
+      ),
+      linear-gradient(var(--color-line-strong), var(--color-line-strong)) center / 100% 4px
+        no-repeat;
+  }
+
+  .kasl-range:dir(rtl)::-webkit-slider-runnable-track {
+    background:
+      linear-gradient(
+        to left,
+        var(--kasl-range-fill) var(--kasl-range-pct),
+        transparent var(--kasl-range-pct)
+      ),
+      linear-gradient(var(--color-line-strong), var(--color-line-strong)) center / 100% 4px
+        no-repeat;
+  }
+
+  .kasl-range::-webkit-slider-thumb {
+    box-sizing: border-box;
+    width: 14px;
+    height: 28px;
+    margin-top: -11px;
+    border: 2px solid var(--color-surface);
+    border-radius: 9999px;
+    background: var(--kasl-range-fill);
+    appearance: none;
+  }
+
+  .kasl-range::-moz-range-track {
+    height: 4px;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-line-strong);
+  }
+
+  .kasl-range::-moz-range-progress {
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--kasl-range-fill);
+  }
+
+  .kasl-range::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 14px;
+    height: 28px;
+    border: 2px solid var(--color-surface);
+    border-radius: 9999px;
+    background: var(--kasl-range-fill);
+  }
+
+  .kasl-range:hover:not(:disabled)::-webkit-slider-thumb {
+    box-shadow: 0 0 0 4px color-mix(in sRGB, var(--color-primary) 22%, transparent);
+  }
+
+  .kasl-range:hover:not(:disabled)::-moz-range-thumb {
+    box-shadow: 0 0 0 4px color-mix(in sRGB, var(--color-primary) 22%, transparent);
+  }
+
+  .kasl-range:focus-visible {
+    outline-color: transparent;
+  }
+
+  .kasl-range:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 2px var(--color-focus-ring);
+  }
+
+  .kasl-range:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 2px var(--color-focus-ring);
+  }
+
+  /* 범위 슬라이더: 손잡이 상자(24×24px)는 투명한 누를 자리이고 알약은 그 안의 ::before다. 초점 선도 알약에 */
+  .kasl-thumb {
+    border: 0;
+    background: transparent;
+  }
+
+  .kasl-thumb::before {
+    content: '';
+    position: absolute;
+    inset: -2px 5px;
+    box-sizing: border-box;
+    border: 2px solid var(--color-surface);
+    border-radius: 9999px;
+    background: var(--color-primary);
+  }
+
+  .kasl-thumb:hover:not([aria-disabled='true'])::before {
+    box-shadow: 0 0 0 4px color-mix(in sRGB, var(--color-primary) 22%, transparent);
+  }
+
+  .kasl-thumb:focus-visible {
+    outline-color: transparent;
+  }
+
+  .kasl-thumb:focus-visible::before {
+    box-shadow: 0 0 0 2px var(--color-focus-ring);
+  }
+
+  .kasl-thumb[aria-disabled='true']::before {
+    background: var(--color-text-muted);
+  }
+
+  /* ---------- 게이지 ----------
+   * 슬라이더 막대와 같은 모양: 틀은 가운데 4px(line-strong, ::before), 채운 부분은 6px 대표 색. 기본 <meter>의 막대는
+   * 브라우저마다 속 구조가 달라 다시 칠해지지 않으므로 일반 요소로 그리고 <meter>는 화면에서만 숨긴다(Meter.tsx). */
+  .kasl-meter::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 4px;
+    border-radius: 9999px;
+    background: var(--color-line-strong);
+    translate: 0 -50%;
+  }
+
+  .kasl-meter-fill {
+    background: var(--color-primary);
+  }
+
+  /* ---------- 분할 막대 ----------
+   * 누를 자리는 24px 띠(2.5.8), 가운데 1px 구분선(line)과 가운데 점 여섯 개 손잡이(line-strong, 끌 수 있음을 알린다).
+   * 마우스를 올리거나 끄는 중에는 선이 대표 색 2px. 선은 테두리로 그려 Windows 대비 테마에서도 남는다. */
+  .kasl-splitter {
+    position: relative;
+    background: transparent;
+  }
+
+  .kasl-splitter::before {
+    content: '';
+    position: absolute;
+  }
+
+  .kasl-splitter-col::before {
+    inset-block: 0;
+    inset-inline-start: 50%;
+    border-inline-start: 1px solid var(--color-line);
+    translate: -50% 0;
+  }
+
+  .kasl-splitter-row::before {
+    inset-inline: 0;
+    top: 50%;
+    border-top: 1px solid var(--color-line);
+    translate: 0 -50%;
+  }
+
+  .kasl-splitter-col:is(:hover, :active)::before {
+    border-inline-start: 2px solid var(--color-primary);
+  }
+
+  .kasl-splitter-row:is(:hover, :active)::before {
+    border-top: 2px solid var(--color-primary);
+  }
+
+  .kasl-splitter::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    translate: -50% -50%;
+    background:
+      radial-gradient(circle, var(--color-line-strong) 1.5px, transparent 1.9px) 0 0 / 5px 5px,
+      var(--color-surface);
+  }
+
+  .kasl-splitter-col::after {
+    width: 10px;
+    height: 15px;
+  }
+
+  .kasl-splitter-row::after {
+    width: 15px;
+    height: 10px;
+  }
+}
+
+@layer utilities {
+  /* ---------- 도구 모음의 버튼 ----------
+   * 토글 버튼·라디오 버튼·메뉴 버튼의 안 눌린 모양을 하나로: 테두리 1px(line-button, 편집기 도구 모음과 같다), 15px, 굵기 600.
+   * 버튼이 빽빽하게 모여 있어 다른 버튼의 2px 테두리는 무겁다. 테두리가 줄어든 만큼 옆 여백을 늘려 크기는 그대로다.
+   * 누름·고름은 테두리가 글자 색, 굵기 700, 선택 바탕이고, 안쪽 그림자 1px을 더해 테두리가 2px로 보인다(크기는 그대로):
+   * 1px로는 안 눌린 테두리와 굵기 차이가 없어 색의 밝기에만 기대게 된다. 색만이 아니라 굵기로도 구별한다. */
+  .kasl-toolbar button {
+    border-width: 1px;
+    font-size: var(--text-control);
+    font-weight: 600;
+  }
+
+  .kasl-toolbar button:is(.kasl-button-px, .px-4) {
+    padding-inline: calc(1rem + 1px);
+  }
+
+  .kasl-toolbar button:not(:disabled, [aria-disabled='true']) {
+    border-color: var(--color-line-button);
+  }
+
+  .kasl-toolbar button:not(:disabled, [aria-disabled='true']):hover {
+    border-color: var(--color-text-muted);
+  }
+
+  .kasl-toolbar
+    button:not(:disabled, [aria-disabled='true']):is([aria-pressed='true'], [aria-checked='true']) {
+    border-color: var(--color-text);
+    background-color: var(--color-selected);
+    box-shadow: inset 0 0 0 1px var(--color-text);
+    font-weight: 700;
+  }
+}
+
+/* ---------- 선명하게: 쓸 수 없는 버튼·입력란은 점선 테두리 ----------
+ * 색이 아닌 모양으로도 구별한다. 입력란은 평소 그림자 선이라 쓸 수 없을 때만 네 변 1px 점선 테두리로 바꾼다.
+ * 부품의 테두리 유틸리티보다 앞서야 해서 층 밖에 둔다 */
+:root[data-contrast='more'] button:is(:disabled, [aria-disabled='true']),
+:root[data-contrast='more'] a.rounded-control[aria-disabled='true'] {
+  border-style: dashed;
+}
+
+/* 테두리 없는 버튼은 평소 테두리가 투명하므로 점선이 보이게 색을 준다 */
+:root[data-contrast='more'] .kasl-button-quiet:is(:disabled, [aria-disabled='true']) {
+  border-color: var(--color-line);
+}
+
+:root[data-contrast='more'] .kasl-control:is(:disabled, [aria-disabled='true']) {
+  border: 1px dashed var(--color-line-input);
+  box-shadow: none;
+}
+
+@media (prefers-contrast: more) {
+  button:is(:disabled, [aria-disabled='true']),
+  a.rounded-control[aria-disabled='true'] {
+    border-style: dashed;
+  }
+
+  .kasl-button-quiet:is(:disabled, [aria-disabled='true']) {
+    border-color: var(--color-line);
+  }
+
+  .kasl-control:is(:disabled, [aria-disabled='true']) {
+    border: 1px dashed var(--color-line-input);
+    box-shadow: none;
+  }
+}
+
+/* ---------- Windows 대비 테마 ----------
+ * 그림자와 그라데이션이 지워지므로 테두리로 다시 그린다: 입력란은 1px 테두리에 아래 2px(오류는 네 변 2px),
+ * 초점이면 네 변 2px과 시스템 강조 색의 초점 선.
+ * 주·위험 버튼은 채우지 않고 ButtonFace + ButtonText 2px 테두리. 선택됨·지금 위치·누름 상태도 Highlight로 채우지 않고
+ * 글자는 CanvasText, 2px Highlight 테두리로 그린다.
+ * 쓸 수 없는 요소는 GrayText(글자·테두리, 안의 아이콘도). */
+@media (forced-colors: active) {
+  .kasl-control,
+  .kasl-spin {
+    border: 1px solid CanvasText;
+    border-bottom-width: 2px;
+  }
+
+  .kasl-control[aria-invalid='true'],
+  .kasl-spin:has(> .kasl-spin-input[aria-invalid='true']) {
+    border-width: 2px;
+  }
+
+  /* 위험 색과 옅은 바탕이 남지 않으므로 굵기로 구별한다. 상자 크기는 그대로다 */
+  .kasl-check:is([aria-invalid='true'], [role='radiogroup'][aria-invalid='true'] *):not(
+      :disabled,
+      [aria-disabled='true']
+    ) {
+    border-width: 4px;
+  }
+
+  .kasl-control:focus-visible,
+  .kasl-spin:has(> .kasl-spin-input:focus-visible) {
+    border-width: 2px;
+  }
+
+  .kasl-control:focus-visible,
+  .kasl-spin-input:focus-visible,
+  .kasl-range:focus-visible,
+  .kasl-thumb:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .kasl-spin-input {
+    border: 0;
+  }
+
+  /* 막대의 그라데이션이 지워지지 않게 강제 색을 끄고 시스템 색으로 직접 그린다 */
+  .kasl-range {
+    forced-color-adjust: none;
+  }
+
+  .kasl-range::-webkit-slider-runnable-track {
+    background:
+      linear-gradient(to right, Highlight var(--kasl-range-pct), transparent var(--kasl-range-pct)),
+      linear-gradient(CanvasText, CanvasText) center / 100% 4px no-repeat;
+  }
+
+  .kasl-range::-webkit-slider-thumb {
+    border-color: Canvas;
+    background: Highlight;
+  }
+
+  .kasl-range::-moz-range-track {
+    background: CanvasText;
+  }
+
+  .kasl-range::-moz-range-progress {
+    background: Highlight;
+  }
+
+  .kasl-range::-moz-range-thumb {
+    border-color: Canvas;
+    background: Highlight;
+  }
+
+  /* 게이지: 배경색이 Canvas로 바뀌지 않게 강제 색을 끄고 슬라이더와 같은 시스템 색으로 그린다 */
+  .kasl-meter {
+    forced-color-adjust: none;
+  }
+
+  .kasl-meter::before {
+    background: CanvasText;
+  }
+
+  .kasl-meter-fill {
+    background: Highlight;
+  }
+
+  /* 점(그라데이션)이 보이지 않으므로 손잡이를 점선 두 줄(테두리)로 */
+  .kasl-splitter-col::after {
+    width: 8px;
+    border-inline: 2px dotted;
+    background: Canvas;
+  }
+
+  .kasl-splitter-row::after {
+    height: 8px;
+    border-block: 2px dotted;
+    background: Canvas;
+  }
+
+  /* 도구 모음의 누름·고름: 채우지 않고 글자는 CanvasText, 2px Highlight 테두리와 굵은 글자(위의 700 그대로)다.
+   * Highlight 위의 HighlightText는 대비가 팔레트에 달리고, 강제 색을 끄지 않으면 글자 뒤 판(backplate)이 Canvas로 깔린다.
+   * 안쪽 그림자는 이 테마에서 지워지므로 테두리 자체를 2px로 하고, 두꺼워진 1px만큼 옆 여백을 줄여 크기는 그대로다 */
+  .kasl-toolbar
+    button:not(:disabled, [aria-disabled='true']):is([aria-pressed='true'], [aria-checked='true']) {
+    border-width: 2px;
+    border-color: Highlight;
+    background-color: transparent;
+    color: CanvasText;
+  }
+
+  .kasl-toolbar
+    button:not(:disabled, [aria-disabled='true']):is(
+      [aria-pressed='true'],
+      [aria-checked='true']
+    ):is(.kasl-button-px, .px-4) {
+    padding-inline: 1rem;
+  }
+
+  .kasl-toolbar
+    button:not(:disabled, [aria-disabled='true']):is(
+      [aria-pressed='true'],
+      [aria-checked='true']
+    ).px-3 {
+    padding-inline: calc(0.75rem - 1px);
+  }
+
+  /* 체크박스·라디오·스위치의 마우스 반응: 그림자 대신 점선. 초점 선이 있으면 초점 선을 그대로 둔다 */
+  :is(.kasl-check, .kasl-switch):not(:disabled, [aria-disabled='true'], :focus-visible):is(
+      :hover,
+      :has(+ label:hover),
+      :has(+ * label:hover)
+    ),
+  label:hover
+    > :is(.kasl-check, .kasl-switch):not(:disabled, [aria-disabled='true'], :focus-visible) {
+    box-shadow: none;
+    outline: 2px dotted CanvasText;
+    outline-offset: 2px;
+  }
+
+  /* 테두리는 평소에도 2px이라 색만 바꾼다 */
+  .kasl-button-fill:not(:disabled, [aria-disabled='true']) {
+    border-color: ButtonText;
+    background-color: ButtonFace;
+    color: ButtonText;
+  }
+
+  :is(button, input, select, textarea, [role='combobox']):is(:disabled, [aria-disabled='true']),
+  button:is(:disabled, [aria-disabled='true']) *,
+  :is(
+    a,
+    [role^='menuitem'],
+    [role='option'],
+    [role='treeitem'],
+    [role='gridcell'],
+    [role='tab']
+  )[aria-disabled='true'],
+  :is(
+      a,
+      [role^='menuitem'],
+      [role='option'],
+      [role='treeitem'],
+      [role='gridcell'],
+      [role='tab']
+    )[aria-disabled='true']
+    * {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}

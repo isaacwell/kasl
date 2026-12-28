@@ -1,0 +1,27 @@
+# pgaudit이 든 PostgreSQL 18 이미지 (docs/manual/operator/04-deploy.md "DB 이미지 변경하기")
+# 공식 이미지에는 pgaudit이 없다. 운영자가 ops 역할로 한 읽기·쓰기 문장을 남기려면 이 이미지를 쓴다.
+# ./kasl release build가 릴리스 빌드 VM(x86_64)에서 앱 이미지와 함께 빌드해 같은 방법으로 서버에 올린다. 빌드 문맥은
+# 이 파일 하나만 든 임시 폴더다. 서버에서는 kasl-deploy run --db-image가 state/db-image.env에 IMAGE_DB(이 이미지)와
+# DB_PRELOAD_LIBRARIES=pgaudit을 적고, 그 값이 images.env의 값을 덮는다.
+# 베이스는 images.env의 공식 이미지와 같은 다이제스트다(단위 테스트 PgauditDbImageTest가 비교한다).
+FROM docker.io/library/postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
+
+# 공식 이미지에 PGDG 저장소가 이미 들어 있다. PostgreSQL과 같은 저장소의 패키지를 쓴다.
+# 기반 이미지의 패키지는 하나도 바꾸지 않는다: 모든 패키지를 묶어 두고(apt-mark hold) pgaudit만 버전을 적어 더한다.
+# 버전을 적지 않으면 apt가 빌드한 날 PGDG의 최신 pgaudit을 고르고, 그것이 새 PostgreSQL을 요구하면 서버(postgresql-18)와
+# libpq5까지 말없이 올라가 images.env의 IMAGE_DB와 다른 PostgreSQL이 된다.
+# 기반을 올리면 pgaudit 버전도 함께 고른다. 맞지 않으면 apt가 묶인 패키지를 바꾸지 못해 빌드가 멈춘다.
+# pgaudit 18.1-1.pgdg13+1(PGDG 2026-11-17)은 postgresql-18 >> 18.7을 요구하고, 기반의 18.7-1.pgdg13+5가 이를 채운다.
+# 이 버전이 PGDG 저장소에서 빠져도 빌드가 멈춘다.
+# gosu(/usr/local/bin/gosu)는 지운다. 공식 이미지의 entrypoint는 root로 시작했을 때만 gosu로 postgres(999)가 되는데, 서버의 DB 유닛과
+# 복원 확인·덤프·비밀번호 컨테이너는 모두 999로 뜨므로 쓰이지 않는다. 남겨 두면 gosu를 빌드한 Go의 표준 라이브러리 취약점이 릴리스의
+# 취약점 검사에 걸린다(gosu는 dpkg 패키지가 아니라 위의 패키지 묶기와 상관없다). root로 띄우면 entrypoint가 "gosu: not found"로 멈춘다
+RUN apt-get update \
+    && dpkg-query -W -f '${Package}\n' >/tmp/base-packages \
+    && xargs -a /tmp/base-packages apt-mark hold >/dev/null \
+    && apt-get install -y --no-install-recommends postgresql-18-pgaudit=18.1-1.pgdg13+1 \
+    && rm -rf /var/lib/apt/lists/* /tmp/base-packages \
+    && rm -f /usr/local/bin/gosu
+
+# 운영과 같은 postgres(999)로 뜬다. 사용자를 따로 주지 않고 띄워도 root로 시작하지 않는다
+USER 999:999

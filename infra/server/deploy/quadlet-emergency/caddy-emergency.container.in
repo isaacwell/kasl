@@ -1,0 +1,50 @@
+# @SITE@-caddy-emergency.container — 비상용 앞단 (Cloudflare 없이 Caddy가 직접 TLS를 받는다)
+# docs/manual/operator/02-server-setup.md "Cloudflare를 쓸 수 없을 때 (비상용 리버스 프록시)". 평소에는 설치하지 않는다. 운영 절차에서만
+# `kasl-render <사이트> --emergency`로 설치하고 @SITE@-caddy-emergency.socket을 켠 뒤 시작한다(@SITE@-caddy·@SITE@-tunnel은 멈춘다).
+# 호스트의 80·443은 PublishPort가 아니라 소켓 유닛(@SITE@-caddy-emergency.socket)이 열어 fd 3(80)·fd 4(443)로 넘긴다: 루트 없는
+# Podman의 포트 넘김을 거치면 방문자의 주소가 모두 같은 주소로 보여 IP 접근 제어·횟수 제한·접속 로그가 틀어진다.
+# 서비스 사용자가 80·443을 열 수 있게 root가 server-setup --edge-direct를 먼저 실행한다(nftables의 80·443과
+# net.ipv4.ip_unprivileged_port_start=80. 끝나면 --edge-off). HTTP/3(UDP 443)은 열지 않는다.
+# Cloudflare를 쓰는 구성의 비상 설정이다(EDGE=recommended, PROXY=recommended에서만)
+# kasl-render-if: EDGE=recommended
+# kasl-render-if: PROXY=recommended
+[Unit]
+Description=KASL @SITE@ 비상용 리버스 프록시 (Caddy, 직접 TLS)
+Conflicts=@SITE@-caddy.service @SITE@-tunnel.service
+Requires=@SITE@-caddy-emergency.socket
+After=@SITE@-caddy-emergency.socket
+Wants=@SITE@-outbound.service
+After=@SITE@-outbound.service
+
+[Container]
+ContainerName=@SITE@-caddy-emergency
+Image=@IMAGE_CADDY@
+Network=@SITE@-proxy.network:ip=10.90.3.10
+# 인증서 발급(ACME)에 바깥 연결이 필요하다: outbound 네트워크의 아웃바운드 프록시로 발급처(Let's Encrypt, ZeroSSL)에만 닿는다.
+# 비상 설정으로 채우면(kasl-render --emergency) 아웃바운드 프록시의 허용 목록에도 발급처가 들어간다. 아웃바운드 프록시를 다시 시작해야 반영된다
+Network=@SITE@-outbound.network
+@OUTBOUND_ADD_HOSTS@
+UserNS=keep-id:uid=10002,gid=10002
+User=10002:10002
+ReadOnly=true
+# 읽기 전용 루트에 Podman이 저절로 붙이는 쓰기·실행 가능한 tmpfs(/run·/var/tmp·/dev/shm)를 끈다
+ReadOnlyTmpfs=false
+Tmpfs=/run/caddy:rw,noexec,nosuid,nodev,size=1m,mode=1777
+Tmpfs=/tmp:rw,noexec,nosuid,nodev,size=8m
+# 포트는 넘겨받은 소켓으로 듣는다: 1024 아래 포트를 여는 권한이 필요 없다
+DropCapability=all
+NoNewPrivileges=true
+PidsLimit=128
+Environment=XDG_CONFIG_HOME=/tmp/config
+Environment=XDG_DATA_HOME=/data
+Volume=@CONF_DIR@/rendered/caddy:/etc/caddy:ro
+Volume=@SITE_DIR@/maint:/srv/maint:ro
+Volume=@SITE_DIR@/logs/access:/var/log/caddy:rw
+# 인증서와 ACME 계정 (비상 구성에서만 쓴다)
+Volume=@SITE_DIR@/caddy-data:/data:rw
+Exec=caddy run --config /etc/caddy/Caddyfile.emergency --adapter caddyfile
+
+[Service]
+MemoryMax=@CADDY_MEMORY@
+Restart=always
+RestartSec=5

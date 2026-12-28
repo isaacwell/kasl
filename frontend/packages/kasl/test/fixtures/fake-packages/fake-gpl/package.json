@@ -1,0 +1,6 @@
+{
+  "name": "fake-gpl",
+  "version": "1.0.0",
+  "license": "GPL-3.0-only",
+  "description": "라이선스 검사 시험용 가짜 패키지. 실제 패키지가 아니다"
+}

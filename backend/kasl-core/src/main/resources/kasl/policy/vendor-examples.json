@@ -1,0 +1,459 @@
+{
+  "choices": {
+    "r2": {
+      "label": {
+        "ko": "저장소의 위치나 관할",
+        "en": "Location or jurisdiction of the bucket"
+      },
+      "help": {
+        "ko": "Cloudflare R2에 보관하면 저장소의 위치에 따라 받는 나라가 다릅니다. 위치를 모르면 저장소를 만든 담당자에게 \"이 저장소의 위치(location)와 관할(jurisdiction)이 무엇인가요?\"라고 물어봐 주세요. 관할을 지정했으면 관할로, 지정하지 않았으면 위치로 선택합니다.",
+        "en": "If you keep it in Cloudflare R2, the receiving country depends on where the bucket is. If you do not know, ask the person who created the bucket: \"What are the location and the jurisdiction of this bucket?\" Choose by jurisdiction if one is set, and by location otherwise."
+      },
+      "options": [
+        {
+          "id": "us",
+          "label": {
+            "ko": "관할을 미국(us)으로 지정",
+            "en": "jurisdiction set to the United States (us)"
+          },
+          "cells": {
+            "country": "us"
+          }
+        },
+        {
+          "id": "eu",
+          "label": {
+            "ko": "관할을 유럽연합(eu)으로 지정",
+            "en": "jurisdiction set to the European Union (eu)"
+          },
+          "cells": {
+            "country": "eu"
+          }
+        },
+        {
+          "id": "apac",
+          "label": {
+            "ko": "위치가 아시아·태평양(apac)",
+            "en": "location is Asia-Pacific (apac)"
+          },
+          "cells": {
+            "country": "other",
+            "country-text": "Cloudflare의 아시아·태평양 지역 데이터센터가 있는 국가(Cloudflare는 이 지역에 속한 국가의 목록을 공개하지 않고, 지정한 지역에 저장하는 것을 보장하지 않습니다. 데이터센터 목록: https://www.cloudflare.com/network/)",
+            "country-text-en": "Countries with Cloudflare data centers in Asia-Pacific (Cloudflare does not publish which countries belong to this region and does not guarantee storage in the chosen region. Data centers: https://www.cloudflare.com/network/)"
+          }
+        },
+        {
+          "id": "oc",
+          "label": {
+            "ko": "위치가 오세아니아(oc)",
+            "en": "location is Oceania (oc)"
+          },
+          "cells": {
+            "country": "other",
+            "country-text": "Cloudflare의 오세아니아 지역 데이터센터가 있는 국가(Cloudflare는 이 지역에 속한 국가의 목록을 공개하지 않고, 지정한 지역에 저장하는 것을 보장하지 않습니다. 데이터센터 목록: https://www.cloudflare.com/network/)",
+            "country-text-en": "Countries with Cloudflare data centers in Oceania (Cloudflare does not publish which countries belong to this region and does not guarantee storage in the chosen region. Data centers: https://www.cloudflare.com/network/)"
+          }
+        },
+        {
+          "id": "wnam",
+          "label": {
+            "ko": "위치가 북미 서부(wnam)",
+            "en": "location is Western North America (wnam)"
+          },
+          "cells": {
+            "country": "other",
+            "country-text": "Cloudflare의 북미 서부 지역 데이터센터가 있는 국가(Cloudflare는 이 지역에 속한 국가의 목록을 공개하지 않고, 지정한 지역에 저장하는 것을 보장하지 않습니다. 데이터센터 목록: https://www.cloudflare.com/network/)",
+            "country-text-en": "Countries with Cloudflare data centers in Western North America (Cloudflare does not publish which countries belong to this region and does not guarantee storage in the chosen region. Data centers: https://www.cloudflare.com/network/)"
+          }
+        },
+        {
+          "id": "enam",
+          "label": {
+            "ko": "위치가 북미 동부(enam)",
+            "en": "location is Eastern North America (enam)"
+          },
+          "cells": {
+            "country": "other",
+            "country-text": "Cloudflare의 북미 동부 지역 데이터센터가 있는 국가(Cloudflare는 이 지역에 속한 국가의 목록을 공개하지 않고, 지정한 지역에 저장하는 것을 보장하지 않습니다. 데이터센터 목록: https://www.cloudflare.com/network/)",
+            "country-text-en": "Countries with Cloudflare data centers in Eastern North America (Cloudflare does not publish which countries belong to this region and does not guarantee storage in the chosen region. Data centers: https://www.cloudflare.com/network/)"
+          }
+        },
+        {
+          "id": "weur",
+          "label": {
+            "ko": "위치가 서유럽(weur)",
+            "en": "location is Western Europe (weur)"
+          },
+          "cells": {
+            "country": "other",
+            "country-text": "Cloudflare의 서유럽 지역 데이터센터가 있는 국가(Cloudflare는 이 지역에 속한 국가의 목록을 공개하지 않고, 지정한 지역에 저장하는 것을 보장하지 않습니다. 데이터센터 목록: https://www.cloudflare.com/network/)",
+            "country-text-en": "Countries with Cloudflare data centers in Western Europe (Cloudflare does not publish which countries belong to this region and does not guarantee storage in the chosen region. Data centers: https://www.cloudflare.com/network/)"
+          }
+        },
+        {
+          "id": "eeur",
+          "label": {
+            "ko": "위치가 동유럽(eeur)",
+            "en": "location is Eastern Europe (eeur)"
+          },
+          "cells": {
+            "country": "other",
+            "country-text": "Cloudflare의 동유럽 지역 데이터센터가 있는 국가(Cloudflare는 이 지역에 속한 국가의 목록을 공개하지 않고, 지정한 지역에 저장하는 것을 보장하지 않습니다. 데이터센터 목록: https://www.cloudflare.com/network/)",
+            "country-text-en": "Countries with Cloudflare data centers in Eastern Europe (Cloudflare does not publish which countries belong to this region and does not guarantee storage in the chosen region. Data centers: https://www.cloudflare.com/network/)"
+          }
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "question": "trustees",
+      "field": "rows",
+      "id": "aws-server",
+      "vendor": "AWS",
+      "label": {
+        "ko": "AWS: 서버와 데이터베이스",
+        "en": "AWS: server and database"
+      },
+      "cells": {
+        "name": "아마존웹서비시즈코리아 유한책임회사(Amazon Web Services Korea LLC)",
+        "task": "서버와 데이터베이스의 제공"
+      },
+      "notes": [
+        {
+          "column": "name",
+          "ko": "AWS 계정의 국가가 한국일 때 이 사이트를 운영하는 기관과 계약하는 회사입니다. 국내 협력사를 통해 AWS를 쓰면 AWS가 아니라 이 기관에 요금을 청구하는 협력사의 이름을 적습니다.",
+          "en": "This is the company your organization contracts with when the country of the AWS account is South Korea. If you use AWS through a partner, enter the partner that bills your organization instead."
+        }
+      ],
+      "sources": [
+        "https://aws.amazon.com/agreement/",
+        "https://aws.amazon.com/ko/legal/awsk/"
+      ],
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "question": "trustees",
+      "field": "rows",
+      "id": "aws-mail",
+      "vendor": "AWS",
+      "label": {
+        "ko": "AWS: 이메일 발송(Amazon SES)",
+        "en": "AWS: sending email (Amazon SES)"
+      },
+      "cells": {
+        "name": "아마존웹서비시즈코리아 유한책임회사(Amazon Web Services Korea LLC)",
+        "task": "이메일 발송"
+      },
+      "notes": [
+        {
+          "column": "name",
+          "ko": "AWS 계정의 국가가 한국일 때 이 사이트를 운영하는 기관과 계약하는 회사입니다. 국내 협력사를 통해 AWS를 쓰면 AWS가 아니라 이 기관에 요금을 청구하는 협력사의 이름을 적습니다.",
+          "en": "This is the company your organization contracts with when the country of the AWS account is South Korea. If you use AWS through a partner, enter the partner that bills your organization instead."
+        }
+      ],
+      "sources": [
+        "https://aws.amazon.com/agreement/",
+        "https://aws.amazon.com/ko/legal/awsk/"
+      ],
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "question": "trustees",
+      "field": "rows",
+      "id": "cloudflare-relay",
+      "vendor": "Cloudflare",
+      "label": {
+        "ko": "Cloudflare: 접속 중계와 보안",
+        "en": "Cloudflare: traffic relay and security"
+      },
+      "cells": {
+        "name": "Cloudflare, Inc.",
+        "task": "방문자의 접속 중계와 공격 차단"
+      },
+      "notes": [
+        {
+          "column": "name",
+          "ko": "이 사이트를 운영하는 기관이 Cloudflare와 기업용(Enterprise) 계약을 따로 맺었으면 그 계약서에 적힌 회사 이름으로 변경합니다.",
+          "en": "If your organization signed a separate Enterprise contract with Cloudflare, change this to the company name in that contract."
+        }
+      ],
+      "sources": [
+        "https://www.cloudflare.com/terms/"
+      ],
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "question": "trustees",
+      "field": "rows",
+      "id": "cloudflare-backup",
+      "vendor": "Cloudflare",
+      "label": {
+        "ko": "Cloudflare R2: 백업 보관",
+        "en": "Cloudflare R2: storing backups"
+      },
+      "cells": {
+        "name": "Cloudflare, Inc.",
+        "task": "백업 파일의 보관"
+      },
+      "notes": [
+        {
+          "column": "name",
+          "ko": "이 사이트를 운영하는 기관이 Cloudflare와 기업용(Enterprise) 계약을 따로 맺었으면 그 계약서에 적힌 회사 이름으로 변경합니다.",
+          "en": "If your organization signed a separate Enterprise contract with Cloudflare, change this to the company name in that contract."
+        }
+      ],
+      "sources": [
+        "https://www.cloudflare.com/terms/"
+      ],
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "question": "trustees",
+      "field": "rows",
+      "id": "cloudflare-records",
+      "vendor": "Cloudflare",
+      "label": {
+        "ko": "Cloudflare R2: 접속기록 보관",
+        "en": "Cloudflare R2: storing access records"
+      },
+      "cells": {
+        "name": "Cloudflare, Inc.",
+        "task": "접속기록의 보관"
+      },
+      "notes": [
+        {
+          "column": "name",
+          "ko": "이 사이트를 운영하는 기관이 Cloudflare와 기업용(Enterprise) 계약을 따로 맺었으면 그 계약서에 적힌 회사 이름으로 변경합니다.",
+          "en": "If your organization signed a separate Enterprise contract with Cloudflare, change this to the company name in that contract."
+        }
+      ],
+      "sources": [
+        "https://www.cloudflare.com/terms/"
+      ],
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "question": "subcontract",
+      "field": "links",
+      "id": "aws",
+      "vendor": "AWS",
+      "label": {
+        "ko": "AWS가 공개한 재수탁자 목록",
+        "en": "Sub-processor list published by AWS"
+      },
+      "cells": {
+        "trustee": "아마존웹서비시즈코리아 유한책임회사(Amazon Web Services Korea LLC)",
+        "url": "https://aws.amazon.com/compliance/sub-processors/"
+      },
+      "notes": [],
+      "sources": [
+        "https://aws.amazon.com/compliance/sub-processors/"
+      ],
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "question": "subcontract",
+      "field": "links",
+      "id": "cloudflare",
+      "vendor": "Cloudflare",
+      "label": {
+        "ko": "Cloudflare가 공개한 재수탁자 목록",
+        "en": "Sub-processor lists published by Cloudflare"
+      },
+      "cells": {
+        "trustee": "Cloudflare, Inc.",
+        "url": "https://www.cloudflare.com/gdpr/subprocessors/"
+      },
+      "notes": [],
+      "sources": [
+        "https://www.cloudflare.com/gdpr/subprocessors/"
+      ],
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "question": "overseas-backup",
+      "field": "rows",
+      "id": "cloudflare-r2",
+      "vendor": "Cloudflare",
+      "label": {
+        "ko": "Cloudflare R2",
+        "en": "Cloudflare R2"
+      },
+      "cells": {
+        "recipient": "Cloudflare, Inc.",
+        "contact": "privacyquestions@cloudflare.com"
+      },
+      "notes": [
+        {
+          "column": "recipient",
+          "ko": "이 사이트를 운영하는 기관이 Cloudflare와 기업용(Enterprise) 계약을 따로 맺었으면 그 계약서에 적힌 회사 이름으로 변경합니다.",
+          "en": "If your organization signed a separate Enterprise contract with Cloudflare, change this to the company name in that contract."
+        },
+        {
+          "column": "retention",
+          "ko": "백업을 며칠 뒤에 지우는지 적습니다. 백업을 지우는 설정을 한 담당자에게 물어봐 주세요. 예: 백업마다 60일",
+          "en": "Enter after how many days a backup is deleted. Ask the person who set up deleting old backups. Example: 60 days per backup"
+        },
+        {
+          "column": "when-how",
+          "ko": "백업을 서버에서 암호화한 뒤 보내면 [직접 수정]으로 \"정기 백업 때 서버에서 암호화한 뒤 네트워크로 전송\"이라고 적어도 됩니다.",
+          "en": "If backups are encrypted on the server before they are sent, you may use [Edit] and enter: encrypted on the server and sent over the network at each regular backup."
+        }
+      ],
+      "choice": "r2",
+      "sources": [
+        "https://www.cloudflare.com/terms/",
+        "https://www.cloudflare.com/privacypolicy/",
+        "https://developers.cloudflare.com/r2/reference/data-location/"
+      ],
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "question": "overseas-backup",
+      "field": "record-rows",
+      "id": "cloudflare-r2",
+      "vendor": "Cloudflare",
+      "label": {
+        "ko": "Cloudflare R2",
+        "en": "Cloudflare R2"
+      },
+      "cells": {
+        "recipient": "Cloudflare, Inc.",
+        "contact": "privacyquestions@cloudflare.com"
+      },
+      "notes": [
+        {
+          "column": "recipient",
+          "ko": "이 사이트를 운영하는 기관이 Cloudflare와 기업용(Enterprise) 계약을 따로 맺었으면 그 계약서에 적힌 회사 이름으로 변경합니다.",
+          "en": "If your organization signed a separate Enterprise contract with Cloudflare, change this to the company name in that contract."
+        },
+        {
+          "column": "retention",
+          "ko": "저장소에서 접속기록을 며칠 뒤에 지우게 해 두었는지 적습니다. 저장소의 삭제 규칙을 설정한 담당자에게 물어봐 주세요. 예: 3년",
+          "en": "Enter after how long the bucket deletes the access records. Ask the person who set the deletion rule of the bucket. Example: 3 years"
+        }
+      ],
+      "choice": "r2",
+      "sources": [
+        "https://www.cloudflare.com/terms/",
+        "https://www.cloudflare.com/privacypolicy/",
+        "https://developers.cloudflare.com/r2/reference/data-location/"
+      ],
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "question": "overseas-hosting",
+      "field": "rows",
+      "id": "aws",
+      "vendor": "AWS",
+      "label": {
+        "ko": "AWS의 서울 밖 리전",
+        "en": "An AWS Region other than Seoul"
+      },
+      "cells": {
+        "recipient": "아마존웹서비시즈코리아 유한책임회사(Amazon Web Services Korea LLC)"
+      },
+      "notes": [
+        {
+          "column": "recipient",
+          "ko": "AWS 계정의 국가가 한국일 때 이 사이트를 운영하는 기관과 계약하는 회사입니다. 국내 협력사를 통해 AWS를 쓰면 AWS가 아니라 이 기관에 요금을 청구하는 협력사의 이름을 적습니다.",
+          "en": "This is the company your organization contracts with when the country of the AWS account is South Korea. If you use AWS through a partner, enter the partner that bills your organization instead."
+        },
+        {
+          "column": "contact",
+          "ko": "AWS의 개인정보 처리방침(https://aws.amazon.com/ko/privacy/)에 한국 고객용으로 적힌 문의처를 적습니다.",
+          "en": "Enter the contact for customers in Korea given in the AWS privacy notice (https://aws.amazon.com/ko/privacy/)."
+        },
+        {
+          "column": "country",
+          "ko": "AWS 콘솔의 위쪽 막대에 표시되는 리전의 나라를 선택합니다. 예: 도쿄 리전이면 일본",
+          "en": "Choose the country of the Region shown in the navigation bar of the AWS console. Example: Japan for the Tokyo Region"
+        },
+        {
+          "column": "retention",
+          "ko": "AWS에 저장한 개인정보를 언제까지 두는지 적습니다. 예: 서버 이용 계약이 끝날 때까지",
+          "en": "Enter how long the personal information is kept in AWS. Example: until the server contract ends"
+        }
+      ],
+      "sources": [
+        "https://aws.amazon.com/agreement/",
+        "https://aws.amazon.com/ko/legal/awsk/"
+      ],
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "question": "overseas-relay",
+      "field": "rows",
+      "id": "cloudflare",
+      "vendor": "Cloudflare",
+      "label": {
+        "ko": "Cloudflare",
+        "en": "Cloudflare"
+      },
+      "cells": {
+        "recipient": "Cloudflare, Inc.",
+        "contact": "privacyquestions@cloudflare.com",
+        "country": "other",
+        "country-text": "미국과 유럽(접속 기록을 처리하는 곳), 그리고 방문자의 접속을 중계하는 Cloudflare 데이터센터가 있는 국가(목록: https://www.cloudflare.com/network/)",
+        "country-text-en": "The United States and Europe (where access records are processed), and the countries with the Cloudflare data centers that relay visitors’ connections (list: https://www.cloudflare.com/network/)",
+        "retention": "Cloudflare와의 계약이 끝날 때 또는 처리할 필요가 없어질 때 가운데 먼저 오는 때까지",
+        "retention-en": "Until the contract with Cloudflare ends or the processing is no longer necessary, whichever comes first"
+      },
+      "notes": [
+        {
+          "column": "recipient",
+          "ko": "이 사이트를 운영하는 기관이 Cloudflare와 기업용(Enterprise) 계약을 따로 맺었으면 그 계약서에 적힌 회사 이름으로 변경합니다.",
+          "en": "If your organization signed a separate Enterprise contract with Cloudflare, change this to the company name in that contract."
+        }
+      ],
+      "sources": [
+        "https://www.cloudflare.com/terms/",
+        "https://www.cloudflare.com/privacypolicy/",
+        "https://www.cloudflare.com/trust-hub/south-korea-pipa/",
+        "https://www.cloudflare.com/cloudflare-customer-dpa/"
+      ],
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "question": "overseas-mail",
+      "field": "rows",
+      "id": "aws-ses",
+      "vendor": "AWS",
+      "label": {
+        "ko": "AWS의 서울 밖 리전(Amazon SES)",
+        "en": "An AWS Region other than Seoul (Amazon SES)"
+      },
+      "cells": {
+        "recipient": "아마존웹서비시즈코리아 유한책임회사(Amazon Web Services Korea LLC)"
+      },
+      "notes": [
+        {
+          "column": "recipient",
+          "ko": "AWS 계정의 국가가 한국일 때 이 사이트를 운영하는 기관과 계약하는 회사입니다. 국내 협력사를 통해 AWS를 쓰면 AWS가 아니라 이 기관에 요금을 청구하는 협력사의 이름을 적습니다.",
+          "en": "This is the company your organization contracts with when the country of the AWS account is South Korea. If you use AWS through a partner, enter the partner that bills your organization instead."
+        },
+        {
+          "column": "contact",
+          "ko": "AWS의 개인정보 처리방침(https://aws.amazon.com/ko/privacy/)에 한국 고객용으로 적힌 문의처를 적습니다.",
+          "en": "Enter the contact for customers in Korea given in the AWS privacy notice (https://aws.amazon.com/ko/privacy/)."
+        },
+        {
+          "column": "country",
+          "ko": "AWS 콘솔의 위쪽 막대에 표시되는 리전의 나라를 선택합니다. 예: 도쿄 리전이면 일본",
+          "en": "Choose the country of the Region shown in the navigation bar of the AWS console. Example: Japan for the Tokyo Region"
+        },
+        {
+          "column": "retention",
+          "ko": "이메일 발송 서비스가 받는 사람의 주소와 이메일을 언제까지 두는지 적습니다. 예: 발송 서비스 이용 계약이 끝날 때까지",
+          "en": "Enter how long the email service keeps the addresses and messages. Example: until the email service contract ends"
+        }
+      ],
+      "sources": [
+        "https://aws.amazon.com/agreement/",
+        "https://aws.amazon.com/ko/legal/awsk/"
+      ],
+      "checkedOn": "2026-12-25"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "name": "word-desktop",
+  "note": "Microsoft 365 Word 버전 2611, 전체 선택 복사",
+  "how": "paste 이벤트",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  "at": "2026-12-08T11:03:05.635Z",
+  "items": [
+    {
+      "type": "text/plain",
+      "file": "word-desktop.txt",
+      "bytes": 981
+    },
+    {
+      "type": "text/html",
+      "file": "word-desktop.html",
+      "bytes": 70685
+    },
+    {
+      "type": "text/rtf",
+      "file": "word-desktop.rtf",
+      "bytes": 88445
+    }
+  ]
+}

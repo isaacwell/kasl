@@ -3,3 +3,4 @@
 # ./kasl-repo release freeze <x.y.0>은 Windows와 macOS의 마지막 줄을 보고, 줄이 없거나 커밋하지 않은 트리를 확인한 줄이거나 그 커밋 뒤로
 # OS에 따라 달라지는 경로(tools/kasl-repo-tools의 releasefreeze.OsGate.SENSITIVE_PATHS)가 바뀌었으면 멈춘다. 패치 릴리스(x.y.z, z가 0이 아님)는 보지 않는다.
 # 형식: kasl-os-check version=<버전> os=<windows|macos|linux> arch=<amd64|arm64> commit=<커밋 해시> date=<yyyy-MM-dd>
+kasl-os-check version=0.1.0 os=macos arch=arm64 commit=31fccb2a629cda6cb001a580e7a2993755fb50d8 date=2026-12-29

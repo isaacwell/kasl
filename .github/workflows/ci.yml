@@ -14,7 +14,6 @@
 #   권한은 작업마다 contents: read만 준다. 비밀 값을 쓰지 않는다.
 # - 캐시를 두지 않는다(PR이 채운 캐시를 다른 작업이 읽지 않게).
 # - leaks 작업은 지금 트리에 더해 push한 커밋 범위도 본다(check leaks --commits, 이력 전체를 받는다).
-# - 실제 러너에서 전체가 통과한 적은 아직 없다.
 # - deploy만 ubuntu-26.04에서 돌린다: Podman 5 이상이 필요한데(볼륨 subpath) ubuntu-24.04 러너의 Podman은 4.9다.
 name: ci
 

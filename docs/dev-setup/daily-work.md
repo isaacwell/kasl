@@ -10,7 +10,7 @@ OS 문서([linux.md](linux.md), [macos.md](macos.md), [windows.md](windows.md))�
 | OS 확인 | `./kasl-repo check os` (아래 "OS 확인") | 실제 Windows·macOS PC에서 OS에 닿는 코드를 고쳤을 때, 새 PC를 준비했을 때, 마이너 릴리스 전 |
 | 전체 | `./kasl-repo check all` (아래 "전체 검사") | 리눅스에서. 누가 언제 돌리는지는 아래 "전체 검사" |
 
-CI 워크플로(`.github/workflows/ci.yml`)는 아직 실제 러너에서 통과한 적이 없습니다. 통과할 때까지 전체 검사는 유지보수자가 리눅스에서 `./kasl-repo check all`로 직접 돌립니다(지금 상태는 [docs/status.md](../status.md)의 "CI와 릴리스" 줄).
+전체 검사는 CI(`.github/workflows/ci.yml`)가 PR마다 돌립니다. push하기 전에 직접 돌려 보려면 리눅스에서 `./kasl-repo check all`을 씁니다(CI의 지금 상태는 [docs/status.md](../status.md)의 "CI와 릴리스" 줄).
 
 개발용 명령은 저장소 루트의 실행 스크립트 `./kasl-repo <동사> [하위 명령] [인자…]`로 부릅니다(Java 도구). 목록은 `./kasl-repo help`, 명령의 자세한 사용법은 `./kasl-repo help <명령>`입니다. Windows PowerShell에서는 `./kasl-repo`를 `.\kasl-repo.cmd`로, `./gradlew`를 `.\gradlew.bat`로 바꿔 읽습니다(명령 프롬프트는 `kasl-repo`).
 
@@ -262,7 +262,7 @@ Windows·macOS에서 OS에 따라 달라지는 경로(프로세스 띄우기와 
 ./kasl-repo check all --strict      # 릴리스·공개 전: 세 엔진으로, 모든 단계가 돌고 건너뛴 검사가 하나도 없어야 통과
 ```
 
-전체 검사는 리눅스에서 돌립니다. CI가 통과하기 전에는 유지보수자가 push하기 전에, 그 뒤에는 CI가 PR·main·매일 밤에 단계마다 작업 하나로 나눠 돌립니다(`.github/workflows/ci.yml`). Windows·macOS에서도 명령은 돌지만 권하지 않습니다. Windows·macOS에서는 `check os`를 돌립니다.
+전체 검사는 리눅스에서 돌립니다. CI가 PR·main·매일 밤에 단계마다 작업 하나로 나눠 돌립니다(`.github/workflows/ci.yml`). Windows·macOS에서도 명령은 돌지만 권하지 않습니다. Windows·macOS에서는 `check os`를 돌립니다.
 
 화면 E2E(`ui-*`)와 실제 서버 E2E(`e2e`)의 기본은 Chromium 하나입니다. Firefox·WebKit의 단계는 요약에 "돌리지 않음(기본은 Chromium)"으로 나오고, "브라우저 엔진" 줄이 돌리지 않은 엔진을 알립니다. 건너뛴 검사로 세지 않고 실패도 아닙니다. 세 엔진은 `--all-engines`, 릴리스·공개 전의 `--strict`, CI에서 돕니다.
 

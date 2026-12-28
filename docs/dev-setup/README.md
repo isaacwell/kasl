@@ -89,5 +89,5 @@ KASL 저장소를 처음 받는 개발자가 빈 PC에서 도구를 갖추고, �
 - Windows·macOS에서 전체 검사 통과는 목표로 두지 않고 권하지 않습니다. 대신 OS에 따라 달라지는 경로만 차례로 확인하는 `./kasl-repo check os`를 돌립니다([daily-work.md](daily-work.md#os-확인-kasl-repo-check-os)). 마이너 릴리스 전에는 실제 Windows·macOS PC에서 이것을 통과시켜 결과 줄을 `scripts/os-checked.txt`에 남깁니다.
 - 어느 OS에서든 push 전에는 `./kasl-repo build`가 통과해야 합니다.
 - Windows에서 "돈다"로 적은 것은 코드가 건너뛰지 않는다는 뜻입니다. 실제로 돌려 본 것은 그 일부입니다. macOS와 Windows에서 확인한 것과 확인하지 못한 것은 각 OS 문서의 끝 절([macos.md](macos.md) 16절, [windows.md](windows.md) 16절)에 있습니다.
-- x86_64와 arm64 모두에서 빌드가 돌 것으로 보지만, 실제로 검증한 것은 arm64(리눅스, Apple Silicon macOS)뿐입니다.
+- 빌드와 검사는 arm64(리눅스, Apple Silicon macOS)와 x86_64(CI의 Ubuntu 러너)에서 확인했습니다. Intel Mac은 돌려 보지 않았습니다.
 - 확인하지 않은 길로 진행하다 막히거나 되는 것을 확인했다면, 그 내용을 이 문서들에 더해 다음 사람이 같은 곳에서 막히지 않게 합니다.

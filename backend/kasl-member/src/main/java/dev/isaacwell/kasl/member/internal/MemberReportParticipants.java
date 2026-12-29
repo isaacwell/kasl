@@ -66,6 +66,7 @@ public class MemberReportParticipants implements ReportParticipants {
 
     @Override
     public Optional<NoticeContact> contact(long memberId) {
+        // 상태로 거르지 않는다: 조치의 통지는 정지된 회원에게도 보내야 한다(까닭은 ReportParticipants.contact). 활성 회원만 답하는 것은 ActiveMemberLookup이다
         return members.findById(memberId)
                 .map(row -> new NoticeContact(row.email(), mails.locale(row.locale())
                         .toLanguageTag()));

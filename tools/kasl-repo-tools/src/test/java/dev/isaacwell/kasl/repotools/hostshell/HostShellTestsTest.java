@@ -75,6 +75,10 @@ class HostShellTestsTest {
                     "tools/kasl-repo-tools/src/test/java/dev/isaacwell/kasl/repotools/checkall/ReleaseWorkflowShellTest.java",
                     "이 PC의 셸 실행",
                     "릴리스 워크플로의 단계를 가짜 npm·curl·gh로 돌린다. 리눅스에서만 돈다(@EnabledOnOs)"),
+            new Allowed(
+                    "tools/kasl-repo-tools/src/test/java/dev/isaacwell/kasl/repotools/checkall/CiWorkflowTest.java",
+                    "이 PC의 셸 실행",
+                    "CI가 받은 Gradle 캐시의 파일을 확인하는 단계를 임시 폴더에서 돌린다. 리눅스에서만 돈다(@EnabledOnOs)"),
             new Allowed("tools/kasl-devtools/src/test/java/dev/isaacwell/kasl/devtools/core/ProcTest.java",
                     "이 PC의 셸 실행",
                     "Launcher로 바꾼 명령만 본다. bash는 이 PC에서 돌지 않는다"),

@@ -413,6 +413,14 @@ final class CheckAllRun {
             failed = true;
             out.printf("== %s 실패 (%d초, 기록: %s)%n", step, elapsed, log);
             printTail(log);
+            // 다시 돌린 실행이 기록의 끝을 차지하므로 첫 실패의 오류는 따로 찍는다
+            List<String> firstErrors = rerunLines(lines, FailedRerun.FIRST_ERROR);
+            if (!firstErrors.isEmpty()) {
+                out.println("   첫 실행의 오류:");
+                for (String line : firstErrors) {
+                    out.println("    " + line);
+                }
+            }
             if (options.failFast()) {
                 stopReason = "--fail-fast";
             }

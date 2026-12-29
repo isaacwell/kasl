@@ -622,7 +622,8 @@ public final class E2eReal {
         }
         String variant = stackValue("KASL_E2E_VARIANT");
         return FailedRerun.run(rerunLabel(stack, variant), output, rerunDir(output, variant), playwright,
-                new FailedRerun.AfterCheck("로그 누출 검사", this::checkLogs), out);
+                new FailedRerun.AfterCheck("로그 누출 검사", this::checkLogs),
+                FailedRerun.Evidence.of(context.env(FailedRerun.EVIDENCE_ENV), leakMarkers), out);
     }
 
     /** 구성의 이름(다시 돌릴 결과 폴더에 붙는다). */

@@ -68,6 +68,8 @@ tasks.withType<Javadoc>().configureEach {
         charSet = "UTF-8"
         addBooleanOption("Xdoclint:all,-missing", true)
         addBooleanOption("quiet", true)
+        // 웹 글꼴(약 4MB)을 javadoc jar마다 넣지 않는다: Maven Central은 조직의 한 달 공개 용량을 제한한다. 보는 사람의 글꼴로 보인다
+        addBooleanOption("-no-fonts", true)
     }
 }
 

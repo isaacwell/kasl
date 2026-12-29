@@ -10,15 +10,24 @@
 
 ## 생성기를 받는 길
 
-### 릴리스에서 받기 (아직 없음)
+### 릴리스에서 받기
 
-KASL의 릴리스 파일(새 사이트 생성기 jar)과 패키지(Maven Central의 KASL 모듈, npm 레지스트리의 `@isaacwell/kasl`·`@isaacwell/kasl-config`)는 아직 올라오지 않았습니다. 올라오면 받는 방법(받을 파일, 체크섬과 출처 확인, 실행 명령)을 확인한 뒤 이 절에 적습니다. 그 전에는 아래 "KASL 저장소에서 만들기"로 만듭니다.
+[KASL 릴리스](https://github.com/isaacwell/kasl/releases)에서 `kasl-new-site-<버전>.jar`와 `SHA256SUMS`를 같은 폴더에 받습니다. KASL 저장소는 받지 않아도 됩니다. 만든 사이트는 KASL 모듈을 Maven Central에서, `@isaacwell/kasl`·`@isaacwell/kasl-config`를 npm 레지스트리에서 받습니다.
+
+```
+sha256sum --ignore-missing -c SHA256SUMS     # 받은 파일이 릴리스의 것과 같은지 (macOS는 shasum -a 256 --ignore-missing -c SHA256SUMS)
+java -jar kasl-new-site-<버전>.jar <폴더>
+```
+
+- Windows PowerShell에서는 `Get-FileHash kasl-new-site-<버전>.jar`의 값을 `SHA256SUMS`의 값과 비교합니다.
+- GitHub CLI가 있으면 KASL의 릴리스 워크플로가 만든 파일인지도 확인합니다: `gh attestation verify kasl-new-site-<버전>.jar --repo isaacwell/kasl`
+- 만든 뒤에는 사이트 README의 "처음 한 번"을 따라 합니다. 잠금 파일을 먼저 만들어 커밋해야(`./kasl update dependency-locks`) 빌드됩니다.
 
 사이트를 웹에서 만들어 내려 주는 방식(KASL 웹사이트가 생성기를 대신 실행합니다)도 계획하고 있습니다.
 
-### KASL 저장소에서 만들기 (지금의 길)
+### KASL 저장소에서 만들기
 
-KASL 저장소를 받아(OS 문서의 6절) 그 안에서 같은 생성기를 부릅니다. 저장소를 미리 빌드할 필요는 없습니다. 아래 명령이 사이트에 필요한 KASL 패키지를 만듭니다.
+아직 릴리스하지 않은 KASL의 변경을 써 볼 때의 방법입니다. KASL 저장소를 받아(OS 문서의 6절) 그 안에서 같은 생성기를 부릅니다. 저장소를 미리 빌드할 필요는 없습니다. 아래 명령이 사이트에 필요한 KASL 패키지를 만듭니다.
 
 ```
 ./kasl-repo new site <폴더> [--set 이름=값 …] [--answers <파일>] [--yes] [--no-git] [--skip-build]

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -11,6 +13,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import dev.isaacwell.kasl.devtools.core.HostResources;
 import dev.isaacwell.kasl.repotools.taskqueue.Budget;
@@ -429,6 +432,23 @@ class StagesTest {
             assertThat(options.passthrough()).containsExactly("--strict", "--only", "backend", "--jobs", "2",
                     "--trace-first-run");
             assertThat(options.traceFirstRun()).isTrue();
+        }
+
+        @Test
+        @DisplayName("첫 실패의 자료는 CI가 올리는 기록 폴더에 남기고 앞선 실행의 것은 지운다")
+        void e2eEnv_evidenceBesideLog(@TempDir Path dir) throws Exception {
+            // Given
+            Path old = Files.createDirectories(dir.resolve("e2e-first-failures"));
+            Files.writeString(old.resolve("old.md"), "x");
+
+            // When
+            Map<String, String> env = RealStages.e2eEnv(dir.resolve("e2e.log"));
+
+            // Then
+            assertThat(env).containsEntry("KASL_E2E_SKIP_BUILD", "1")
+                    .containsEntry("KASL_E2E_EVIDENCE_DIR", old.toAbsolutePath()
+                            .toString());
+            assertThat(old).doesNotExist();
         }
 
         @Test

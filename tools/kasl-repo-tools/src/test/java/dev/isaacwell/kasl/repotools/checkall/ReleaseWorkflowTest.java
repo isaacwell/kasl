@@ -50,7 +50,7 @@ class ReleaseWorkflowTest {
 
     private static final Pattern SECRET = Pattern.compile("secrets\\.([A-Z_]+)");
 
-    private static Path root() {
+    static Path root() {
         return Path.of("../..")
                 .toAbsolutePath()
                 .normalize();
@@ -70,7 +70,7 @@ class ReleaseWorkflowTest {
         return map(new Yaml(new SafeConstructor(new LoaderOptions())).load(read(file)));
     }
 
-    private static Map<Object, Object> jobs(String file) throws IOException {
+    static Map<Object, Object> jobs(String file) throws IOException {
         return map(workflow(file).get("jobs"));
     }
 
@@ -78,7 +78,7 @@ class ReleaseWorkflowTest {
         return map(jobs(FILE).get(name));
     }
 
-    private static List<Map<Object, Object>> steps(Map<Object, Object> job) {
+    static List<Map<Object, Object>> steps(Map<Object, Object> job) {
         List<Map<Object, Object>> steps = new ArrayList<>();
         if (job.get("steps") instanceof List<?> listed) {
             for (Object step : listed) {
@@ -88,7 +88,7 @@ class ReleaseWorkflowTest {
         return steps;
     }
 
-    private static int indexOf(List<Map<Object, Object>> steps, String name) {
+    static int indexOf(List<Map<Object, Object>> steps, String name) {
         for (int index = 0; index < steps.size(); index++) {
             if (name.equals(steps.get(index)
                     .get("name"))) {
@@ -158,6 +158,32 @@ class ReleaseWorkflowTest {
             assertThat(uses).containsExactly(
                     "publish / " + STAGE_STEP + " / {NODE_AUTH_TOKEN=${{ secrets.NPM_STAGE_TOKEN }}}",
                     "publish / 남은 토큰 알림 / {TOKEN_LEFT=${{ secrets.NPM_STAGE_TOKEN != '' }}}");
+        }
+
+        @Test
+        @DisplayName("배포할 패키지를 만들거나 확인하는 워크플로에는 캐시가 없다(다른 실행이 남긴 파일이 패키지에 닿지 않는다)")
+        void cache_neverInRelease() throws IOException {
+            for (String file : List.of(FILE, ".github/workflows/release-rehearsal.yml")) {
+                jobs(file).forEach((name, job) -> assertThat(job.toString()).as(file + " " + name)
+                        .doesNotContain("actions/cache", "gradle/actions", "setup-gradle", ".gradle/caches"));
+            }
+        }
+
+        @Test
+        @DisplayName("전체 검사(gate)는 캐시를 읽으므로 결과만 넘긴다: ci.yml은 출력이 없고, 릴리스는 자기 build·publish 작업의 아티팩트만 id로 받는다")
+        void gate_passesNoFiles() throws IOException {
+            // When
+            Map<Object, Object> ci = workflow(".github/workflows/ci.yml");
+            Map<Object, Object> triggers = map(ci.containsKey("on") ? ci.get("on") : ci.get(true));
+
+            // Then
+            assertThat(triggers.get("workflow_call")).isNull();
+            assertThat(jobs(FILE).toString()).doesNotContain("needs.gate.outputs");
+            jobs(FILE).forEach((name, job) -> steps(map(job)).stream()
+                    .filter(step -> String.valueOf(step.get("uses"))
+                            .startsWith("actions/download-artifact@"))
+                    .forEach(step -> assertThat(map(step.get("with"))).as(String.valueOf(name))
+                            .containsKey("artifact-ids")));
         }
 
         @Test

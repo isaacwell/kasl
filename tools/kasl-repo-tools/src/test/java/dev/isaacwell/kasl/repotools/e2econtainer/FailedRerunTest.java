@@ -10,11 +10,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -100,7 +102,8 @@ class FailedRerunTest {
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         PrintStream out = new PrintStream(bytes, true, StandardCharsets.UTF_8);
         Path output = dir.resolve("core-webkit");
-        status[0] = FailedRerun.run("core-webkit", output, dir.resolve("core-webkit-default-rerun"), fake, after, out);
+        status[0] = FailedRerun.run("core-webkit", output, dir.resolve("core-webkit-default-rerun"), fake, after,
+                FailedRerun.Evidence.of(null, null), out);
         return bytes.toString(StandardCharsets.UTF_8)
                 .replace(System.lineSeparator(), "\n");
     }
@@ -257,7 +260,7 @@ class FailedRerunTest {
         Fake fake = new Fake(1, TWO_FAILED, 0, "");
 
         // When
-        FailedRerun.run("core-webkit", dir.resolve("core-webkit"), fake,
+        FailedRerun.run("core-webkit", dir.resolve("core-webkit"), fake, FailedRerun.Evidence.of(null, null),
                 new PrintStream(new ByteArrayOutputStream(), true, StandardCharsets.UTF_8));
 
         // Then
@@ -357,5 +360,143 @@ class FailedRerunTest {
         assertThat(FailedRerun.failedIds(empty)).isEmpty();
         assertThat(FailedRerun.failedIds(dir.resolve("없음"))).isEmpty();
         assertThat(FailedRerun.failedIds(twice)).containsExactly("a-1");
+    }
+
+    /** 첫 실행의 실패한 테스트 하나의 보고. 오류 문구는 JSON 글 그대로 준다. */
+    private static String failed(String id, String... messages) {
+        StringBuilder errors = new StringBuilder();
+        for (String message : messages) {
+            errors.append(errors.isEmpty() ? "" : ",")
+                    .append("{\"message\":\"")
+                    .append(message)
+                    .append("\",\"at\":\"menu.spec.ts:12\",\"code\":\"> 12 | await expect(menu).toBeVisible();\"}");
+        }
+        String item = test(id, "firefox", "unexpected");
+        return item.substring(0, item.length() - 1) + ",\"errors\":[" + errors + "]}";
+    }
+
+    /** 첫 실행이 실패한 테스트의 결과 폴더를 남기는 가짜로 돌린다. 다시 돌린 실행은 통과한다. */
+    private static String runWithEvidence(Path dir, @Nullable Path markers, String context) {
+        Path output = dir.resolve("real-firefox");
+        Fake fake = new Fake(1, "{\"status\":\"failed\",\"failedTests\":[\"a-1\"]}", 0,
+                test("a-1", "firefox", "expected"))
+                .first(failed("a-1", "Error: 보이지 않습니다\\n\\nExpected: visible\\nReceived: marker-value-0123456789"));
+        FailedRerun.Playwright playwright = (args, env, target) -> {
+            int status = fake.run(args, env, target);
+            try {
+                if (fake.calls.size() == 1) {
+                    Path result = Files.createDirectories(target.resolve("menu-연다-firefox"));
+                    Files.writeString(result.resolve("error-context.md"), context);
+                    Files.writeString(result.resolve("shot.png"), "그림");
+                    Path passed = Files.createDirectories(target.resolve("menu-닫는다-firefox"));
+                    Files.writeString(passed.resolve("shot.png"), "그림");
+                } else {
+                    // 다시 돌리기 전에 이미 남아 있다
+                    assertThat(dir.resolve("evidence/e2e-firefox/menu-연다-firefox/error-context.md")).exists();
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            return status;
+        };
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        int status = FailedRerun.run("e2e-firefox", output, dir.resolve("real-firefox-rerun"), playwright,
+                FailedRerun.AfterCheck.NONE, FailedRerun.Evidence.of(dir.resolve("evidence")
+                        .toString(), markers),
+                new PrintStream(bytes, true, StandardCharsets.UTF_8));
+        assertThat(status).isEqualTo(1);
+        return bytes.toString(StandardCharsets.UTF_8)
+                .replace(System.lineSeparator(), "\n");
+    }
+
+    @Test
+    @DisplayName("실제 서버 E2E의 첫 실패는 다시 돌리기 전에 오류 문구를 찍고 자료를 남기되 표시 값을 가리고 그림은 남기지 않는다")
+    void run_firstFailureRealServer_keepsMaskedEvidence(@TempDir Path dir) throws Exception {
+        // Given
+        Path markers = Files.writeString(dir.resolve("log-leak-markers.txt"), "+marker-value-0123456789\n");
+
+        // When
+        String out = runWithEvidence(dir, markers, "- textbox: marker-value-0123456789\n- text: 회원\n");
+
+        // Then
+        assertThat(out).contains("""
+                FIRST-ERROR: e2e-firefox: e2e/menu.spec.ts:7 메뉴 › 연다 a-1 [firefox]
+                FIRST-ERROR: | 위치: menu.spec.ts:12
+                FIRST-ERROR: | > 12 | await expect(menu).toBeVisible();
+                FIRST-ERROR: | Error: 보이지 않습니다
+                FIRST-ERROR: | Expected: visible
+                FIRST-ERROR: | Received: ma…(23자)
+                """)
+                .contains("FLAKY: e2e-firefox:")
+                .doesNotContain("marker-value");
+        Path kept = dir.resolve("evidence/e2e-firefox/menu-연다-firefox");
+        assertThat(kept.resolve("error-context.md")).hasContent("- textbox: ma…(23자)\n- text: 회원\n");
+        assertThat(kept.resolve("shot.png")).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("가짜 API의 화면 E2E는 실패한 테스트가 찍은 스크린샷도 남기고 통과한 테스트의 것은 남기지 않는다")
+    void run_firstFailureFakeApi_keepsScreenshots(@TempDir Path dir) {
+        // When
+        runWithEvidence(dir, null, "- text: 회원\n");
+
+        // Then
+        assertThat(dir.resolve("evidence/e2e-firefox/menu-연다-firefox/shot.png")).exists();
+        assertThat(dir.resolve("evidence/e2e-firefox/menu-닫는다-firefox")).doesNotExist();
+    }
+
+    @Test
+    @DisplayName("자료를 남기지 못해도 다시 돌리고 판정은 그대로다")
+    void run_evidenceFails_stillReruns(@TempDir Path dir) throws Exception {
+        // Given: 폴더를 만들 자리에 파일이 있다
+        Path blocked = Files.writeString(dir.resolve("blocked"), "");
+        Fake fake = new Fake(1, TWO_FAILED, 0,
+                test("a-1", "firefox", "expected") + "," + test("b-2", "firefox", "expected"));
+        FailedRerun.Playwright playwright = (args, env, target) -> {
+            int status = fake.run(args, env, target);
+            try {
+                Files.writeString(Files.createDirectories(target.resolve("t"))
+                        .resolve("error-context.md"), "x");
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            return status;
+        };
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+
+        // When
+        int status = FailedRerun.run("core-webkit", dir.resolve("out"), playwright,
+                FailedRerun.Evidence.of(blocked.toString(), null),
+                new PrintStream(bytes, true, StandardCharsets.UTF_8));
+
+        // Then
+        assertThat(status).isEqualTo(1);
+        assertThat(fake.calls).hasSize(2);
+        assertThat(bytes.toString(StandardCharsets.UTF_8)).contains("첫 실패의 자료를 남기지 못했습니다")
+                .contains("불안정 의심(통과) 2");
+    }
+
+    @Test
+    @DisplayName("오류 문구는 테스트 수, 오류 수, 줄 수의 상한을 넘지 않고 줄인 수를 적는다")
+    void errorLines_overLimits_areCut(@TempDir Path dir) throws Exception {
+        // Given
+        String longMessage = String.join("\\n", Collections.nCopies(FailedRerun.ERROR_LINES + 4, "줄"));
+        List<String> ids = new ArrayList<>();
+        List<String> items = new ArrayList<>();
+        for (int i = 0; i < FailedRerun.ERROR_TESTS + 2; i++) {
+            ids.add("t-" + i);
+            items.add(failed("t-" + i, longMessage, "둘", "셋", "넷"));
+        }
+        Path report = Files.writeString(dir.resolve("first.json"), "{\"tests\":[" + String.join(",", items) + "]}");
+
+        // When
+        List<String> lines = FailedRerun.errorLines("core", FailedRerun.readReport(report), ids);
+
+        // Then
+        assertThat(lines).contains("| …그 밖에 4줄", "| …그 밖의 오류 1개")
+                .endsWith("core: …그 밖에 실패한 테스트 2개")
+                .doesNotContain("| 넷");
+        assertThat(lines.stream()
+                .filter("| 줄"::equals)).hasSize(FailedRerun.ERROR_TESTS * FailedRerun.ERROR_LINES);
     }
 }

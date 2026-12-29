@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -228,6 +229,44 @@ public final class LogLeaks {
             }
         }
         return List.copyOf(found);
+    }
+
+    /**
+     * 글에서 표시 값과 개인정보·비밀 값의 모양을 {@link Finding#masked()}의 형태로 가린다. 밖에 내놓는 자료(CI의 기록과 첨부)에 쓴다. {@link #scan}이 찾는 것을 모두
+     * 가린다: 표시 값의 앞부분만 있어도 가리고, 일부러 내보낸 값은 두 검사가 똑같이 둔다.
+     */
+    public static String mask(String text, Markers markers) {
+        String masked = text;
+        // 다른 값을 품은 긴 값부터 가린다(짧은 것부터 가리면 긴 값의 나머지가 남는다)
+        List<String> longestFirst = markers.find()
+                .stream()
+                .sorted(Comparator.comparingInt(String::length)
+                        .reversed())
+                .toList();
+        for (String marker : longestFirst) {
+            masked = masked.replace(marker, new Finding("marker", marker, "").masked());
+        }
+        for (String marker : longestFirst) {
+            if (marker.length() >= HEAD_FROM) {
+                masked = masked.replace(marker.substring(0, HEAD_LENGTH),
+                        new Finding("marker-head", marker, "").masked());
+            }
+        }
+        StringBuilder result = new StringBuilder();
+        for (String line : masked.split("(?<=\n)", -1)) {
+            String rest = line;
+            for (Shape shape : shapes()) {
+                for (String value : shape.values(rest)) {
+                    if (markers.allowed()
+                            .stream()
+                            .noneMatch(allowed -> allowed.contains(value))) {
+                        rest = rest.replace(value, new Finding(shape.name(), value, "").masked());
+                    }
+                }
+            }
+            result.append(rest);
+        }
+        return result.toString();
     }
 
     /** 찾은 것을 사람이 읽을 글로. 값 전체는 찍지 않는다. */

@@ -37,7 +37,8 @@ class RepoWorkflowsTest {
 
     private static final Pattern USES_LINE = Pattern.compile("(?m)^\\s*(?:-\\s+)?uses:\\s*(\\S+)(.*)$");
 
-    private static final Pattern PINNED_ACTION = Pattern.compile("actions/[a-z0-9-]+@[0-9a-f]{40}");
+    /** 저장소 안의 폴더로 나뉜 Action(actions/cache/restore)도 GitHub의 것이다. */
+    private static final Pattern PINNED_ACTION = Pattern.compile("actions/[a-z0-9-]+(?:/[a-z0-9-]+)?@[0-9a-f]{40}");
 
     private static Path root() {
         return Path.of("../..")

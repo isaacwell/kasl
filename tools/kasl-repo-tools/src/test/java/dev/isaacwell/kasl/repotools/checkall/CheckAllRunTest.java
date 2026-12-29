@@ -383,6 +383,26 @@ class CheckAllRunTest {
         }
 
         @Test
+        @DisplayName("첫 실행의 오류 문구는 다시 돌린 출력에 밀려 기록의 끝에 없어도 화면에 찍는다")
+        void run_firstErrorLines_arePrinted(@TempDir Path dir) throws Exception {
+            // Given
+            List<String> lines = new ArrayList<>(List.of("FIRST-ERROR: e2e-firefox-default: a.spec.ts:3 회원 [firefox]",
+                    "FIRST-ERROR: | Expected: visible"));
+            lines.addAll(Collections.nCopies(30, "다시 돌린 출력"));
+            Fakes fakes = new Fakes().put("e2e", print(1, lines.toArray(String[]::new)));
+
+            // When
+            Outcome outcome = run(dir, fakes, "--only", "e2e");
+
+            // Then
+            assertThat(outcome.out()).contains("""
+                       첫 실행의 오류:
+                        e2e-firefox-default: a.spec.ts:3 회원 [firefox]
+                        | Expected: visible
+                    """);
+        }
+
+        @Test
         @DisplayName("실패한 단계의 결과에 처음에 돌지 않은 테스트와 setup 실패를 따로 적고, setup뿐이면 테스트 0개라고 적지 않는다")
         void failureResult_setupAndNotRunFirst() {
             // When / Then

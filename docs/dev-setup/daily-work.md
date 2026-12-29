@@ -195,7 +195,7 @@ KASL이 반영한 법령·고시·안내서·표준의 버전, 시행일, 원문
 4. 바뀐 것을 코드·문구·문서에 반영합니다. 처리방침이나 내부 관리계획의 초안 문구가 바뀌면 `PolicyTemplates.WORDING_REVISION`을 올립니다.
 5. 번호를 바꾸기 전에 옛 번호를 저장소에서 검색해(`git grep -n <옛 번호>`) 적힌 자리를 모두 봅니다. 빌드의 테스트가 놓치는 자리가 있습니다(위). 그다음 줄마다 `no`·`ef`·`checked`·`next`를 고칩니다. 원문을 대조하지 않은 줄의 `checked`는 바꾸지 않습니다.
 6. `CHANGELOG.md`의 "법령 반영"과, 사이트가 할 일이 있으면 업그레이드 안내를 적습니다(아래).
-7. GitHub의 Actions 화면에서 `laws`·`pins`·`ci`의 예약이 켜져 있고 마지막 실행이 35일 안인지 봅니다. 공개 저장소의 예약은 60일 동안 활동이 없으면 꺼집니다.
+7. GitHub의 Actions 화면에서 `laws`·`pins`·`ci`·`release-rehearsal`의 예약이 켜져 있고 마지막 실행이 35일 안인지 봅니다. 공개 저장소의 예약은 60일 동안 활동이 없으면 꺼집니다.
 
 ### 릴리스 조건
 
@@ -251,6 +251,21 @@ Windows·macOS에서 OS에 따라 달라지는 경로(프로세스 띄우기와 
 - OS에 따라 달라지는 경로의 목록은 `tools/kasl-repo-tools`의 `releasefreeze.OsGate.SENSITIVE_PATHS` 한 곳에 있습니다.
 - `demo dev`를 Ctrl+C로 끄는 것은 자동으로 확인하지 않습니다. 각 OS 문서의 손으로 확인할 항목을 봅니다.
 
+## 릴리스 태그 달기
+
+태그 `v<버전>`을 push하면 릴리스 워크플로(`.github/workflows/release.yml`)가 전체 검사, 패키지 만들기, 첨부 파일로 새 사이트 확인, 배포를 차례로 합니다. 배포는 `release` 환경의 승인을 받은 뒤에 시작합니다. 패키지 만들기와 새 사이트 확인은 태그를 달기 전에 예행 검사(`.github/workflows/release-rehearsal.yml`)로 돌려 볼 수 있습니다.
+
+1. `./kasl-repo release freeze <버전>`의 결과를 커밋한 PR을 `main`에 병합합니다.
+2. 태그를 달 커밋에서 `main`의 CI(`ci`)가 통과했는지 확인합니다.
+3. GitHub의 Actions 화면에서 `release-rehearsal`을 `main`으로 실행하고(Run workflow), 통과했는지와 실행의 커밋이 태그를 달 커밋과 같은지 확인합니다. 실패하면 태그를 달지 않고 고친 뒤 다시 돌립니다.
+4. 그 커밋에 태그를 달고 push합니다.
+5. 배포가 끝나면 다음 변경을 병합하기 전에 버전 번호를 다음 버전으로 높입니다(`gradle.properties`, 프론트 패키지들의 `package.json`과 잠금 파일, 데모 사이트의 `package.json`). 그 버전의 업그레이드 안내와 `CHANGELOG.md`의 구역도 만듭니다. 릴리스한 버전 번호 그대로 템플릿이나 사이트용 API가 바뀌면 전체 검사가 실패합니다.
+
+- 예행 검사는 매일 밤에도 `main`에서 돕니다. 밤의 결과는 그 뒤에 병합한 것과 법령 확인 조건을 보지 않으므로 3번을 대신하지 않습니다.
+- 릴리스 워크플로의 두 작업을 고친 PR은 병합하기 전에 그 브랜치를 선택해 돌려 봅니다. 이때 법령 확인 조건은 건너뜁니다.
+- 예행 검사는 배포하지 않습니다. 서명, Maven Central·npm 배포, 출처 증명, GitHub 릴리스는 확인하지 못합니다.
+- 병합한 직후에 태그를 달면 `main`의 CI와 릴리스 실행의 전체 검사가 GitHub의 [동시 실행 한도](https://docs.github.com/en/actions/reference/limits)를 나눠 써서 둘 다 늦어집니다. 예행 검사도 같은 한도를 씁니다. 2번이 끝난 뒤에 3번, 3번이 끝난 뒤에 4번을 합니다.
+
 ## 전체 검사: `./kasl-repo check all`
 
 모든 검사를 명령 하나로 돌리고 요약합니다. 루트에서:
@@ -267,6 +282,13 @@ Windows·macOS에서 OS에 따라 달라지는 경로(프로세스 띄우기와 
 화면 E2E(`ui-*`)와 실제 서버 E2E(`e2e`)의 기본은 Chromium 하나입니다. Firefox·WebKit의 단계는 요약에 "돌리지 않음(기본은 Chromium)"으로 나오고, "브라우저 엔진" 줄이 돌리지 않은 엔진을 알립니다. 건너뛴 검사로 세지 않고 실패도 아닙니다. 세 엔진은 `--all-engines`, 릴리스·공개 전의 `--strict`, CI에서 돕니다.
 
 CI는 모든 단계를 `--fail-on-skipped`로 돌립니다. 건너뛴 검사가 하나라도 있으면 실패합니다.
+
+CI의 리눅스 검사 작업은 Gradle 의존성을 캐시에서 받습니다. 작업마다 모두 새로 받으면 Maven 저장소가 요청이 많다며 거절(429)하기 때문입니다. 규칙은 다음과 같습니다.
+
+- 캐시는 `main`에서 도는 작업 하나(`gradle-cache`)만 저장합니다. PR과 태그의 실행은 읽기만 합니다. PR의 코드가 채운 캐시를 다른 작업이 읽지 않게 하기 위해서입니다.
+- 받은 의존성만 담습니다. 작업은 받은 캐시의 파일을 의존성 검증 파일의 sha256과 대조해 맞지 않는 것을 지우고, Gradle의 의존성 검증도 그대로 켜 둡니다.
+- 의존성을 바꾼 PR은 가장 최근의 캐시를 받아 바뀐 것만 새로 받습니다. 캐시를 받지 못하면 모두 새로 받습니다. 새 캐시는 병합한 뒤 `main`의 실행이 저장합니다.
+- `dependency-locks` 작업, Windows·macOS 작업, 배포할 패키지를 만드는 `release.yml`의 작업과 `release-rehearsal.yml`에는 캐시가 없습니다. 이 작업이 429로 실패하면 **Re-run failed jobs**로 다시 돌립니다.
 
 ### 앞 단계
 
@@ -328,7 +350,7 @@ CI는 모든 단계를 `--fail-on-skipped`로 돌립니다. 건너뛴 검사가 
 | `--only a,b` / `--skip a,b` | 단계를 고르거나 제외합니다. 이름: `leaks`, `manual-operator`, `backend`, `frontend`, `ui-core-chromium`, `ui-core-firefox`, `ui-core-webkit`, `ui-demo-chromium`, `ui-demo-firefox`, `ui-demo-webkit`, `e2e`, `new-site`, `upgrade`, `deploy`, `code`, `schema-sql`, `public-api`, `dependency-locks`. 묶음 이름 `ui`(화면 E2E 여섯), `ui-core`, `ui-demo`도 받습니다. 묶음 이름은 기본이면 그 가운데 Chromium만 돌리고, Firefox·WebKit은 단계 이름을 그대로 적거나(`--only ui-core-webkit`) `--all-engines`를 함께 줍니다 |
 | `--all-engines` | 화면 E2E와 실제 서버 E2E를 세 엔진(Chromium, Firefox, WebKit)으로 돌립니다. 주지 않으면 Chromium 하나입니다(`--strict`면 주지 않아도 세 엔진) |
 | `--fail-fast` | 한 단계가 실패하면 새 작업을 시작하지 않습니다(이미 돌고 있는 작업은 끝까지 기다립니다) |
-| `--trace-first-run` | 화면 E2E와 `e2e`를 첫 실행부터 기록합니다(실패한 테스트의 trace를 남기고 다시 돌리지 않습니다). 기본은 trace·스크린샷 없이 돌리고 실패한 테스트만 기록을 켜고 다시 돌리는 것입니다: 다시 돌려 통과해도 실패이고 요약에 "불안정 의심"으로 적힙니다. 결과는 테스트마다 재현·불안정 의심·확인 못 함으로 나뉘어 단계의 결과에 수로 적힙니다. 원인은 다시 돌린 결과 폴더(화면 E2E는 `<결과 폴더>-rerun/`, `e2e`는 `test-results/real[-<스택>]-<구성>-rerun/`)의 trace·스크린샷으로 봅니다. 기본으로는 불안정한 실패의 첫 실패 자료가 남지 않으므로, 그 자료가 필요할 때 이 옵션으로 다시 돌립니다 |
+| `--trace-first-run` | 화면 E2E와 `e2e`를 첫 실행부터 기록합니다(실패한 테스트의 trace를 남기고 다시 돌리지 않습니다). 기본은 trace·스크린샷 없이 돌리고 실패한 테스트만 기록을 켜고 다시 돌리는 것입니다: 다시 돌려 통과해도 실패이고 요약에 "불안정 의심"으로 적힙니다. 결과는 테스트마다 재현·불안정 의심·확인 못 함으로 나뉘어 단계의 결과에 수로 적힙니다. 원인은 다시 돌린 결과 폴더(화면 E2E는 `<결과 폴더>-rerun/`, `e2e`는 `test-results/real[-<스택>]-<구성>-rerun/`)의 trace·스크린샷으로 봅니다. 첫 실패의 오류 문구는 화면에 짧게 찍히고, 그때의 화면 구조(`error-context.md`)는 `build/check-all/<단계>-first-failures/`에 남습니다. CI는 이 폴더를 첨부로 올립니다. 공개되는 자료이므로 테스트가 알린 비밀 값과 개인정보 형식은 가립니다. 첫 실패의 trace가 필요할 때 이 옵션으로 다시 돌립니다 |
 | `--clean-clone` | 현재 커밋을 `build/clean-clone`에 복제해 그 안에서 돌립니다. 커밋하지 않은 변경은 들어가지 않습니다. "내 PC에서만 되는" 상태가 아닌지 볼 때 씁니다. 끝나면 복제본을 지우고, 실패하면 남깁니다 |
 | `--public-tree` | 지금 커밋에서 공개 트리를 `build/public-check/tree`에 꺼내 그 안에서 같은 옵션에 `--strict`를 더해 돌립니다. 꺼낼 때의 확인(커밋하지 않은 변경, 규칙 검사, 자리 표시, `NOTICE`, 제외 경로)에 하나라도 걸리면 돌리지 않습니다. 끝나면 꺼낸 트리를 지우고, 실패하면 남깁니다. `--clean-clone`과 함께 쓰지 않습니다 |
 | `--fail-on-skipped` | 선택한 단계 안에 건너뛴 검사가 하나라도 있으면 실패합니다. `--only`·`--skip`으로 뺀 단계는 세지 않습니다(CI처럼 단계를 나눠 돌릴 때) |

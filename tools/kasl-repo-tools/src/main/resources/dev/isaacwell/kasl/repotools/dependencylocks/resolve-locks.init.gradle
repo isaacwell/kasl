@@ -1,0 +1,22 @@
+// 모든 프로젝트와 포함 빌드에 의존성을 푸는 작업 둘을 더하는 init 스크립트. ./kasl-repo update dependency-locks backend(복사해서 쓰고 끝나면 지운다)와
+// CI의 Gradle 캐시 저장 작업(.github/workflows/ci.yml의 gradle-cache. 이 파일을 바로 쓴다)이 함께 쓴다.
+// kaslResolveLockGraph: 풀 수 있는 설정의 의존성 그래프만 푼다(--write-locks와 함께. 파일은 받지 않는다)
+// kaslResolveLockFiles: 풀 수 있는 설정의 파일까지 받는다(엄격한 의존성 검증과 함께)
+allprojects {
+    def graph = tasks.register("kaslResolveLockGraph") {
+        notCompatibleWithConfigurationCache("설정을 실행할 때 풉니다")
+        doLast {
+            project.configurations.findAll { it.canBeResolved }.each { it.incoming.resolutionResult.allComponents }
+        }
+    }
+    def files = tasks.register("kaslResolveLockFiles") {
+        notCompatibleWithConfigurationCache("설정을 실행할 때 풉니다")
+        doLast {
+            project.configurations.findAll { it.canBeResolved }.each { it.incoming.files.files }
+        }
+    }
+    if (project == rootProject) {
+        graph.configure { dependsOn(gradle.includedBuilds.collect { it.task(":kaslResolveLockGraph") }) }
+        files.configure { dependsOn(gradle.includedBuilds.collect { it.task(":kaslResolveLockFiles") }) }
+    }
+}

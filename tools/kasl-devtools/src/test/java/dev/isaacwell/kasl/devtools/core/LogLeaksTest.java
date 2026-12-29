@@ -240,4 +240,26 @@ class LogLeaksTest {
             assertThat(LogLeaks.fragment("http://localhost/x#short")).isNull();
         }
     }
+
+    @Nested
+    @DisplayName("mask 테스트")
+    class MaskTest {
+
+        @Test
+        @DisplayName("표시 값(앞부분만 있어도)과 모양을 가리고 일부러 내보낸 값과 다른 글은 둔다. 가린 글에서는 scan이 아무것도 찾지 않는다")
+        void mask_markersAndShapes(@TempDir Path logs) throws IOException {
+            // Given
+            LogLeaks.Markers markers = new LogLeaks.Markers(Set.of("session-value-0123456789", "session-value"),
+                    Set.of("shown@example.com"));
+            String text = "쿠키 session-value-0123456789 끝\n앞부분 session-valu…\n메일 kim@example.com, shown@example.com\n";
+
+            // When
+            String masked = LogLeaks.mask(text, markers);
+
+            // Then
+            assertThat(masked).isEqualTo("쿠키 se…(24자) 끝\n앞부분 se…(24자)…\n메일 ki…(15자), shown@example.com\n");
+            Path log = Files.writeString(logs.resolve("masked.log"), masked);
+            assertThat(LogLeaks.scan(List.of(log), markers)).isEmpty();
+        }
+    }
 }

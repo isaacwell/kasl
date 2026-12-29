@@ -31,13 +31,14 @@
 # - 서명 키는 Gradle과 의존성의 코드가 도는 작업에 주지 않는다: publish 작업이 gpg로 묶음 안의 파일에 서명한다(의존성의 코드가 키를 읽지 못하게).
 # - Maven Central에는 Central Publisher Portal의 올리기 API로 Maven 저장소 모양의 zip(릴리스 첨부 묶음과 같은 파일)을 올린다.
 #   https://central.sonatype.org/publish/publish-portal-api/ , https://central.sonatype.org/publish/publish-portal-upload/
-# - Action은 커밋 해시로 고정한다(뒤의 주석이 그 태그). 권한은 작업마다 필요한 것만 준다. 캐시를 쓰지 않는다.
+# - Action은 커밋 해시로 고정한다(뒤의 주석이 그 태그). 권한은 작업마다 필요한 것만 준다. 캐시를 쓰지 않는다(결과만 넘기는 gate의 ci.yml은 읽는다).
 # - 비밀 값(release 환경): KASL_SIGNING_KEY(ASCII armor 비밀 키), KASL_SIGNING_PASSWORD, CENTRAL_TOKEN_USERNAME,
 #   CENTRAL_TOKEN_PASSWORD(Central Portal의 사용자 토큰), 첫 버전이 공개될 때까지만 NPM_STAGE_TOKEN(Read and write (stage only) 토큰)
 # - 1.0.0 전(0.x.x)은 사전 릴리스다: GitHub 릴리스에 Pre-release 표시를 달고, npm에는 dist-tag next로 올린다(npm install의 기본 latest로 받지 않게).
 #   1.0.0부터는 보통 릴리스와 기본 dist-tag(latest)다.
+# - build와 verify-attachments는 태그 없이 release-rehearsal.yml로 돌려 볼 수 있다. 두 작업의 단계를 고치면 그 파일도 같이 고친다(다르면 테스트가 실패한다).
 # - 태그는 세 자리 버전만 받는다(v<x.y.z>). kasl-repo-tools의 테스트가 이 패턴을 본다.
-# - 실제 러너에서 아직 돌려 보지 않았다(정적 검사 ./kasl-repo check code만 통과).
+# - 0.1.0(npm 단계 배포)은 실제 러너에서 끝까지 통과했다. 둘째 버전부터의 신뢰된 배포는 아직 실행하지 않았다.
 name: release
 
 on:

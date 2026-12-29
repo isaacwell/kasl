@@ -390,7 +390,7 @@ Windows에서 건너뛰는(`SKIPPED`) 테스트가 있습니다. 실패가 아�
 
 Windows에서는 전체 검사 대신 `.\kasl-repo.cmd check os`를 돌립니다(단계와 결과 줄은 [daily-work.md](daily-work.md#os-확인-kasl-repo-check-os)). 16GB PC에서 1.5~2시간쯤 걸립니다. 통과하면 찍는 결과 한 줄(`kasl-os-check …`)을 복사해 유지보수자에게 전합니다. 압축 파일로 옮긴 작업 트리처럼 git으로 커밋을 알 수 없으면 결과 줄의 커밋이 `unknown`이 되어 릴리스 조건으로 치지 않습니다.
 
-`check deploy`의 리눅스 검사(서버 스크립트 실행, systemd·Quadlet·visudo·nftables 등)는 Windows에서도 리눅스 검사 컨테이너(Ubuntu LTS)에서 돕니다. 저장소 폴더를 컨테이너에 붙이지 않고 실행마다 만든 볼륨에 필요한 파일을 넣어 그 안에서 돕니다(붙인 Windows 폴더는 모든 파일이 0777로 보이고 리눅스 경로가 아닙니다). 넣는 파일의 실행 권한은 내용으로 정합니다: 첫 줄이 `#!`이면 755, 그 밖은 644이고(예외 목록 `ExecutableBits.NOT_EXECUTABLE`) git의 기록은 읽지 않습니다. 서버 도구 번들(`package-server-tools`)도 같은 규칙입니다. 그래서 zip으로 받아 `git init`한 저장소(모든 파일이 100644)에서도 권한이 리눅스·macOS와 같고, 새 서버 스크립트도 첫 줄에 `#!`만 있으면 됩니다. git의 실행 비트는 리눅스·macOS의 빌드(`ExecutableBitsRepositoryTest`)가 같은 규칙과 맞는지 봅니다. 검사 뒤 컨테이너 안의 작업 폴더는 `build\deploy-check\box-work`에 꺼내 둡니다. Caddy 실험이 볼륨의 하위 폴더를 붙이므로(`subpath`) podman machine의 Podman은 5 이상이어야 합니다(`podman --version`). 이 방식은 아직 Windows에서 돌려 보지 못했습니다(16절 "확인하지 못한 것"). 이미지(`localhost/kasl-dev-linux-check:<해시>`)는 `check deploy`가 처음 돌 때 머신 안에서 빌드합니다.
+`check deploy`의 리눅스 검사(서버 스크립트 실행, systemd·Quadlet·visudo·nftables 등)는 Windows에서도 리눅스 검사 컨테이너(Ubuntu LTS)에서 돕니다. 저장소 폴더를 컨테이너에 붙이지 않고 실행마다 만든 볼륨에 필요한 파일을 넣어 그 안에서 돕니다(붙인 Windows 폴더는 모든 파일이 0777로 보이고 리눅스 경로가 아닙니다). 넣는 파일의 실행 권한은 내용으로 정합니다: 첫 줄이 `#!`이면 755, 그 밖은 644이고(예외 목록 `ExecutableBits.NOT_EXECUTABLE`) git의 기록은 읽지 않습니다. 서버 도구 번들(`package-server-tools`)도 같은 규칙입니다. 그래서 zip으로 받아 `git init`한 저장소(모든 파일이 100644)에서도 권한이 리눅스·macOS와 같고, 새 서버 스크립트도 첫 줄에 `#!`만 있으면 됩니다. git의 실행 비트는 리눅스·macOS의 빌드(`ExecutableBitsRepositoryTest`)가 같은 규칙과 맞는지 봅니다. 검사 뒤 컨테이너 안의 작업 폴더는 `build\deploy-check\box-work`에 꺼내 둡니다. Caddy 실험이 볼륨의 하위 폴더를 붙이므로(`subpath`) podman machine의 Podman은 5 이상이어야 합니다(`podman --version`). 이미지(`localhost/kasl-dev-linux-check:<해시>`)는 `check deploy`가 처음 돌 때 머신 안에서 빌드합니다.
 
 Windows에서 건너뛰는 검사와 테스트는 16절 "Windows에서 건너뛰는 테스트"에 있습니다. 서버 스크립트를 이 PC로 돌리는 테스트는 `backend/kasl-core`의 `ServerScripts` 하나로만 띄우고, `kasl-repo-tools`의 `HostShellTestsTest`가 그 밖의 것을 실패로 잡습니다.
 
@@ -449,6 +449,7 @@ KASL 전체를 확인한 환경은 리눅스([linux.md](linux.md) 16절)이고, 
 | 통합 테스트의 소켓 | `DOCKER_HOST` 없이 기본 파이프로 통과(4-4). 정리용 컨테이너(Ryuk)를 끄지 않은 채 |
 | `.\kasl-repo.cmd test new-site` | 통과. 만든 사이트에서 `new site`·`update dependency-locks`·`build`(3분 44초)·`start`·`stop`·다시 `start`·`reset`이 정상이었습니다 |
 | `.\kasl-repo.cmd test e2e demo` | 세 엔진에서 75개 중 74개가 통과했습니다. 실패한 하나(백신이 업로드 임시 파일을 지운 경우)는 앱이 422 `blocked`로 답하게 고쳤고, 고친 뒤 그 테스트가 세 엔진에서 통과했습니다 |
+| `.\kasl-repo.cmd check os` | 통과(86분 14초, 2026-12-29). `build` 10분 25초(백엔드는 앞선 실행의 결과를 다시 썼습니다. 처음부터 돌리면 50분 남짓), `new-site` 27분 56초, `e2e-chromium` 24분 54초, `ui-demo-chromium` 7분 34초, `deploy` 15분 20초. 프론트 검사와 리눅스 검사 컨테이너(`check deploy`)도 여기서 통과했습니다. 결과 줄은 `scripts/os-checked.txt`에 있습니다 |
 | 머신 크기 바꾸기 | `podman machine set`은 WSL2 머신에서 거부되고, `.wslconfig` → `wsl --shutdown` → `podman machine start`로 바뀌었습니다(4-3). `podman machine inspect`의 `Resources`는 실제와 달랐습니다(inspect는 CPU 8·메모리 2048MiB, `podman info`는 CPU 16·메모리 약 2.84GiB) |
 | Hyper-V 머신 | 만들기와 크기 바꾸기(15절). 이 머신으로 빌드와 검사는 돌려 보지 않았습니다 |
 | 한글 출력 | 1-2의 줄 없이는 Gradle의 한글이 깨지고, 그 줄 뒤에는 제대로 보였습니다 |
@@ -458,12 +459,9 @@ KASL 전체를 확인한 환경은 리눅스([linux.md](linux.md) 16절)이고, 
 
 | 항목 | 상태 |
 | --- | --- |
-| 전체 검사와 프론트 검사의 통과 | 프론트 검사(`build frontend`)와 전체 검사(`check all`)는 돌려서 나온 실패를 고쳤고, 고친 뒤 통과를 다시 확인하지 않았습니다. 2026-12-22부터 Windows의 전체 검사 통과는 목표로 두지 않습니다(전체 검사는 리눅스에서 돌립니다). 대신 `check os`를 돌립니다 |
-| `check os` | 명령을 더한 뒤 Windows에서 아직 돌려 보지 않았습니다. 첫 실행에서 단계별 시간을 잽니다 |
+| 전체 검사의 통과 | 전체 검사(`check all`)는 돌려서 나온 실패를 고쳤고, 고친 뒤 통과를 다시 확인하지 않았습니다. 2026-12-22부터 Windows의 전체 검사 통과는 목표로 두지 않습니다(전체 검사는 리눅스에서 돌립니다). 대신 `check os`를 돌립니다 |
 | `demo dev` | Ctrl+C가 같은 콘솔의 백엔드(java)·Vite(node)에도 닿습니다. 바깥 `kasl-repo.cmd`가 "일괄 작업을 끝내시겠습니까 (Y/N)?"를 물을 수 있습니다(그때 Y). 끝난 뒤 `netstat -ano`에 백엔드·Vite의 포트가 남지 않는지 봅니다 |
 | 중단(Ctrl+C) | 도구가 띄운 앱·컨테이너가 남는지, `check all`이 Ctrl+C 뒤 단계의 정리를 기다리는지(14절). 남으면 개발용 실행은 `.\kasl-repo.cmd demo stop`으로 멈추고, `test e2e demo`·`test upgrade`는 다음 실행이 시작할 때 스스로 치웁니다 |
-| 리눅스 검사 컨테이너(`check deploy`) | 이 PC의 폴더를 붙이지 않고 볼륨 안에서 도는 지금 방식은 리눅스에서만 돌려 보았습니다. 확인할 것: `.\kasl-repo.cmd check deploy` 통과, `podman --version` 5 이상, 끝난 뒤 `kasl-dev-linuxbox-` 컨테이너·볼륨이 남지 않음 |
-| `check deploy`의 shellcheck | 저장소 루트를 `C:\…:/mnt:ro`로 바로 붙입니다. 같은 방식의 `check leaks`가 통과해 위험은 낮습니다 |
 | `test new-site` ⑪의 `/run` 볼륨 | 이 PC의 빌드 폴더를 붙입니다. Windows 폴더는 권한이 0777로 보이므로 권한을 보는 검사가 더해지면 실패할 수 있습니다 |
 | 이미지 취약점 검사(`check image`, 사이트의 `release scan`) | 이미지 파일을 SELinux 레이블(`:z`)과 함께 붙입니다. WSL2 머신은 SELinux가 없어 될 것으로 봅니다. Hyper-V 머신(SELinux가 켜짐)에서는 확인하지 않았습니다 |
 | 머신의 파이프로 통합 테스트 | 4-4 "(선택)"처럼 `DOCKER_HOST`를 머신의 파이프로 둔 통합 테스트, 사용자 환경 변수로 저장하는 명령, `doctor`가 파이프 목록으로 `docker_engine`을 찾는 것 |

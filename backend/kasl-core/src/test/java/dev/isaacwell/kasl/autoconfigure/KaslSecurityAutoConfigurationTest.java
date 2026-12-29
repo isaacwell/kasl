@@ -803,6 +803,13 @@ class KaslSecurityAutoConfigurationTest {
         @DisplayName("시작은 막지 않고, 어느 인스턴스도 예약 작업을 돌리지 않는 동안만 점검 알림을 낸다")
         void start_productionSchedulingOff_alertsUntilSomeInstanceRuns() {
             // Given
+            // 같은 JVM에서 먼저 돈 테스트가 예약 작업을 실행했으면 그 잠금 기록이 함께 쓰는 DB에 남아 있다. 지우지 않고 오래된 기록으로
+            // 바꾼다(잠금 제공자가 행이 있다고 기억하므로 지우면 뒤의 테스트에서 그 작업이 돌지 않는다)
+            JdbcClient superuser = JdbcClient.create(KaslPostgres.shared()
+                    .database()
+                    .superuserDataSource());
+            superuser.sql("UPDATE kasl.shedlock SET locked_at = timezone('utc', now()) - interval '1 hour'")
+                    .update();
             String[] args = createProductionArgs();
             try (ConfigurableApplicationContext context = new SpringApplicationBuilder(TestApplication.class)
                     .bannerMode(Banner.Mode.OFF)
@@ -810,14 +817,12 @@ class KaslSecurityAutoConfigurationTest {
 
                 // When
                 List<String> nobodyRuns = schedulingAlerts(context);
-                JdbcClient.create(KaslPostgres.shared()
-                        .database()
-                        .superuserDataSource())
-                        .sql("""
-                                INSERT INTO kasl.shedlock (name, lock_until, locked_at, locked_by)
-                                VALUES ('kasl.publishing.scheduled-publish', timezone('utc', now()),
-                                        timezone('utc', now()), 'other-instance')
-                                """)
+                superuser.sql("""
+                        INSERT INTO kasl.shedlock (name, lock_until, locked_at, locked_by)
+                        VALUES ('kasl.publishing.scheduled-publish', timezone('utc', now()),
+                                timezone('utc', now()), 'other-instance')
+                            ON CONFLICT (name) DO UPDATE SET locked_at = EXCLUDED.locked_at
+                        """)
                         .update();
                 List<String> otherInstanceRuns = schedulingAlerts(context);
 

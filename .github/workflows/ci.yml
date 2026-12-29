@@ -6,15 +6,13 @@
 #   (kasl-repo-tools의 CiWorkflowTest가 본다). 화면 E2E는 코어를 엔진마다 작업 하나로, 데모를 묶음 하나(ui-demo)로 둔다.
 # - release.yml이 태그에서 이 워크플로를 불러(workflow_call) 전체 검사를 통과한 커밋만 패키지로 만든다. 그래서 태그에서는 따로 돌지 않는다.
 # - required 작업이 모든 작업의 결과를 모은다. 브랜치 보호의 필수 검사는 이것 하나만 둔다.
-# - 건너뛴 검사는 아직 실패로 치지 않는다(--fail-on-skipped를 주지 않는다): 첫 릴리스 전에는 new-site의 템플릿 지문, upgrade의 기준선,
-#   schema-sql의 릴리스된 파일 목록, public-api의 비교가 늘 건너뛴다. 첫 release freeze PR에서 모든 단계에 --fail-on-skipped를 켠다.
+# - 건너뛴 검사도 실패로 친다(--fail-on-skipped): 도구를 받지 못했거나 비교할 기준이 없어 보지 못한 검사가 통과로 보이지 않게 한다.
 # - macOS·Windows 러너: 개발용 명령(kasl-devtools, kasl-repo-tools, 새 사이트 생성기, 운영자 명령)의 테스트로 OS 전용 실패를 잡는다.
 #   컨테이너가 필요한 OS 확인(check os)은 실제 Windows·macOS PC에서 릴리스 전에 돌린다(러너에서는 돌리지 않는다).
 # - Action은 GitHub가 만든 것만 쓰고 커밋 해시로 고정한다(뒤의 주석이 그 태그). 그 밖의 도구(uv)는 공식 릴리스를 받아 고정한 sha256을 대조한다.
 #   권한은 작업마다 contents: read만 준다. 비밀 값을 쓰지 않는다.
 # - 캐시를 두지 않는다(PR이 채운 캐시를 다른 작업이 읽지 않게).
 # - leaks 작업은 지금 트리에 더해 push한 커밋 범위도 본다(check leaks --commits, 이력 전체를 받는다).
-# - 실제 러너에서 전체가 통과한 적은 아직 없다.
 # - deploy만 ubuntu-26.04에서 돌린다: Podman 5 이상이 필요한데(볼륨 subpath) ubuntu-24.04 러너의 Podman은 4.9다.
 name: ci
 
@@ -103,9 +101,9 @@ jobs:
           GRADLE_OPTS: -Dorg.gradle.daemon=false
         run: |
           if [ "$STAGE" = leaks ]; then
-            ./kasl-repo check all --only leaks --require-gitleaks
+            ./kasl-repo check all --only leaks --require-gitleaks --fail-on-skipped
           else
-            ./kasl-repo check all --only "$STAGE" --all-engines
+            ./kasl-repo check all --only "$STAGE" --all-engines --fail-on-skipped
           fi
       # push한 커밋은 이력째 공개되므로 지금 트리만이 아니라 커밋 범위도 본다: gitleaks git 방식과 private-path 규칙(내부 문서·사전 검증 코드 경로)
       # PR은 기준 브랜치에서 PR 끝까지, main push는 앞 커밋부터, 그 밖(태그에서 불릴 때, 매일 밤, 손으로)과 앞 커밋이 없을 때는 이력 전체
@@ -165,7 +163,7 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: read
-    steps:
+    steps: &macos-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -181,22 +179,39 @@ jobs:
       - name: 개발용 명령의 테스트
         run: ./gradlew --no-daemon --continue :kasl-devtools:test :kasl-repo-tools:test :kasl-new-site:test :kasl-infra-tools:test
 
-  # 브랜치 보호의 필수 검사. 위 작업이 하나라도 성공이 아니면(실패, 취소, 건너뜀) 실패한다
+  # GitHub가 macOS 러너를 배정하지 못하면 작업이 취소로 끝난다. 그때만 다른 종류의 러너(Intel)에서 같은 테스트를
+  # 한 번 더 돌린다. 테스트가 실패했을 때는 다시 돌리지 않고, 실행 전체를 취소했을 때도 돌지 않는다
+  tools-macos-retry:
+    name: macOS 다시 (러너를 배정받지 못했을 때만)
+    if: ${{ !cancelled() && needs.tools-macos.result == 'cancelled' }}
+    needs: [tools-macos]
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps: *macos-steps
+
+  # 브랜치 보호의 필수 검사. 위 작업이 하나라도 성공이 아니면(실패, 취소, 건너뜀) 실패한다.
+  # macOS는 러너를 배정받지 못해 취소됐으면 다시 돌린 작업이 성공해야 한다
   required:
     name: 필수 검사
     if: always()
-    needs: [check, tools-windows, tools-macos]
+    needs: [check, tools-windows, tools-macos, tools-macos-retry]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
       - name: 모든 작업의 결과
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
+          CHECK: ${{ needs.check.result }}
+          WINDOWS: ${{ needs.tools-windows.result }}
+          MACOS: ${{ needs.tools-macos.result }}
+          MACOS_RETRY: ${{ needs.tools-macos-retry.result }}
         run: |
-          for result in $RESULTS; do
+          if [ "$MACOS" = cancelled ]; then MACOS=$MACOS_RETRY; fi
+          for result in "$CHECK" "$WINDOWS" "$MACOS"; do
             if [ "$result" != success ]; then
-              echo "성공하지 않은 작업이 있습니다: $RESULTS" >&2
+              echo "성공하지 않은 작업이 있습니다: 검사=$CHECK Windows=$WINDOWS macOS=$MACOS" >&2
               exit 1
             fi
           done

@@ -1,5 +1,6 @@
 import { type BrowserContext, type Locator, type Page, expect } from '@playwright/test';
 import type { FakeMail, FakeWorldPatch } from '../styleguide/fake-api.ts';
+import { awaitStableDate } from './midnight.ts';
 
 /**
  * 관리자 인증·관리 화면 E2E가 함께 쓰는 도구. 백엔드 대신 스타일 가이드 서버(개발 서버, E2E는 개발 모드 번들의
@@ -24,6 +25,7 @@ export type Theme = 'light' | 'dark';
 
 /** 가짜 서버의 상황을 바꾼다. 쿠키로 브라우저(테스트)마다 따로 상태를 가진다 */
 export async function world(page: Page, patch: FakeWorldPatch): Promise<void> {
+  if (patch.reset === true) await awaitStableDate();
   const response = await page.request.post('/__fake/world', { data: patch });
   expect(response.status()).toBe(204);
 }

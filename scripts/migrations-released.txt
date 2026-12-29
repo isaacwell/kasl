@@ -4,3 +4,11 @@
 # 손으로 고치지 않는다. 릴리스할 때 `./kasl-repo release freeze <버전>`이 KASL 모듈(backend/*)의 파일을 더한다.
 # 첫 릴리스(0.1.0) 전에는 비어 있다: 그때까지는 초기 스키마 파일을 고쳐도 된다.
 # 형식: <sha256>  <저장소 루트 기준 경로>
+# 0.1.0
+d3fc733a7fbf61b77105458c408f699d3fb65c70da40d13be0caf15eb8ba1e96  backend/kasl-ai/src/main/resources/db/kasl-ai/V1__ai.sql
+e412c393eb2ec63537725435883f1945490cebe7bbfc4cfa6de7cf10cd4d1f9d  backend/kasl-board/src/main/resources/db/kasl-board/V1__board.sql
+0f7ac60f8675a5d8d98993db6b4a237c0cd83f03f4c5540078ce58e1a266c714  backend/kasl-comment/src/main/resources/db/kasl-comment-member/V1__comment_member.sql
+bcc5292b32e059ba5578f2166ad961167e35a751f07188dae741c4c62074f173  backend/kasl-comment/src/main/resources/db/kasl-comment/V1__comment.sql
+ffb47bb3e62169059520ac89c2e4046c32145e03fb615c7a16a2e6d0aff723a4  backend/kasl-core/src/main/resources/db/kasl/V1__core.sql
+b0318fdafe536856297bbe29a2362b9f01aaa49d35e0134e28e5831671826eb2  backend/kasl-member/src/main/resources/db/kasl-member/V1__member.sql
+4417b520816e1bd3109682d04051d7ae9b1f52d9d14890b100f10fa41c9f89fd  backend/kasl-moderation/src/main/resources/db/kasl-moderation/V1__moderation.sql

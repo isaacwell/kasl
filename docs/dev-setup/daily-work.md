@@ -10,7 +10,7 @@ OS 문서([linux.md](linux.md), [macos.md](macos.md), [windows.md](windows.md))�
 | OS 확인 | `./kasl-repo check os` (아래 "OS 확인") | 실제 Windows·macOS PC에서 OS에 닿는 코드를 고쳤을 때, 새 PC를 준비했을 때, 마이너 릴리스 전 |
 | 전체 | `./kasl-repo check all` (아래 "전체 검사") | 리눅스에서. 누가 언제 돌리는지는 아래 "전체 검사" |
 
-CI 워크플로(`.github/workflows/ci.yml`)는 아직 실제 러너에서 통과한 적이 없습니다. 통과할 때까지 전체 검사는 유지보수자가 리눅스에서 `./kasl-repo check all`로 직접 돌립니다(지금 상태는 [docs/status.md](../status.md)의 "CI와 릴리스" 줄).
+전체 검사는 CI(`.github/workflows/ci.yml`)가 PR마다 돌립니다. push하기 전에 직접 돌려 보려면 리눅스에서 `./kasl-repo check all`을 씁니다(CI의 지금 상태는 [docs/status.md](../status.md)의 "CI와 릴리스" 줄).
 
 개발용 명령은 저장소 루트의 실행 스크립트 `./kasl-repo <동사> [하위 명령] [인자…]`로 부릅니다(Java 도구). 목록은 `./kasl-repo help`, 명령의 자세한 사용법은 `./kasl-repo help <명령>`입니다. Windows PowerShell에서는 `./kasl-repo`를 `.\kasl-repo.cmd`로, `./gradlew`를 `.\gradlew.bat`로 바꿔 읽습니다(명령 프롬프트는 `kasl-repo`).
 
@@ -262,18 +262,11 @@ Windows·macOS에서 OS에 따라 달라지는 경로(프로세스 띄우기와 
 ./kasl-repo check all --strict      # 릴리스·공개 전: 세 엔진으로, 모든 단계가 돌고 건너뛴 검사가 하나도 없어야 통과
 ```
 
-전체 검사는 리눅스에서 돌립니다. CI가 통과하기 전에는 유지보수자가 push하기 전에, 그 뒤에는 CI가 PR·main·매일 밤에 단계마다 작업 하나로 나눠 돌립니다(`.github/workflows/ci.yml`). Windows·macOS에서도 명령은 돌지만 권하지 않습니다. Windows·macOS에서는 `check os`를 돌립니다.
+전체 검사는 리눅스에서 돌립니다. CI가 PR·main·매일 밤에 단계마다 작업 하나로 나눠 돌립니다(`.github/workflows/ci.yml`). Windows·macOS에서도 명령은 돌지만 권하지 않습니다. Windows·macOS에서는 `check os`를 돌립니다.
 
 화면 E2E(`ui-*`)와 실제 서버 E2E(`e2e`)의 기본은 Chromium 하나입니다. Firefox·WebKit의 단계는 요약에 "돌리지 않음(기본은 Chromium)"으로 나오고, "브라우저 엔진" 줄이 돌리지 않은 엔진을 알립니다. 건너뛴 검사로 세지 않고 실패도 아닙니다. 세 엔진은 `--all-engines`, 릴리스·공개 전의 `--strict`, CI에서 돕니다.
 
-첫 릴리스 전에는 `--strict`가 통과하지 않습니다. 다음 네 검사가 늘 건너뛰기 때문입니다.
-
-- `new-site`: 템플릿 지문을 비교할 릴리스한 버전이 없습니다(`scripts/skeleton-released.txt`가 비어 있음).
-- `upgrade`: 업그레이드 기준선이 없습니다(`scripts/upgrade/baselines/`가 비어 있음).
-- `schema-sql`: 릴리스된 스키마 변경 파일 목록이 비어 있습니다(`scripts/migrations-released.txt`).
-- `public-api`: 사이트용 API 목록을 비교할 릴리스한 버전이 없습니다(`scripts/public-api-released.txt`가 비어 있음).
-
-그래서 첫 `release freeze` 전에는 "전체 검사 통과(건너뛴 검사 4건: new-site,upgrade,schema-sql,public-api)"이고 건너뛴 이유가 위 넷뿐이면 통과로 봅니다. 첫 `release freeze` PR부터는 CI도 `--fail-on-skipped`로 돌려 건너뛴 검사가 하나도 없어야 합니다.
+CI는 모든 단계를 `--fail-on-skipped`로 돌립니다. 건너뛴 검사가 하나라도 있으면 실패합니다.
 
 ### 앞 단계
 
@@ -358,7 +351,6 @@ Windows·macOS에서 OS에 따라 달라지는 경로(프로세스 띄우기와 
 | gitleaks 이미지를 받지 못했습니다 | 인터넷 연결과 Podman을 확인하고 다시 돌립니다(고정 이미지는 `tools/kasl-devtools/src/main/resources/kasl/check-images.env`) |
 | squawk를 받지 못했습니다 | uv를 설치하고(없으면) 인터넷 연결을 확인한 뒤 다시 돌립니다(고정 버전은 `check-images.env`의 `PYPI_SQUAWK`) |
 | 브라우저 컨테이너 이미지를 받지 못했습니다(`check all`은 브라우저 단계를 선택했으면 시작하기 전에 받고, 받지 못하면 건너뛰지 않고 멈춥니다) | 인터넷 연결과 Podman을 확인하고 다시 돌립니다. 미리 받으려면 `./kasl-repo pull images browsers` |
-| 릴리스된 스키마 목록, 업그레이드 기준선, 사이트용 API를 비교할 릴리스한 버전이 없습니다 | 첫 릴리스 전이라 지금은 늘 건너뜁니다 |
 
 통과한 단계는 `./kasl-repo check expected`가 그 기록의 "돌지 않은 테스트의 수"를 고정값(`scripts/check-expected.txt`)과 비교합니다. 이 명령은 `./kasl-repo check all`이 부르는 것이라 명령 목록에는 보이지 않고 `./kasl-repo help check`에만 보입니다.
 

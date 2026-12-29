@@ -329,6 +329,7 @@ Podman Desktop(화면이 있는 관리 도구)은 쓰지 않아도 됩니다. �
 | 화면 E2E(코어·데모, 세 엔진, 컨테이너의 브라우저) | 통과 |
 | 실제 서버 E2E(세 엔진) | 통과 |
 | 전체 검사의 모든 단계 | 통과. 화면 E2E 세 단계와 실제 서버 E2E는 동시 작업 2개로 돌렸습니다(62분 47초) |
+| `./kasl-repo check os` | 통과(52분 53초, 2026-12-29). 결과 줄은 `scripts/os-checked.txt`에 있습니다 |
 | 데모 실행해 두기와 멈추기·데이터 지우기 | 데모가 뜨고 보안 키로 첫 관리자 패스키를 등록해 복구 코드 화면까지 갔습니다. 데이터를 남기는 멈추기와 지우기가 정상이었습니다 |
 
 함께 확인된 것: podman machine이 나눠 받은 `/Users` 안의 저장소를 컨테이너에 붙이기, 리눅스 검사 컨테이너의 권한 확인과 nft 문법 검사, 컨테이너 포트를 macOS의 `127.0.0.1`로 넘기기, `DOCKER_HOST`를 머신의 소켓으로 둔 통합 테스트.
@@ -347,8 +348,7 @@ Podman Desktop(화면이 있는 관리 도구)은 쓰지 않아도 됩니다. �
 ### 확인하지 못한 것
 
 - Intel Mac. 위 확인은 Apple Silicon 한 대뿐입니다.
-- 지금의 실행 스크립트(`./kasl-repo`)와 `demo start`·`demo stop`·`demo reset`, 한 대기열 방식의 전체 검사. 위 확인은 명령 이름을 `./kasl-repo <동사>`로 바꾸기 전의 실행 스크립트(같은 Java 코드)로 했고, 그 뒤 이 Mac에서 다시 돌려 보지 않았습니다.
-- `./kasl-repo check os`. macOS의 전체 검사 통과는 목표로 두지 않고 이 명령을 돌리지만, 명령을 더한 뒤 이 Mac에서 아직 돌려 보지 않았습니다. 첫 실행에서 단계별 시간을 잽니다. 통과하면 찍는 결과 한 줄(`kasl-os-check …`)을 `scripts/os-checked.txt`에 더해 커밋합니다. 그 줄이 있어야 마이너 릴리스를 고정할 수 있습니다([daily-work.md](daily-work.md#os-확인-kasl-repo-check-os)).
+- 지금의 `demo start`·`demo stop`·`demo reset`과 한 대기열 방식의 전체 검사. 위 확인은 `check os`를 빼면 명령 이름을 `./kasl-repo <동사>`로 바꾸기 전의 실행 스크립트(같은 Java 코드)로 했고, 그 뒤 이 Mac에서 다시 돌려 보지 않았습니다.
 - `./kasl-repo demo dev`: Ctrl+C 뒤 `lsof -nP -iTCP -sTCP:LISTEN`에 백엔드·Vite의 포트가 남지 않는지, podman machine이 떠 있지 않을 때의 알림.
 - `brew install podman`으로 설치한 Podman과 설치 파일로 설치한 Podman의 차이, 머신의 다른 제공자(applehv)나 다른 크기. 이 Mac보다 작은 머신으로 백엔드 빌드가 통과하는지와 권할 가장 작은 크기(14절). 전체 검사 대기열의 머신 예산. 맞지 않으면 `--jobs`(동시 작업 수의 상한)와 `KASL_TEST_JVMS`를 직접 줍니다.
 - `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` 줄을 빼도 되는지, 그 줄 없이 Testcontainers의 정리용 컨테이너(Ryuk)가 도는지(4-3).

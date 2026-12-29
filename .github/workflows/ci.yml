@@ -179,12 +179,10 @@ jobs:
       - name: 개발용 명령의 테스트
         run: ./gradlew --no-daemon --continue :kasl-devtools:test :kasl-repo-tools:test :kasl-new-site:test :kasl-infra-tools:test
 
-  # GitHub가 macOS 러너를 배정하지 못하면 작업이 취소로 끝난다. 그때만 다른 종류의 러너(Intel)에서 같은 테스트를
-  # 한 번 더 돌린다. 테스트가 실패했을 때는 다시 돌리지 않고, 실행 전체를 취소했을 때도 돌지 않는다
-  tools-macos-retry:
-    name: macOS 다시 (러너를 배정받지 못했을 때만)
-    if: ${{ !cancelled() && needs.tools-macos.result == 'cancelled' }}
-    needs: [tools-macos]
+  # GitHub가 macOS 러너를 배정하지 못해 작업이 돌지 못하고 끝나는 일이 잦다. 다른 종류의 러너(Intel)에서도 늘 같은 테스트를 돌려, 한쪽이
+  # 배정받지 못해도 macOS를 확인한다
+  tools-macos-intel:
+    name: macOS Intel (개발용 명령의 테스트)
     runs-on: macos-15-intel
     timeout-minutes: 60
     permissions:
@@ -192,11 +190,12 @@ jobs:
     steps: *macos-steps
 
   # 브랜치 보호의 필수 검사. 위 작업이 하나라도 성공이 아니면(실패, 취소, 건너뜀) 실패한다.
-  # macOS는 러너를 배정받지 못해 취소됐으면 다시 돌린 작업이 성공해야 한다
+  # macOS의 두 작업은 러너를 배정받지 못한 한쪽만 봐준다: 다른 쪽이 성공해야 하고, 한쪽이라도 테스트가 실패하면 실패한다.
+  # 배정받지 못한 작업은 화면에 취소로 보이지만 needs의 결과는 문서에 없는 abandoned로 온다(2026-12-29 main의 실행에서 확인)
   required:
     name: 필수 검사
     if: always()
-    needs: [check, tools-windows, tools-macos, tools-macos-retry]
+    needs: [check, tools-windows, tools-macos, tools-macos-intel]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -206,12 +205,15 @@ jobs:
           CHECK: ${{ needs.check.result }}
           WINDOWS: ${{ needs.tools-windows.result }}
           MACOS: ${{ needs.tools-macos.result }}
-          MACOS_RETRY: ${{ needs.tools-macos-retry.result }}
+          MACOS_INTEL: ${{ needs.tools-macos-intel.result }}
         run: |
-          if [ "$MACOS" = cancelled ]; then MACOS=$MACOS_RETRY; fi
-          for result in "$CHECK" "$WINDOWS" "$MACOS"; do
+          macos=$MACOS
+          intel=$MACOS_INTEL
+          case "$macos" in cancelled | abandoned) macos=$intel ;; esac
+          case "$intel" in cancelled | abandoned) intel=$macos ;; esac
+          for result in "$CHECK" "$WINDOWS" "$macos" "$intel"; do
             if [ "$result" != success ]; then
-              echo "성공하지 않은 작업이 있습니다: 검사=$CHECK Windows=$WINDOWS macOS=$MACOS" >&2
+              echo "성공하지 않은 작업이 있습니다: 검사=$CHECK Windows=$WINDOWS macOS=$MACOS macOS Intel=$MACOS_INTEL" >&2
               exit 1
             fi
           done

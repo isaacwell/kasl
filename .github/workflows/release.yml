@@ -36,6 +36,7 @@
 #   CENTRAL_TOKEN_PASSWORD(Central Portal의 사용자 토큰), 첫 버전이 공개될 때까지만 NPM_STAGE_TOKEN(Read and write (stage only) 토큰)
 # - 1.0.0 전(0.x.x)은 사전 릴리스다: GitHub 릴리스에 Pre-release 표시를 달고, npm에는 dist-tag next로 올린다(npm install의 기본 latest로 받지 않게).
 #   1.0.0부터는 보통 릴리스와 기본 dist-tag(latest)다.
+# - build와 verify-attachments는 태그 없이 release-rehearsal.yml로 돌려 볼 수 있다. 두 작업의 단계를 고치면 그 파일도 같이 고친다(다르면 테스트가 실패한다).
 # - 태그는 세 자리 버전만 받는다(v<x.y.z>). kasl-repo-tools의 테스트가 이 패턴을 본다.
 # - 실제 러너에서 아직 돌려 보지 않았다(정적 검사 ./kasl-repo check code만 통과).
 name: release

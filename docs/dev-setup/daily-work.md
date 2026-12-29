@@ -195,7 +195,7 @@ KASL이 반영한 법령·고시·안내서·표준의 버전, 시행일, 원문
 4. 바뀐 것을 코드·문구·문서에 반영합니다. 처리방침이나 내부 관리계획의 초안 문구가 바뀌면 `PolicyTemplates.WORDING_REVISION`을 올립니다.
 5. 번호를 바꾸기 전에 옛 번호를 저장소에서 검색해(`git grep -n <옛 번호>`) 적힌 자리를 모두 봅니다. 빌드의 테스트가 놓치는 자리가 있습니다(위). 그다음 줄마다 `no`·`ef`·`checked`·`next`를 고칩니다. 원문을 대조하지 않은 줄의 `checked`는 바꾸지 않습니다.
 6. `CHANGELOG.md`의 "법령 반영"과, 사이트가 할 일이 있으면 업그레이드 안내를 적습니다(아래).
-7. GitHub의 Actions 화면에서 `laws`·`pins`·`ci`의 예약이 켜져 있고 마지막 실행이 35일 안인지 봅니다. 공개 저장소의 예약은 60일 동안 활동이 없으면 꺼집니다.
+7. GitHub의 Actions 화면에서 `laws`·`pins`·`ci`·`release-rehearsal`의 예약이 켜져 있고 마지막 실행이 35일 안인지 봅니다. 공개 저장소의 예약은 60일 동안 활동이 없으면 꺼집니다.
 
 ### 릴리스 조건
 
@@ -250,6 +250,20 @@ Windows·macOS에서 OS에 따라 달라지는 경로(프로세스 띄우기와 
 - 마이너 릴리스(`x.y.0`)의 `./kasl-repo release freeze`는 Windows와 macOS의 마지막 줄을 봅니다. 줄이 없거나, 커밋하지 않은 변경이 있던 트리의 줄이거나, 그 커밋 뒤로 OS에 따라 달라지는 경로가 바뀌었으면 멈춥니다. 패치 릴리스(`x.y.z`, z가 0이 아님)는 보지 않습니다.
 - OS에 따라 달라지는 경로의 목록은 `tools/kasl-repo-tools`의 `releasefreeze.OsGate.SENSITIVE_PATHS` 한 곳에 있습니다.
 - `demo dev`를 Ctrl+C로 끄는 것은 자동으로 확인하지 않습니다. 각 OS 문서의 손으로 확인할 항목을 봅니다.
+
+## 릴리스 태그 달기
+
+태그 `v<버전>`을 push하면 릴리스 워크플로(`.github/workflows/release.yml`)가 전체 검사, 패키지 만들기, 첨부 파일로 새 사이트 확인, 배포를 차례로 합니다. 배포는 `release` 환경의 승인을 받은 뒤에 시작합니다. 패키지 만들기와 새 사이트 확인은 태그를 달기 전에 예행 검사(`.github/workflows/release-rehearsal.yml`)로 돌려 볼 수 있습니다.
+
+1. `./kasl-repo release freeze <버전>`의 결과를 커밋한 PR을 `main`에 병합합니다.
+2. 태그를 달 커밋에서 `main`의 CI(`ci`)가 통과했는지 확인합니다.
+3. GitHub의 Actions 화면에서 `release-rehearsal`을 `main`으로 실행하고(Run workflow), 통과했는지와 실행의 커밋이 태그를 달 커밋과 같은지 확인합니다. 실패하면 태그를 달지 않고 고친 뒤 다시 돌립니다.
+4. 그 커밋에 태그를 달고 push합니다.
+
+- 예행 검사는 매일 밤에도 `main`에서 돕니다. 밤의 결과는 그 뒤에 병합한 것과 법령 확인 조건을 보지 않으므로 3번을 대신하지 않습니다.
+- 릴리스 워크플로의 두 작업을 고친 PR은 병합하기 전에 그 브랜치를 선택해 돌려 봅니다. 이때 법령 확인 조건은 건너뜁니다.
+- 예행 검사는 배포하지 않습니다. 서명, Maven Central·npm 배포, 출처 증명, GitHub 릴리스는 확인하지 못합니다.
+- 병합한 직후에 태그를 달면 `main`의 CI와 릴리스 실행의 전체 검사가 GitHub의 [동시 실행 한도](https://docs.github.com/en/actions/reference/limits)를 나눠 써서 둘 다 늦어집니다. 예행 검사도 같은 한도를 씁니다. 2번이 끝난 뒤에 3번, 3번이 끝난 뒤에 4번을 합니다.
 
 ## 전체 검사: `./kasl-repo check all`
 

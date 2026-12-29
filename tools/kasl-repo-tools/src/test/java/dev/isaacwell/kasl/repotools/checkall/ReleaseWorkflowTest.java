@@ -78,7 +78,7 @@ class ReleaseWorkflowTest {
         return map(jobs(FILE).get(name));
     }
 
-    private static List<Map<Object, Object>> steps(Map<Object, Object> job) {
+    static List<Map<Object, Object>> steps(Map<Object, Object> job) {
         List<Map<Object, Object>> steps = new ArrayList<>();
         if (job.get("steps") instanceof List<?> listed) {
             for (Object step : listed) {

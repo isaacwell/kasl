@@ -107,11 +107,11 @@ jobs:
       - name: 법령 확인 조건
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          GRADLE_OPTS: -Dorg.gradle.daemon=false
+          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=1000
         run: ./kasl-repo check laws --offline --release "$VERSION"
       - name: 패키지와 첨부 파일
         env:
-          GRADLE_OPTS: -Dorg.gradle.daemon=false
+          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=1000
         run: ./kasl-repo build packages
       - name: 체크섬 목록의 sha256
         id: checksums
@@ -178,12 +178,12 @@ jobs:
       - name: 만든 사이트의 잠금 파일
         working-directory: site
         env:
-          GRADLE_OPTS: -Dorg.gradle.daemon=false
+          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=1000
         run: ./kasl update dependency-locks
       - name: 만든 사이트의 빌드
         working-directory: site
         env:
-          GRADLE_OPTS: -Dorg.gradle.daemon=false
+          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=1000
         run: ./kasl build
 
   npm-plan:
@@ -206,7 +206,7 @@ jobs:
       - name: 레지스트리의 상태로 정하기
         id: plan
         env:
-          GRADLE_OPTS: -Dorg.gradle.daemon=false
+          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=1000
           VERSION: ${{ needs.build.outputs.version }}
         run: ./kasl-repo release npm-plan "$VERSION" --output "$GITHUB_OUTPUT"
 
@@ -665,12 +665,12 @@ jobs:
       - name: 만든 사이트의 잠금 파일
         working-directory: site
         env:
-          GRADLE_OPTS: -Dorg.gradle.daemon=false
+          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=1000
         run: ./kasl update dependency-locks
       - name: 만든 사이트의 빌드
         working-directory: site
         env:
-          GRADLE_OPTS: -Dorg.gradle.daemon=false
+          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=1000
         run: ./kasl build
       - name: npm 패키지의 출처 증명
         run: |

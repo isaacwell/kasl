@@ -37,5 +37,5 @@ jobs:
           java-version: "25"
       - name: 확인
         env:
-          GRADLE_OPTS: -Dorg.gradle.daemon=false
+          GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=8 -Dorg.gradle.internal.repository.initial.backoff=1000
         run: ./kasl-repo check laws --offline --summary "$GITHUB_STEP_SUMMARY"

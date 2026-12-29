@@ -70,18 +70,21 @@ public final class Podman {
                 .ok();
     }
 
-    /** {@code podman rm --force --ignore <이름…>}. 실패면 멈춘다. */
+    /**
+     * {@code podman rm --force --ignore --volumes <이름…>}. 실패면 멈춘다. {@code --volumes}는 이미지의 {@code VOLUME} 때문에 생긴 이름 없는
+     * 볼륨만 함께 지운다. 이름 있는 볼륨은 {@link #removeVolumeQuietly}로 따로 지운다.
+     */
     public void removeContainers(String... containers) {
-        List<String> args = new ArrayList<>(List.of("rm", "--force", "--ignore"));
+        List<String> args = new ArrayList<>(List.of("rm", "--force", "--ignore", "--volumes"));
         args.addAll(Arrays.asList(containers));
         command(args).stdout(Sink.discard())
                 .check();
     }
 
-    /** {@code podman rm --force --ignore --time <초> <이름…>}. 실패면 멈춘다. */
+    /** {@code podman rm --force --ignore --volumes --time <초> <이름…>}. 실패면 멈춘다. */
     public void removeContainers(int stopTimeoutSeconds, String... containers) {
         List<String> args = new ArrayList<>(
-                List.of("rm", "--force", "--ignore", "--time", Integer.toString(stopTimeoutSeconds)));
+                List.of("rm", "--force", "--ignore", "--volumes", "--time", Integer.toString(stopTimeoutSeconds)));
         args.addAll(Arrays.asList(containers));
         command(args).stdout(Sink.discard())
                 .check();

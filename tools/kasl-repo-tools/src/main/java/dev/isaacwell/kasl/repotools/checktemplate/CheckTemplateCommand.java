@@ -452,7 +452,8 @@ public final class CheckTemplateCommand implements Command {
                 return;
             }
             Podman podman = Podman.require();
-            podman.command("rm", "--force", "--ignore", "--time", "10", APP_CONTAINER, RELEASE_DB_CONTAINER)
+            podman.command("rm", "--force", "--ignore", "--volumes", "--time", "10", APP_CONTAINER,
+                    RELEASE_DB_CONTAINER)
                     .quiet()
                     .run();
             podman.command("secret", "rm", PROBE_SECRET)
@@ -470,7 +471,7 @@ public final class CheckTemplateCommand implements Command {
             // 사이트의 명령이 없거나 실패해도(실행 스크립트가 도구를 받지 못하는 등) 이 검사의 개발용 컨테이너와 볼륨은 이름으로 지운다
             List<String> left = new ArrayList<>(podman.containersWithPrefix(CODE + "-dev-"));
             if (!left.isEmpty()) {
-                List<String> rm = new ArrayList<>(List.of("rm", "--force", "--ignore", "--time", "10"));
+                List<String> rm = new ArrayList<>(List.of("rm", "--force", "--ignore", "--volumes", "--time", "10"));
                 rm.addAll(left);
                 podman.command(rm)
                         .quiet()
@@ -491,7 +492,7 @@ public final class CheckTemplateCommand implements Command {
             List<String> containers = TemplateChecks.staleRunNames(podmanList("ps", "-a", "--format", "{{.Names}}"),
                     CODE_PREFIX);
             if (!containers.isEmpty()) {
-                List<String> rm = new ArrayList<>(List.of("rm", "--force", "--ignore", "--time", "10"));
+                List<String> rm = new ArrayList<>(List.of("rm", "--force", "--ignore", "--volumes", "--time", "10"));
                 rm.addAll(containers);
                 podman.command(rm)
                         .quiet()
@@ -2501,7 +2502,7 @@ public final class CheckTemplateCommand implements Command {
                 fail("릴리스 DB 이미지의 CPU 종류가 " + arch + "가 아닙니다");
             }
             releaseDbCheck(dbArchive);
-            podman("rm", "--force", "--ignore", "--time", "10", RELEASE_DB_CONTAINER).quiet()
+            podman("rm", "--force", "--ignore", "--volumes", "--time", "10", RELEASE_DB_CONTAINER).quiet()
                     .run();
             // 옮기다 깨진 DB 이미지 파일을 불러오기 전에 거부한다(앱 이미지 파일은 그대로)
             Path brokenDb = releaseDir.resolve("brokendb");

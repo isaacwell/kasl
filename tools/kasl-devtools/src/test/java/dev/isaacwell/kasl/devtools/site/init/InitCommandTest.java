@@ -22,7 +22,7 @@ import dev.isaacwell.kasl.newsite.SiteGenerator;
 import dev.isaacwell.kasl.newsite.SiteRequest;
 import dev.isaacwell.kasl.newsite.SiteWriter;
 
-/** 웹 생성기의 모양(자리 표시만 있는 템플릿)을 받아 이 PC에서 채운다. */
+/** 관리자 주소와 첫 관리자 아이디 없이 만든 사이트(자리 표시가 남은 모양)를 채운다. */
 class InitCommandTest {
 
     private static Path createSkeleton(Path root) throws Exception {

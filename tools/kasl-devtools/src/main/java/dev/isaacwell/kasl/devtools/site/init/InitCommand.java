@@ -19,14 +19,15 @@ import dev.isaacwell.kasl.newsite.SiteQuestions;
 import dev.isaacwell.kasl.newsite.text.GuideText;
 
 /**
- * {@code site init} — 받은 사이트 템플릿의 비밀스러운 값(관리자 주소, 첫 관리자 아이디)을 이 PC에서 채운다.
+ * {@code site init} — 관리자 주소와 첫 관리자 아이디의 자리 표시가 남은 사이트에 두 값을 채운다.
  *
  * <pre>
  *   ./kasl site init [--set admin_path=/mgr-…] [--set admin_username=…]
  * </pre>
  *
- * 웹 생성기가 만든 템플릿에는 자리 표시({@code KASL-INIT-admin_path} 등)만 있다. 값을 주지 않으면 운영체제의 암호용 난수로 만든다. 새 사이트 생성기
- * ({@code kasl-new-site})도 같은 코드({@link SiteInit})를 부른다. 채울 자리가 없으면(이미 채운 사이트) 그렇게 알리고 0으로 끝난다. 값 검증에 걸리면 4다.
+ * 명령줄과 웹의 새 사이트 생성기는 두 값을 채워서 내주므로 그렇게 만든 사이트에는 할 일이 없다. 두 값 없이 {@code SiteGenerator}가 만든 파일을 그대로 쓴 사이트에만 자리
+ * 표시({@code KASL-INIT-admin_path} 등)가 남는다. 값을 주지 않으면 운영체제의 암호용 난수로 만든다. 새 사이트 생성기({@code kasl-new-site})도 같은 코드
+ * ({@link SiteInit})를 부른다. 채울 자리가 없으면(이미 채운 사이트) 그렇게 알리고 0으로 끝난다. 값 검증에 걸리면 4다.
  */
 public final class InitCommand implements Command {
 
@@ -39,7 +40,7 @@ public final class InitCommand implements Command {
 
     @Override
     public String summary() {
-        return "받은 사이트 템플릿의 관리자 주소와 첫 관리자 아이디를 이 PC에서 채웁니다";
+        return "관리자 주소와 첫 관리자 아이디가 비어 있는 사이트에 두 값을 채웁니다";
     }
 
     @Override

@@ -25,7 +25,20 @@ public interface ReportParticipants {
     Long currentMemberId(HttpServletRequest request);
 
     /**
-     * 알림 메일을 보낼 회원의 주소와 언어. 지금 쓰는 계정이 아니면 비어 있다.
+     * 신고와 기관 요청의 통지를 보낼 회원의 주소와 언어. <b>계정의 상태를 가리지 않는다</b>: 정지됐거나 보호자 동의가 필요한 회원의 주소도 준다. 탈퇴했거나 없는 회원만 비어 있다.
+     *
+     * <p>
+     * 이 주소로 보내는 것은 서비스의 소식이 아니라 그 사람의 글과 신고, 계정에 한 조치의 통지이고, 통지를 정한 조문은 정지된 사람을 빼지 않는다.
+     *
+     * <ul>
+     * <li>글을 막거나 지운 사실을 게시자에게: 정보통신망법 제44조의2 ②, 저작권법 제103조 ②
+     * <li>신고의 처리 결과를 신고인에게: 정보통신망법 제44조의2 ②, 유통방지 고시 제5조 ③
+     * <li>계정을 정지하기 7일 전에 그 회원에게: 저작권법 제133조의2 ③. 다른 까닭으로 이미 정지된 회원도 명령의 대상이 된다
+     * <li>정보 제공 명령에 낼 연락처({@link #authorInfo}): 저작권법 제103조의3 ③, 시행령 제44조의2
+     * </ul>
+     *
+     * <p>
+     * 비우면 게시자에게 알리지 못한 것으로 적히고, 정지된 회원은 로그인해서 조치를 볼 수도 없다. 활성 회원에게만 보낼 알림(댓글 알림, 사이트 기능의 알림)에는 쓰지 않는다.
      */
     Optional<ReportTarget.NoticeContact> contact(long memberId);
 
@@ -83,7 +96,8 @@ public interface ReportParticipants {
     }
 
     /**
-     * 저작권법 제103조의3 정보 제공 명령에 낼 수 있는 회원의 정보 (시행령 제44조의2: 성명, 주소, 연락처) 가운데 사이트가 가진 것. 없는 회원이면 비어 있다.
+     * 저작권법 제103조의3 정보 제공 명령에 낼 수 있는 회원의 정보 (시행령 제44조의2: 성명, 주소, 연락처) 가운데 사이트가 가진 것. {@link #contact}처럼 계정의 상태를 가리지 않는다:
+     * 명령은 사이트가 가진 정보를 내라는 것이다. 없는 회원이면 비어 있다.
      */
     default Optional<AuthorInfo> authorInfo(long memberId) {
         return contact(memberId).map(found -> new AuthorInfo(null, null, found.email()));

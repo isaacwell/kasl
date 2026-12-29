@@ -1,6 +1,5 @@
 package dev.isaacwell.kasl.board.internal;
 
-import dev.isaacwell.kasl.html.BodyText;
 import dev.isaacwell.kasl.publishing.PublishStatus;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
@@ -29,14 +28,14 @@ public final class BoardPostSpecifications {
      *
      * @param locale
      *            언어(BCP 47)
-     * @param boardSlugs
-     *            조회할 게시판의 주소 이름들. 사이트 설정에 있는 게시판만 준다
+     * @param boardIds
+     *            조회할 게시판의 id들. 사이트 설정에 있는 게시판만 준다. 주소 이름이 아니라 id로 받는다: 주소 이름은 게시판 테이블의 열이라, 그것으로 거르면 목록의 색인을 쓰지 못한다
      * @param categoryId
      *            분류. {@code null}이면 가리지 않는다
      * @param pattern
      *            {@code LIKE} 패턴. {@code null}이면 검색하지 않는다
      */
-    public static Specification<BoardPost> published(String locale, Collection<String> boardSlugs,
+    public static Specification<BoardPost> published(String locale, Collection<Long> boardIds,
             @Nullable Long categoryId, @Nullable String pattern) {
         return (root, query, builder) -> {
             fetchPlacement(root, query);
@@ -44,15 +43,15 @@ public final class BoardPostSpecifications {
             predicates.add(builder.equal(root.get("status"), PublishStatus.PUBLISHED));
             predicates.add(builder.equal(root.get("locale"), locale));
             predicates.add(root.get("board")
-                    .get("slug")
-                    .in(boardSlugs));
+                    .get("id")
+                    .in(boardIds));
             if (categoryId != null) {
                 predicates.add(builder.equal(root.get("category")
                         .get("id"), categoryId));
             }
             if (pattern != null) {
                 predicates.add(builder.or(like(builder, root.get("title"), pattern),
-                        like(builder, BodyText.expression(builder, root.get("body")), pattern)));
+                        like(builder, root.get("bodyText"), pattern)));
             }
             return builder.and(predicates.toArray(Predicate[]::new));
         };

@@ -41,6 +41,7 @@ import dev.isaacwell.kasl.legal.SiteLegalProfiles;
 import dev.isaacwell.kasl.mail.MailComposer;
 import dev.isaacwell.kasl.mail.MailOutbox;
 import dev.isaacwell.kasl.mail.MailTestSends;
+import dev.isaacwell.kasl.member.internal.ActiveMemberLookup;
 import dev.isaacwell.kasl.member.internal.CurrentMemberArgumentResolver;
 import dev.isaacwell.kasl.member.internal.MemberAccessInfoController;
 import dev.isaacwell.kasl.member.internal.MemberAccounts;
@@ -703,6 +704,12 @@ class KaslMemberAutoConfiguration {
     @ConditionalOnBean(FormReplies.class)
     MemberFormInquiries memberFormInquiries(MemberRepository members, FormReplies replies, MemberMails mails) {
         return new MemberFormInquiries(members, replies, mails);
+    }
+
+    /** 사이트의 기능이 활성 회원의 메일 주소와 가입 시각을 묻는 자리. */
+    @Bean
+    MemberLookup memberLookup(MemberRepository members, MemberMails mails) {
+        return new ActiveMemberLookup(members, mails);
     }
 
     /** 신고 모듈(kasl-moderation)의 신고 기능과의 연결: 로그인한 신고인, 회원 게시자·신고인의 알림 주소. */

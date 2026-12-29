@@ -10,6 +10,7 @@ import dev.isaacwell.kasl.db.SchemaInspector;
 import dev.isaacwell.kasl.db.SchemaViolation;
 import dev.isaacwell.kasl.test.KaslPostgres;
 import dev.isaacwell.kasl.test.KaslTestDatabase;
+import java.time.Duration;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -58,6 +59,50 @@ class BoardSchemaTest {
 
             // Then
             assertThat(second.migrationsExecuted()).isZero();
+        }
+
+        @Test
+        @DisplayName("이미 있는 글이 많아 채우는 시간의 합이 문장 실행 한도를 넘어도 검색용 글자를 모두 채운다")
+        void migrate_fillLongerThanStatementTimeout_fillsEveryPost() {
+            // Given: V2까지 적용한 때로 되돌리고, 글 하나를 채우는 데 0.05초가 걸리게 한다. 글 64건은 3초가 넘는다
+            KaslTestDatabase database = createBootstrappedDatabase();
+            database.migrate(KaslMigrator.discoverModules(), MigrationSettings.defaults());
+            JdbcClient jdbcClient = JdbcClient.create(database.superuserDataSource());
+            List.of("DELETE FROM kasl.schema_history_board WHERE version IN ('3', '4')",
+                    "DROP INDEX kasl.board_post_public_all_ix",
+                    "ALTER TABLE kasl.board_post DROP CONSTRAINT board_post_body_text_ck",
+                    "ALTER TABLE kasl.board_post DISABLE TRIGGER board_post_fill_text_tr", """
+                            INSERT INTO kasl.board (created_at, updated_at, version, slug, description)
+                            VALUES (now(), now(), 0, 'notice', '')
+                            """,
+                    """
+                            INSERT INTO kasl.board_post (created_at, updated_at, version, status, locale, board_id, title,
+                                                         body, html_sanitizer_version, pinned)
+                            SELECT now(), now(), 0, 'DRAFT', 'ko', b.id, '제목', '<p>본문</p>', 1, false
+                              FROM kasl.board b, generate_series(1, 64)
+                            """,
+                    "ALTER TABLE kasl.board_post ENABLE TRIGGER board_post_fill_text_tr", """
+                            ALTER TABLE kasl.board_post ADD CONSTRAINT board_post_body_text_ck
+                                CHECK (body_text IS NOT NULL) NOT VALID
+                            """, """
+                            CREATE FUNCTION kasl.slow_fill() RETURNS trigger LANGUAGE plpgsql
+                                AS $$ BEGIN PERFORM pg_sleep(0.05); RETURN NEW; END $$
+                            """, """
+                            CREATE TRIGGER slow_fill_tr BEFORE UPDATE ON kasl.board_post
+                                FOR EACH ROW EXECUTE FUNCTION kasl.slow_fill()
+                            """)
+                    .forEach(sql -> jdbcClient.sql(sql)
+                            .update());
+
+            // When
+            database.migrate(KaslMigrator.discoverModules(), new MigrationSettings(Duration.ofSeconds(5),
+                    Duration.ofSeconds(2), false, null));
+
+            // Then
+            assertThat(jdbcClient.sql("SELECT body_text FROM kasl.board_post")
+                    .query(String.class)
+                    .list()).hasSize(64)
+                    .containsOnly(" 본문 ");
         }
     }
 

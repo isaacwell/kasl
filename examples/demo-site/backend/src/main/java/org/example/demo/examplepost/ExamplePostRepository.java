@@ -4,6 +4,8 @@ import dev.isaacwell.kasl.publishing.PublishStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.example.demo.examplepost.ExamplePostDtos.ExamplePostSitemapItem;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -37,8 +39,16 @@ public interface ExamplePostRepository extends JpaRepository<ExamplePost, Long> 
     Page<ExamplePost> searchByLocale(@Param("locale") String locale, @Param("pattern") String pattern,
             Pageable pageable);
 
-    /** sitemap에 넣을 그 언어의 공개 글(최근 것부터, sitemap 한 파일의 상한까지). */
-    List<ExamplePost> findTop50000ByStatusAndLocaleOrderByIdDesc(PublishStatus status, String locale);
+    /** sitemap에 넣을 그 언어의 공개 글(최근 것부터). 글이 많아도 본문을 읽지 않게 쓰는 값만 읽는다. */
+    @Query("""
+            SELECT new org.example.demo.examplepost.ExamplePostDtos$ExamplePostSitemapItem(p.id, p.updatedAt,
+                                                                                           p.translationGroupId)
+              FROM ExamplePost p
+             WHERE p.status = :status AND p.locale = :locale
+             ORDER BY p.id DESC
+            """)
+    List<ExamplePostSitemapItem> findSitemapItems(@Param("status") PublishStatus status,
+            @Param("locale") String locale, Limit limit);
 
     /** 같은 번역 묶음의 글. */
     List<ExamplePost> findByTranslationGroupIdAndStatus(UUID translationGroupId, PublishStatus status);

@@ -16,7 +16,7 @@ KASL은 PostgreSQL 18만 씁니다. 다른 DBMS(Oracle, Tibero, CUBRID, MySQL �
 
 | 영역 | 규모(근거) | 분류 |
 | --- | --- | --- |
-| 1. 스키마 변경 SQL(DDL) | 모듈마다 `V1` 하나, 데모 사이트의 기능 파일 넷: `timestamptz`, `IDENTITY`, 부분 색인, `jsonb`, `bytea`, `inet` 1, GIN 식 색인 1 | 대부분 (a), 부분 색인·`inet`·배열은 (b) |
+| 1. 스키마 변경 SQL(DDL) | 모듈마다 `V1` 하나와 게시판의 `V2`~`V4`, 데모 사이트의 기능 파일 넷: `timestamptz`, `IDENTITY`, 부분 색인, `jsonb`, `bytea`, `inet` 1, GIN 식 색인 1 | 대부분 (a), 부분 색인·`inet`·배열은 (b) |
 | 2. 부트스트랩과 권한 | `bootstrap.sql`(역할 4개, 스키마 4개(보존 스키마 `kasl_retained` 포함), `ALTER DEFAULT PRIVILEGES`(`app`·`ops`·`backup`), `TEMPORARY` 회수, 카탈로그에서 센 스키마마다 `ops`의 읽기와 쓰기 권한 회수(`pg_namespace` 순회), 역할별 `search_path`), 덤프에서 빼는 테이블(`kasl.backup_exclude`, `MAINTAIN` 권한), 감사 테이블의 열 단위 INSERT 권한 | (b) |
 | 3. 감사 봉인·파기 | `SECURITY DEFINER` PL/pgSQL 함수(`db/kasl/V1__core.sql`), `LOCK TABLE … EXCLUSIVE`, `jsonb_build_array`·`sha256`으로 만든 봉인 형식 1, SQLSTATE `55P03` 재시도 | (b) |
 | 4. Java의 직접 SQL | 코어·모듈의 `*.internal` 저장소 클래스, `kasl-test`, 데모: `RETURNING`, `ON CONFLICT`, `LIMIT/OFFSET`, `::` 형변환, 행 잠금, 카탈로그, `jsonb`, `inet`, `ILIKE`, `FILTER`, 배열, advisory lock, `SKIP LOCKED`(파일별로는 부록) | 대부분 (a), advisory lock·`inet` 연산은 (b) |
@@ -32,7 +32,7 @@ KASL은 PostgreSQL 18만 씁니다. 다른 DBMS(Oracle, Tibero, CUBRID, MySQL �
 
 ## 1. 스키마 변경 SQL (DDL)
 
-위치: 모듈마다 하나(`backend/kasl-core/src/main/resources/db/kasl/V1__core.sql`, `kasl-moderation`·`kasl-member`·`kasl-board`·`kasl-ai`·`kasl-comment`·`kasl-comment-member`(위치 `db/kasl-comment-member`, 모듈은 `kasl-comment`)의 `V1`). 첫 릴리스 뒤의 변경은 `V2`부터 새 파일로 더합니다(목록은 부록). 코어 `V1`에는 덤프에서 빼는 테이블의 목록과 함수 `kasl.backup_exclude`(`MAINTAIN` 권한, plpgsql, `regclass`. 회원 `V1`이 그 함수를 부릅니다)와 감사 스키마의 열 단위 GRANT가 있습니다. 데모 사이트의 견본마다 하나(`db/example-post`·`db/example-ordered`·`db/example-page`·`db/member-post`·`db/sample-order`의 `V1`), 부트스트랩 `db/bootstrap/bootstrap.sql`. 사이트 템플릿(`tools/kasl-new-site/src/main/site-template`)에는 SQL이 없습니다(`db/site/README.md`만). 업그레이드 테스트의 견본 데이터 `scripts/upgrade/seed.sql`은 11번에 넣었습니다.
+위치: 모듈마다 처음 하나(`backend/kasl-core/src/main/resources/db/kasl/V1__core.sql`, `kasl-moderation`·`kasl-member`·`kasl-board`·`kasl-ai`·`kasl-comment`·`kasl-comment-member`(위치 `db/kasl-comment-member`, 모듈은 `kasl-comment`)의 `V1`). 첫 릴리스 뒤의 변경은 `V2`부터 새 파일로 더합니다(목록은 부록). 코어 `V1`에는 덤프에서 빼는 테이블의 목록과 함수 `kasl.backup_exclude`(`MAINTAIN` 권한, plpgsql, `regclass`. 회원 `V1`이 그 함수를 부릅니다)와 감사 스키마의 열 단위 GRANT가 있습니다. 데모 사이트의 견본마다 하나(`db/example-post`·`db/example-ordered`·`db/example-page`·`db/member-post`·`db/sample-order`의 `V1`), 부트스트랩 `db/bootstrap/bootstrap.sql`. 사이트 템플릿(`tools/kasl-new-site/src/main/site-template`)에는 SQL이 없습니다(`db/site/README.md`만). 업그레이드 테스트의 견본 데이터 `scripts/upgrade/seed.sql`은 11번에 넣었습니다.
 
 | 항목 | 쓰는 곳 | 분류 | 다른 DBMS에서 |
 | --- | --- | --- | --- |
@@ -44,15 +44,16 @@ KASL은 PostgreSQL 18만 씁니다. 다른 DBMS(Oracle, Tibero, CUBRID, MySQL �
 | `jsonb` | 코어(감사 `detail`, 설정 값, 폼 제출, 처리방침) | (a) | Oracle 21c+ `JSON`, MySQL `JSON`. 연산자(`->>`, `@>`)는 4번 |
 | `inet` | 코어(감사 로그 `ip`) | (b) | 대응 타입이 거의 없습니다. 주소를 문자열이나 16바이트로 두고 범위 포함(`<<=`)은 앱이나 시작·끝 값 비교로 바꿉니다. 감사 봉인 형식이 `host(ip)/masklen(ip)`를 씁니다(3번) |
 | `text[]` + `<@` CHECK | `kasl-core`(`report.illegal_kinds`) | (b) | 배열 타입이 없는 곳이 많습니다. 자식 테이블이나 구분자 문자열 |
-| 부분 색인(`CREATE INDEX … WHERE`) | 39개(고유 색인 포함) | (b) | **고유 부분 색인이 "휴지통이 아닌 것 중 slug 고유" 같은 규칙을 만듭니다.** Oracle·Tibero는 `CASE` 식 함수 색인(NULL은 색인에 안 들어감)으로, MySQL은 생성 열 + 고유 색인으로 흉내 냅니다. CUBRID는 (미확인) |
+| 부분 색인(`CREATE INDEX … WHERE`) | 40개(고유 색인 포함) | (b) | **고유 부분 색인이 "휴지통이 아닌 것 중 slug 고유" 같은 규칙을 만듭니다.** Oracle·Tibero는 `CASE` 식 함수 색인(NULL은 색인에 안 들어감)으로, MySQL은 생성 열 + 고유 색인으로 흉내 냅니다. CUBRID는 (미확인) |
 | GIN 식 색인 `string_to_array(subject_ref, ',')` | 코어(`audit_log_subject_refs_ix`. 제공 대장의 `text[]` 열과 GIN 색인은 자식 표 `privacy_provision_subject`와 B-tree 색인으로 바꿨습니다) | (b) | 정보주체 참조를 자식 테이블로 나누거나 전문 검색 색인. 조회(`AuditLog.find`)도 함께 바뀝니다 |
-| `CHECK … NOT VALID` 후 `VALIDATE` | 합친 `V1`에는 없습니다(최종 모양으로 씁니다). 릴리스 뒤에 이미 있는 테이블에 제약을 걸 때 씁니다(잠금을 피하는 작성법) | (a) | Oracle `ENABLE NOVALIDATE`. MySQL에는 없음 → 그냥 추가(잠금 규칙은 6번) |
+| `CHECK … NOT VALID` 후 `VALIDATE` | 게시판 `V2`·`V3`(`board_post_body_text_ck`). 합친 `V1`에는 없습니다(최종 모양으로 씁니다). 릴리스 뒤에 이미 있는 테이블에 제약을 걸 때 씁니다(잠금을 피하는 작성법) | (a) | Oracle `ENABLE NOVALIDATE`. MySQL에는 없음 → 그냥 추가(잠금 규칙은 6번) |
 | `CHECK (col IN (…))` | 약 90개 | (a) | 표준. MySQL 8.0.16 전에는 무시됨 |
 | 스키마를 넘는 외래 키(`site` → `kasl`) | 데모 사이트의 회원 글 등 | (a) | Oracle은 스키마 = 사용자라 `REFERENCES` 권한을 따로 줍니다. MySQL은 DB를 넘는 FK가 됩니다 |
 | 데이터 형변환 `::` | 2개 파일 | (a) | `CAST(… AS …)` |
 | `IF NOT EXISTS`, `DO $$ … $$` | 부트스트랩 | (a) | PL/SQL 익명 블록 등 |
-| 트리거, 행 수준 보안(RLS), `LISTEN/NOTIFY`, 시퀀스 직접 사용, `generate_series`, `DISTINCT ON` | **없음** | — | — |
-| `CREATE INDEX CONCURRENTLY` | 지금 스키마 변경 파일에는 없습니다(합친 `V1`은 빈 DB에 처음 만드는 테이블이라 일반 색인으로 씁니다). 규칙상 릴리스 뒤에 이미 있는 테이블에 색인을 더할 때 씁니다 | (b) | 6번 |
+| 트리거(`BEFORE INSERT OR UPDATE`, plpgsql) | 게시판(`V2`): 검색용으로 태그를 뺀 본문 `kasl.board_post.body_text`를 채웁니다 | (a) | 행 트리거. 정규식은 Oracle·MySQL `REGEXP_REPLACE`(`BodyText.sql`과 같은 식) |
+| 행 수준 보안(RLS), `LISTEN/NOTIFY`, 시퀀스 직접 사용, `generate_series`, `DISTINCT ON` | **없음** | — | — |
+| `CREATE INDEX CONCURRENTLY` | 게시판 `V4`(모든 게시판의 공개 목록 색인). 합친 `V1`은 빈 DB에 처음 만드는 테이블이라 일반 색인으로 씁니다. 규칙상 릴리스 뒤에 이미 있는 테이블에 색인을 더할 때 씁니다 | (b) | 6번 |
 
 옮길 때는 파일을 하나씩 바꾸기보다 모듈마다 새 DBMS용 `V1`을 새로 쓰는 편이 낫습니다(릴리스 전에 모듈마다 `V1`로 합쳐 둔 것과 같은 모양).
 
@@ -221,6 +222,9 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-board/src/main/java/dev/isaacwell/kasl/board/internal/BoardPostRepository.java` | internal | — |
 | `backend/kasl-board/src/main/java/dev/isaacwell/kasl/board/internal/BoardRepository.java` | internal | ON CONFLICT, now() |
 | `backend/kasl-board/src/main/resources/db/kasl-board/V1__board.sql` | 스키마 변경 | timestamptz, IDENTITY, 부분 색인 |
+| `backend/kasl-board/src/main/resources/db/kasl-board/V2__board_post_text.sql` | 스키마 변경 | plpgsql, TRIGGER, NOT VALID |
+| `backend/kasl-board/src/main/resources/db/kasl-board/V3__board_post_text_fill.sql` | 스키마 변경 | — |
+| `backend/kasl-board/src/main/resources/db/kasl-board/V4__board_post_locale_index.sql` | 스키마 변경 | CONCURRENTLY, 부분 색인 |
 | `backend/kasl-comment/src/main/java/dev/isaacwell/kasl/comment/internal/BoardCommentTargets.java` | internal | — |
 | `backend/kasl-comment/src/main/java/dev/isaacwell/kasl/comment/internal/CommentDataSubjects.java` | internal | ILIKE |
 | `backend/kasl-comment/src/main/java/dev/isaacwell/kasl/comment/internal/CommentEmailCodes.java` | internal | RETURNING, ON CONFLICT, 행 잠금 |

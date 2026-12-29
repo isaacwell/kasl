@@ -13,6 +13,7 @@ KASL 사이트에 기능을 더하는 방법입니다. 목표는 어떤 사이�
 | [components.md](components.md) | 화면 부품 목록: WAI-ARIA APG 패턴마다 쓸 부품(기본 UI `/ui`, 동작 부품 `/headless`), 토큰 계약, 모양 클래스 |
 | [modules.md](modules.md) | 선택 모듈(게시판, 회원, 댓글, 신고, AI) 켜기, 회원만 보는 콘텐츠, 법적 보류와 테이블의 보관 성격 |
 | [member-writing.md](member-writing.md) | 회원이 글을 쓰는 화면: 관리자와 같은 본문 편집기, 회원의 본문을 정화해 저장하기, 관리자 화면에서 회원의 글 보기 |
+| [member-mail.md](member-mail.md) | 회원에게 알림 메일 보내기: 회원의 메일 주소와 언어, 알림을 끄는 설정, 처리방침, 가입 직후의 글쓰기 제한 |
 | [external-services.md](external-services.md) | 외부 업체의 API를 부르는 기능: 외부 주소의 연결 확인, 운영에 꼭 있어야 하는 비밀 값, 업체에 넘기는 개인정보 |
 | [checks.md](checks.md) | API 타입 생성(`gen:api`), 검사 순서, 띄워서 확인, E2E |
 | [overrides.md](overrides.md) | KASL의 기본값을 바꾸는 법: 덮어쓸 수 있는 백엔드 빈, 프론트의 덮어쓰기 자리와 swizzle, `defineSite`의 칸, 조건 보고 |
@@ -134,7 +135,7 @@ frontend/src/features/notice/
 | --- | --- |
 | 오류 응답 | RFC 9457 `application/problem+json`이고 코어가 만듭니다. 기능은 위 "코어가 해 주는 것"의 예외를 던집니다. 필드 오류는 `errors` 배열에 필드 이름과 메시지 키로 실립니다. 화면이 글을 읽지 않고 써야 하는 값(건수 등)은 예외의 `properties()`로 응답에 싣습니다 |
 | 설정 값의 하한 | 사이트가 `kasl.*` 값을 바꿀 때 법정 값(`ComplianceDefaults`)과 KASL 보안 기준(`SecurityBaseline`)보다 느슨하면 앱이 시작하지 않습니다. 권장 값(각 영역의 `*_RECOMMENDED`)보다 느슨하면 시작 로그 WARN과 점검 알림만 냅니다. |
-| 메일 | `MailSender`가 아니라 `MailOutbox`를 부릅니다. 알림 메일은 `enqueue(종류, 메시지)`(업무 트랜잭션 안, 발송 대기에 저장), 링크나 토큰이 든 메일은 `sendLink(종류, 메시지, 결과 처리기)`(저장하지 않고 커밋 뒤 바로 발송, 실패하면 결과 처리기에서 토큰을 폐기). 받는 사람이 여럿인 메일은 `enqueue`를 되풀이하지 않고 묶음으로 넣습니다(아래 "여러 사람에게 보내는 메일"). 본문은 `MailTemplate`과 `MailComposer`로 메시지 키에서 만듭니다. 사람이 넣은 이메일 주소는 `EmailAddresses.normalize`로 검사합니다 |
+| 메일 | `MailSender`가 아니라 `MailOutbox`를 부릅니다. 알림 메일은 `enqueue(종류, 메시지)`(업무 트랜잭션 안, 발송 대기에 저장), 링크나 토큰이 든 메일은 `sendLink(종류, 메시지, 결과 처리기)`(저장하지 않고 커밋 뒤 바로 발송, 실패하면 결과 처리기에서 토큰을 폐기). 받는 사람이 여럿인 메일은 `enqueue`를 되풀이하지 않고 묶음으로 넣습니다(아래 "여러 사람에게 보내는 메일"). 본문은 `MailTemplate`과 `MailComposer`로 메시지 키에서 만듭니다. 회원에게 보내는 알림의 주소는 `MemberLookup`으로 조회합니다([member-mail.md](member-mail.md)). 사람이 넣은 이메일 주소는 `EmailAddresses.normalize`로 검사합니다 |
 | 예약 작업 | `@Scheduled`에 `@SchedulerLock`을 함께 붙입니다(앱이 여럿이어도 한 번만). 날짜 기준 시각은 `zone = "Asia/Seoul"`. 통합 테스트에서는 스케줄러가 꺼져 있으므로 작업 메소드를 직접 불러 확인합니다 |
 | 옛 주소 리다이렉트 | 공개 주소를 바꾸는 기능(글 주소 변경, 다른 묶음으로 옮기기)은 같은 트랜잭션에서 `Redirects.moved(옛 경로, 새 경로, 접두 여부, 출처)`를 부릅니다. 경로는 언어 접두어 없이 줍니다. 기능이 301을 직접 내지 않습니다. 감사 로그에서 "추가한 사람"에 보일 이름은 메시지 키 `kasl.audit.value.site.source.<출처>`로 둡니다 |
 | 처리방침에 적히는 사실 | 사이트 구성에서 나와 처리방침·내부 관리계획에 적히는 사실(위탁사 등)은 `PolicyFactProvider` 빈으로 내놓습니다. 시행 중인 버전을 만들 때의 값과 달라지면 관리자 화면에 "갱신 필요"가 뜹니다. 실행할 때마다 바뀌는 값은 넣지 않습니다. 사실마다 관리자가 읽는 이름을 사이트의 문구 사전에 `kasl.policy.fact.<이름>`으로 둡니다. 값이 코드 값이면 `kasl.policy.fact.<이름>.value.<값>`에 말로 적습니다. 이름이 없으면 시작 테스트(`SiteStartupTest`)가 실패합니다. 기능이 개인정보를 처리하는 내용(근거, 목적, 항목, 보유 기간)은 이 빈이 아니라 `PersonalDataProcessing`으로 선언합니다(아래 "처리방침에 처리 내용 선언하기") |

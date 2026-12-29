@@ -13,6 +13,7 @@ import dev.isaacwell.kasl.test.AdminBrowser;
 import dev.isaacwell.kasl.test.AdminTestClient;
 import dev.isaacwell.kasl.test.ContentSample;
 import dev.isaacwell.kasl.test.KaslIntegrationTest;
+import dev.isaacwell.kasl.test.KaslPostgres;
 import dev.isaacwell.kasl.test.MutableClock;
 import dev.isaacwell.kasl.test.PublishableContractTest;
 import dev.isaacwell.kasl.test.TestFiles;
@@ -28,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import tools.jackson.databind.JsonNode;
@@ -486,6 +488,50 @@ class BoardPostApiTest extends PublishableContractTest {
 
         // Then
         assertThat(page.get("items")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("본문 검색은 공개 글만 찾는다(임시·예약·숨김·휴지통·다른 언어·설정에 없는 게시판의 글은 나오지 않는다)")
+    void publicList_searchByBodyText_findsOnlyOpenPosts() {
+        // Given
+        AdminBrowser editor = BoardFixtures.createEditor(admins);
+        Map<String, Object> request = BoardFixtures.createPostRequest(boardIdOf(SLUG), "공개 글");
+        request.put("body", Map.of("html", "<p>장학금 안내</p>", "images", List.of()));
+        JsonNode open = BoardFixtures.createPublishedPost(editor, request);
+        int copies = JdbcClient.create(KaslPostgres.shared()
+                .database()
+                .superuserDataSource())
+                .sql("""
+                        WITH closed AS (
+                            INSERT INTO kasl.board (created_at, updated_at, version, slug, description)
+                            VALUES (now(), now(), 0, 'not-declared', '') RETURNING id
+                        )
+                        INSERT INTO kasl.board_post (created_at, updated_at, version, status, published_at, scheduled_at,
+                                                     locale, deleted_at, board_id, title, body, html_sanitizer_version,
+                                                     pinned)
+                        SELECT p.created_at, p.updated_at, 0, c.status, p.published_at,
+                               CASE WHEN c.status = 'SCHEDULED' THEN now() + interval '1 day' END, c.locale,
+                               CASE WHEN c.trashed THEN now() END,
+                               CASE WHEN c.declared THEN p.board_id ELSE closed.id END, p.title, p.body,
+                               p.html_sanitizer_version, false
+                          FROM kasl.board_post p, closed,
+                               (VALUES ('DRAFT', 'ko', false, true), ('SCHEDULED', 'ko', false, true),
+                                       ('HIDDEN', 'ko', false, true), ('PUBLISHED', 'ko', true, true),
+                                       ('PUBLISHED', 'en', false, true), ('PUBLISHED', 'ko', false, false))
+                                   AS c(status, locale, trashed, declared)
+                         WHERE p.id = :id
+                        """)
+                .param("id", BoardFixtures.idOf(open))
+                .update();
+        assertThat(copies).isEqualTo(6);
+
+        // When
+        JsonNode inBoard = visitJson(POSTS + "?board=" + SLUG + "&q=장학금");
+        JsonNode inAll = visitJson(POSTS + "?q=장학금");
+
+        // Then
+        assertThat(BoardFixtures.idsOf(inBoard.get("items"))).containsExactly(BoardFixtures.idOf(open));
+        assertThat(BoardFixtures.idsOf(inAll.get("items"))).containsExactly(BoardFixtures.idOf(open));
     }
 
     // ---- 첨부 ----

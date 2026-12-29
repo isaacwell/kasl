@@ -12,3 +12,7 @@ bcc5292b32e059ba5578f2166ad961167e35a751f07188dae741c4c62074f173  backend/kasl-c
 ffb47bb3e62169059520ac89c2e4046c32145e03fb615c7a16a2e6d0aff723a4  backend/kasl-core/src/main/resources/db/kasl/V1__core.sql
 b0318fdafe536856297bbe29a2362b9f01aaa49d35e0134e28e5831671826eb2  backend/kasl-member/src/main/resources/db/kasl-member/V1__member.sql
 4417b520816e1bd3109682d04051d7ae9b1f52d9d14890b100f10fa41c9f89fd  backend/kasl-moderation/src/main/resources/db/kasl-moderation/V1__moderation.sql
+# 0.1.1
+01c871babebf0eb16f1d2b03972e664977a5133b17a0fc54d5e1ad2e00ea40cd  backend/kasl-board/src/main/resources/db/kasl-board/V2__board_post_text.sql
+3c90c539e3c7e2ab95ed6c834d9121e3fa44ca8c30d7b31772d0f9f89d146abc  backend/kasl-board/src/main/resources/db/kasl-board/V3__board_post_text_fill.sql
+7488efc540e1011ed1c2859348622230db8aa5518270d67d8b98ff51d05f5c72  backend/kasl-board/src/main/resources/db/kasl-board/V4__board_post_locale_index.sql

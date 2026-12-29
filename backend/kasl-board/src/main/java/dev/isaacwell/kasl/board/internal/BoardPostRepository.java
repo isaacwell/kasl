@@ -1,10 +1,12 @@
 package dev.isaacwell.kasl.board.internal;
 
+import dev.isaacwell.kasl.board.BoardDtos.BoardPostSitemapItem;
 import dev.isaacwell.kasl.publishing.PublishStatus;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -21,10 +23,17 @@ public interface BoardPostRepository extends JpaRepository<BoardPost, Long>, Jpa
     Optional<BoardPost> findByIdAndStatusAndLocaleAndBoardSlugIn(Long id, PublishStatus status, String locale,
             Collection<String> boardSlugs);
 
-    /** sitemap에 넣을 그 언어의 공개 글(최근 것부터, sitemap 한 파일의 상한까지). */
-    @EntityGraph(attributePaths = "board")
-    List<BoardPost> findTop50000ByStatusAndLocaleAndBoardSlugInOrderByIdDesc(PublishStatus status, String locale,
-            Collection<String> boardSlugs);
+    /** sitemap에 넣을 그 언어의 공개 글(최근 것부터). 글이 많아도 본문을 읽지 않게 쓰는 값만 읽는다. */
+    @Query("""
+            SELECT new dev.isaacwell.kasl.board.BoardDtos$BoardPostSitemapItem(p.id, b.slug, p.updatedAt,
+                                                                               p.translationGroupId)
+              FROM BoardPost p
+              JOIN p.board b
+             WHERE p.status = :status AND p.locale = :locale AND b.slug IN :boardSlugs
+             ORDER BY p.id DESC
+            """)
+    List<BoardPostSitemapItem> findSitemapItems(@Param("status") PublishStatus status, @Param("locale") String locale,
+            @Param("boardSlugs") Collection<String> boardSlugs, Limit limit);
 
     /** 같은 번역 묶음의 글. */
     @EntityGraph(attributePaths = "board")

@@ -19,6 +19,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import dev.isaacwell.kasl.devtools.core.Cleanups;
 import dev.isaacwell.kasl.devtools.core.Command;
 import dev.isaacwell.kasl.devtools.core.Context;
 import dev.isaacwell.kasl.devtools.core.DevImages;
@@ -143,6 +144,11 @@ public final class CheckSchemaSquashCommand implements Command {
         String image = DevImages.bundled()
                 .require("IMAGE_DB");
         PrintStream console = context.out();
+        // Ctrl+C로 끝나면 finally가 돌지 않으므로 정리 목록에도 올린다
+        Cleanups.Registration cleanup = keep
+                ? null
+                : context.cleanups()
+                        .register("비교용 DB 컨테이너 지우기", () -> podman.removeContainers(container));
         try {
             // 포트를 열지 않고 컨테이너 안에서만 붙으므로 비밀번호 없이(trust) 띄운다
             podman.command("run", "--detach", "--name", container, "--env", "POSTGRES_HOST_AUTH_METHOD=trust",
@@ -186,9 +192,12 @@ public final class CheckSchemaSquashCommand implements Command {
             return Exit.OK;
         } finally {
             if (keep) {
-                console.println("컨테이너를 지우지 않고 남겼습니다: " + container + " (지우기: podman rm -f " + container + ")");
+                console.println("컨테이너를 지우지 않고 남겼습니다: " + container + " (지우기: podman rm -f -v " + container + ")");
             } else {
                 podman.removeContainers(container);
+            }
+            if (cleanup != null) {
+                cleanup.close();
             }
         }
     }

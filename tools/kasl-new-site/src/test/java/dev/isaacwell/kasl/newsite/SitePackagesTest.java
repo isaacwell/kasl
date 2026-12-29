@@ -49,7 +49,7 @@ class SitePackagesTest {
         }
 
         @Test
-        @DisplayName("개발용 도메인이면 만든 패키지 안내에 개발용 도메인 경고를, 국제화 도메인이면 덮어쓰는 법을 함께 낸다")
+        @DisplayName("개발용 도메인이면 만든 패키지 안내에 개발용 도메인 경고를, 국제화 도메인이면 그 사정을 함께 내고, 명령줄에는 덮어쓰는 법을 더한다")
         void fromDomain_developmentAndIdn_addsNotices() {
             // When
             SitePackages.Derived development = SitePackages.fromDomain("example.org", "church");
@@ -59,10 +59,17 @@ class SitePackagesTest {
             // Then
             assertThat(development.notices()).hasSize(2);
             assertThat(development.notices()
-                    .get(1)).contains("개발용 도메인", "--set package_name=");
+                    .get(1)).contains("개발용 도메인")
+                    .doesNotContain("--set");
+            assertThat(development.commandNotices()).hasSize(2)
+                    .last()
+                    .asString()
+                    .contains("개발용 도메인", "--set package_name=");
             assertThat(idn.notices()).hasSize(2);
             assertThat(idn.notices()
-                    .get(1)).contains("국제화 도메인", "--set package_name=");
+                    .get(1)).contains("국제화 도메인")
+                    .doesNotContain("--set");
+            assertThat(real.commandNotices()).isEqualTo(real.notices());
             assertThat(real.notices()).containsExactly("Java 패키지: kr.or.myorg (도메인에서 만들었습니다)");
         }
 

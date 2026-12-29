@@ -1,5 +1,6 @@
 package dev.isaacwell.kasl.board.internal;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -14,6 +15,10 @@ import org.springframework.data.repository.query.Param;
 public interface BoardRepository extends JpaRepository<Board, Long> {
 
     Optional<Board> findBySlug(String slug);
+
+    /** 그 주소 이름들의 게시판 id. 행이 없는 이름은 결과에 없다. */
+    @Query("SELECT b.id FROM Board b WHERE b.slug IN :slugs")
+    List<Long> findIdsBySlugIn(@Param("slugs") Collection<String> slugs);
 
     /** 게시판의 행 전부(분류 포함). 순서는 사이트 설정이 정한다. */
     @EntityGraph(attributePaths = "categories")

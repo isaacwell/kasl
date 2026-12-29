@@ -3,6 +3,8 @@ package dev.isaacwell.kasl.board;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.isaacwell.kasl.board.internal.BoardAdminController;
+import dev.isaacwell.kasl.board.BoardDtos.BoardPostSitemapItem;
+import dev.isaacwell.kasl.board.internal.BoardPostService;
 import dev.isaacwell.kasl.board.internal.BoardPublicPages;
 import dev.isaacwell.kasl.board.testapp.BoardTestApplication;
 import dev.isaacwell.kasl.test.AdminBrowser;
@@ -11,13 +13,18 @@ import dev.isaacwell.kasl.test.KaslIntegrationTest;
 import dev.isaacwell.kasl.test.KaslPostgres;
 import dev.isaacwell.kasl.test.MutableClock;
 import dev.isaacwell.kasl.web.internal.Sitemap;
+import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 
@@ -39,6 +46,9 @@ class BoardPublicPagesTest {
 
     @Autowired
     private BoardService boards;
+
+    @Autowired
+    private BoardPostService posts;
 
     @BeforeEach
     void resetSharedTestState() {
@@ -345,6 +355,51 @@ class BoardPublicPagesTest {
 
             // Then
             assertThat(xml).contains("/boards/archive</loc>");
+        }
+
+        @Test
+        @DisplayName("sitemap의 글은 그 언어의 공개 글만 최근 것부터 나오고 수정 시각과 번역 묶음이 글의 값과 같다")
+        void findPublishedForSitemap_mixedPosts_returnsPublishedPostsNewestFirst() {
+            // Given
+            JsonNode notice = setUpBoard("notice");
+            JsonNode archive = setUpBoard("archive");
+            long first = BoardFixtures.idOf(createPublishedPost(notice, "첫 글"));
+            long second = BoardFixtures.idOf(createPublishedPost(archive, "둘째 글"));
+            long trashed = BoardFixtures.idOf(createPublishedPost(notice, "휴지통의 글"));
+            long english = BoardFixtures.idOf(createPublishedPost(notice, "영어 글"));
+            long draft = BoardFixtures.idOf(BoardFixtures.createPost(BoardFixtures.createEditor(admins),
+                    BoardFixtures.createPostRequest(BoardFixtures.idOf(notice), "임시 글")));
+            UUID group = UUID.randomUUID();
+            JdbcClient jdbcClient = JdbcClient.create(KaslPostgres.shared()
+                    .database()
+                    .superuserDataSource());
+            jdbcClient.sql("UPDATE kasl.board_post SET deleted_at = now() WHERE id = ?")
+                    .param(trashed)
+                    .update();
+            jdbcClient.sql("UPDATE kasl.board_post SET locale = 'en' WHERE id = ?")
+                    .param(english)
+                    .update();
+            jdbcClient.sql("UPDATE kasl.board_post SET translation_group_id = ? WHERE id = ?")
+                    .param(group)
+                    .param(first)
+                    .update();
+            jdbcClient.sql("UPDATE kasl.board_post SET updated_at = '2026-01-02T03:04:05Z' WHERE id = ?")
+                    .param(second)
+                    .update();
+            Instant firstUpdatedAt = jdbcClient.sql("SELECT updated_at FROM kasl.board_post WHERE id = ?")
+                    .param(first)
+                    .query(OffsetDateTime.class)
+                    .single()
+                    .toInstant();
+
+            // When
+            List<BoardPostSitemapItem> items = posts.findPublishedForSitemap(Locale.KOREAN);
+
+            // Then
+            assertThat(draft).isGreaterThan(second);
+            assertThat(items).containsExactly(
+                    new BoardPostSitemapItem(second, "archive", Instant.parse("2026-01-02T03:04:05Z"), null),
+                    new BoardPostSitemapItem(first, "notice", firstUpdatedAt, group));
         }
     }
 }

@@ -115,12 +115,12 @@ class SiteQuestionsTest {
     private static SiteQuestions.Prompter prompter(Deque<@Nullable String> replies, List<String> errors) {
         return new SiteQuestions.Prompter() {
             @Override
-            public @Nullable String ask(SiteQuestions.Question question, @Nullable String defaultValue) {
+            public @Nullable String ask(SiteQuestion question, @Nullable String defaultValue) {
                 return replies.poll();
             }
 
             @Override
-            public void error(SiteQuestions.Question question, String message) {
+            public void error(SiteQuestion question, String message) {
                 errors.add(question.name() + ": " + message);
             }
         };
@@ -151,12 +151,12 @@ class SiteQuestionsTest {
             List<String> notices) {
         return new SiteQuestions.Prompter() {
             @Override
-            public @Nullable String ask(SiteQuestions.Question question, @Nullable String defaultValue) {
+            public @Nullable String ask(SiteQuestion question, @Nullable String defaultValue) {
                 return replies.poll();
             }
 
             @Override
-            public void error(SiteQuestions.Question question, String message) {
+            public void error(SiteQuestion question, String message) {
                 errors.add(question.name() + ": " + message);
             }
 
@@ -376,7 +376,7 @@ class SiteQuestionsTest {
             List<String> skipped = new ArrayList<>();
             SiteQuestions.Prompter prompter = new SiteQuestions.Prompter() {
                 @Override
-                public String ask(SiteQuestions.Question question, @Nullable String defaultValue) {
+                public String ask(SiteQuestion question, @Nullable String defaultValue) {
                     asked.add(question.name());
                     return switch (question.name()) {
                         case "legal_sales_buyers" -> "anyone";
@@ -387,7 +387,7 @@ class SiteQuestionsTest {
                 }
 
                 @Override
-                public void error(SiteQuestions.Question question, String message) {
+                public void error(SiteQuestion question, String message) {
                     throw new AssertionError(question.name() + ": " + message);
                 }
 
@@ -441,13 +441,13 @@ class SiteQuestionsTest {
             List<String> asked = new ArrayList<>();
             SiteQuestions.Prompter prompter = new SiteQuestions.Prompter() {
                 @Override
-                public @Nullable String ask(SiteQuestions.Question question, @Nullable String defaultValue) {
+                public @Nullable String ask(SiteQuestion question, @Nullable String defaultValue) {
                     asked.add(question.name());
                     return "";
                 }
 
                 @Override
-                public void error(SiteQuestions.Question question, String message) {
+                public void error(SiteQuestion question, String message) {
                 }
             };
 
@@ -499,13 +499,13 @@ class SiteQuestionsTest {
             List<String> asked = new ArrayList<>();
             SiteQuestions.Prompter prompter = new SiteQuestions.Prompter() {
                 @Override
-                public @Nullable String ask(SiteQuestions.Question question, @Nullable String defaultValue) {
+                public @Nullable String ask(SiteQuestion question, @Nullable String defaultValue) {
                     asked.add(question.name());
                     return "";
                 }
 
                 @Override
-                public void error(SiteQuestions.Question question, String message) {
+                public void error(SiteQuestion question, String message) {
                 }
             };
 
@@ -529,7 +529,7 @@ class SiteQuestionsTest {
             List<String> errors = new ArrayList<>();
             SiteQuestions.Prompter prompter = new SiteQuestions.Prompter() {
                 @Override
-                public @Nullable String ask(SiteQuestions.Question question, @Nullable String defaultValue) {
+                public @Nullable String ask(SiteQuestion question, @Nullable String defaultValue) {
                     if (question.name()
                             .equals("legal_preventive_measure_operator")) {
                         defaults.add(String.valueOf(defaultValue));
@@ -539,7 +539,7 @@ class SiteQuestionsTest {
                 }
 
                 @Override
-                public void error(SiteQuestions.Question question, String message) {
+                public void error(SiteQuestion question, String message) {
                     errors.add(question.name() + ": " + message);
                 }
             };
@@ -875,17 +875,17 @@ class SiteQuestionsTest {
             List<String> helps = new ArrayList<>();
             SiteQuestions.Prompter prompter = new SiteQuestions.Prompter() {
                 @Override
-                public @Nullable String ask(SiteQuestions.Question question, @Nullable String defaultValue) {
+                public @Nullable String ask(SiteQuestion question, @Nullable String defaultValue) {
                     if (question.name()
                             .equals("legal_processor_name")) {
-                        helps.add(question.help());
+                        helps.add(QuestionText.help(question));
                         return "하늘";
                     }
                     return "";
                 }
 
                 @Override
-                public void error(SiteQuestions.Question question, String message) {
+                public void error(SiteQuestion question, String message) {
                 }
             };
 
@@ -902,9 +902,15 @@ class SiteQuestionsTest {
 
         @Test
         @DisplayName("기관의 종류를 아직 모를 때의 처리자 이름 질문은 상호와 법인·단체 이름 둘만 보인다")
-        void processorName_unknownType_listsCompanyAndOrganizationLabels() {
+        void asked_unknownOrganizationType_listsCompanyAndOrganizationLabels() {
             // When
-            String help = LegalQuestionTexts.processorName(null);
+            String help = SiteQuestions.asked(Map.of())
+                    .stream()
+                    .filter(question -> question.name()
+                            .equals("legal_processor_name"))
+                    .map(QuestionText::help)
+                    .findFirst()
+                    .orElseThrow();
 
             // Then
             assertThat(help).startsWith("[개인정보처리자] 상호(commercial), 법인·단체 이름(nonprofit) ")
@@ -919,13 +925,13 @@ class SiteQuestionsTest {
             List<String> asked = new ArrayList<>();
             SiteQuestions.Prompter prompter = new SiteQuestions.Prompter() {
                 @Override
-                public @Nullable String ask(SiteQuestions.Question question, @Nullable String defaultValue) {
+                public @Nullable String ask(SiteQuestion question, @Nullable String defaultValue) {
                     asked.add(question.name());
                     return "";
                 }
 
                 @Override
-                public void error(SiteQuestions.Question question, String message) {
+                public void error(SiteQuestion question, String message) {
                 }
             };
 
@@ -1014,13 +1020,13 @@ class SiteQuestionsTest {
             List<String> skipped = new ArrayList<>();
             SiteQuestions.Prompter prompter = new SiteQuestions.Prompter() {
                 @Override
-                public @Nullable String ask(SiteQuestions.Question question, @Nullable String defaultValue) {
+                public @Nullable String ask(SiteQuestion question, @Nullable String defaultValue) {
                     asked.add(question.name());
                     return "";
                 }
 
                 @Override
-                public void error(SiteQuestions.Question question, String message) {
+                public void error(SiteQuestion question, String message) {
                 }
 
                 @Override
@@ -1056,7 +1062,7 @@ class SiteQuestionsTest {
         @DisplayName("Java 패키지는 질문 목록에 없지만 줄 수 있는 이름이다")
         void all_packageName_notAQuestionButKnown() {
             // When, Then
-            assertThat(SiteQuestions.all()).extracting(SiteQuestions.Question::name)
+            assertThat(SiteQuestions.all()).extracting(SiteQuestion::name)
                     .doesNotContain("package_name");
             assertThat(SiteQuestions.find("package_name")).isNull();
             assertThat(SiteQuestions.known("package_name")).isTrue();
@@ -1132,7 +1138,7 @@ class SiteQuestionsTest {
             List<String> events = new ArrayList<>();
             SiteQuestions.Prompter prompter = new SiteQuestions.Prompter() {
                 @Override
-                public @Nullable String ask(SiteQuestions.Question question, @Nullable String defaultValue) {
+                public @Nullable String ask(SiteQuestion question, @Nullable String defaultValue) {
                     asked.add(question.name());
                     events.add("ask " + question.name());
                     if (question.name()
@@ -1149,7 +1155,7 @@ class SiteQuestionsTest {
                 }
 
                 @Override
-                public void error(SiteQuestions.Question question, String message) {
+                public void error(SiteQuestion question, String message) {
                 }
 
                 @Override
@@ -1182,7 +1188,7 @@ class SiteQuestionsTest {
             String template = SiteQuestions.answersTemplate();
 
             // Then
-            for (SiteQuestions.Question question : SiteQuestions.all()) {
+            for (SiteQuestion question : SiteQuestions.all()) {
                 assertThat(template).contains("\n#" + question.name() + "=");
             }
             assertThat(template).contains("# ---- site_code (필수) ----", "# ---- legal_organization_type (필수) ----",

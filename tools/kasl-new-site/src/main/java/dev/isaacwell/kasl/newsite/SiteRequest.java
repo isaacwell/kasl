@@ -20,7 +20,8 @@ import org.jspecify.annotations.Nullable;
  * @param packageName
  *            백엔드의 Java 패키지({@link SiteQuestions#resolve}가 도메인에서 만들었거나 받은 값)
  * @param adminPath
- *            관리자 주소. null이면 자리 표시({@link SiteInit#placeholder})를 넣고 {@link SiteInit}이 이 PC에서 채운다(웹 생성기는 늘 null)
+ *            관리자 주소. null이면 자리 표시({@link SiteInit#placeholder})를 넣고 {@link SiteInit#apply}가 채운다. 웹 생성기는 서버에서 받거나 무작위로
+ *            만들어 늘 준다. 서버가 지킬 조건은 {@link SiteInit}에 있다
  * @param adminUsername
  *            첫 관리자 아이디. null이면 {@code adminPath}가 null일 때처럼 자리 표시를 넣는다
  * @param infra
@@ -142,6 +143,9 @@ public record SiteRequest(String siteCode, String siteName, String siteDomain, S
                 throw NewSiteException.invalid(name + ": " + error);
             }
         });
+        if (SiteQuestions.PUBLIC.equals(checked.get(SiteQuestions.LEGAL_ORGANIZATION_TYPE))) {
+            throw NewSiteException.invalid(LegalQuestionTexts.PUBLIC_NOT_SUPPORTED);
+        }
         String npmDir = checked.get(SiteQuestions.KASL_NPM_DIR);
         String telecom = required(checked, SiteQuestions.LEGAL_TELECOM_BUSINESS);
         String accessLogDays = checked.getOrDefault(SiteQuestions.LEGAL_ACCESS_LOG_KEEP_DAYS,
@@ -209,6 +213,12 @@ public record SiteRequest(String siteCode, String siteName, String siteDomain, S
                 sells ? required(checked, SiteQuestions.LEGAL_SALES_BUYERS) : null,
                 sells ? required(checked, SiteQuestions.LEGAL_SALES_RECURRING) : null,
                 sells ? required(checked, SiteQuestions.LEGAL_SALES_HOSTING_PROVIDER) : null);
+    }
+
+    /** 사이트를 가리키는 값만 적는다. 관리자 주소와 첫 관리자 아이디가 로그에 남지 않게 한다. */
+    @Override
+    public String toString() {
+        return "SiteRequest[siteCode=" + siteCode + ", siteDomain=" + siteDomain + ", kaslVersion=" + kaslVersion + "]";
     }
 
     private static SiteCi ci(String value) {

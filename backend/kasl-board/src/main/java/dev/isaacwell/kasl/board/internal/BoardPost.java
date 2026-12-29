@@ -39,6 +39,10 @@ public class BoardPost extends Publishable implements Trashable {
     @Column(nullable = false)
     private String body = "";
 
+    /** 본문의 글자(태그를 뺀 본문). DB의 트리거가 채우고 검색 조건만 쓴다. 저장하기 전의 값은 옛 값이라 getter를 두지 않는다. */
+    @Column(insertable = false, updatable = false)
+    private @Nullable String bodyText;
+
     @Column(nullable = false)
     private int htmlSanitizerVersion;
 

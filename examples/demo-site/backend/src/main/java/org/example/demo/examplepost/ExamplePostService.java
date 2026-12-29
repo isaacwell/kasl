@@ -47,6 +47,7 @@ import org.example.demo.examplepost.ExamplePostDtos.ExamplePostSummary;
 import org.example.demo.examplepost.ExamplePostDtos.ExamplePostTagPage;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -62,6 +63,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 public class ExamplePostService {
+
+    /** sitemap 한 파일에 넣을 수 있는 주소의 상한. */
+    private static final Limit SITEMAP_LIMIT = Limit.of(50_000);
 
     private static final Sort NEWEST = Sort.by(Sort.Order.desc("publishedAt"), Sort.Order.desc("id"));
 
@@ -209,12 +213,7 @@ public class ExamplePostService {
      */
     @Transactional(readOnly = true)
     public List<ExamplePostSitemapItem> findPublishedForSitemap(Locale locale) {
-        return repository
-                .findTop50000ByStatusAndLocaleOrderByIdDesc(PublishStatus.PUBLISHED, locale.toLanguageTag())
-                .stream()
-                .map(post -> new ExamplePostSitemapItem(ExamplePostDtos.idOf(post), post.getUpdatedAt(),
-                        post.getTranslationGroupId()))
-                .toList();
+        return repository.findSitemapItems(PublishStatus.PUBLISHED, locale.toLanguageTag(), SITEMAP_LIMIT);
     }
 
     /**

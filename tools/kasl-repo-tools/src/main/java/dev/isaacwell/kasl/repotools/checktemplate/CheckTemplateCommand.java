@@ -78,7 +78,7 @@ import dev.isaacwell.kasl.repotools.newsite.RepoSiteTemplate;
  * <li>③-2 나쁜 값의 거부({@link BadValues}): 값마다 깨끗한 폴더에서 종료 코드(4: 검증에 걸림)와 오류 문구를 함께 본다. 모르는 이름(kasl_version 포함)은 사용법
  * 오류(2)다. 기본값으로 만든 두 사이트의 관리자 주소가 /mgr- + 16진수 24자리(96비트)이고 서로 다른지도 본다
  * <li>③-3 따옴표·#·:이 든 사이트 이름을 채운 결과가 JSON·YAML·타입스크립트·마크다운으로 그대로 읽히는지
- * <li>③-4 웹 생성기의 방식: 비밀 값 자리에 자리 표시를 둔 템플릿을 {@code site init}이 이 PC에서 채우고, 다시 부르면 할 일이 없다고 알리는지
+ * <li>③-4 관리자 주소와 첫 관리자 아이디 없이 만든 사이트: 자리 표시를 {@code site init}이 이 PC에서 채우고, 다시 부르면 할 일이 없다고 알리는지
  * <li>④ 만든 결과: 채우지 못한 자리, 있어야 할 파일과 없어야 할 파일({@link #ABSENT}), 실행 권한, 관리 사본이 이 버전의 원본과 같은지. 견본 사이트는 infra의
  * 기본값(recommended)과 {@code ci=github}로 만든다. 다른 CI 값의 파일 구성과 바꾸기는 생성기·{@code upgrade}의 단위 테스트가 본다
  * <li>④-2 권장 인프라를 쓰지 않는 구성(infra=none): 견본 사이트와 다른 파일이 gradle.properties(kaslInfra=none), README.md(처음 한 번의 안내),
@@ -452,7 +452,8 @@ public final class CheckTemplateCommand implements Command {
                 return;
             }
             Podman podman = Podman.require();
-            podman.command("rm", "--force", "--ignore", "--time", "10", APP_CONTAINER, RELEASE_DB_CONTAINER)
+            podman.command("rm", "--force", "--ignore", "--volumes", "--time", "10", APP_CONTAINER,
+                    RELEASE_DB_CONTAINER)
                     .quiet()
                     .run();
             podman.command("secret", "rm", PROBE_SECRET)
@@ -470,7 +471,7 @@ public final class CheckTemplateCommand implements Command {
             // 사이트의 명령이 없거나 실패해도(실행 스크립트가 도구를 받지 못하는 등) 이 검사의 개발용 컨테이너와 볼륨은 이름으로 지운다
             List<String> left = new ArrayList<>(podman.containersWithPrefix(CODE + "-dev-"));
             if (!left.isEmpty()) {
-                List<String> rm = new ArrayList<>(List.of("rm", "--force", "--ignore", "--time", "10"));
+                List<String> rm = new ArrayList<>(List.of("rm", "--force", "--ignore", "--volumes", "--time", "10"));
                 rm.addAll(left);
                 podman.command(rm)
                         .quiet()
@@ -491,7 +492,7 @@ public final class CheckTemplateCommand implements Command {
             List<String> containers = TemplateChecks.staleRunNames(podmanList("ps", "-a", "--format", "{{.Names}}"),
                     CODE_PREFIX);
             if (!containers.isEmpty()) {
-                List<String> rm = new ArrayList<>(List.of("rm", "--force", "--ignore", "--time", "10"));
+                List<String> rm = new ArrayList<>(List.of("rm", "--force", "--ignore", "--volumes", "--time", "10"));
                 rm.addAll(containers);
                 podman.command(rm)
                         .quiet()
@@ -1074,7 +1075,7 @@ public final class CheckTemplateCommand implements Command {
         // ---- ③-4 ----
 
         private void stepInit() throws IOException {
-            step("③-4 웹 생성기의 길: 비밀 값 없이 만든 템플릿을 init이 이 PC에서 채웁니다");
+            step("③-4 관리자 주소와 첫 관리자 아이디 없이 만든 사이트를 init이 채웁니다");
             Path dir = work.resolve("init");
             FileOps.deleteRecursively(dir);
             RepoSiteTemplate.generate(root, dir, RepoSiteTemplate.withSampleChoices(Map.of("site_code", "okcode",
@@ -1084,7 +1085,7 @@ public final class CheckTemplateCommand implements Command {
             Path yaml = dir.resolve("backend/src/main/resources/application.yaml");
             if (!Logs.containsText(yaml, SiteInit.placeholder("admin_path")) || !Logs.containsText(yaml,
                     SiteInit.placeholder("admin_username"))) {
-                fail("비밀 값 없이 만든 템플릿에 자리 표시가 없습니다(웹 생성기는 관리자 주소를 만들지 않습니다)");
+                fail("관리자 주소와 첫 관리자 아이디 없이 만든 사이트에 자리 표시가 없습니다");
             }
             ByteArrayOutputStream first = new ByteArrayOutputStream();
             int firstStatus = initIn(dir, first, List.of());
@@ -2501,7 +2502,7 @@ public final class CheckTemplateCommand implements Command {
                 fail("릴리스 DB 이미지의 CPU 종류가 " + arch + "가 아닙니다");
             }
             releaseDbCheck(dbArchive);
-            podman("rm", "--force", "--ignore", "--time", "10", RELEASE_DB_CONTAINER).quiet()
+            podman("rm", "--force", "--ignore", "--volumes", "--time", "10", RELEASE_DB_CONTAINER).quiet()
                     .run();
             // 옮기다 깨진 DB 이미지 파일을 불러오기 전에 거부한다(앱 이미지 파일은 그대로)
             Path brokenDb = releaseDir.resolve("brokendb");

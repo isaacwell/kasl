@@ -1,8 +1,6 @@
 package dev.isaacwell.kasl.html;
 
 import dev.isaacwell.kasl.core.ModuleApi;
-import jakarta.persistence.criteria.CriteriaBuilder;
-import jakarta.persistence.criteria.Expression;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -12,7 +10,8 @@ import java.util.regex.Pattern;
  * 찾으면 그 글자가 없는 글이 나온다.
  *
  * <p>
- * DB에서 비교할 때는 {@link #sql}(SQL 글)이나 {@link #expression}(Criteria), 이미 읽은 글에는 {@link #of}를 쓴다. 셋은 같은 결과를 낸다.
+ * DB에서 비교할 때는 {@link #sql}(SQL 글), 이미 읽은 글에는 {@link #of}를 쓴다. 둘은 같은 결과를 낸다. 게시판은 같은 식의 결과를 열에 저장해 둔다
+ * ({@code kasl.board_post.body_text}): 식을 바꾸면 그 트리거와 저장된 값도 새 스키마 변경 파일로 바꾼다.
  */
 @ModuleApi
 public final class BodyText {
@@ -58,18 +57,5 @@ public final class BodyText {
             text = "replace(" + text + ", '" + reference.name() + "', '" + reference.character() + "')";
         }
         return "regexp_replace(" + text + ", '" + SPACE + "', ' ', 'g')";
-    }
-
-    /** 저장본 열의 글자를 내는 Criteria 식. */
-    public static Expression<String> expression(CriteriaBuilder builder, Expression<String> column) {
-        Expression<String> text = builder.function("regexp_replace", String.class, column, builder.literal(TAG),
-                builder.literal(" "), builder.literal("g"));
-        for (Reference reference : REFERENCES) {
-            text = builder.function("replace", String.class, text, builder.literal(reference.name()), builder.literal(
-                    reference.character()));
-        }
-        return builder.function("regexp_replace", String.class, text, builder.literal(SPACE), builder.literal(" "),
-                builder
-                        .literal("g"));
     }
 }

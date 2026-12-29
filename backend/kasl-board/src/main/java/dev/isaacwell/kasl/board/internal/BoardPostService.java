@@ -127,7 +127,7 @@ public class BoardPostService {
         }
         List<String> slugs = boardSlug == null ? declared.slugs() : List.of(boardSlug);
         Page<BoardPost> found = repository.findAll(
-                BoardPostSpecifications.published(locale.toLanguageTag(), slugs, categoryId,
+                BoardPostSpecifications.published(locale.toLanguageTag(), boards.findIdsBySlugIn(slugs), categoryId,
                         SearchPattern.contains(query)
                                 .orElse(null)),
                 page.toPageable(PUBLIC_ORDER));

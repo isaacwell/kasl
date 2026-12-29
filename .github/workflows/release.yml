@@ -174,6 +174,12 @@ jobs:
             --set legal_request_documents_retention_months=later \
             --set legal_review_records_retention_years=3 --set legal_review_records_retention_reason=확인용 \
             --yes
+      # 생성기는 잠금 파일을 만들지 않는다. 사이트의 README "처음 한 번"과 같은 차례로 한다
+      - name: 만든 사이트의 잠금 파일
+        working-directory: site
+        env:
+          GRADLE_OPTS: -Dorg.gradle.daemon=false
+        run: ./kasl update dependency-locks
       - name: 만든 사이트의 빌드
         working-directory: site
         env:
@@ -655,6 +661,12 @@ jobs:
             --set legal_request_documents_retention_months=later \
             --set legal_review_records_retention_years=3 --set legal_review_records_retention_reason=확인용 \
             --yes
+      # 생성기는 잠금 파일을 만들지 않는다. 사이트의 README "처음 한 번"과 같은 차례로 한다
+      - name: 만든 사이트의 잠금 파일
+        working-directory: site
+        env:
+          GRADLE_OPTS: -Dorg.gradle.daemon=false
+        run: ./kasl update dependency-locks
       - name: 만든 사이트의 빌드
         working-directory: site
         env:

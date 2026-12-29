@@ -567,6 +567,40 @@ class KaslSitePluginTest {
     }
 
     @Nested
+    @DisplayName("frontendInstall 테스트")
+    inner class FrontendInstallTest {
+        @Test
+        @DisplayName("설치할 의존성이 있는데 잠금 파일이 없으면 만드는 명령을 알리며 멈춘다")
+        fun frontendInstall_noLockFile_failsWithCommand() {
+            // Given
+            createSite()
+            File(dir, "frontend/package.json").writeText("{\"name\":\"site\",\"private\":true,\"dependencies\":{\"a\":\"1.0.0\"}}")
+
+            // When
+            val result = runner(":backend:frontendInstall").buildAndFail()
+
+            // Then
+            assertThat(outcome(result, ":backend:frontendInstall")).isEqualTo(TaskOutcome.FAILED)
+            assertThat(result.output).contains("./kasl update dependency-locks")
+        }
+
+        @Test
+        @DisplayName("node_modules가 있으면 잠금 파일이 없어도 건너뛴다")
+        fun frontendInstall_installed_isSkipped() {
+            // Given
+            createSite()
+            File(dir, "frontend/package.json").writeText("{\"name\":\"site\",\"private\":true,\"dependencies\":{\"a\":\"1.0.0\"}}")
+            File(dir, "frontend/node_modules").mkdirs()
+
+            // When
+            val result = runner(":backend:frontendInstall").build()
+
+            // Then
+            assertThat(outcome(result, ":backend:frontendInstall")).isEqualTo(TaskOutcome.SKIPPED)
+        }
+    }
+
+    @Nested
     @DisplayName("frontendGenApi 테스트")
     inner class FrontendGenApiTest {
         /** gen:api가 명세 자리(없으면 "없음")를 적고 알리는 프론트. */

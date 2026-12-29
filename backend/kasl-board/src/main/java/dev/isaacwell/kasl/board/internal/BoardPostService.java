@@ -47,6 +47,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,6 +64,9 @@ public class BoardPostService {
     /** 공개 목록의 순서: 상단 고정 먼저, 그다음 게시 시각의 내림차순. */
     private static final Sort PUBLIC_ORDER = Sort.by(Sort.Order.desc("pinned"), Sort.Order.desc("publishedAt"),
             Sort.Order.desc("id"));
+
+    /** sitemap 한 파일에 넣을 수 있는 주소의 상한. */
+    private static final Limit SITEMAP_LIMIT = Limit.of(50_000);
 
     private static final Sort ADMIN_ORDER = Sort.by(Sort.Order.desc("id"));
 
@@ -158,13 +162,8 @@ public class BoardPostService {
      */
     @Transactional(readOnly = true)
     public List<BoardPostSitemapItem> findPublishedForSitemap(Locale locale) {
-        return repository
-                .findTop50000ByStatusAndLocaleAndBoardSlugInOrderByIdDesc(PublishStatus.PUBLISHED,
-                        locale.toLanguageTag(), declared.slugs())
-                .stream()
-                .map(post -> new BoardPostSitemapItem(BoardViews.idOf(post), post.getBoard()
-                        .getSlug(), post.getUpdatedAt(), post.getTranslationGroupId()))
-                .toList();
+        return repository.findSitemapItems(PublishStatus.PUBLISHED, locale.toLanguageTag(), declared.slugs(),
+                SITEMAP_LIMIT);
     }
 
     /**

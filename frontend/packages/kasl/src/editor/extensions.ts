@@ -1183,6 +1183,7 @@ export function buildExtensions(context: ExtensionContext) {
       link: false,
       orderedList: false,
       code: false,
+      // 코드 블록은 개발자를 위한 기능이라 제공하지 않는다
       codeBlock: false,
       strike: false,
       // 밑줄은 링크와 헷갈리므로 제공하지 않는다 (KWCAG 5.4.1)

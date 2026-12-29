@@ -63,6 +63,8 @@ test('탈퇴하며 남긴 글을 정보주체 요구로 찾아 지운다', async
   await form.getByRole('textbox', { name: /^연락처/ }).fill('requester@example.org');
   await form.getByRole('button', { name: '접수' }).click();
   await expect(notices(page)).toContainText('요구를 접수했습니다.');
+  // 알림은 상세로 옮기기 전에 뜬다: 접수 폼에도 "본인 확인 방법" 칸이 있어, 상세의 제목을 먼저 보지 않으면 사라질 폼에 적는다
+  await expect(h1(page, /\(\d+번\)$/)).toBeVisible();
 
   // 처리를 기본값 없이 고르고, 글의 주소로 찾아 지정한 뒤 확인을 거쳐 지운다
   const choice = main(page).getByRole('radiogroup', { name: /^처리/ });

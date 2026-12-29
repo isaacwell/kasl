@@ -4178,6 +4178,12 @@ kasl-member dev.isaacwell.kasl.member.MemberConsentRequiredException class final
 kasl-member dev.isaacwell.kasl.member.MemberConsentRequiredException#<init>(java.lang.String)
 kasl-member dev.isaacwell.kasl.member.MemberConsentRequiredException#CODE:java.lang.String static final
 kasl-member dev.isaacwell.kasl.member.MemberConsentRequiredException#properties():java.util.Map<java.lang.String,java.lang.Object>
+kasl-member dev.isaacwell.kasl.member.MemberContact record
+kasl-member dev.isaacwell.kasl.member.MemberContact#<init>(java.lang.String,java.util.Locale)
+kasl-member dev.isaacwell.kasl.member.MemberContact#email():java.lang.String
+kasl-member dev.isaacwell.kasl.member.MemberContact#email:java.lang.String component
+kasl-member dev.isaacwell.kasl.member.MemberContact#locale():java.util.Locale
+kasl-member dev.isaacwell.kasl.member.MemberContact#locale:java.util.Locale component
 kasl-member dev.isaacwell.kasl.member.MemberContentChoice enum
 kasl-member dev.isaacwell.kasl.member.MemberContentChoice#DELETE constant
 kasl-member dev.isaacwell.kasl.member.MemberContentChoice#KEEP constant
@@ -4226,6 +4232,9 @@ kasl-member dev.isaacwell.kasl.member.MemberField#value():dev.isaacwell.kasl.mem
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass enum
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass#GENERAL constant
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass#SENSITIVE constant
+kasl-member dev.isaacwell.kasl.member.MemberLookup interface
+kasl-member dev.isaacwell.kasl.member.MemberLookup#contact(long):java.util.Optional<dev.isaacwell.kasl.member.MemberContact> abstract
+kasl-member dev.isaacwell.kasl.member.MemberLookup#joinedAt(long):java.util.Optional<java.time.Instant> abstract
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages class final extends:dev.isaacwell.kasl.web.PublicPageProvider
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages#of(java.lang.String...):dev.isaacwell.kasl.member.MemberOnlyPages static
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages#optional():dev.isaacwell.kasl.member.MemberOnlyPages

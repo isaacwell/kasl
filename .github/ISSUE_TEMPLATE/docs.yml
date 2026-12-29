@@ -1,0 +1,39 @@
+# 문서를 보여 주는 화면이 이 양식을 주소로 연다. 칸은 주소의 쿼리에 id로 미리 채운다: …/issues/new?template=docs.yml&page=…&version=…
+# 그래서 파일 이름과 칸의 id(page, version, problem, suggestion)를 바꾸면 그 링크도 함께 고쳐야 한다.
+name: 문서 오류
+description: 문서의 내용이 틀렸거나, 빠졌거나, 이해하기 어려울 때
+labels: [documentation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **올리기 전에 확인해 주세요.**
+        - 보안 취약점은 여기가 아니라 비공개 신고로 알려 주세요(SECURITY.md).
+        - 개인정보, 비밀 값(비밀번호, 토큰, 키), 사이트의 관리자 주소는 적지 마세요. 이슈는 누구나 봅니다.
+        - 문서대로 했는데 KASL이 다르게 동작하고, 문서와 코드 가운데 어느 쪽이 틀렸는지 모르겠으면 여기에 적어 주세요.
+  - type: input
+    id: page
+    attributes:
+      label: 문서의 주소나 경로
+      description: 고칠 곳을 찾으려고 묻습니다. 문서를 본 화면의 주소나 KASL 저장소의 파일 경로입니다.
+      placeholder: 예) docs/site-guide/new-site.md
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: KASL 버전
+      description: 이미 고친 내용인지, 어느 버전의 문서를 고칠지 보려고 묻습니다. 모르면 비워 두어도 됩니다.
+      placeholder: 0.1.0
+  - type: textarea
+    id: problem
+    attributes:
+      label: 틀렸거나 이해하기 어려운 내용
+      description: 무엇을 고칠지 정하려고 묻습니다. 그 문장을 옮겨 적고, 실제와 어떻게 다른지 또는 어디에서 막혔는지 적어 주세요.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: 맞는 내용이나 제안
+      description: 고친 문서가 도움이 되는지 확인하려고 묻습니다. 법 조문이나 자료가 근거이면 함께 적어 주세요. 없으면 비워 두어도 됩니다.

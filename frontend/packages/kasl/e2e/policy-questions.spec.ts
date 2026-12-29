@@ -364,6 +364,29 @@ for (const [name, size] of [
   });
 }
 
+test('미리보기를 받아 답한 수를 보여도 아래의 질문이 밀리지 않는다', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await routeQuestions(page, 'PRIVACY_POLICY');
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/admin/policy-questions/preview', async (route) => {
+    await released;
+    await route.fallback();
+  });
+  await openForAxe(page, '/policy-documents/questions?kind=PRIVACY_POLICY');
+  const first = page.locator('[data-kasl-policy-question]').first();
+  await expect(first).toBeVisible();
+  const progress = page.locator('[data-kasl-policy-progress]');
+  await expect(progress).toHaveCount(0);
+  const top = () => first.evaluate((element) => element.getBoundingClientRect().top + scrollY);
+  const before = await top();
+  release();
+  await expect(progress).toBeVisible();
+  expect(await top()).toBe(before);
+});
+
 test('국외 이전의 항목은 표에서 구분되고, 저장할 때 오류가 난 항목은 표에 글로 알리며 [수정]으로 간다', async ({
   page,
 }) => {

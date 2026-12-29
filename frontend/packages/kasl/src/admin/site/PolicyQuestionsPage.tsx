@@ -2135,7 +2135,8 @@ function QuestionsForm({
       (!isEmpty(question, draft, drafts) || preview.paragraphs.length > 0)
     );
   };
-  // 모두 답한 질문의 수(이행 점검과 같은 문장 모양). 미리보기를 받은 뒤에 보인다
+  // 모두 답한 질문의 수(이행 점검과 같은 문장 모양). 미리보기를 받은 뒤에 보인다. 받기 전에는 빈 줄로 자리를 잡아 둔다: 줄이 나중에
+  // 끼어들면 아래의 칸이 밀려, 화면이 뜨자마자 누른 라디오를 빗나간다
   const counted = view.questions.filter(asked);
   const completed = counted.filter(settled).length;
   const missingNow =
@@ -2149,7 +2150,9 @@ function QuestionsForm({
           }),
         };
   const progress =
-    Object.keys(previews).length === 0 ? null : (
+    Object.keys(previews).length === 0 ? (
+      <p aria-hidden="true">{'\u00a0'}</p>
+    ) : (
       <p className="text-text-muted" data-kasl-policy-progress="">
         {t('kasl.policy.questions.progress', {
           total: counted.length,

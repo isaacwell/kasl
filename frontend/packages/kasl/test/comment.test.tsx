@@ -4671,6 +4671,18 @@ describe('답글이나 수정을 쓰는 사이 목록이 보이지 않게 될 �
     },
   );
 
+  it.each(KINDS)('댓글을 받지 않게 바꿔도 까닭과 함께 남긴다: %s', async (kind) => {
+    const { box, form, answer } = await start(kind);
+    await answer(page([], { ...both, audience: 'OFF' }));
+    await waitFor(() => {
+      expect(note()).not.toBeNull();
+    });
+    expectKept(box);
+    expect(within(form() as HTMLElement).getByRole('alert').textContent).toMatch(
+      /볼 수 없거나 댓글을 받지 않습니다.*복사해 주세요/,
+    );
+  });
+
   it.each(KINDS)(
     '회원만 보는 글에서 로그인이 끝나도 새 창의 로그인과 함께 남긴다: %s',
     async (kind) => {
@@ -4697,4 +4709,148 @@ describe('답글이나 수정을 쓰는 사이 목록이 보이지 않게 될 �
       expect(document.activeElement).toBe(box);
     },
   );
+
+  describe('비회원이 비밀번호로 연 가린 댓글', () => {
+    const guest = { kind: 'GUEST' as const, name: null };
+    const hiddenItems = () => [
+      view(5, { state: 'HIDDEN', body: null, author: guest }),
+      view(6, {
+        body: '숨길 원 댓글',
+        replies: [view(7, { parentId: 6, state: 'HIDDEN', body: null, author: guest })],
+      }),
+    ];
+    const OWN_BODY = '가려진 본문 900101-1234560';
+    const edit = (id: number) =>
+      document.querySelector<HTMLFormElement>(`#comment-${id} [data-kasl-comment-edit]`);
+
+    async function openHidden(ids: number[], text = '쓰던 글') {
+      act(() => {
+        setMemberHint(false);
+      });
+      const server: { answer: CommentPage | ApiError } = { answer: page(hiddenItems(), both) };
+      const post = vi.fn((url: string) =>
+        Promise.resolve(
+          url.endsWith('/own')
+            ? {
+                id: 5,
+                body: OWN_BODY,
+                state: 'HIDDEN',
+                version: 3,
+                exposureHidden: { found: [], authorEditedAt: null },
+              }
+            : { id: 5, status: 'HIDDEN', comment: null, version: 4, stateToken: null },
+        ),
+      );
+      const { client } = renderComments(
+        fakeClient(
+          (() =>
+            server.answer instanceof ApiError
+              ? Promise.reject(server.answer)
+              : Promise.resolve(server.answer)) as never,
+          post as never,
+        ),
+      );
+      await screen.findByText('숨길 원 댓글');
+      const boxes: HTMLTextAreaElement[] = [];
+      for (const id of ids) {
+        const place = within(document.getElementById(`comment-${id}`) as HTMLElement);
+        fireEvent.click(place.getByRole('button', { name: '내가 쓴 댓글이면 비밀번호로 열기' }));
+        fireEvent.change(place.getByLabelText(/비밀번호/), { target: { value: 'password-1234' } });
+        fireEvent.click(place.getByRole('button', { name: '열기' }));
+        const box = await place.findByRole<HTMLTextAreaElement>('textbox');
+        if (text !== '') fireEvent.change(box, { target: { value: text } });
+        boxes.push(box);
+      }
+      const answer = async (next: CommentPage | ApiError) => {
+        server.answer = next;
+        await act(() => client.invalidateQueries());
+      };
+      return { boxes, answer, post };
+    }
+
+    it('관리자가 기존 댓글도 숨기면 고치던 글과 초점을 모두 남기고, 다시 열면 이어서 고친다', async () => {
+      const { boxes, answer } = await openHidden([5, 7]);
+      const focused = document.activeElement;
+      expect(focused).toBe(boxes[1]);
+      await answer(page([], { ...both, ...HIDDEN }));
+      await waitFor(() => {
+        expect(document.querySelectorAll('[data-kasl-comment-unlisted]')).toHaveLength(2);
+      });
+      for (const box of boxes) {
+        expect(box.isConnected).toBe(true);
+        expect(box.value).toBe('쓰던 글');
+      }
+      expect(document.activeElement).toBe(focused);
+      expect(note()?.textContent).toContain('지금도 저장할 수 있습니다.');
+      expect(document.body.textContent).not.toContain(OWN_BODY);
+      expect(document.body.textContent).not.toContain('숨길 원 댓글');
+      expect(screen.queryByRole('button', { name: /비밀번호로 열기/ })).toBeNull();
+
+      await answer(page(hiddenItems(), both));
+      await waitFor(() => {
+        expect(note()).toBeNull();
+      });
+      for (const box of boxes) expect(box.isConnected).toBe(true);
+      expect(document.activeElement).toBe(focused);
+    });
+
+    it('숨긴 동안 하나를 저장하면 그 폼만 닫고 결과를 남긴다. 남은 것은 묻고 닫으며 초점은 댓글 제목으로 간다', async () => {
+      const { boxes, answer, post } = await openHidden([5, 7]);
+      await answer(page([], { ...both, ...HIDDEN }));
+      await waitFor(() => {
+        expect(note()).not.toBeNull();
+      });
+      fireEvent.submit(edit(5) as HTMLFormElement);
+      await waitFor(() => {
+        expect(edit(5)).toBeNull();
+      });
+      expect(post).toHaveBeenCalledWith(
+        '/api/public/comments/5/edit',
+        expect.objectContaining({ password: 'password-1234', body: '쓰던 글' }),
+      );
+      expect(document.querySelector('[data-kasl-comment-result]')?.textContent).toContain(
+        '고친 댓글은 관리자가 확인한 뒤 다시 보입니다.',
+      );
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
+      expect(boxes[1]?.isConnected).toBe(true);
+
+      fireEvent.click(within(edit(7) as HTMLElement).getByRole('button', { name: '취소' }));
+      expect(edit(7)).not.toBeNull();
+      fireEvent.click(await screen.findByRole('button', { name: '지우고 닫기' }));
+      await waitFor(() => {
+        expect(edit(7)).toBeNull();
+      });
+      expect(note()).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
+    });
+
+    it.each([
+      ['댓글을 받지 않게 바꿈', () => page([], { ...both, audience: 'OFF' })],
+      ['글을 볼 수 없음(404)', () => new ApiError('not-found', 404, {})],
+    ])('저장할 수 없게 되면 까닭과 함께 남기고 보내지 못하게 한다: %s', async (_name, next) => {
+      const { boxes, answer, post } = await openHidden([5]);
+      await answer(next());
+      await waitFor(() => {
+        expect(note()).not.toBeNull();
+      });
+      expect(boxes[0]?.value).toBe('쓰던 글');
+      expect(document.activeElement).toBe(boxes[0]);
+      const form = edit(5) as HTMLFormElement;
+      expect(within(form).getByRole('alert').textContent).toMatch(
+        /볼 수 없거나 댓글을 받지 않습니다.*복사해 주세요/,
+      );
+      const calls = post.mock.calls.length;
+      fireEvent.submit(form);
+      expect(post).toHaveBeenCalledTimes(calls);
+    });
+
+    it('고친 것이 없으면 폼을 남기지 않는다', async () => {
+      const { answer } = await openHidden([5], '');
+      await answer(page([], { ...both, ...HIDDEN }));
+      await waitFor(() => {
+        expect(edit(5)).toBeNull();
+      });
+      expect(note()).toBeNull();
+    });
+  });
 });

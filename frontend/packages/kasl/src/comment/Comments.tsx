@@ -188,6 +188,14 @@ interface HeldComment {
   target: string;
 }
 
+/** 작성자가 비밀번호로 연 가린 비회원 댓글. 펼침 폼과 따로 열리고 여럿을 함께 열 수 있다 */
+interface OpenedHidden {
+  held: HeldComment;
+  policy: CommentPolicy;
+  /** 고친 내용이 있는지. 있으면 목록을 그리지 않게 되어도 폼을 남긴다 */
+  changed: boolean;
+}
+
 /**
  * 댓글 (`docs/recipes/post.md` "댓글"). 기능의 상세 화면이 본문 뒤에 하나 둔다: `<Comments target={{ type: 'notice', id }} />`.
  * 댓글을 받지 않는 글이면(규칙의 `audience`가 `OFF`) 아무것도 그리지 않는다. 없거나 볼 수 없는 글(404)도 같다. 첫 HTML에는 들어가지 않는다(첫 HTML 캐시가 댓글로 깨지지 않고 사용자 글이 색인에 섞이지 않는다).
@@ -414,6 +422,15 @@ export function Comments({ target, classNames = {}, client }: CommentsProps) {
   const draft = draftState?.key === localKey ? draftState : null;
   // 펼친 답글·수정 폼에 쓰던 것이 있는지와 그 폼을 그대로 그리는 데 필요한 값. 목록을 그리지 않게 되어도 이 값이 있으면 폼을 남긴다
   const [openDraft, setOpenDraft] = useState<WriteDraft | null>(null);
+  const [openedHidden, setOpenedHidden] = useState<OpenedHidden[]>([]);
+  const markHidden = useCallback((id: number, changed: boolean) => {
+    setOpenedHidden((current) =>
+      current.map((one) => (one.held.comment.id === id ? { ...one, changed } : one)),
+    );
+  }, []);
+  const dropHidden = useCallback((id: number) => {
+    setOpenedHidden((current) => current.filter((one) => one.held.comment.id !== id));
+  }, []);
   // 쓰던 것(새 댓글, 답글, 수정, 신고)의 주인. 회원으로 로그인한 동안 쓴 것이면 그 회원이고, 로그인이 끝나도 남긴다.
   // 다른 회원이 로그인하면 지운다: 앞 회원의 글이 다음 회원에게 보이거나 그 이름으로 등록되면 안 된다
   const [writer, setWriter] = useState<number | null>(null);
@@ -576,6 +593,8 @@ export function Comments({ target, classNames = {}, client }: CommentsProps) {
   // 목록을 그리지 않게 되어도 남길 답글이나 수정
   const kept = held !== null && openDraft !== null ? { comment: held, draft: openDraft } : null;
   const keptReply = kept !== null && open?.kind === 'reply';
+  const keptHidden = openedHidden.filter((one) => one.changed && one.held.target === localKey);
+  const formKept = kept !== null || keptHidden.length > 0;
   // 어느 자리에서나 `section`의 바로 아래에 같은 key로 둔다: 목록을 다시 받지 못하는 동안에도 적던 신고를 잃지 않는다
   const reportDialog = reporting !== null && (
     <ReportDialog
@@ -660,95 +679,126 @@ export function Comments({ target, classNames = {}, client }: CommentsProps) {
     editBlocked?: string,
     resume?: WriteResume,
   ) => {
-    if (kept === null) return null;
-    const { comment, root, replyIndex } = kept.comment;
-    const own = !member && local.some((item) => item.id === comment.id);
-    // 댓글이 화면에 없으므로 결과는 글로 남기고 댓글 제목으로 초점을 옮긴다
-    const settled = (text: string, tone: ChangeResult['tone'] = 'success') => {
-      setOpen(null);
-      setResult({ text, tone });
-      announce(text);
-      pendingFocus.current = 'title';
-      refresh();
+    const forms = [
+      ...(kept === null
+        ? []
+        : [{ held: kept.comment, policy: kept.draft.policy, memberId: kept.draft.memberId }]),
+      ...keptHidden.map(({ held, policy }) => ({ held, policy, memberId: null })),
+    ];
+    if (forms.length === 0) return null;
+    const article = ({ held, policy, memberId }: (typeof forms)[number]) => {
+      const { comment } = held;
+      const own = !member && local.some((item) => item.id === comment.id);
+      // 댓글이 화면에 없으므로 결과는 글로 남기고 댓글 제목으로 초점을 옮긴다. 함께 남은 다른 댓글의 폼은 그대로 둔다
+      const settled = (text: string, tone: ChangeResult['tone'] = 'success') => {
+        setOpen((form) => (form?.id === comment.id ? null : form));
+        setResult({ text, tone });
+        announce(text);
+        pendingFocus.current = 'title';
+        refresh();
+      };
+      return (
+        <CommentArticle
+          comment={comment}
+          classNames={classNames}
+          open={open}
+          openForm={() => undefined}
+          closeForm={closeForm}
+          openReport={() => undefined}
+          discard={discard}
+          triggers={triggers}
+          canReply={false}
+          viewer={memberId}
+          signedOut={signedOut}
+          replyBlocked={replyBlocked}
+          concealed={concealed}
+          resume={resume}
+          api={commentApi}
+          target={target}
+          policy={policy}
+          guestContact={guestContact}
+          onGuestContact={setGuestContact}
+          // 목록을 잃기 직전에 보낸 답글이 등록되었다
+          onWritten={(receipt) => {
+            settled(
+              t(
+                receipt.status === 'PUBLISHED'
+                  ? 'kasl.comment.result.published'
+                  : 'kasl.comment.result.pending',
+              ),
+            );
+          }}
+          onChanged={(id, receipt, body) => {
+            if (receipt === 'deleted') return;
+            if (receipt.status === 'PENDING' && !member && body !== undefined) {
+              keepEdited(comment, receipt, body);
+            } else if (own) forget(id);
+            settled(
+              t(
+                receipt.status === 'PENDING'
+                  ? 'kasl.comment.result.editPending'
+                  : receipt.status === 'HIDDEN'
+                    ? 'kasl.comment.result.editHidden'
+                    : 'kasl.comment.result.edited',
+              ),
+            );
+          }}
+          local={own}
+          localEmail={false}
+          orphan={false}
+          unlisted={{ editBlocked }}
+          onGone={(id) => {
+            forget(id);
+            settled(t('kasl.comment.guestPending.gone'), 'info');
+          }}
+          onReload={reload}
+          onOpenDraft={setOpenDraft}
+          hiddenEdit={{
+            onOpen: () => undefined,
+            onDraft: markHidden,
+            onClose: dropHidden,
+            focusTitle: () => {
+              focusAfterRender(titleRef);
+            },
+          }}
+          noticeResult={null}
+        />
+      );
     };
-    const article = (
-      <CommentArticle
-        comment={comment}
-        classNames={classNames}
-        open={open}
-        openForm={() => undefined}
-        closeForm={closeForm}
-        openReport={() => undefined}
-        discard={discard}
-        triggers={triggers}
-        canReply={false}
-        viewer={kept.draft.memberId}
-        signedOut={signedOut}
-        replyBlocked={replyBlocked}
-        concealed={concealed}
-        resume={resume}
-        api={commentApi}
-        target={target}
-        policy={kept.draft.policy}
-        guestContact={guestContact}
-        onGuestContact={setGuestContact}
-        // 목록을 잃기 직전에 보낸 답글이 등록되었다
-        onWritten={(receipt) => {
-          settled(
-            t(
-              receipt.status === 'PUBLISHED'
-                ? 'kasl.comment.result.published'
-                : 'kasl.comment.result.pending',
-            ),
-          );
-        }}
-        onChanged={(id, receipt, body) => {
-          if (receipt === 'deleted') return;
-          if (receipt.status === 'PENDING' && !member && body !== undefined) {
-            keepEdited(comment, receipt, body);
-          } else if (own) forget(id);
-          settled(
-            t(
-              receipt.status === 'PENDING'
-                ? 'kasl.comment.result.editPending'
-                : receipt.status === 'HIDDEN'
-                  ? 'kasl.comment.result.editHidden'
-                  : 'kasl.comment.result.edited',
-            ),
-          );
-        }}
-        local={own}
-        localEmail={false}
-        orphan={false}
-        unlisted={{ editBlocked }}
-        onGone={(id) => {
-          forget(id);
-          settled(t('kasl.comment.guestPending.gone'), 'info');
-        }}
-        onReload={reload}
-        onOpenDraft={setOpenDraft}
-        noticeResult={null}
-      />
+    // 목록과 같은 차례로 둔다. 같은 원 댓글에 달린 것은 그 `li` 하나에 모은다
+    const roots = [...new Map(forms.map(({ held }) => [held.root.id, held])).values()].sort(
+      (a, b) => a.rootIndex - b.rootIndex,
     );
     return (
       <ol key={LIST_KEY} className={classNames.list}>
-        <li key={root.id} className={classNames.item}>
-          {replyIndex === null && article}
-          {replyIndex !== null && (
-            <ol className={classNames.replies}>
-              <li key={comment.id} className={classNames.item}>
-                {article}
-              </li>
-            </ol>
-          )}
-        </li>
+        {roots.map(({ root }) => {
+          const inRoot = forms.filter(({ held }) => held.root.id === root.id);
+          const own = inRoot.find(({ held }) => held.replyIndex === null);
+          const replies = inRoot
+            .filter(({ held }) => held.replyIndex !== null)
+            .sort((a, b) => (a.held.replyIndex ?? 0) - (b.held.replyIndex ?? 0));
+          return (
+            <li key={root.id} className={classNames.item}>
+              {own !== undefined && article(own)}
+              {replies.length > 0 && (
+                <ol className={classNames.replies}>
+                  {replies.map((reply) => (
+                    <li key={reply.held.comment.id} className={classNames.item}>
+                      {article(reply)}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </li>
+          );
+        })}
       </ol>
     );
   };
 
   // 댓글 자리를 그리지 않는 글: 쓰던 것이 있을 때만 제목과 그 폼을 남긴다
   const blockedOnly = (reason: string, editReason: string) =>
-    draft === null && kept === null && reporting === null ? null : (
+    draft === null && !formKept && reporting === null ? null : (
       <section
         ref={sectionRef}
         aria-labelledby={titleId}
@@ -791,7 +841,7 @@ export function Comments({ target, classNames = {}, client }: CommentsProps) {
             {result.text}
           </p>
         )}
-        {draft !== null || kept !== null ? null : needsAgreement ? (
+        {draft !== null || formKept ? null : needsAgreement ? (
           <TermsHint classNames={classNames} message={t('kasl.comment.membersOnlyTerms')} />
         ) : (
           <LoginHint classNames={classNames} message={t('kasl.comment.membersOnlyLogin')} />
@@ -1069,6 +1119,19 @@ export function Comments({ target, classNames = {}, client }: CommentsProps) {
       setOpen(kind === 'delete' ? { kind, id } : { kind, id, held: hold(items, id, localKey) });
     }, OPEN_PLACE);
   };
+  // 연 때의 자리를 적어 둔다: 목록을 그리지 않게 되면 그 자리에 폼만 남긴다
+  const hiddenEdit: HiddenEditPlace = {
+    onOpen: (id) => {
+      const held = hold(items, id, localKey);
+      if (held === null) return;
+      setOpenedHidden((current) => [
+        ...current.filter((one) => one.held.comment.id !== id),
+        { held, policy, changed: false },
+      ]);
+    },
+    onDraft: markHidden,
+    onClose: dropHidden,
+  };
   const openReport = (comment: CommentView) => {
     setReporting({ id: comment.id, name: authorName(comment, t) });
   };
@@ -1311,6 +1374,7 @@ export function Comments({ target, classNames = {}, client }: CommentsProps) {
                 onGone={gone}
                 onReload={reload}
                 onOpenDraft={setOpenDraft}
+                hiddenEdit={hiddenEdit}
                 onToggleNotice={noticesOn ? toggleCommentNotice : undefined}
                 noticeResult={noticeResult?.id === comment.id ? noticeResult : null}
               />
@@ -1352,6 +1416,7 @@ export function Comments({ target, classNames = {}, client }: CommentsProps) {
                         onGone={gone}
                         onReload={reload}
                         onOpenDraft={setOpenDraft}
+                        hiddenEdit={hiddenEdit}
                         noticeResult={null}
                       />
                     </li>
@@ -1671,6 +1736,15 @@ function authorName(comment: CommentView, t: Translate): string {
   return comment.author.kind === 'MEMBER' ? t('kasl.comment.withdrawn') : t('kasl.comment.title');
 }
 
+/** 가린 비회원 댓글의 폼이 목록에 알리는 것. `onDraft`와 `onClose`는 바뀌지 않는 함수여야 한다 */
+interface HiddenEditPlace {
+  onOpen: (id: number) => void;
+  onDraft: (id: number, changed: boolean) => void;
+  onClose: (id: number) => void;
+  /** 닫은 뒤 초점을 댓글 제목으로 옮긴다. 연 버튼이 없는 자리(목록을 그리지 않는 자리)에만 있다 */
+  focusTitle?: () => void;
+}
+
 interface ArticleProps {
   comment: CommentView;
   classNames: CommentClassNames;
@@ -1710,6 +1784,7 @@ interface ArticleProps {
   unlisted?: { editBlocked: string | undefined } | undefined;
   /** 펼친 답글·수정 폼에 쓰던 것이 있는지를 알린다. 바뀌지 않는 함수여야 한다 */
   onOpenDraft: (draft: WriteDraft | null) => void;
+  hiddenEdit: HiddenEditPlace;
   /** 그 까닭을 풀고 쓴 답글을 그대로 등록할 수 있는 길 */
   resume: WriteResume | undefined;
   /** 내 원 댓글의 답글 알림을 켜고 끈다. 답글이거나 내 정보에서 모두 꺼 두었으면 없다 */
@@ -1838,6 +1913,7 @@ function CommentArticle({
   concealed,
   unlisted,
   onOpenDraft,
+  hiddenEdit,
   resume,
   onToggleNotice,
   noticeResult,
@@ -1876,6 +1952,8 @@ function CommentArticle({
           policy={policy}
           classNames={classNames}
           discard={discard}
+          unlisted={unlisted}
+          place={hiddenEdit}
           onDone={(receipt, body) => {
             onChanged(comment.id, receipt, body);
           }}
@@ -2453,6 +2531,7 @@ export function EditForm({
 /**
  * 가린 비회원 댓글의 자리. 작성자라면 [내가 쓴 댓글이면 비밀번호로 열기]로 비밀번호를 넣어 본문과 가린 이유를 보고 고친다
  * (`POST …/{id}/own`). 개인정보 노출로 가린 댓글이 아니면 서버가 409로 알리고 열지 않는다. 비밀번호 확인은 고치기·지우기와 같다.
+ * 고치는 사이 목록을 그리지 않게 되면(`unlisted`) 본문과 이유는 거두고 고치던 폼만 남긴다.
  */
 function GuestHiddenComment({
   comment,
@@ -2460,6 +2539,8 @@ function GuestHiddenComment({
   policy,
   classNames,
   discard,
+  unlisted,
+  place,
   onDone,
 }: {
   comment: CommentView;
@@ -2467,6 +2548,8 @@ function GuestHiddenComment({
   policy: CommentPolicy;
   classNames: CommentClassNames;
   discard: DiscardGuard;
+  unlisted: ArticleProps['unlisted'];
+  place: HiddenEditPlace;
   onDone: (receipt: CommentReceipt, body: string) => void;
 }) {
   const t = useCommentT();
@@ -2496,36 +2579,68 @@ function GuestHiddenComment({
   const opener = useRef<HTMLButtonElement>(null);
   const passwordInput = useRef<HTMLElement | null>(null);
   const focusAfterRender = useFocusAfterRender();
+  const { id } = comment;
+  const { onDraft, onClose } = place;
+  const inList = unlisted === undefined;
+  const onEditDraft = useCallback(
+    (changed: boolean) => {
+      // 목록이 없는 자리에서는 처음 글로 되돌려도 폼을 그대로 둔다: 쓰던 칸이 초점과 함께 사라지지 않게
+      if (changed || inList) onDraft(id, changed);
+    },
+    [onDraft, id, inList],
+  );
+  // 다른 글로 옮기거나 댓글이 목록에서 빠져 폼이 사라지면 남길 것도 없다
+  useEffect(
+    () => () => {
+      onClose(id);
+    },
+    [onClose, id],
+  );
   const close = () => {
     setOpened(false);
     setOwn(null);
+    onClose(id);
   };
   const cancel = () => {
     close();
-    focusAfterRender(opener);
+    if (place.focusTitle === undefined) focusAfterRender(opener);
+    else place.focusTitle();
   };
   const draft = { guard: discard, place: `hidden-${comment.id}` };
   const password = form.field('password');
   return (
     <div id={`comment-${comment.id}`} tabIndex={-1} data-kasl-comment-guest-hidden="">
-      <p className={classNames.placeholder}>{t('kasl.comment.placeholder.HIDDEN')}</p>
-      <button
-        ref={opener}
-        type="button"
-        aria-expanded={opened}
-        aria-controls={panelId}
-        className={classNames.actionButton}
-        onClick={() => {
-          if (opened) {
-            discard.confirm(cancel, draft.place);
-            return;
-          }
-          setOpened(true);
-          focusAfterRender(passwordInput);
-        }}
-      >
-        {t('kasl.comment.exposureHidden.open')}
-      </button>
+      {inList ? (
+        <p className={classNames.placeholder}>{t('kasl.comment.placeholder.HIDDEN')}</p>
+      ) : (
+        <UnlistedNote
+          edit
+          blocked={unlisted.editBlocked !== undefined}
+          name={authorName(comment, t)}
+          time={formatDateTime(comment.createdAt, locale)}
+          classNames={classNames}
+        />
+      )}
+      {inList && (
+        <button
+          ref={opener}
+          type="button"
+          aria-expanded={opened}
+          aria-controls={panelId}
+          className={classNames.actionButton}
+          onClick={() => {
+            if (opened) {
+              discard.confirm(cancel, draft.place);
+              return;
+            }
+            setOpened(true);
+            place.onOpen(id);
+            focusAfterRender(passwordInput);
+          }}
+        >
+          {t('kasl.comment.exposureHidden.open')}
+        </button>
+      )}
       <div id={panelId} hidden={!opened}>
         {opened && own === null && (
           <form noValidate className={classNames.form} onSubmit={form.handleSubmit}>
@@ -2556,8 +2671,10 @@ function GuestHiddenComment({
         )}
         {opened && own !== null && (
           <>
-            <ExposureHiddenNote notice={own.comment.exposureHidden} classNames={classNames} />
-            <BodyText text={own.comment.body} className={classNames.body} />
+            {inList && (
+              <ExposureHiddenNote notice={own.comment.exposureHidden} classNames={classNames} />
+            )}
+            {inList && <BodyText text={own.comment.body} className={classNames.body} />}
             <EditForm
               comment={{
                 id: comment.id,
@@ -2568,6 +2685,8 @@ function GuestHiddenComment({
               api={api}
               maxLength={policy.maxLength}
               initialPassword={own.password}
+              blocked={unlisted?.editBlocked}
+              onDraft={onEditDraft}
               classNames={classNames}
               onDone={(receipt, body) => {
                 close();

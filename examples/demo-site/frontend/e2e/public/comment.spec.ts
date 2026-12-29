@@ -1409,6 +1409,95 @@ test.describe('관리자가 닫은 글', () => {
     });
   }
 
+  test('비회원이 비밀번호로 연 가린 댓글을 고치는 사이 관리자가 기존 댓글도 숨기면 고친 글과 초점이 남고, 본문은 보이지 않는다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    let hidden = false;
+    await page.route(
+      (url) => url.pathname === '/api/public/comments',
+      async (route) => {
+        const response = await route.fetch();
+        const body = (await response.json()) as {
+          items: Record<string, unknown>[];
+          policy: Record<string, unknown>;
+        };
+        await route.fulfill({
+          response,
+          json: hidden
+            ? {
+                ...body,
+                items: [],
+                total: 0,
+                policy: { ...body.policy, closed: true, closedMode: 'HIDE_ALL' },
+              }
+            : {
+                ...body,
+                items: body.items.map((item, index) =>
+                  index === 0
+                    ? {
+                        ...item,
+                        state: 'HIDDEN',
+                        body: null,
+                        author: { kind: 'GUEST', name: null },
+                      }
+                    : item,
+                ),
+              },
+        });
+      },
+    );
+    await page.route(/\/api\/public\/comments\/\d+\/own$/, (route) =>
+      route.fulfill({
+        json: {
+          id: 1,
+          body: '가려진 본문',
+          state: 'HIDDEN',
+          version: 1,
+          exposureHidden: { found: [], authorEditedAt: null },
+        },
+      }),
+    );
+    const comeBack = async () => {
+      const answered = page.waitForResponse(
+        (response) => new URL(response.url()).pathname === '/api/public/comments',
+      );
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('visibilitychange'));
+      });
+      await answered;
+    };
+    await openPost(page);
+    const opener = comments(page).getByRole('button', { name: '내가 쓴 댓글이면 비밀번호로 열기' });
+    await opener.click();
+    const place = comments(page).locator('[data-kasl-comment-guest-hidden]');
+    await field(place, /비밀번호/).fill('guest-pass');
+    await place.getByRole('button', { name: '열기', exact: true }).click();
+    const box = page.locator('form[data-kasl-comment-edit]').getByRole('textbox', {
+      name: /^댓글 \(/,
+    });
+    await box.fill('고치던 글입니다.');
+    await expect(place).toContainText('가려진 본문');
+
+    hidden = true;
+    await comeBack();
+    const note = comments(page).locator('[data-kasl-comment-unlisted]');
+    await expect(note).toContainText('지금도 저장할 수 있습니다.');
+    await expect(place).not.toContainText('가려진 본문');
+    await expect(opener).toHaveCount(0);
+    await expect(box).toHaveValue('고치던 글입니다.');
+    await expect(box).toBeFocused();
+    await expectNoHorizontalScroll(page);
+    await expectNoViolations(page);
+
+    hidden = false;
+    await comeBack();
+    await expect(note).toHaveCount(0);
+    await expect(opener).toBeVisible();
+    await expect(box).toHaveValue('고치던 글입니다.');
+    await expect(box).toBeFocused();
+  });
+
   test('비회원이 쓰는 사이 회원만 쓰는 글이 되면 거절된 자리에서 새 창으로 로그인하고 돌아와 그대로 등록한다', async ({
     page,
   }) => {

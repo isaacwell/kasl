@@ -38,7 +38,7 @@
 #   1.0.0부터는 보통 릴리스와 기본 dist-tag(latest)다.
 # - build와 verify-attachments는 태그 없이 release-rehearsal.yml로 돌려 볼 수 있다. 두 작업의 단계를 고치면 그 파일도 같이 고친다(다르면 테스트가 실패한다).
 # - 태그는 세 자리 버전만 받는다(v<x.y.z>). kasl-repo-tools의 테스트가 이 패턴을 본다.
-# - 실제 러너에서 아직 돌려 보지 않았다(정적 검사 ./kasl-repo check code만 통과).
+# - 0.1.0(npm 단계 배포)은 실제 러너에서 끝까지 통과했다. 둘째 버전부터의 신뢰된 배포는 아직 실행하지 않았다.
 name: release
 
 on:

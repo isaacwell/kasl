@@ -1,6 +1,6 @@
 {
   "name": "kasl-frontend",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "KASL 프론트엔드 작업 공간 (@isaacwell/kasl, @isaacwell/kasl-config)",
   "license": "Apache-2.0",

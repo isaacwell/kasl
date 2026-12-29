@@ -1,0 +1,3 @@
+# KASL 0.1.1 업그레이드 안내
+# 형식: tools/kasl-devtools의 core.upgrade.UpgradeNotes. "== required|advice <제목>", 본문, "? <검사>"
+사이트가 할 일이 없습니다. 새 사이트를 만드는 방법의 안내 문서가 바뀌었고, 사이트에 있는 사본은 이 명령이 맞춥니다.

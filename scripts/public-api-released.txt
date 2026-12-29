@@ -4,7 +4,7 @@
 # 손으로 고치지 않는다. 릴리스할 때 `./kasl-repo release freeze <버전>`이 그 버전의 목록으로 바꿔 쓴다.
 # 첫 릴리스 전에는 비어 있다(검사는 지금 목록의 줄 수를 보이고 건너뛴다).
 # 형식: `release <버전>` 한 줄, 이어서 묶음 `== java`, `== frontend`, `== settings`와 그 줄들
-release 0.1.0
+release 0.1.1
 == java
 kasl-ai dev.isaacwell.kasl.ai.AiConverseRequest record
 kasl-ai dev.isaacwell.kasl.ai.AiConverseRequest#<init>(dev.isaacwell.kasl.ai.AiProfile,dev.isaacwell.kasl.auth.AdminPrincipal,java.lang.String,java.lang.String,java.util.List<dev.isaacwell.kasl.ai.AiMessage>,java.util.List<dev.isaacwell.kasl.ai.AiToolSpec>,boolean,java.lang.String)
@@ -4185,6 +4185,12 @@ kasl-member dev.isaacwell.kasl.member.MemberConsentRequiredException class final
 kasl-member dev.isaacwell.kasl.member.MemberConsentRequiredException#<init>(java.lang.String)
 kasl-member dev.isaacwell.kasl.member.MemberConsentRequiredException#CODE:java.lang.String static final
 kasl-member dev.isaacwell.kasl.member.MemberConsentRequiredException#properties():java.util.Map<java.lang.String,java.lang.Object>
+kasl-member dev.isaacwell.kasl.member.MemberContact record
+kasl-member dev.isaacwell.kasl.member.MemberContact#<init>(java.lang.String,java.util.Locale)
+kasl-member dev.isaacwell.kasl.member.MemberContact#email():java.lang.String
+kasl-member dev.isaacwell.kasl.member.MemberContact#email:java.lang.String component
+kasl-member dev.isaacwell.kasl.member.MemberContact#locale():java.util.Locale
+kasl-member dev.isaacwell.kasl.member.MemberContact#locale:java.util.Locale component
 kasl-member dev.isaacwell.kasl.member.MemberContentChoice enum
 kasl-member dev.isaacwell.kasl.member.MemberContentChoice#DELETE constant
 kasl-member dev.isaacwell.kasl.member.MemberContentChoice#KEEP constant
@@ -4233,6 +4239,9 @@ kasl-member dev.isaacwell.kasl.member.MemberField#value():dev.isaacwell.kasl.mem
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass enum
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass#GENERAL constant
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass#SENSITIVE constant
+kasl-member dev.isaacwell.kasl.member.MemberLookup interface
+kasl-member dev.isaacwell.kasl.member.MemberLookup#contact(long):java.util.Optional<dev.isaacwell.kasl.member.MemberContact> abstract
+kasl-member dev.isaacwell.kasl.member.MemberLookup#joinedAt(long):java.util.Optional<java.time.Instant> abstract
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages class final extends:dev.isaacwell.kasl.web.PublicPageProvider
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages#of(java.lang.String...):dev.isaacwell.kasl.member.MemberOnlyPages static
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages#optional():dev.isaacwell.kasl.member.MemberOnlyPages

@@ -16,12 +16,21 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 사이트의 비밀스러운 값(관리자 주소, 첫 관리자 아이디)을 이 PC에서 채운다.
+ * 사이트의 비밀스러운 값(관리자 주소, 첫 관리자 아이디)을 만들고 채운다.
  *
  * <p>
- * 두 값은 짐작하기 어려워야 하므로 웹 생성기의 서버를 거치면 안 된다. 그래서 생성 핵심은 자리 표시({@link #placeholder}: {@code KASL-INIT-admin_path},
- * {@code KASL-INIT-admin_username})만 넣고, 이 클래스가 사이트 폴더의 글 파일에서 자리 표시를 찾아 바꾼다. kasl-devtools의 {@code site init}과 이 생성기의
- * CLI가 같은 코드를 부른다. 자리 표시는 관리자 주소의 형식(/로 시작)과 아이디의 형식(소문자)에 맞지 않아, 채우지 않은 채로는 앱이 시작하지 않는다.
+ * 웹 생성기는 두 값을 서버에서 받거나 무작위로 만들어({@link #randomAdminPath}, {@link #randomAdminUsername}) {@link SiteRequest#of}의 답에 넣는다.
+ * 그러면 {@link SiteGenerator}가 만든 파일에 두 값이 이미 들어 있어 {@link #apply}가 필요 없다. 두 값은 짐작하기 어려워야 하므로 서버는 다음을 지킨다.
+ * <ul>
+ * <li>두 값을 저장하지 않는다. 데이터베이스, 세션, 임시 파일, 캐시가 모두 해당한다. 두 값이 든 zip도 메모리에서 만들어 바로 내주고, 응답이 중간 캐시에 남지 않게
+ * {@code Cache-Control: no-store}를 붙인다.
+ * <li>두 값을 로그에 남기지 않는다. 받는 값은 주소(쿼리 문자열)가 아니라 요청 본문으로 받는다: 주소는 접속 로그에 남는다.
+ * </ul>
+ *
+ * <p>
+ * 두 값 없이 만든 파일에는 자리 표시({@link #placeholder}: {@code KASL-INIT-admin_path}, {@code KASL-INIT-admin_username})가 들어간다.
+ * {@link #apply}가 사이트 폴더의 글 파일에서 자리 표시를 찾아 바꾼다. kasl-devtools의 {@code site init}과 이 생성기의 CLI가 부른다. 자리 표시는 관리자 주소의 형식(/로
+ * 시작)과 아이디의 형식(소문자)에 맞지 않아, 채우지 않은 채로는 앱이 시작하지 않는다.
  *
  * <p>
  * 주지 않은 값은 무작위로 만든다. 관리자 주소는 {@code /mgr-} 뒤에 16진수 24자리(96비트), 첫 관리자 아이디는 {@code owner-} 뒤에 16진수 8자리(32비트)이고, 운영체제의 암호용

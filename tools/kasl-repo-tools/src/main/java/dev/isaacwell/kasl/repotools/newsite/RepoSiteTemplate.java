@@ -96,8 +96,8 @@ public final class RepoSiteTemplate {
     }
 
     /**
-     * 작업 폴더의 템플릿 원본으로 사이트를 만들어 {@code target}에 쓴다(값 검증과 기본값은 생성기와 같다). 관리자 주소와 첫 관리자 아이디를 주지 않으면 자리 표시가 남는다(웹 생성기처럼
-     * 사이트에서 {@code site init}이 채운다).
+     * 작업 폴더의 템플릿 원본으로 사이트를 만들어 {@code target}에 쓴다(값 검증과 기본값은 생성기와 같다). 관리자 주소와 첫 관리자 아이디를 주지 않으면 자리 표시가 남는다(만든 사이트에서
+     * {@code site init}이 채운다).
      *
      * @param given
      *            질문의 답({@code site_code} 등)

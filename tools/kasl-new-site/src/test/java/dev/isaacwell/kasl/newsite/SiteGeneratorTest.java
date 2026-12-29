@@ -427,7 +427,7 @@ class SiteGeneratorTest {
         }
 
         @Test
-        @DisplayName("관리자 주소와 이름이 없으면 자리 표시를 넣는다(웹 생성기의 모양)")
+        @DisplayName("관리자 주소와 이름이 없으면 자리 표시를 넣는다(파일을 쓴 뒤 SiteInit이 채운다)")
         void generate_noSecrets_placeholders() {
             // When
             Map<String, SiteFile> files = byPath(SiteGenerator.generate(createRequest(null, null)));

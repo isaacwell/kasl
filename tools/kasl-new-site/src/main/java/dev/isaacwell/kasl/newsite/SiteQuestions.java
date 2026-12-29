@@ -1,15 +1,19 @@
 package dev.isaacwell.kasl.newsite;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
+
+import dev.isaacwell.kasl.newsite.SiteQuestion.Choice;
+import dev.isaacwell.kasl.newsite.SiteQuestion.Input;
+import dev.isaacwell.kasl.newsite.SiteQuestion.SkipRule;
 
 /**
  * 새 사이트의 질문과 검증.
@@ -24,7 +28,11 @@ import org.jspecify.annotations.Nullable;
  * {@code ./kasl ops add server}에서 정한다.
  *
  * <p>
- * 관리자 주소와 첫 관리자 아이디는 대화형으로 묻지만, 비워 두면 이 PC에서 무작위로 만든다({@link SiteInit}). 웹 생성기는 이 둘을 받거나 만들지 않는다.
+ * 관리자 주소와 첫 관리자 아이디는 비워 두면 무작위로 만든다({@link SiteInit}). 명령줄은 실행한 PC에서, 웹 생성기는 서버에서 만든다. 서버가 지킬 조건은 {@link SiteInit}에 있다.
+ *
+ * <p>
+ * 명령줄은 {@link #resolve}로 빠진 답을 묻거나 한꺼번에 알리고, 웹 생성기는 {@link #asked}(지금 물을 질문), {@link #validate(String, String, Map)}(답
+ * 하나), {@link #check}(전체)를 쓴다. 질문, 건너뛰는 규칙, 값의 검증은 둘이 같다.
  */
 public final class SiteQuestions {
 
@@ -54,23 +62,30 @@ public final class SiteQuestions {
      */
     public static final String CI = "ci";
 
-    static final String CI_HELP = """
-            사이트 저장소의 CI(push할 때마다 자동으로 도는 검사)를 어디서 돌리나요?
-              왜 묻나요? CI 워크플로 파일은 저장소를 두는 곳마다 자리와 형식이 다릅니다. 저장소를 두는 곳과 맞지 않는 파일은
-              아무 일도 하지 않아, 검사가 도는 줄 알고 지나치게 됩니다. 그래서 고른 곳의 파일만 만듭니다.
-              어느 값이든 같은 것: 검사 내용은 ./kasl check all 하나입니다(빌드와 테스트, 비밀 값 유출, 정적 분석, 이미지 취약점).
-              CI는 배포하지 않고 비밀 값을 갖지 않습니다.
-              github: GitHub이 주는 러너(ubuntu-24.04) 전용입니다. 직접 둔 러너(self-hosted)를 쓰려면 none을 고르고 워크플로를
-              직접 만듭니다. main에 push하면 테스트가 두 번 돕니다(빌드 작업과 이미지 작업). 비공개 저장소는 사용 시간에 요금이 듭니다.
-              forgejo: 직접 둔 Forgejo 러너(라벨 docker)에서 돕니다. 러너에 JDK 25, Node.js, uv와 컨테이너 소켓이 있어야 합니다.
-              none을 고르면: KASL이 CI 파일을 만들지 않습니다. 직접 둔 CI가 없다면 push 전에 ./kasl check all을 직접
-              실행합니다. GitLab처럼 다른 곳의 CI를 직접 만들 때도 none입니다(작업마다 ./kasl check all --only <단계>를 부릅니다).
-              나중에 바꿀 수 있습니다: gradle.properties의 kaslCi를 고치고 ./kasl upgrade를 실행합니다(고른 곳의 파일을 만들고
-              앞의 것을 지웁니다).
-              이 답으로 바뀌는 것: gradle.properties의 kaslCi, CI 워크플로 파일(.github/workflows/ci.yml 또는
-              .forgejo/workflows/ci.yml과 .forgejo/actionlint.yaml), README와 CLAUDE.md의 CI 안내.
-              값: github(GitHub Actions, GitHub이 주는 러너) | forgejo(Forgejo Actions, 직접 둔 러너) | none(KASL이 CI 파일을
-              만들지 않음: CI가 없거나 직접 만듦)""";
+    private static final String CI_ABOUT = """
+            # 왜 묻나요?
+            CI 워크플로 파일은 저장소를 두는 곳마다 자리와 형식이 다릅니다. 저장소를 두는 곳과 맞지 않는 파일은
+            아무 일도 하지 않아, 검사가 도는 줄 알고 지나치게 됩니다. 그래서 고른 곳의 파일만 만듭니다.
+            # 어느 값이든 같은 것
+            검사 내용은 ./kasl check all 하나입니다(빌드와 테스트, 비밀 값 유출, 정적 분석, 이미지 취약점).
+            CI는 배포하지 않고 비밀 값을 갖지 않습니다.
+            # 나중에 바꿀 수 있습니다
+            gradle.properties의 kaslCi를 고치고 ./kasl upgrade를 실행합니다(고른 곳의 파일을 만들고
+            앞의 것을 지웁니다).
+            # 이 답으로 바뀌는 것
+            gradle.properties의 kaslCi, CI 워크플로 파일(.github/workflows/ci.yml 또는
+            .forgejo/workflows/ci.yml과 .forgejo/actionlint.yaml), README와 CLAUDE.md의 CI 안내.
+            """;
+
+    private static final Input CI_INPUT = choose(
+            new Choice("github", "GitHub Actions, GitHub이 주는 러너",
+                    "GitHub이 주는 러너(ubuntu-24.04) 전용입니다. 직접 둔 러너(self-hosted)를 쓰려면 none을 고르고 워크플로를 직접 만듭니다."
+                            + " main에 push하면 테스트가 두 번 돕니다(빌드 작업과 이미지 작업). 비공개 저장소는 사용 시간에 요금이 듭니다."),
+            new Choice("forgejo", "Forgejo Actions, 직접 둔 러너",
+                    "직접 둔 Forgejo 러너(라벨 docker)에서 돕니다. 러너에 JDK 25, Node.js, uv와 컨테이너 소켓이 있어야 합니다."),
+            new Choice("none", "KASL이 CI 파일을 만들지 않음: CI가 없거나 직접 만듦",
+                    "KASL이 CI 파일을 만들지 않습니다. 직접 둔 CI가 없다면 push 전에 ./kasl check all을 직접 실행합니다."
+                            + " GitLab처럼 다른 곳의 CI를 직접 만들 때도 none입니다(작업마다 ./kasl check all --only <단계>를 부릅니다)."));
 
     /**
      * 사이트를 운영하는 언어: {@link #LOCALES_VALUES}. 앱의 {@code kasl.i18n.locales}, 프론트의 사이트 설정과 사전({@code src/i18n.ts}), 영어면
@@ -84,17 +99,20 @@ public final class SiteQuestions {
     /** {@link #LOCALES}가 받는 값. */
     public static final List<String> LOCALES_VALUES = List.of(LOCALES_KO, LOCALES_KO_EN);
 
-    static final String LOCALES_HELP = """
-            이 사이트를 어떤 언어로 운영하나요?
-              왜 묻나요? 운영하는 언어마다 글을 따로 씁니다. 한 언어로 쓴 글은 그 언어의 화면에만 보입니다. 영어를 함께
-              운영하면 화면의 고정 문구(메뉴, 푸터, 고정 페이지)도 언어마다 사전에 적습니다.
-              나중에 바꿀 수 있습니다: 언어는 나중에 켤 수 있습니다(application.yaml의 kasl.i18n.locales와 프론트 사전
-              src/i18n.ts). 켠 뒤에는 언어마다 글이 따로 쌓입니다. 언어를 끄면 그 언어의 글은 공개 화면에서 사라지지만 지우지
-              않고 남깁니다(관리자 화면에 점검 알림이 표시됩니다).
-              이 답으로 바뀌는 것: application.yaml의 kasl.i18n.locales, 프론트의 사이트 설정과 사전(src/i18n.ts의 영어 사전),
-              백엔드 사전 messages/site_en.properties. 관리자 화면의 목록에는 언어가 둘 이상일 때만 언어 열과 언어 필터가 보입니다.
-              개발에 미치는 것: 한국어와 영어면 화면 문구를 더할 때마다 영어 사전에도 같은 키를 둡니다(빠지면 타입 오류).
-              값: ko(한국어만) | ko,en(한국어와 영어)""";
+    private static final String LOCALES_ABOUT = """
+            # 왜 묻나요?
+            운영하는 언어마다 글을 따로 씁니다. 한 언어로 쓴 글은 그 언어의 화면에만 보입니다. 영어를 함께
+            운영하면 화면의 고정 문구(메뉴, 푸터, 고정 페이지)도 언어마다 사전에 적습니다.
+            # 나중에 바꿀 수 있습니다
+            언어는 나중에 켤 수 있습니다(application.yaml의 kasl.i18n.locales와 프론트 사전
+            src/i18n.ts). 켠 뒤에는 언어마다 글이 따로 쌓입니다. 언어를 끄면 그 언어의 글은 공개 화면에서 사라지지만 지우지
+            않고 남깁니다(관리자 화면에 점검 알림이 표시됩니다).
+            # 이 답으로 바뀌는 것
+            application.yaml의 kasl.i18n.locales, 프론트의 사이트 설정과 사전(src/i18n.ts의 영어 사전),
+            백엔드 사전 messages/site_en.properties. 관리자 화면의 목록에는 언어가 둘 이상일 때만 언어 열과 언어 필터가 보입니다.
+            # 개발에 미치는 것
+            한국어와 영어면 화면 문구를 더할 때마다 영어 사전에도 같은 키를 둡니다(빠지면 타입 오류).
+            """;
 
     /**
      * 공개 화면의 다크 모드: {@link #THEME_DARK_VALUES}. 앱의 {@code kasl.theme.dark}와 프론트의 빌드 설정
@@ -111,18 +129,20 @@ public final class SiteQuestions {
     public static final List<String> THEME_DARK_VALUES = List.of(THEME_DARK_OFF, THEME_DARK_SYSTEM,
             THEME_DARK_SYSTEM_WITH_TOGGLE);
 
-    static final String THEME_DARK_HELP = """
-            공개 화면에 다크 모드(어두운 테마)를 둘까요?
-              왜 묻나요? 공개 화면은 기관의 디자인이라 어두운 테마를 둘지는 사이트가 고릅니다. 켜면 웹 접근성 인증 심사에서
-              어두운 테마도 보므로 두 테마 모두 글자 대비와 초점 표시 기준을 지켜야 하고, 디자인(색, 로고, 이미지)도 두 테마로
-              확인해야 합니다. 빌드의 대비 검사도 두 테마를 모두 봅니다.
-              어느 값이든 같은 것: 관리자 화면에는 늘 다크 모드가 있습니다. 글자와 테두리를 진하게 하는 "선명하게"는 모든
-              사이트의 공개 화면 머리글에 있습니다.
-              나중에 바꿀 수 있습니다: application.yaml의 kasl.theme.dark를 고치고 다시 빌드합니다(./kasl build가 프론트의
-              빌드 설정을 다시 만듭니다. 바뀐 파일을 함께 커밋합니다).
-              이 답으로 바뀌는 것: application.yaml의 kasl.theme.dark, 프론트의 빌드 설정(src/generated/build-settings.ts).
-              값: off(두지 않음, 밝은 테마만) | system(방문자 기기의 설정을 따름) | system-with-toggle(기기의 설정을 따르고,
-              머리글의 "화면 모드" 메뉴에서 밝게·어둡게도 고름)""";
+    private static final String THEME_DARK_ABOUT = """
+            # 왜 묻나요?
+            공개 화면은 기관의 디자인이라 어두운 테마를 둘지는 사이트가 고릅니다. 켜면 웹 접근성 인증 심사에서
+            어두운 테마도 보므로 두 테마 모두 글자 대비와 초점 표시 기준을 지켜야 하고, 디자인(색, 로고, 이미지)도 두 테마로
+            확인해야 합니다. 빌드의 대비 검사도 두 테마를 모두 봅니다.
+            # 어느 값이든 같은 것
+            관리자 화면에는 늘 다크 모드가 있습니다. 글자와 테두리를 진하게 하는 "선명하게"는 모든
+            사이트의 공개 화면 머리글에 있습니다.
+            # 나중에 바꿀 수 있습니다
+            application.yaml의 kasl.theme.dark를 고치고 다시 빌드합니다(./kasl build가 프론트의
+            빌드 설정을 다시 만듭니다. 바뀐 파일을 함께 커밋합니다).
+            # 이 답으로 바뀌는 것
+            application.yaml의 kasl.theme.dark, 프론트의 빌드 설정(src/generated/build-settings.ts).
+            """;
 
     /** 기관의 법적 성격 질문 1: 기관의 종류. */
     public static final String LEGAL_ORGANIZATION_TYPE = "legal_organization_type";
@@ -297,6 +317,18 @@ public final class SiteQuestions {
             "user",
             "guest", "kasl", "admin1", "admin123");
 
+    /** 도메인의 최대 길이. */
+    private static final int DOMAIN_MAX = 253;
+
+    /** 처리 기록과 점검 기록의 보관 기간 상한(해). */
+    private static final int RECORDS_MAX_YEARS = 10;
+
+    /** 날수로 답하는 보관 기간의 상한. */
+    private static final int DAYS_MAX = 3650;
+
+    /** 보관 기간을 고른 이유의 최대 길이. */
+    private static final int REASON_MAX = 300;
+
     private static final Pattern SITE_CODE_PATTERN = Pattern.compile("[a-z][a-z0-9]{1,15}");
     private static final Pattern SITE_NAME_PATTERN = Pattern.compile(
             "[^\\x00-\\x1f\\x7f-\\x9f\\u061c\\u200b-\\u200f\\u2028-\\u202e\\u2060\\u2066-\\u2069\\ufeff\\\\`{}$<>]{1,60}");
@@ -317,92 +349,234 @@ public final class SiteQuestions {
                     + PROCESSOR_NAME_MAX + "}");
     private static final Pattern NPM_DIR_PATTERN = Pattern.compile("([A-Za-z]:)?/[A-Za-z0-9._/@+-]*");
 
-    /**
-     * 질문 하나.
-     *
-     * @param defaultValue
-     *            앞의 답을 받아 기본 답을 내는 함수. 대화형에서는 Enter로 받는 값이다. 묻지 않는 실행({@code --yes})에서도 쓰지만 {@code mustGive}면 쓰지 않는다.
-     *            기본 답이 없으면 null을 낸다
-     * @param secret
-     *            비워 두면 무작위로 만드는 값인가(관리자 주소, 첫 관리자 아이디). 빠져도 오류가 아니다
-     * @param mustGive
-     *            묻지 않는 실행에서 {@code --set}이나 답변 파일로 꼭 줘야 하는 값인가. 보관 기간과 그 이유가 그렇다: KASL의 제안이 아무도 보지 않은 채 설정 파일과 처리방침에
-     *            들어가지 않게 한다
-     */
-    public record Question(String name, String help, Function<Map<String, String>, @Nullable String> defaultValue,
-            boolean secret, boolean mustGive) {
+    /** 판매의 나머지 질문은 팔지 않으면 묻지 않는다. 질문이 있다는 것도 알리지 않는다. */
+    private static final SkipRule NO_SALES = new SkipRule(LEGAL_SALES_KINDS, NONE, null,
+            "질문 [판매]가 none이면 묻지 않습니다", null);
 
-        /** 묻지 않는 실행에서도 기본 답을 쓰는 질문({@code mustGive}가 거짓). */
-        public Question(String name, String help, Function<Map<String, String>, @Nullable String> defaultValue,
-                boolean secret) {
-            this(name, help, defaultValue, secret, false);
-        }
-    }
+    private static final Input YES_NO_INPUT = choose(new Choice("yes", "예"), new Choice("no", "아니요"));
 
-    private static final List<Question> QUESTIONS = List.of(
-            new Question(SITE_CODE, "사이트 코드. DB 이름, 서버의 유닛·폴더 이름에 씁니다 (소문자로 시작하는 소문자·숫자 2~16자)", answers -> null,
-                    false),
-            new Question(SITE_NAME, "사이트 이름 (README와 설정 파일의 설명에 씁니다. 화면의 사이트 이름은 관리자 화면에서 정합니다)",
-                    answers -> answers.get(SITE_CODE), false),
-            new Question(SITE_DOMAIN, "본 사이트 도메인 (www 없이, 예: example.or.kr)", answers -> null, false),
-            new Question(MEDIA_DOMAIN, "media 도메인 (업로드 파일을 내주는 주소)", answers -> answers.containsKey(SITE_DOMAIN)
-                    ? "media." + answers.get(SITE_DOMAIN)
-                    : null, false),
-            new Question(ADMIN_PATH, "관리자 화면의 주소. 짐작하기 어려운 값이어야 합니다: 비워 두면 이 PC에서 무작위 96비트로 만듭니다"
-                    + " (/로 시작, 영문·숫자·-·_ 3~64자. 이미 쓰는 주소 /api, /assets, /health 등은 안 됩니다)", answers -> null, true),
-            new Question(ADMIN_USERNAME, "첫 최고관리자의 아이디. 비워 두면 이 PC에서 무작위로 만듭니다. admin 같은 흔한 이름은 쓸 수 없습니다"
-                    + " (소문자·숫자로 시작하는 소문자·숫자·.·_·- 3~32자)", answers -> null, true),
-            new Question(INFRA,
-                    "권장 인프라를 쓰는가: recommended | none. recommended면 권장 인프라(Podman Quadlet, Caddy, Cloudflare,"
-                            + " 서버 도구 번들)의 배포 명령과 서버 도구를 함께 받습니다. none이면 앱 jar·이미지까지만 만들고 배포는 기관의 방식으로 합니다"
-                            + " (운영 환경 조건: KASL 문서 docs/environment/README.md)",
-                    answers -> INFRA_RECOMMENDED, false),
-            new Question(CI, CI_HELP, answers -> null, false),
-            new Question(LOCALES, LOCALES_HELP, answers -> LOCALES_KO, false),
-            new Question(THEME_DARK, THEME_DARK_HELP, answers -> THEME_DARK_OFF, false),
-            new Question(LEGAL_ORGANIZATION_TYPE, LegalQuestionTexts.ORGANIZATION_TYPE, answers -> null, false),
-            new Question(LEGAL_PROCESSOR_NAME, LegalQuestionTexts.processorName(null), answers -> null, false),
-            new Question(LEGAL_CHILD_PROTECTION, LegalQuestionTexts.CHILD_PROTECTION, answers -> null, false),
-            new Question(LEGAL_SENSITIVE_MEMBERSHIP, LegalQuestionTexts.SENSITIVE_MEMBERSHIP, answers -> null,
-                    false),
-            new Question(LEGAL_TELECOM_BUSINESS, LegalQuestionTexts.TELECOM_BUSINESS, answers -> null, false),
-            new Question(LEGAL_DAMAGE_GUARANTEE, LegalQuestionTexts.DAMAGE_GUARANTEE, answers -> null, false),
-            new Question(LEGAL_CISO, LegalQuestionTexts.CISO, answers -> null, false),
-            new Question(LEGAL_PREVENTIVE_MEASURE, LegalQuestionTexts.PREVENTIVE_MEASURE, answers -> null, false),
-            new Question(LEGAL_SALES_KINDS, LegalQuestionTexts.SALES_KINDS, answers -> NONE, false),
-            new Question(LEGAL_SALES_BUYERS, LegalQuestionTexts.SALES_BUYERS, answers -> null, false),
-            new Question(LEGAL_SALES_RECURRING, LegalQuestionTexts.SALES_RECURRING, answers -> null, false),
-            new Question(LEGAL_SALES_HOSTING_PROVIDER, LegalQuestionTexts.SALES_HOSTING_PROVIDER, answers -> null,
-                    false),
-            new Question(LEGAL_RECORDS_RETENTION_YEARS, LegalQuestionTexts.RECORDS_RETENTION,
-                    answers -> RECOMMENDED_RECORD_YEARS, false, true),
-            new Question(LEGAL_RECORDS_RETENTION_REASON, LegalQuestionTexts.RECORDS_RETENTION_REASON,
-                    answers -> SUGGESTED_RECORDS_REASON, false, true),
-            new Question(LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS, LegalQuestionTexts.REQUEST_DOCUMENTS_RETENTION,
-                    answers -> null, false, true),
-            new Question(LEGAL_REQUEST_DOCUMENTS_RETENTION_REASON,
-                    LegalQuestionTexts.REQUEST_DOCUMENTS_RETENTION_REASON,
-                    answers -> null, false, true),
-            new Question(LEGAL_REVIEW_RECORDS_RETENTION_YEARS, LegalQuestionTexts.REVIEW_RECORDS_RETENTION,
-                    answers -> RECOMMENDED_RECORD_YEARS, false, true),
-            new Question(LEGAL_REVIEW_RECORDS_RETENTION_REASON, LegalQuestionTexts.REVIEW_RECORDS_RETENTION_REASON,
-                    answers -> SUGGESTED_REVIEW_RECORDS_REASON, false, true),
-            new Question(LEGAL_ACCESS_LOG_KEEP_DAYS, LegalQuestionTexts.ACCESS_LOG_KEEP_DAYS,
-                    answers -> ACCESS_LOG_LEGAL_DAYS, false),
-            new Question(LEGAL_BACKUP_RETENTION_DAYS, LegalQuestionTexts.BACKUP_RETENTION_DAYS, answers -> null,
-                    false));
+    private static final Input NAME_INPUT = new Input.Text(
+            "1~" + PROCESSOR_NAME_MAX + "자의 한 줄(큰따옴표, \\, 대괄호, <, > 등은 쓸 수 없습니다)", PROCESSOR_NAME_MAX);
+
+    private static final List<SiteQuestion> QUESTIONS = List.of(
+            SiteQuestion.of(SITE_CODE, "사이트 코드", new Input.Text("소문자로 시작하는 소문자·숫자 2~16자", 16))
+                    .about("DB 이름, 서버의 유닛·폴더 이름에 씁니다.")
+                    .build(),
+            SiteQuestion.of(SITE_NAME, "사이트 이름", new Input.Text("1~60자의 한 줄", 60))
+                    .about("README와 설정 파일의 설명에 씁니다. 화면의 사이트 이름은 관리자 화면에서 정합니다.")
+                    .defaultAnswer("{" + SITE_CODE + "}")
+                    .build(),
+            SiteQuestion.of(SITE_DOMAIN, "본 사이트 도메인", new Input.Text("www 없이, 예: example.or.kr", DOMAIN_MAX))
+                    .about("방문자가 여는 주소입니다. 백엔드의 Java 패키지도 이 도메인에서 만듭니다.")
+                    .build(),
+            SiteQuestion.of(MEDIA_DOMAIN, "media 도메인", new Input.Text("도메인, 예: media.example.or.kr", DOMAIN_MAX))
+                    .about("업로드 파일을 내주는 주소입니다.")
+                    .defaultAnswer("media.{" + SITE_DOMAIN + "}")
+                    .build(),
+            SiteQuestion.of(ADMIN_PATH, "관리자 화면의 주소",
+                    new Input.Text("/로 시작, 영문·숫자·-·_ 3~64자. 이미 쓰는 주소 /api, /assets, /health 등은 안 됩니다", 65))
+                    .about("짐작하기 어려운 값이어야 합니다. 비워 두면 무작위 96비트로 만듭니다.")
+                    .secret()
+                    .build(),
+            SiteQuestion.of(ADMIN_USERNAME, "첫 최고관리자의 아이디",
+                    new Input.Text("소문자·숫자로 시작하는 소문자·숫자·.·_·- 3~32자", 32))
+                    .about("admin 같은 흔한 이름은 쓸 수 없습니다. 비워 두면 무작위로 만듭니다.")
+                    .secret()
+                    .build(),
+            SiteQuestion.of(INFRA, "권장 인프라를 쓰는가",
+                    choose(new Choice(INFRA_RECOMMENDED, "권장 인프라 사용",
+                            "권장 인프라(Podman Quadlet, Caddy, Cloudflare, 서버 도구 번들)의 배포 명령과 서버 도구를 함께 받습니다."),
+                            new Choice(INFRA_NONE, "사용하지 않음",
+                                    "앱 jar·이미지까지만 만들고 배포는 기관의 방식으로 합니다(운영 환경 조건: KASL 문서 docs/environment/README.md).")))
+                    .defaultAnswer(INFRA_RECOMMENDED)
+                    .build(),
+            SiteQuestion.of(CI, "사이트 저장소의 CI(push할 때마다 자동으로 도는 검사)를 어디서 돌리나요?", CI_INPUT)
+                    .about(CI_ABOUT)
+                    .build(),
+            SiteQuestion.of(LOCALES, "이 사이트를 어떤 언어로 운영하나요?",
+                    choose(new Choice(LOCALES_KO, "한국어만"), new Choice(LOCALES_KO_EN, "한국어와 영어")))
+                    .about(LOCALES_ABOUT)
+                    .defaultAnswer(LOCALES_KO)
+                    .build(),
+            SiteQuestion.of(THEME_DARK, "공개 화면에 다크 모드(어두운 테마)를 둘까요?",
+                    choose(new Choice(THEME_DARK_OFF, "두지 않음, 밝은 테마만"),
+                            new Choice(THEME_DARK_SYSTEM, "방문자 기기의 설정을 따름"),
+                            new Choice(THEME_DARK_SYSTEM_WITH_TOGGLE,
+                                    "기기의 설정을 따르고, 머리글의 \"화면 모드\" 메뉴에서 밝게·어둡게도 고름")))
+                    .about(THEME_DARK_ABOUT)
+                    .defaultAnswer(THEME_DARK_OFF)
+                    .build(),
+            SiteQuestion.of(LEGAL_ORGANIZATION_TYPE, "기관의 종류",
+                    choose(new Choice("nonprofit", "민간 비영리 법인·단체, 종교 단체 포함"), new Choice("commercial", "영리 사업자"),
+                            new Choice(PUBLIC, "공공기관·학교: KASL의 지원 대상이 아니어서 안내하고 멈춥니다")))
+                    .label("기관의 법적 성격 1/7")
+                    .hint("기본값이 없습니다. 반드시 고릅니다")
+                    .about(LegalQuestionTexts.ORGANIZATION_TYPE)
+                    .build(),
+            SiteQuestion.of(LEGAL_PROCESSOR_NAME, "상호(commercial), 법인·단체 이름(nonprofit)", NAME_INPUT)
+                    // 제목은 관리자 화면의 사이트 설정에 있는 칸의 이름과 같다
+                    .titleWhen(LEGAL_ORGANIZATION_TYPE, "commercial", "상호")
+                    .titleWhen(LEGAL_ORGANIZATION_TYPE, "nonprofit", "법인·단체 이름")
+                    .label("개인정보처리자")
+                    .hint("기본값이 없습니다. 반드시 적습니다")
+                    .about(LegalQuestionTexts.PROCESSOR_NAME)
+                    .build(),
+            SiteQuestion.of(LEGAL_CHILD_PROTECTION, "아청법 제34조 ②의 기관·시설에 해당하나요?", new Input.Choose(List.of(
+                    new Choice(NONE, "해당 없음", null, true),
+                    new Choice("kindergarten", "유치원"),
+                    new Choice("childcare", "어린이집·육아종합지원센터"),
+                    new Choice("school", "초·중등·고등교육법의 학교, 위탁 교육기관, 국제학교"),
+                    new Choice("education-office-facility", "교육청·교육지원청의 학생상담지원시설·위탁 교육시설"),
+                    new Choice("academy", "학원·교습소"),
+                    new Choice("sports-organization", "체육단체"),
+                    new Choice("medical", "의료기관"),
+                    new Choice("child-welfare", "아동복지시설"),
+                    new Choice("disability-welfare", "장애인복지시설"),
+                    new Choice("single-parent-welfare", "한부모가족복지시설"),
+                    new Choice("youth-activity", "청소년활동시설"),
+                    new Choice("youth-counseling", "청소년상담복지센터·쉼터"),
+                    new Choice("out-of-school-youth", "학교 밖 청소년 지원센터"),
+                    new Choice("youth-rehabilitation", "청소년 보호·재활센터"),
+                    new Choice("prostitution-victim-support", "성매매피해자 지원시설"),
+                    new Choice("domestic-violence-support", "가정폭력 상담소·보호시설"),
+                    new Choice("sexual-violence-support", "성폭력 상담소·보호시설·통합지원센터"),
+                    new Choice("entertainment-agency", "대중문화예술기획업소")), true))
+                    .label("기관의 법적 성격 2/7")
+                    .about(LegalQuestionTexts.CHILD_PROTECTION)
+                    .build(),
+            SiteQuestion.of(LEGAL_SENSITIVE_MEMBERSHIP, "회원이라는 사실만으로 민감정보가 드러나나요?", YES_NO_INPUT)
+                    .label("기관의 법적 성격 3/7")
+                    .about(LegalQuestionTexts.SENSITIVE_MEMBERSHIP)
+                    .build(),
+            SiteQuestion.of(LEGAL_TELECOM_BUSINESS, "부가통신사업자인가요?", YES_NO_INPUT)
+                    .label("기관의 법적 성격 4/7")
+                    .hint("신고했거나, 신고한 것으로 보는 경우를 포함합니다")
+                    .about(LegalQuestionTexts.TELECOM_BUSINESS)
+                    .build(),
+            SiteQuestion.of(LEGAL_DAMAGE_GUARANTEE, "손해배상책임 보장(개인정보 보호법 제39조의7)의 대상인가요?",
+                    choose(new Choice("required", "대상"), new Choice("exempt", "면제"), new Choice("below", "기준 미만")))
+                    .label("기관의 법적 성격 5/7")
+                    .about(LegalQuestionTexts.DAMAGE_GUARANTEE)
+                    .build(),
+            SiteQuestion.of(LEGAL_CISO, "정보보호 최고책임자를 지정·신고해야 하나요?",
+                    choose(new Choice("report", "지정·신고"), new Choice("designate", "지정만, 신고 면제"),
+                            new Choice("not-provider", "정보통신서비스 제공자 아님")))
+                    .label("기관의 법적 성격 6/7")
+                    .hint("정보통신망법 제45조의3")
+                    .about(LegalQuestionTexts.CISO)
+                    .build(),
+            SiteQuestion.of(LEGAL_PREVENTIVE_MEASURE, "사전조치의무사업자인가요?", YES_NO_INPUT)
+                    .label("기관의 법적 성격 7/7")
+                    .about(LegalQuestionTexts.PREVENTIVE_MEASURE)
+                    // 부가통신사업 신고자가 아니면 사전조치의무사업자(시행령 제30조의6 ① 2호)일 수 없다
+                    .skip(new SkipRule(LEGAL_TELECOM_BUSINESS, "no", "no", "질문 4가 no면 묻지 않고 no입니다",
+                            LegalQuestionTexts.PREVENTIVE_MEASURE_SKIPPED))
+                    .build(),
+            SiteQuestion.of(LEGAL_SALES_KINDS, "이 사이트에서 물건이나 유료 서비스를 파나요?", new Input.Choose(List.of(
+                    new Choice(NONE, "팔지 않음", null, true),
+                    new Choice("goods", "배송하는 물건"),
+                    new Choice("digital", "내려받거나 온라인으로 쓰는 디지털 콘텐츠"),
+                    new Choice("service", "용역·이용권: 강좌, 예약, 멤버십")), true))
+                    .label("판매")
+                    .hint("기본 답: none, 팔지 않음")
+                    .about(LegalQuestionTexts.SALES_KINDS)
+                    .defaultAnswer(NONE)
+                    .build(),
+            SiteQuestion.of(LEGAL_SALES_BUYERS, "가입하지 않은 사람도 주문할 수 있나요?",
+                    choose(new Choice("members", "회원만 주문"), new Choice("anyone", "가입하지 않은 사람도 주문")))
+                    .label("판매: 주문할 수 있는 사람")
+                    .about(LegalQuestionTexts.SALES_BUYERS)
+                    .skip(NO_SALES)
+                    .build(),
+            SiteQuestion.of(LEGAL_SALES_RECURRING, "정기 결제가 있나요? 있으면 해지한 뒤 어떻게 되나요?",
+                    choose(new Choice("none", "정기 결제 없음"),
+                            new Choice("prorated-refund", "해지하면 바로 끝내고 이용하지 않은 만큼 환급"),
+                            new Choice("period-end-or-refund",
+                                    "해지하면 결제한 기간까지 이용하고 환급하지 않되, 구매자가 원하면 바로 끝내고 이용하지 않은 만큼 환급")))
+                    .label("판매: 정기 결제")
+                    .about(LegalQuestionTexts.SALES_RECURRING)
+                    .skip(NO_SALES)
+                    .build(),
+            SiteQuestion.of(LEGAL_SALES_HOSTING_PROVIDER, "호스팅서비스 제공자의 상호는 무엇인가요?", NAME_INPUT)
+                    .label("판매: 호스팅서비스 제공자")
+                    .about(LegalQuestionTexts.SALES_HOSTING_PROVIDER)
+                    .skip(NO_SALES)
+                    .build(),
+            SiteQuestion.of(LEGAL_RECORDS_RETENTION_YEARS, "처리 기록을 처리를 마친 뒤 몇 년 둘까요?",
+                    new Input.Amount(1, RECORDS_MAX_YEARS, "해", List.of()))
+                    .label("기록의 보관 기간 1/4")
+                    .hint("1~10, 권장 3")
+                    .about(LegalQuestionTexts.RECORDS_RETENTION)
+                    .proposal(RECOMMENDED_RECORD_YEARS)
+                    .build(),
+            SiteQuestion.of(LEGAL_RECORDS_RETENTION_REASON, "그 기간을 고른 이유",
+                    new Input.Text("이유를 적는 글. 고객 기관의 사정에 맞게 고칩니다", REASON_MAX))
+                    .label("기록의 보관 기간 1/4의 이유")
+                    .hint("처리방침에 \"이 기간을 정한 이유\"로 적힙니다. 한 줄, 300자까지")
+                    .about(LegalQuestionTexts.RECORDS_RETENTION_REASON)
+                    .proposal(SUGGESTED_RECORDS_REASON)
+                    .build(),
+            SiteQuestion.of(LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS, "기관 요청의 요청자 연락처와 받은 서류를 요청이 끝난 뒤 몇 달 둘까요?",
+                    new Input.Amount(1, DOCUMENTS_MAX_MONTHS, "달", List.of(new Choice(LATER, "지금 정하지 않음"))))
+                    .label("기록의 보관 기간 2/4")
+                    .hint("1~120, 기본 답 없음")
+                    .about(LegalQuestionTexts.REQUEST_DOCUMENTS_RETENTION)
+                    .build(),
+            SiteQuestion.of(LEGAL_REQUEST_DOCUMENTS_RETENTION_REASON, "그 기간을 고른 이유",
+                    new Input.Text("이유를 적는 글. 기본 답이 없습니다", REASON_MAX))
+                    .label("기록의 보관 기간 2/4의 이유")
+                    .hint("처리방침의 기관 요청 행에 적힙니다. 한 줄, 300자까지")
+                    // 서류 기간을 정하지 않았으면 이유도 받지 않는다: 설정 파일에는 두 키를 주석으로 남긴다
+                    .skip(new SkipRule(LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS, LATER, null, null,
+                            LegalQuestionTexts.REQUEST_DOCUMENTS_RETENTION_REASON_SKIPPED))
+                    .build(),
+            SiteQuestion.of(LEGAL_REVIEW_RECORDS_RETENTION_YEARS, "점검 기록을 남긴 날부터 몇 년 둘까요?",
+                    new Input.Amount(1, RECORDS_MAX_YEARS, "해", List.of()))
+                    .label("기록의 보관 기간 3/4")
+                    .hint("1~10, 권장 3")
+                    .about(LegalQuestionTexts.REVIEW_RECORDS_RETENTION)
+                    .proposal(RECOMMENDED_RECORD_YEARS)
+                    .build(),
+            SiteQuestion.of(LEGAL_REVIEW_RECORDS_RETENTION_REASON, "그 기간을 고른 이유",
+                    new Input.Text("이유를 적는 글. 고객 기관의 사정에 맞게 고칩니다", REASON_MAX))
+                    .label("기록의 보관 기간 3/4의 이유")
+                    .hint("내부 관리계획 초안에 \"이 기간을 정한 이유\"로 적힙니다. 한 줄, 300자까지")
+                    .proposal(SUGGESTED_REVIEW_RECORDS_REASON)
+                    .build(),
+            SiteQuestion.of(LEGAL_ACCESS_LOG_KEEP_DAYS, "방문자 접속 로그를 며칠 둘까요?",
+                    new Input.Amount(1, DAYS_MAX, "날", List.of()))
+                    .label("기록의 보관 기간 4/4")
+                    .hint("1~3650, 권장 93")
+                    .about(LegalQuestionTexts.ACCESS_LOG_KEEP_DAYS)
+                    .defaultAnswer(ACCESS_LOG_LEGAL_DAYS)
+                    // 부가통신사업자는 통신비밀보호법에 따라 93일 고정이다
+                    .skip(new SkipRule(LEGAL_TELECOM_BUSINESS, "yes", ACCESS_LOG_LEGAL_DAYS,
+                            "질문 4가 yes면 묻지 않고 93일입니다", LegalQuestionTexts.ACCESS_LOG_KEEP_DAYS_SKIPPED))
+                    .build(),
+            SiteQuestion.of(LEGAL_BACKUP_RETENTION_DAYS, "지운 개인정보가 백업에 최대 며칠 남나요?",
+                    new Input.Amount(0, DAYS_MAX, "날", List.of()))
+                    .label("백업")
+                    .hint("0~3650, 0은 백업 없음")
+                    .about(LegalQuestionTexts.BACKUP_RETENTION_DAYS)
+                    .skip(new SkipRule(INFRA, INFRA_RECOMMENDED, RECOMMENDED_BACKUP_DAYS,
+                            "권장 인프라를 쓰면 묻지 않고 60일입니다", LegalQuestionTexts.BACKUP_RETENTION_DAYS_SKIPPED))
+                    .build());
 
     private SiteQuestions() {
     }
 
+    private static Input choose(Choice... choices) {
+        return new Input.Choose(List.of(choices), false);
+    }
+
     /** 묻는 순서대로의 질문. */
-    public static List<Question> all() {
+    public static List<SiteQuestion> all() {
         return QUESTIONS;
     }
 
     /** 이름으로 질문을 찾는다. 없으면 null. */
-    public static @Nullable Question find(String name) {
-        for (Question question : QUESTIONS) {
+    public static @Nullable SiteQuestion find(String name) {
+        for (SiteQuestion question : QUESTIONS) {
             if (question.name()
                     .equals(name)) {
                 return question;
@@ -435,7 +609,7 @@ public final class SiteQuestions {
                             ? null
                             : "1~60자여야 하고 줄바꿈·탭 같은 제어 문자, 보이지 않는 문자(폭 없는 문자, 글의 방향을 바꾸는 문자), \\, 백틱, {, }, $, <, >와"
                                     + " 앞뒤의 빈칸은 쓸 수 없습니다";
-            case SITE_DOMAIN, MEDIA_DOMAIN -> value.length() <= 253 && DOMAIN_PATTERN.matcher(value)
+            case SITE_DOMAIN, MEDIA_DOMAIN -> value.length() <= DOMAIN_MAX && DOMAIN_PATTERN.matcher(value)
                     .matches() ? null : "도메인 형식이 아닙니다 (253자까지)";
             case PACKAGE_NAME -> SitePackages.packageError(value, false);
             case ADMIN_PATH -> {
@@ -493,9 +667,11 @@ public final class SiteQuestions {
                     ? null
                     : "none(정기 결제 없음), prorated-refund(바로 끝내고 이용하지 않은 만큼 환급), "
                             + "period-end-or-refund(결제한 기간까지 이용하거나 바로 끝내고 환급) 가운데 하나여야 합니다";
-            case LEGAL_RECORDS_RETENTION_YEARS, LEGAL_REVIEW_RECORDS_RETENTION_YEARS -> inRange(value, 1, 10)
-                    ? null
-                    : "1~10의 정수(해)여야 합니다";
+            case LEGAL_RECORDS_RETENTION_YEARS,
+                    LEGAL_REVIEW_RECORDS_RETENTION_YEARS ->
+                inRange(value, 1, RECORDS_MAX_YEARS)
+                        ? null
+                        : "1~10의 정수(해)여야 합니다";
             case LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS -> LATER.equals(value)
                     || inRange(value, 1, DOCUMENTS_MAX_MONTHS)
                             ? null
@@ -506,8 +682,8 @@ public final class SiteQuestions {
                         .matches() && !hasOuterSpace(value)
                                 ? null
                                 : "1~300자의 한 줄이어야 하고 제어 문자, 보이지 않는 문자, 큰따옴표, \\, 백틱, {, }, $, <, >와 앞뒤의 빈칸은 쓸 수 없습니다";
-            case LEGAL_ACCESS_LOG_KEEP_DAYS -> inRange(value, 1, 3650) ? null : "1~3650의 정수(날)여야 합니다";
-            case LEGAL_BACKUP_RETENTION_DAYS -> inRange(value, 0, 3650) ? null : "0~3650의 정수(날, 0은 백업 없음)여야 합니다";
+            case LEGAL_ACCESS_LOG_KEEP_DAYS -> inRange(value, 1, DAYS_MAX) ? null : "1~3650의 정수(날)여야 합니다";
+            case LEGAL_BACKUP_RETENTION_DAYS -> inRange(value, 0, DAYS_MAX) ? null : "0~3650의 정수(날, 0은 백업 없음)여야 합니다";
             case KASL_NPM_DIR -> {
                 String normalized = normalizeNpmDir(value);
                 yield normalized.length() > 200 || !NPM_DIR_PATTERN.matcher(normalized)
@@ -558,11 +734,11 @@ public final class SiteQuestions {
 
     /** 공공기관·학교는 지원 대상이 아니다: 근거를 안내하고 아무것도 쓰지 않고 멈춘다. */
     private static NewSiteException publicNotSupported() {
-        return NewSiteException.invalid(LegalQuestionTexts.PUBLIC_NOT_SUPPORTED);
+        return NewSiteException.invalid(LegalQuestionTexts.PUBLIC_NOT_SUPPORTED_COMMAND);
     }
 
     /**
-     * 받은 값을 검증하고 빠진 값을 채운다.
+     * 받은 값을 검증하고 빠진 값을 채운다. 명령줄용이다: 오류 글이 {@code --set}과 답변 파일로 고치는 방법을 알린다. 웹 생성기는 {@link #check}를 쓴다.
      *
      * @param given
      *            받은 값(답변 파일, {@code --set}). 이름이 틀리면 {@link NewSiteException#USAGE}, 값이 틀리면
@@ -589,11 +765,11 @@ public final class SiteQuestions {
             throw NewSiteException.invalid(String.join("\n", errors));
         }
         Map<String, String> answers = new LinkedHashMap<>();
-        List<Question> missing = new ArrayList<>();
-        for (Question question : QUESTIONS) {
+        List<SiteQuestion> missing = new ArrayList<>();
+        for (SiteQuestion question : QUESTIONS) {
             String value = given.get(question.name());
             if (value == null) {
-                Skipped skipped = skipped(question.name(), answers);
+                SkipRule skipped = skipRule(question, answers);
                 if (skipped != null) {
                     if (prompter != null && skipped.notice() != null) {
                         prompter.skipped(skipped.notice());
@@ -606,21 +782,16 @@ public final class SiteQuestions {
                 }
             }
             if (value == null) {
-                String fallback = question.defaultValue()
-                        .apply(answers);
-                Question shown = question.name()
-                        .equals(LEGAL_PROCESSOR_NAME)
-                                ? new Question(question.name(),
-                                        LegalQuestionTexts.processorName(answers.get(LEGAL_ORGANIZATION_TYPE)),
-                                        question.defaultValue(), question.secret())
-                                : question;
+                String fallback = question.defaultValue(answers);
+                SiteQuestion shown = question.titled(answers);
                 if (prompter == null) {
-                    value = question.mustGive() ? null : fallback;
+                    value = question.required() ? null : fallback;
                 } else {
                     value = ask(prompter, shown, fallback, answers);
-                    String notice = appliedNotice(question.name(), value, answers);
-                    if (notice != null) {
-                        prompter.notice(notice);
+                    if (value != null && !question.name()
+                            .equals(SITE_DOMAIN)) {
+                        // 도메인의 안내는 패키지를 정할 때 보인다
+                        notices(question.name(), value, answers).forEach(prompter::notice);
                     }
                 }
                 if (value == null && !question.secret()) {
@@ -644,7 +815,7 @@ public final class SiteQuestions {
             }
         }
         if (!missing.isEmpty()) {
-            throw NewSiteException.usage(missingMessage(missing, prompter != null));
+            throw NewSiteException.usage(QuestionText.missing(missing, prompter != null));
         }
         String accessLog = accessLogError(answers.get(LEGAL_TELECOM_BUSINESS), answers.get(LEGAL_ACCESS_LOG_KEEP_DAYS));
         if (accessLog != null) {
@@ -694,85 +865,9 @@ public final class SiteQuestions {
         SitePackages.Derived derived = SitePackages.fromDomain(domain, code);
         answers.put(PACKAGE_NAME, derived.packageName());
         if (prompter != null) {
-            for (String notice : derived.notices()) {
-                prompter.notice(notice);
-            }
+            derived.commandNotices()
+                    .forEach(prompter::notice);
         }
-    }
-
-    /** 앞의 답 때문에 묻지 않는 질문의 값과 그 까닭. 값이 null이면 그 이름을 답에 넣지 않고, 까닭이 null이면 아무것도 보이지 않는다. */
-    record Skipped(@Nullable String value, @Nullable String notice) {
-    }
-
-    /**
-     * 앞의 답 때문에 묻지 않는 질문이면 그 값과 사람에게 보일 한 줄, 아니면 null. 건너뛴 질문도 번호(예: 7/7)를 가지므로, 번호가 비어 보이지 않게 건너뛸 때 이 한 줄을 보인다.
-     */
-    static @Nullable Skipped skipped(String name, Map<String, String> answers) {
-        if (name.equals(LEGAL_ACCESS_LOG_KEEP_DAYS) && "yes".equals(answers.get(LEGAL_TELECOM_BUSINESS))) {
-            // 부가통신사업자는 통신비밀보호법에 따라 93일 고정이라 묻지 않는다
-            return new Skipped(ACCESS_LOG_LEGAL_DAYS, LegalQuestionTexts.ACCESS_LOG_KEEP_DAYS_SKIPPED);
-        }
-        if (name.equals(LEGAL_PREVENTIVE_MEASURE) && "no".equals(answers.get(LEGAL_TELECOM_BUSINESS))) {
-            // 부가통신사업 신고자가 아니면 사전조치의무사업자(시행령 제30조의6 ① 2호)일 수 없어 묻지 않는다
-            return new Skipped("no", LegalQuestionTexts.PREVENTIVE_MEASURE_SKIPPED);
-        }
-        if (SALES_DETAILS.contains(name) && NONE.equals(answers.getOrDefault(LEGAL_SALES_KINDS, NONE))) {
-            // 팔지 않는 사이트에는 판매의 나머지 질문이 있다는 것도 알리지 않는다
-            return new Skipped(null, null);
-        }
-        if (name.equals(LEGAL_REQUEST_DOCUMENTS_RETENTION_REASON)
-                && LATER.equals(answers.get(LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS))) {
-            // 서류 기간을 정하지 않았으면 이유도 받지 않는다: 설정 파일에는 두 키를 주석으로 남긴다
-            return new Skipped(null, LegalQuestionTexts.REQUEST_DOCUMENTS_RETENTION_REASON_SKIPPED);
-        }
-        if (name.equals(LEGAL_BACKUP_RETENTION_DAYS) && INFRA_RECOMMENDED.equals(answers.get(INFRA))) {
-            // 권장 인프라의 백업은 최대 60일 남는다: 묻지 않는다
-            return new Skipped(RECOMMENDED_BACKUP_DAYS, LegalQuestionTexts.BACKUP_RETENTION_DAYS_SKIPPED);
-        }
-        return null;
-    }
-
-    /**
-     * 묻지 않는 실행({@code --yes})이나 대화형의 입력이 먼저 끝났을 때 빠진 값을 한 번에 알리는 글: 질문마다 이름, 제목과 형식(설명의 첫 줄), 받는 값(설명의 "값:"부터 끝까지), 그
-     * 뒤에 그대로 붙여 쓸 {@code --set} 예와 모든 질문의 설명을 받는 방법.
-     */
-    static String missingMessage(List<Question> missing, boolean interactive) {
-        StringBuilder text = new StringBuilder(
-                (interactive ? "입력이 끝나 답하지 않은 값 " : "묻지 않는 실행(--yes)에 꼭 줄 값 ") + missing.size() + "개가 없습니다");
-        List<String> sets = new ArrayList<>();
-        for (Question question : missing) {
-            text.append("\n\n")
-                    .append(question.name())
-                    .append(": ")
-                    .append(brief(question.help()));
-            sets.add("--set " + question.name() + "=<값>");
-        }
-        text.append("\n\n예: ")
-                .append(String.join(" ", sets))
-                .append(interactive ? "\n" : "\n질문마다의 자세한 설명은 --yes 없이 실행하면(대화형) 보이고, ")
-                .append("모든 질문의 설명·값·기본값을 답변 파일 견본으로 받으려면 ")
-                .append(NewSiteCli.ANSWERS_TEMPLATE)
-                .append(" <파일>(채운 뒤 --answers <파일>)");
-        return text.toString();
-    }
-
-    /** 질문 설명의 요약: 첫 줄(제목과 형식)과, 있으면 "값:" 줄부터 끝까지. */
-    static String brief(String help) {
-        List<String> lines = help.lines()
-                .toList();
-        StringBuilder text = new StringBuilder(lines.getFirst());
-        boolean values = false;
-        for (String line : lines.subList(1, lines.size())) {
-            if (line.strip()
-                    .startsWith("값:")) {
-                values = true;
-            }
-            if (values) {
-                text.append("\n")
-                        .append(line);
-            }
-        }
-        return text.toString();
     }
 
     /**
@@ -780,85 +875,165 @@ public final class SiteQuestions {
      * 지우고 채운다. 주석으로 남긴 값은 {@link #resolve}가 기본값이나 앞의 답으로 정한다.
      */
     public static String answersTemplate() {
-        StringBuilder text = new StringBuilder();
-        text.append("# 새 사이트 생성기의 답변 파일 견본 (UTF-8, 한 줄에 이름=값. #으로 시작하는 줄과 빈 줄은 읽지 않습니다)\n")
-                .append("# 사용법: 줄 맨 앞의 #을 지우고 값을 채운 뒤 --answers <이 파일> --yes로 만듭니다. #으로 남긴 값은 기본값을 씁니다.\n")
-                .append("# (필수)가 붙은 값은 기본값이 없어 꼭 채웁니다. 관리자 주소와 첫 관리자 아이디는 비워 두면 이 PC에서 무작위로 만듭니다.\n")
-                .append("# ")
-                .append(PACKAGE_NAME)
-                .append(": 묻지 않습니다. 본 사이트 도메인의 역순으로 만듭니다(예: myorg.or.kr → kr.or.myorg). 바꾸려면 ")
-                .append(PACKAGE_NAME)
-                .append("=… 줄을 더합니다.\n");
-        for (Question question : QUESTIONS) {
-            String help = question.name()
-                    .equals(LEGAL_PROCESSOR_NAME) ? LegalQuestionTexts.processorName(null) : question.help();
-            String fallback = question.defaultValue()
-                    .apply(Map.of(SITE_CODE, "<" + SITE_CODE + ">", SITE_DOMAIN, "<" + SITE_DOMAIN + ">"));
-            String required = "";
-            if (question.name()
-                    .equals(LEGAL_BACKUP_RETENTION_DAYS)) {
-                required = " (" + INFRA + "=" + INFRA_NONE + "이면 필수)";
-            } else if (question.name()
-                    .equals(LEGAL_PREVENTIVE_MEASURE)) {
-                required = " (" + LEGAL_TELECOM_BUSINESS + "가 yes면 필수)";
-            } else if (question.name()
-                    .equals(LEGAL_REQUEST_DOCUMENTS_RETENTION_REASON)) {
-                required = " (" + LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS + "가 " + LATER + "가 아니면 필수)";
-            } else if (SALES_DETAILS.contains(question.name())) {
-                required = " (" + LEGAL_SALES_KINDS + "가 " + NONE + "이 아니면 필수)";
-            } else if ((fallback == null || question.mustGive()) && !question.secret()) {
-                required = " (필수)";
-            }
-            if (question.mustGive()) {
-                // 보관 기간과 이유는 제안 값을 채우지 않는다: 권장값은 설명에만 둔다
-                fallback = null;
-            }
-            text.append("\n# ---- ")
-                    .append(question.name())
-                    .append(required)
-                    .append(" ----\n");
-            String condition = TEMPLATE_CONDITIONS.get(question.name());
-            if (condition != null) {
-                text.append("# 조건: ")
-                        .append(condition)
-                        .append('\n');
-            }
-            if (fallback != null) {
-                text.append("# 기본값: ")
-                        .append(fallback)
-                        .append('\n');
-            }
-            for (String line : help.lines()
-                    .toList()) {
-                text.append("# ")
-                        .append(line)
-                        .append('\n');
-            }
-            text.append('#')
-                    .append(question.name())
-                    .append('=')
-                    .append(fallback == null || fallback.contains("<") ? "" : fallback)
-                    .append('\n');
-        }
-        return text.toString();
+        return QuestionText.answersTemplate();
     }
 
-    private static final String SALES_CONDITION = LEGAL_SALES_KINDS + "가 " + NONE + "이면 주지 않습니다";
+    /** 앞의 답 때문에 질문을 묻지 않으면 그 규칙, 물으면 null. 보는 질문의 답이 아직 없으면 그 질문의 기본 답으로 본다. */
+    private static @Nullable SkipRule skipRule(SiteQuestion question, Map<String, String> answers) {
+        SkipRule rule = question.skipRule();
+        if (rule == null) {
+            return null;
+        }
+        String answer = answers.get(rule.question());
+        SiteQuestion source = find(rule.question());
+        if (answer == null && source != null) {
+            answer = source.defaultValue(answers);
+        }
+        return rule.answer()
+                .equals(answer) ? rule : null;
+    }
 
-    /** 답변 파일 견본에 적는, 앞의 답에 따라 받는 값이 좁아지는 질문의 조건({@link #skipped}, {@link #resolve}의 검사와 같다). */
-    static final Map<String, String> TEMPLATE_CONDITIONS = Map.of(LEGAL_SALES_BUYERS, SALES_CONDITION,
-            LEGAL_SALES_RECURRING, SALES_CONDITION, LEGAL_SALES_HOSTING_PROVIDER, SALES_CONDITION,
-            LEGAL_PREVENTIVE_MEASURE,
-            LEGAL_TELECOM_BUSINESS + "가 no면 no만 됩니다(비워 두면 no로 정해집니다)", LEGAL_ACCESS_LOG_KEEP_DAYS,
-            LEGAL_TELECOM_BUSINESS + "가 yes면 " + ACCESS_LOG_LEGAL_DAYS + "만 됩니다(비워 두면 " + ACCESS_LOG_LEGAL_DAYS
-                    + "으로 정해집니다)",
-            LEGAL_BACKUP_RETENTION_DAYS,
-            INFRA + "=" + INFRA_RECOMMENDED + "면 " + RECOMMENDED_BACKUP_DAYS + "만 됩니다(비워 두면 " + RECOMMENDED_BACKUP_DAYS
-                    + "으로 정해집니다)",
-            LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS,
-            LEGAL_RECORDS_RETENTION_YEARS + "의 해 × 12 이하여야 합니다. 신고 모듈을 쓰지 않아 지금 정하지 않으면 " + LATER,
-            LEGAL_REQUEST_DOCUMENTS_RETENTION_REASON,
-            LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS + "가 " + LATER + "면 주지 않습니다");
+    /**
+     * 지금까지의 답에서 물을 질문. 앞의 답 때문에 묻지 않는 질문({@link SiteQuestion.SkipRule})은 빠지고, 제목은 앞의 답에 맞춘다. 답이 바뀌면 다시 부르고, 여기에 없는 질문의
+     * 답은 버린다: 묻지 않는 질문에 다른 값을 주면 {@link #check}가 거부한다.
+     */
+    public static List<SiteQuestion> asked(Map<String, String> answers) {
+        return QUESTIONS.stream()
+                .filter(question -> skipRule(question, answers) == null)
+                .map(question -> question.titled(answers))
+                .toList();
+    }
+
+    /**
+     * 답 하나를 앞의 답과 함께 검증한다. 값의 형식({@link #validate(String, String)})에 더해 다른 답과 맞는지, 지원하는 기관인지, 도메인에서 Java 패키지를 만들 수 있는지
+     * 본다.
+     *
+     * @param answers
+     *            앞의 답(이름 → 값). 같은 이름의 값은 보지 않는다
+     * @return 오류 문구. 맞으면 null
+     */
+    public static @Nullable String validate(String name, String value, Map<String, String> answers) {
+        String error = validate(name, value);
+        if (error != null) {
+            return error;
+        }
+        error = switch (name) {
+            case LEGAL_ORGANIZATION_TYPE -> PUBLIC.equals(value) ? LegalQuestionTexts.PUBLIC_NOT_SUPPORTED : null;
+            case SITE_DOMAIN -> {
+                String code = answers.get(SITE_CODE);
+                yield code == null || answers.containsKey(PACKAGE_NAME) ? null : SitePackages.domainError(value, code);
+            }
+            case LEGAL_ACCESS_LOG_KEEP_DAYS -> accessLogError(answers.get(LEGAL_TELECOM_BUSINESS), value);
+            case LEGAL_PREVENTIVE_MEASURE -> preventiveError(answers.get(LEGAL_TELECOM_BUSINESS), value);
+            case LEGAL_SALES_BUYERS, LEGAL_SALES_RECURRING, LEGAL_SALES_HOSTING_PROVIDER ->
+                salesError(Map.of(LEGAL_SALES_KINDS, answers.getOrDefault(LEGAL_SALES_KINDS, NONE), name, value));
+            case LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS ->
+                documentsError(answers.get(LEGAL_RECORDS_RETENTION_YEARS), value, null);
+            case LEGAL_REQUEST_DOCUMENTS_RETENTION_REASON ->
+                documentsError(null, answers.get(LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS), value);
+            case LEGAL_BACKUP_RETENTION_DAYS -> backupError(answers.get(INFRA), value);
+            default -> null;
+        };
+        String prefix = name + ": ";
+        // 명령줄의 오류 글은 이름으로 시작한다. 여기서는 부르는 쪽이 어느 질문인지 안다
+        return error != null && error.startsWith(prefix) ? error.substring(prefix.length()) : error;
+    }
+
+    /**
+     * 전체 검증의 결과.
+     *
+     * @param answers
+     *            빠진 답에 기본 답과 건너뛴 질문의 값을 채운 답(이름 → 값). 오류가 없으면 {@link SiteRequest#of}에 준다. 관리자 주소와 첫 관리자 아이디는 받은 경우에만 있다
+     * @param errors
+     *            질문 이름 → 오류 문구(묻는 순서). 비었으면 맞다
+     */
+    public record Checked(Map<String, String> answers, Map<String, String> errors) {
+
+        /** 고칠 수 없게 복사한다. */
+        public Checked {
+            answers = Collections.unmodifiableMap(new LinkedHashMap<>(answers));
+            errors = Collections.unmodifiableMap(new LinkedHashMap<>(errors));
+        }
+
+        /** 이름만 적는다. 답에는 관리자 주소와 첫 관리자 아이디가 있어 로그에 남으면 안 된다. */
+        @Override
+        public String toString() {
+            return "Checked[answers=" + answers.keySet() + ", errors=" + errors.keySet() + "]";
+        }
+    }
+
+    /**
+     * 받은 답 전체를 검증하고 빠진 답을 채운다. {@link #resolve}와 같은 규칙이지만 첫 오류에서 멈추지 않고 질문마다의 오류를 모은다. 웹 생성기용이다.
+     *
+     * @param given
+     *            받은 답. 빈 값은 답하지 않은 것으로 본다. 질문의 이름과 {@link #PACKAGE_NAME}만 받는다
+     */
+    public static Checked check(Map<String, String> given) {
+        Map<String, String> answers = new LinkedHashMap<>();
+        Map<String, String> errors = new LinkedHashMap<>();
+        given.forEach((name, value) -> {
+            if (find(name) == null && !PACKAGE_NAME.equals(name)) {
+                errors.put(name, "모르는 이름입니다: " + name);
+            }
+        });
+        String packageName = given.getOrDefault(PACKAGE_NAME, "");
+        if (!packageName.isEmpty()) {
+            String error = validate(PACKAGE_NAME, packageName);
+            if (error == null) {
+                answers.put(PACKAGE_NAME, packageName);
+            } else {
+                errors.put(PACKAGE_NAME, error);
+            }
+        }
+        for (SiteQuestion question : QUESTIONS) {
+            String name = question.name();
+            String value = given.getOrDefault(name, "");
+            if (value.isEmpty()) {
+                SkipRule skipped = skipRule(question, answers);
+                value = skipped != null
+                        ? skipped.value()
+                        : question.required() ? null : question.defaultValue(answers);
+                if (value == null) {
+                    if (skipped == null && question.required()) {
+                        errors.put(name, "값이 필요합니다");
+                    }
+                    continue;
+                }
+            }
+            String error = validate(name, value, answers);
+            if (error != null) {
+                errors.put(name, error);
+                continue;
+            }
+            answers.put(name, value);
+            String code = answers.get(SITE_CODE);
+            if (name.equals(SITE_DOMAIN) && code != null && !answers.containsKey(PACKAGE_NAME)) {
+                answers.put(PACKAGE_NAME, SitePackages.fromDomain(value, code)
+                        .packageName());
+            }
+        }
+        return new Checked(answers, errors);
+    }
+
+    /**
+     * 답을 받은 직후 보일 안내. 도메인에는 만든 Java 패키지를, 법정 하한보다 짧은 보관 기간에는 실제로 적용되는 기간을 알린다.
+     *
+     * @param value
+     *            검증한 답
+     * @param answers
+     *            앞의 답(이름 → 값)
+     */
+    public static List<String> notices(String name, String value, Map<String, String> answers) {
+        if (name.equals(SITE_DOMAIN)) {
+            String code = answers.get(SITE_CODE);
+            return code == null || answers.containsKey(PACKAGE_NAME)
+                    ? List.of()
+                    : SitePackages.fromDomain(value, code)
+                            .notices();
+        }
+        String notice = appliedNotice(name, value, answers);
+        return notice == null ? List.of() : List.of(notice);
+    }
 
     /** 모르는 이름이 있으면 {@link NewSiteException#USAGE}. */
     static void checkNames(Map<String, String> given) {
@@ -871,7 +1046,7 @@ public final class SiteQuestions {
 
     private static String names() {
         List<String> names = new ArrayList<>();
-        for (Question question : QUESTIONS) {
+        for (SiteQuestion question : QUESTIONS) {
             names.add(question.name());
         }
         names.add(PACKAGE_NAME);
@@ -879,7 +1054,7 @@ public final class SiteQuestions {
         return String.join(", ", names);
     }
 
-    private static @Nullable String ask(Prompter prompter, Question question, @Nullable String fallback,
+    private static @Nullable String ask(Prompter prompter, SiteQuestion question, @Nullable String fallback,
             Map<String, String> answers) {
         while (true) {
             String answer = prompter.ask(question, fallback);
@@ -1031,10 +1206,10 @@ public final class SiteQuestions {
          * @return 답. 빈 문자열이면 기본값을 쓴다. 입력이 끝났으면 null
          */
         @Nullable
-        String ask(Question question, @Nullable String defaultValue);
+        String ask(SiteQuestion question, @Nullable String defaultValue);
 
         /** 답이 검증에 걸렸음을 알린다(다시 묻는다). */
-        void error(Question question, String message);
+        void error(SiteQuestion question, String message);
 
         /** 앞의 답 때문에 묻지 않고 값을 정한 질문을 한 줄로 알린다. */
         default void skipped(String notice) {

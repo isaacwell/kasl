@@ -218,7 +218,7 @@ public final class NewSiteCli {
         if (parsed.yes() && !given.containsKey(SiteQuestions.PACKAGE_NAME)) {
             // 대화형은 도메인을 받은 직후 알렸다. 묻지 않는 실행은 여기서 알린다
             for (String notice : SitePackages.fromDomain(request.siteDomain(), request.siteCode())
-                    .notices()) {
+                    .commandNotices()) {
                 out.println(GuideText.fold(notice));
             }
         }
@@ -427,9 +427,9 @@ public final class NewSiteCli {
         private final BufferedReader reader = new BufferedReader(new InputStreamReader(in, inputCharset));
 
         @Override
-        public @Nullable String ask(SiteQuestions.Question question, @Nullable String defaultValue) {
+        public @Nullable String ask(SiteQuestion question, @Nullable String defaultValue) {
             out.println();
-            out.println(GuideText.fold(question.help()));
+            out.println(QuestionText.help(question));
             String hint = defaultValue != null ? " [" + defaultValue + "]" : question.secret() ? " [비우면 무작위]" : "";
             out.print(question.name() + hint + ": ");
             out.flush();
@@ -442,7 +442,7 @@ public final class NewSiteCli {
         }
 
         @Override
-        public void error(SiteQuestions.Question question, String message) {
+        public void error(SiteQuestion question, String message) {
             err.println(GuideText.fold("  " + message));
         }
 

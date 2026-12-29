@@ -52,11 +52,27 @@ public final class SitePackages {
     private SitePackages() {
     }
 
-    /** 도메인에서 만든 패키지와 사람에게 보일 안내. */
+    /**
+     * 도메인에서 만든 패키지.
+     *
+     * @param notices
+     *            사람에게 보일 안내. 첫 줄이 만든 패키지이고, 확인할 것이 있으면 다음 줄에 있다
+     */
     public record Derived(String packageName, List<String> notices) {
 
         public Derived {
             notices = List.copyOf(notices);
+        }
+
+        /** 명령줄에 보일 안내: 확인할 것이 있으면 패키지를 직접 주는 방법을 더한다. */
+        List<String> commandNotices() {
+            if (notices.size() < 2) {
+                return notices;
+            }
+            List<String> lines = new ArrayList<>(notices);
+            lines.add(lines.removeLast() + ". 다른 패키지를 쓰려면 --set " + SiteQuestions.PACKAGE_NAME
+                    + "=…(예: kr.or.example)으로 주세요");
+            return lines;
         }
     }
 
@@ -122,13 +138,47 @@ public final class SitePackages {
      *             만들 수 없을 때({@link NewSiteException#INVALID}): IP 주소 모양, 결과가 검증({@link #packageError})에 걸림
      */
     public static Derived fromDomain(String domain, String siteCode) {
+        String error = domainError(domain, siteCode);
+        if (error != null) {
+            throw NewSiteException.invalid(SiteQuestions.SITE_DOMAIN + ": " + error + ". --set "
+                    + SiteQuestions.PACKAGE_NAME + "=…(예: kr.or.example)으로 패키지를 주세요");
+        }
+        String packageName = derive(domain, siteCode);
+        List<String> notices = new ArrayList<>();
+        notices.add("Java 패키지: " + packageName + " (도메인에서 만들었습니다)");
+        if (isDevelopmentDomain(domain)) {
+            notices.add("주의: 개발용 도메인에서 패키지를 만들었습니다. 패키지는 나중에 바꾸기 어렵습니다(모든 Java 파일의 패키지와 폴더)."
+                    + " 실제 도메인이 정해졌으면 그 도메인으로 다시 만드세요");
+        } else if (Arrays.stream(domain.split("\\.", -1))
+                .anyMatch(part -> part.startsWith("xn--"))) {
+            notices.add("국제화 도메인(xn--…)은 그대로 옮겨 읽기 어려운 패키지가 됩니다");
+        }
+        return new Derived(packageName, notices);
+    }
+
+    /**
+     * 도메인에서 패키지를 만들 수 없으면 그 까닭, 만들 수 있으면 null.
+     *
+     * @param domain
+     *            검증한 본 사이트 도메인
+     * @param siteCode
+     *            검증한 사이트 코드
+     */
+    public static @Nullable String domainError(String domain, String siteCode) {
+        if (domain.substring(domain.lastIndexOf('.') + 1)
+                .matches("[0-9]+")) {
+            return "IP 주소 모양의 도메인(" + domain + ")에서는 Java 패키지를 만들지 않습니다";
+        }
+        String packageName = derive(domain, siteCode);
+        String error = packageError(packageName, false);
+        return error == null
+                ? null
+                : "도메인(" + domain + ")에서 만든 Java 패키지(" + packageName + ")를 쓸 수 없습니다: " + error;
+    }
+
+    private static String derive(String domain, String siteCode) {
         List<String> parts = new ArrayList<>(Arrays.asList(domain.toLowerCase(Locale.ROOT)
                 .split("\\.", -1)));
-        if (parts.getLast()
-                .matches("[0-9]+")) {
-            throw NewSiteException.invalid(SiteQuestions.SITE_DOMAIN + ": IP 주소 모양의 도메인(" + domain
-                    + ")에서는 Java 패키지를 만들지 않습니다. " + overrideHint());
-        }
         if (parts.size() > 2 && parts.getFirst()
                 .equals("www")) {
             parts.removeFirst();
@@ -144,27 +194,7 @@ public final class SitePackages {
                 .equals(code)) {
             segments.add(code);
         }
-        String packageName = String.join(".", segments);
-        String error = packageError(packageName, false);
-        if (error != null) {
-            throw NewSiteException.invalid(SiteQuestions.SITE_DOMAIN + ": 도메인(" + domain + ")에서 만든 Java 패키지("
-                    + packageName + ")를 쓸 수 없습니다: " + error + ". " + overrideHint());
-        }
-        List<String> notices = new ArrayList<>();
-        notices.add("Java 패키지: " + packageName + " (도메인에서 만들었습니다)");
-        if (development) {
-            notices.add("주의: 개발용 도메인에서 패키지를 만들었습니다. 패키지는 나중에 바꾸기 어렵습니다(모든 Java 파일의 패키지와 폴더)."
-                    + " 실제 도메인이 정해졌으면 그 도메인으로 다시 만들거나 --set " + SiteQuestions.PACKAGE_NAME + "=…으로 주세요");
-        } else if (parts.stream()
-                .anyMatch(part -> part.startsWith("xn--"))) {
-            notices.add("국제화 도메인(xn--…)은 그대로 옮겨 읽기 어려운 패키지가 됩니다. 덮어쓰려면 --set " + SiteQuestions.PACKAGE_NAME
-                    + "=…(예: kr.or.example)");
-        }
-        return new Derived(packageName, notices);
-    }
-
-    private static String overrideHint() {
-        return "--set " + SiteQuestions.PACKAGE_NAME + "=…(예: kr.or.example)으로 패키지를 주세요";
+        return String.join(".", segments);
     }
 
     /** 도메인 세그먼트 하나를 패키지 낱말로 바꾼다. */

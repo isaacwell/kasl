@@ -16,9 +16,9 @@ import java.util.Map;
  * <li>첫 줄이 {@code #!}인 파일에 실행 비트를 준다
  * </ul>
  *
- * 관리자 주소와 첫 관리자 아이디가 요청에 없으면 자리 표시를 넣는다. 받은 쪽에서 {@link SiteInit}이 채운다. {@value #INFRA_DIR} 아래(권장 인프라의
- * {@code site.conf}와 그 안내)는 {@code kaslInfra=recommended}일 때만 만든다. CI 워크플로는 고른 곳({@link SiteRequest#ci()})의 파일만
- * 만든다({@link SiteCi}).
+ * 관리자 주소와 첫 관리자 아이디가 요청에 있으면 파일에 넣는다(웹 생성기). 없으면 자리 표시를 넣고, 파일을 쓴 뒤 {@link SiteInit}이 채운다(CLI). {@value #INFRA_DIR}
+ * 아래(권장 인프라의 {@code site.conf}와 그 안내)는 {@code kaslInfra=recommended}일 때만 만든다. CI 워크플로는 고른 곳({@link SiteRequest#ci()})의
+ * 파일만 만든다({@link SiteCi}).
  */
 public final class SiteGenerator {
 

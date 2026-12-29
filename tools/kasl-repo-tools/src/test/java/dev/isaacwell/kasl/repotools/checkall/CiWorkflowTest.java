@@ -139,6 +139,18 @@ class CiWorkflowTest {
             assertThat(List.<Object>copyOf(needs)).containsExactlyInAnyOrderElementsOf(others);
             assertThat(required.get("if")).isEqualTo("always()");
         }
+
+        @Test
+        @DisplayName("태그에서는 러너 배정이 잦게 실패하는 macOS 작업을 돌리지 않고 Intel 작업은 늘 돌린다(미배정 하나로 전체 결과가 실패하면 릴리스가 배포를 시작하지 않는다)")
+        void macos_onTags_onlyIntelRuns() throws IOException {
+            // When
+            Map<Object, Object> jobs = jobs();
+
+            // Then
+            assertThat(map(jobs.get("tools-macos"))).containsEntry("if",
+                    "${{ !startsWith(github.ref, 'refs/tags/') }}");
+            assertThat(map(jobs.get("tools-macos-intel"))).doesNotContainKey("if");
+        }
     }
 
     @Nested

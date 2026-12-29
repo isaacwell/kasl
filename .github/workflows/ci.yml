@@ -159,6 +159,9 @@ jobs:
 
   tools-macos:
     name: macOS (개발용 명령의 테스트)
+    # 릴리스(태그)에서는 돌리지 않는다: 러너를 배정받지 못하면 필수 검사가 성공해도 이 워크플로 전체의 결과가 실패가 되고,
+    # release.yml은 그 전체 결과에 기대므로 배포가 시작되지 않는다. 태그에서는 배정이 잘 되는 Intel 작업이 macOS를 확인한다
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     runs-on: macos-15
     timeout-minutes: 60
     permissions:
@@ -189,7 +192,7 @@ jobs:
       contents: read
     steps: *macos-steps
 
-  # 브랜치 보호의 필수 검사. 위 작업이 하나라도 성공이 아니면(실패, 취소, 건너뜀) 실패한다.
+  # 브랜치 보호의 필수 검사. 위 작업이 하나라도 성공이 아니면(실패, 취소, 건너뜀) 실패한다. 태그에서 돌리지 않는 macOS 작업만 건너뜀을 받는다.
   # macOS의 두 작업은 러너를 배정받지 못한 한쪽만 봐준다: 다른 쪽이 성공해야 하고, 한쪽이라도 테스트가 실패하면 실패한다.
   # 배정받지 못한 작업은 화면에 취소로 보이지만 needs의 결과는 문서에 없는 abandoned로 온다(2026-12-29 main의 실행에서 확인)
   required:
@@ -209,7 +212,7 @@ jobs:
         run: |
           macos=$MACOS
           intel=$MACOS_INTEL
-          case "$macos" in cancelled | abandoned) macos=$intel ;; esac
+          case "$macos" in cancelled | abandoned | skipped) macos=$intel ;; esac
           case "$intel" in cancelled | abandoned) intel=$macos ;; esac
           for result in "$CHECK" "$WINDOWS" "$macos" "$intel"; do
             if [ "$result" != success ]; then

@@ -46,8 +46,8 @@
 | 리눅스(Fedora, arm64) | 가장 많이 돌려 보았습니다. 전체 검사(`./kasl-repo check all`)의 모든 단계 |
 | 리눅스(Ubuntu, x86_64) | KASL 저장소의 CI가 GitHub의 러너(Ubuntu 24.04, `deploy` 단계만 26.04)에서 전체 검사의 모든 단계를 세 브라우저 엔진으로 돌립니다. 개발용 PC로 써 보지는 않았습니다 |
 | WSL2 | 돌려 보지 않았습니다 |
-| macOS(Apple Silicon 한 대) | 백엔드 빌드, 배포 검사, 화면 E2E(세 엔진), 데모를 실제로 띄운 E2E, 전체 검사의 모든 단계. Intel Mac은 돌려 보지 않았습니다. 자세한 것은 [dev-setup/macos.md](dev-setup/macos.md) 16절 |
-| Windows(PowerShell, Podman Desktop) | 도구 설치와 `doctor`, 백엔드 빌드, 새 사이트 검사, 데모를 실제로 띄운 E2E를 돌려 보았습니다. 프론트 검사와 전체 검사는 돌려서 나온 실패를 고쳤고, 고친 뒤 통과를 다시 확인하지 않았습니다. 자세한 것은 [dev-setup/windows.md](dev-setup/windows.md) 16절 |
+| macOS(Apple Silicon 한 대) | 백엔드 빌드, 배포 검사, 화면 E2E(세 엔진), 데모를 실제로 띄운 E2E, 전체 검사의 모든 단계. 0.1.0의 OS 확인(`./kasl-repo check os`)을 통과했습니다. Intel Mac은 돌려 보지 않았습니다. 자세한 것은 [dev-setup/macos.md](dev-setup/macos.md) 16절 |
+| Windows(PowerShell, Podman Desktop) | 도구 설치와 `doctor`, 백엔드 빌드, 새 사이트 검사, 데모를 실제로 띄운 E2E를 돌려 보았습니다. 0.1.0의 OS 확인(`./kasl-repo check os`: 백엔드·프론트 빌드, 새 사이트 검사, 데모의 E2E와 화면 E2E(Chromium), 배포 검사)을 통과했습니다. 전체 검사는 통과를 확인하지 않았습니다. 자세한 것은 [dev-setup/windows.md](dev-setup/windows.md) 16절 |
 | 사이트의 `./kasl`과 운영자 명령 | 사이트 명령(`build`, `start`, `stop`, `reset` 등)은 리눅스와 Windows에서 확인했습니다. 운영자 명령(`ops deploy`, `ops push secrets`, `ops install server-tools`, `ops add server`)은 실제 서버에 대고 돌려 보지 않았습니다 |
 | IDE | [dev-setup/ide.md](dev-setup/ide.md)의 절차를 이 저장소로 직접 따라 해 보지 않았습니다 |
 

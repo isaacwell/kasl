@@ -30,6 +30,12 @@ async function fillLong(page: Page): Promise<void> {
   await expect(editorArea(page)).toContainText('마지막 문단입니다.');
 }
 
+/** 편집기의 상태에 있는 커서의 자리. 브라우저가 화면에서 먼저 옮긴 커서는 편집기가 받아들인 뒤에 여기에 나타난다 */
+const caret = (page: Page) =>
+  editorArea(page).evaluate(
+    (element) => (element as unknown as { editor: TiptapLike }).editor.state.selection.from,
+  );
+
 async function box(locator: Locator) {
   const found = await locator.boundingBox();
   expect(found).not.toBeNull();
@@ -136,12 +142,12 @@ test.describe('본문 편집기의 높이', () => {
       expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
       await expect(editorArea(page).locator('blockquote')).toContainText('덧붙임');
       // 커서를 끝에서 처음으로 옮겨도 처음 줄과 도구 모음이 함께 보인다
-      // Firefox에서는 글을 넣은 뒤 약 0.1초 안에 누른 Ctrl+Home이 되돌려진다(높이 한도가 없어도 같다). 사람은 그보다 늦게 누르므로
-      // 옮겨질 때까지 누른다
+      // ProseMirror는 편집 영역이 초점을 받고 0.2초 안에 커서가 글의 처음으로 가면 브라우저가 초점을 주며 옮긴 것으로 보고 되돌린다. 위의
+      // 클릭부터 여기까지가 그보다 짧으면 Ctrl+Home도 되돌려지므로 옮겨질 때까지 누른다. 화면은 되돌리기 전에 잠깐 처음을 보이므로
+      // 스크롤한 자리가 아니라 편집기가 받아들인 커서를 본다
       await expect(async () => {
         await page.keyboard.press('ControlOrMeta+Home');
-        const { y } = await box(editorArea(page).getByText('처음 제목'));
-        expect(y).toBeGreaterThanOrEqual(0);
+        expect(await caret(page)).toBe(1);
       }).toPass({ timeout: 5000 });
       await expectInWindow(page, editorArea(page).getByText('처음 제목'));
       await expectInWindow(page, toolbar(page));

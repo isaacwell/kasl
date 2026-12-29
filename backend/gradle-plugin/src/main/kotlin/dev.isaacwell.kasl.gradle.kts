@@ -478,10 +478,25 @@ val frontendInstall =
         workingDir = kasl.frontendDir.get().asFile
         // 의존성의 설치 스크립트(preinstall·install·postinstall)를 돌리지 않는다. 공급망 공격이 흔히 쓰는 길이다
         commandLine(ChildProcesses.npm(), "ci", "--ignore-scripts")
+        // 새 사이트에는 잠금 파일이 없다(생성기가 만들지 않는다). 건너뛰면 뒤의 npm 명령이 "not found"로만 실패해 까닭을 알 수 없으므로,
+        // 설치할 의존성이 있는데 잠금 파일이 없으면 만드는 법을 알리며 여기서 멈춘다
+        val needsLock = {
+            val packageJson = workingDir.resolve("package.json")
+            !workingDir.resolve("package-lock.json").isFile &&
+                packageJson.isFile &&
+                Regex("\"(devD|d)ependencies\"").containsMatchIn(packageJson.readText())
+        }
         onlyIf("프론트를 빌드하고 node_modules가 없을 때") {
             kasl.frontendBuild.get() &&
-                workingDir.resolve("package-lock.json").isFile &&
+                (workingDir.resolve("package-lock.json").isFile || needsLock()) &&
                 !workingDir.resolve("node_modules").isDirectory
+        }
+        doFirst {
+            if (needsLock()) {
+                throw GradleException(
+                    "프론트의 잠금 파일(package-lock.json)이 없습니다. 처음 한 번 ./kasl update dependency-locks로 만들고 커밋한 뒤 다시 실행하세요.",
+                )
+            }
         }
     }
 val frontendBuild =

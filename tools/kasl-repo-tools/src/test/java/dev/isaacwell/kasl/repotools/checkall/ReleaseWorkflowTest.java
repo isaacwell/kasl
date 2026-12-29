@@ -250,6 +250,26 @@ class ReleaseWorkflowTest {
         }
 
         @Test
+        @DisplayName("새 사이트를 확인하는 두 작업은 사이트의 README처럼 잠금 파일을 만든 뒤에 빌드한다(생성기는 잠금 파일을 만들지 않아 프론트 설치가 멈춘다)")
+        void newSite_locksBeforeBuild() throws IOException {
+            for (String name : List.of("verify-attachments", "verify-registry")) {
+                // Given
+                List<Map<Object, Object>> steps = steps(job(name));
+
+                // When
+                int locks = indexOf(steps, "만든 사이트의 잠금 파일");
+                int build = indexOf(steps, "만든 사이트의 빌드");
+
+                // Then
+                assertThat(locks).as(name)
+                        .isLessThan(build);
+                assertThat(steps.get(locks)).as(name)
+                        .containsEntry("run", "./kasl update dependency-locks")
+                        .containsEntry("working-directory", "site");
+            }
+        }
+
+        @Test
         @DisplayName("작업 사이의 파일은 이름이 아니라 만든 작업이 낸 아티팩트 id로 받고, 바로 뒤에 그 작업이 낸 sha256으로 체크섬 목록을 확인한다")
         void artifacts_byIdAndChecksum() throws IOException {
             // Given

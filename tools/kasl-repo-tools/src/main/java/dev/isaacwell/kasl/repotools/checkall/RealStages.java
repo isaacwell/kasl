@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import dev.isaacwell.kasl.devtools.core.FileOps;
 import dev.isaacwell.kasl.devtools.core.FrontendModules;
 import dev.isaacwell.kasl.devtools.core.Os;
 import dev.isaacwell.kasl.devtools.core.Tools;
@@ -98,6 +99,20 @@ final class RealStages implements StageTable {
         return options.traceFirstRun() ? List.of() : List.of(FailedRerun.OPTION);
     }
 
+    /**
+     * 화면 E2E·실제 서버 E2E 명령의 환경 변수: 준비가 만든 것을 쓰고, 첫 실패의 자료를 단계의 기록 옆 {@code <단계>-first-failures/}에 남긴다. CI는 기록 폴더만 첨부로
+     * 올리므로 Playwright의 결과 폴더에 둔 것은 남지 않는다. 앞선 실행의 자료는 여기서 지운다.
+     */
+    static Map<String, String> e2eEnv(Path log) {
+        String step = log.getFileName()
+                .toString()
+                .replaceFirst("\\.log$", "");
+        Path evidence = log.resolveSibling(step + "-first-failures")
+                .toAbsolutePath();
+        FileOps.deleteRecursively(evidence);
+        return Map.of("KASL_E2E_SKIP_BUILD", "1", FailedRerun.EVIDENCE_ENV, evidence.toString());
+    }
+
     /** 실제 서버 E2E에 넘길 엔진 옵션: 세 엔진이면 {@value EngineScope#OPTION}, 기본이면 Chromium의 {@code --project}. */
     static String realEngineArg(Options options) {
         return options.everyEngine() ? EngineScope.OPTION : "--project=" + EngineScope.DEFAULT;
@@ -105,7 +120,6 @@ final class RealStages implements StageTable {
 
     @Override
     public StageJob job(String step, Options options, int workers) {
-        Map<String, String> skipBuild = Map.of("KASL_E2E_SKIP_BUILD", "1");
         Stages.UiTask ui = Stages.ui(step);
         if (ui != null) {
             // 가짜 API 화면 E2E는 엔진 하나짜리 test ui다: 브라우저는 작업마다 자기 컨테이너, Playwright 테스트 러너와 개발 서버는 이 PC.
@@ -117,7 +131,7 @@ final class RealStages implements StageTable {
             }
             command.add("--workers=" + workers);
             command.addAll(recordingArgs(options));
-            return io -> all(() -> ensureFrontendModules(io), () -> io.exec(command, skipBuild));
+            return io -> all(() -> ensureFrontendModules(io), () -> io.exec(command, e2eEnv(io.logFile())));
         }
         return switch (step) {
             // gitleaks(지금 트리의 비밀 값) 다음 규칙 검사(비밀 값·개인정보 형식, 내부 주소, 금지 단어)
@@ -147,7 +161,7 @@ final class RealStages implements StageTable {
                 List<String> command = kaslDev("test", "e2e", "demo");
                 command.add(realEngineArg(options));
                 command.addAll(recordingArgs(options));
-                yield io -> all(() -> ensureFrontendModules(io), () -> io.exec(command, skipBuild));
+                yield io -> all(() -> ensureFrontendModules(io), () -> io.exec(command, e2eEnv(io.logFile())));
             }
             default -> throw new IllegalArgumentException("모르는 단계: " + step);
         };

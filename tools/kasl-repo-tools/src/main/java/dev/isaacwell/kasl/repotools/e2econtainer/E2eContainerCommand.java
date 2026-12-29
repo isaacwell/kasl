@@ -226,7 +226,8 @@ public final class E2eContainerCommand implements CommandAction {
         if (!rerun) {
             return playwright.run(List.of(), Map.of(), output);
         }
-        return FailedRerun.run(label, output, playwright, context.out());
+        return FailedRerun.run(label, output, playwright,
+                FailedRerun.Evidence.of(context.env(FailedRerun.EVIDENCE_ENV), null), context.out());
     }
 
     /** 엔진 하나로 혼자 도는 실행의 일꾼 수를 정하고 알린다({@link Workers#standalone}). */

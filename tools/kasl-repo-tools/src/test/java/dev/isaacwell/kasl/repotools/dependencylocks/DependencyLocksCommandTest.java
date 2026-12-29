@@ -61,7 +61,7 @@ class DependencyLocksCommandTest {
         @Override
         public int run(List<String> command, Path dir) {
             Path init = root.resolve(DependencyLocksCommand.INIT_SCRIPT_DIR)
-                    .resolve("resolve-locks.init.gradle");
+                    .resolve(DependencyLocksCommand.INIT_SCRIPT);
             initScriptSeen |= Files.isRegularFile(init);
             String line = String.join(" ", command)
                     .replace(root.resolve("gradlew")

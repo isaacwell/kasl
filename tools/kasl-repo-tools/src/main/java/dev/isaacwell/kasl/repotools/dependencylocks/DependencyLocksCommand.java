@@ -1,6 +1,7 @@
 package dev.isaacwell.kasl.repotools.dependencylocks;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -8,6 +9,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
@@ -104,30 +106,8 @@ public final class DependencyLocksCommand implements CommandAction {
      */
     static final List<String> SIGNING_ENV = List.of("KASL_SIGNING_KEY", "KASL_SIGNING_PASSWORD");
 
-    /** 잠금 파일을 쓰고 확인하는 init 스크립트. 사용자의 빌드 파일을 고치지 않고 모든 프로젝트와 포함 빌드에 작업 둘을 더한다. */
-    static final String INIT_SCRIPT = """
-            // ./kasl-repo update dependency-locks backend가 잠시 쓰는 init 스크립트. 끝나면 지운다.
-            // kaslResolveLockGraph: 풀 수 있는 설정의 의존성 그래프만 푼다(--write-locks와 함께. 파일은 받지 않는다)
-            // kaslResolveLockFiles: 풀 수 있는 설정의 파일까지 받는다(엄격한 의존성 검증과 함께)
-            allprojects {
-                def graph = tasks.register("kaslResolveLockGraph") {
-                    notCompatibleWithConfigurationCache("설정을 실행할 때 풉니다")
-                    doLast {
-                        project.configurations.findAll { it.canBeResolved }.each { it.incoming.resolutionResult.allComponents }
-                    }
-                }
-                def files = tasks.register("kaslResolveLockFiles") {
-                    notCompatibleWithConfigurationCache("설정을 실행할 때 풉니다")
-                    doLast {
-                        project.configurations.findAll { it.canBeResolved }.each { it.incoming.files.files }
-                    }
-                }
-                if (project == rootProject) {
-                    graph.configure { dependsOn(gradle.includedBuilds.collect { it.task(":kaslResolveLockGraph") }) }
-                    files.configure { dependsOn(gradle.includedBuilds.collect { it.task(":kaslResolveLockFiles") }) }
-                }
-            }
-            """;
+    /** 잠금 파일을 쓰고 확인하는 init 스크립트(리소스). 사용자의 빌드 파일을 고치지 않고 모든 프로젝트와 포함 빌드에 작업 둘을 더한다. CI의 Gradle 캐시 저장 작업도 쓴다. */
+    static final String INIT_SCRIPT = "resolve-locks.init.gradle";
 
     /** init 스크립트를 두는 곳(끝나면 폴더째 지운다). */
     static final String INIT_SCRIPT_DIR = "build/update-dependency-locks";
@@ -287,10 +267,13 @@ public final class DependencyLocksCommand implements CommandAction {
             return verification.run(root, out, false, options.force(), options.keep(), false);
         }
         Path initDir = root.resolve(INIT_SCRIPT_DIR);
-        Path init = initDir.resolve("resolve-locks.init.gradle");
+        Path init = initDir.resolve(INIT_SCRIPT);
         FileOps.deleteRecursively(initDir);
         Files.createDirectories(initDir);
-        Files.writeString(init, INIT_SCRIPT, StandardCharsets.UTF_8);
+        try (InputStream script = Objects
+                .requireNonNull(DependencyLocksCommand.class.getResourceAsStream(INIT_SCRIPT))) {
+            Files.copy(script, init);
+        }
         try {
             out.println("== 백엔드 ①: Gradle 잠금 파일(느슨한 검증, 의존성 그래프만 풉니다)");
             int code = step(context, gradle(root, init, "lenient", "--write-locks", "kaslResolveLockGraph"), root);

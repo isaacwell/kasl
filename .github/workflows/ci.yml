@@ -6,8 +6,7 @@
 #   (kasl-repo-tools의 CiWorkflowTest가 본다). 화면 E2E는 코어를 엔진마다 작업 하나로, 데모를 묶음 하나(ui-demo)로 둔다.
 # - release.yml이 태그에서 이 워크플로를 불러(workflow_call) 전체 검사를 통과한 커밋만 패키지로 만든다. 그래서 태그에서는 따로 돌지 않는다.
 # - required 작업이 모든 작업의 결과를 모은다. 브랜치 보호의 필수 검사는 이것 하나만 둔다.
-# - 건너뛴 검사는 아직 실패로 치지 않는다(--fail-on-skipped를 주지 않는다): 첫 릴리스 전에는 new-site의 템플릿 지문, upgrade의 기준선,
-#   schema-sql의 릴리스된 파일 목록, public-api의 비교가 늘 건너뛴다. 첫 release freeze PR에서 모든 단계에 --fail-on-skipped를 켠다.
+# - 건너뛴 검사도 실패로 친다(--fail-on-skipped): 도구를 받지 못했거나 비교할 기준이 없어 보지 못한 검사가 통과로 보이지 않게 한다.
 # - macOS·Windows 러너: 개발용 명령(kasl-devtools, kasl-repo-tools, 새 사이트 생성기, 운영자 명령)의 테스트로 OS 전용 실패를 잡는다.
 #   컨테이너가 필요한 OS 확인(check os)은 실제 Windows·macOS PC에서 릴리스 전에 돌린다(러너에서는 돌리지 않는다).
 # - Action은 GitHub가 만든 것만 쓰고 커밋 해시로 고정한다(뒤의 주석이 그 태그). 그 밖의 도구(uv)는 공식 릴리스를 받아 고정한 sha256을 대조한다.
@@ -102,9 +101,9 @@ jobs:
           GRADLE_OPTS: -Dorg.gradle.daemon=false
         run: |
           if [ "$STAGE" = leaks ]; then
-            ./kasl-repo check all --only leaks --require-gitleaks
+            ./kasl-repo check all --only leaks --require-gitleaks --fail-on-skipped
           else
-            ./kasl-repo check all --only "$STAGE" --all-engines
+            ./kasl-repo check all --only "$STAGE" --all-engines --fail-on-skipped
           fi
       # push한 커밋은 이력째 공개되므로 지금 트리만이 아니라 커밋 범위도 본다: gitleaks git 방식과 private-path 규칙(내부 문서·사전 검증 코드 경로)
       # PR은 기준 브랜치에서 PR 끝까지, main push는 앞 커밋부터, 그 밖(태그에서 불릴 때, 매일 밤, 손으로)과 앞 커밋이 없을 때는 이력 전체

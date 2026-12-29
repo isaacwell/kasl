@@ -266,14 +266,7 @@ Windows·macOS에서 OS에 따라 달라지는 경로(프로세스 띄우기와 
 
 화면 E2E(`ui-*`)와 실제 서버 E2E(`e2e`)의 기본은 Chromium 하나입니다. Firefox·WebKit의 단계는 요약에 "돌리지 않음(기본은 Chromium)"으로 나오고, "브라우저 엔진" 줄이 돌리지 않은 엔진을 알립니다. 건너뛴 검사로 세지 않고 실패도 아닙니다. 세 엔진은 `--all-engines`, 릴리스·공개 전의 `--strict`, CI에서 돕니다.
 
-첫 릴리스 전에는 `--strict`가 통과하지 않습니다. 다음 네 검사가 늘 건너뛰기 때문입니다.
-
-- `new-site`: 템플릿 지문을 비교할 릴리스한 버전이 없습니다(`scripts/skeleton-released.txt`가 비어 있음).
-- `upgrade`: 업그레이드 기준선이 없습니다(`scripts/upgrade/baselines/`가 비어 있음).
-- `schema-sql`: 릴리스된 스키마 변경 파일 목록이 비어 있습니다(`scripts/migrations-released.txt`).
-- `public-api`: 사이트용 API 목록을 비교할 릴리스한 버전이 없습니다(`scripts/public-api-released.txt`가 비어 있음).
-
-그래서 첫 `release freeze` 전에는 "전체 검사 통과(건너뛴 검사 4건: new-site,upgrade,schema-sql,public-api)"이고 건너뛴 이유가 위 넷뿐이면 통과로 봅니다. 첫 `release freeze` PR부터는 CI도 `--fail-on-skipped`로 돌려 건너뛴 검사가 하나도 없어야 합니다.
+CI는 모든 단계를 `--fail-on-skipped`로 돌립니다. 건너뛴 검사가 하나라도 있으면 실패합니다.
 
 ### 앞 단계
 
@@ -358,7 +351,6 @@ Windows·macOS에서 OS에 따라 달라지는 경로(프로세스 띄우기와 
 | gitleaks 이미지를 받지 못했습니다 | 인터넷 연결과 Podman을 확인하고 다시 돌립니다(고정 이미지는 `tools/kasl-devtools/src/main/resources/kasl/check-images.env`) |
 | squawk를 받지 못했습니다 | uv를 설치하고(없으면) 인터넷 연결을 확인한 뒤 다시 돌립니다(고정 버전은 `check-images.env`의 `PYPI_SQUAWK`) |
 | 브라우저 컨테이너 이미지를 받지 못했습니다(`check all`은 브라우저 단계를 선택했으면 시작하기 전에 받고, 받지 못하면 건너뛰지 않고 멈춥니다) | 인터넷 연결과 Podman을 확인하고 다시 돌립니다. 미리 받으려면 `./kasl-repo pull images browsers` |
-| 릴리스된 스키마 목록, 업그레이드 기준선, 사이트용 API를 비교할 릴리스한 버전이 없습니다 | 첫 릴리스 전이라 지금은 늘 건너뜁니다 |
 
 통과한 단계는 `./kasl-repo check expected`가 그 기록의 "돌지 않은 테스트의 수"를 고정값(`scripts/check-expected.txt`)과 비교합니다. 이 명령은 `./kasl-repo check all`이 부르는 것이라 명령 목록에는 보이지 않고 `./kasl-repo help check`에만 보입니다.
 

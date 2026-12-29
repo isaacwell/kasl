@@ -30,8 +30,9 @@ import dev.isaacwell.kasl.devtools.core.FileOps;
  * 릴리스 첨부 파일을 만든다: {@code build packages}가 {@link LocalPackages}로 폴더 저장소와 npm 패키지 파일을 만든 뒤 {@value #DIR}에
  * <ul>
  * <li>{@code kasl-maven-repo-<버전>.zip}: 폴더 저장소({@value LocalPackages#REPO})에서 이 버전의 폴더({@code …/<버전>/})에 든 파일만 묶은 Maven
- * 저장소 구조의 zip. {@code maven-metadata*}는 넣지 않는다(버전을 지정해 받는 쪽은 쓰지 않고, 다른 버전의 기록이 섞인다). Central Publisher Portal이 Maven
- * 저장소 구조의 zip을 받으므로 이 zip을 그대로 Maven Central에 올린다(서명 {@code .asc}는 키가 있을 때 빌드가 붙인다). 받은 사람은 풀어서 새 사이트 생성기의
+ * 저장소 구조의 zip. {@code maven-metadata*}는 넣지 않는다(버전을 지정해 받는 쪽은 쓰지 않고, 다른 버전의 기록이 섞인다). {@code .sha256}과 {@code .sha512}도
+ * 넣지 않는다(Maven Central은 {@code .md5}와 {@code .sha1}만 요구하고, 조직이 한 달에 올리는 파일 수를 체크섬까지 세어 제한한다). Central Publisher Portal이
+ * Maven 저장소 구조의 zip을 받으므로 이 zip을 그대로 Maven Central에 올린다(서명 {@code .asc}는 키가 있을 때 빌드가 붙인다). 받은 사람은 풀어서 새 사이트 생성기의
  * {@code --kasl-repo}로 준다.
  * <li>npm 패키지 파일 둘({@code isaacwell-kasl-<버전>.tgz}, {@code isaacwell-kasl-config-<버전>.tgz}): 생성기의 {@code --npm-dir}로
  * 준다.
@@ -154,7 +155,7 @@ public final class ReleaseAttachments {
         return List.copyOf(files);
     }
 
-    /** 폴더 저장소에서 묶을 파일(zip 안의 이름 → 파일): 바로 위 폴더가 이 버전인 파일, {@code maven-metadata*} 제외. */
+    /** 폴더 저장소에서 묶을 파일(zip 안의 이름 → 파일): 바로 위 폴더가 이 버전인 파일, {@code maven-metadata*}와 선택 체크섬 제외. */
     static SortedMap<String, Path> repoEntries(Path repo, String version) throws IOException {
         TreeMap<String, Path> entries = new TreeMap<>();
         if (!Files.isDirectory(repo)) {
@@ -166,14 +167,17 @@ public final class ReleaseAttachments {
                             .getFileName()
                             .toString()
                             .equals(version))
-                    .filter(file -> !file.getFileName()
-                            .toString()
-                            .startsWith("maven-metadata"))
+                    .filter(file -> isBundled(file.getFileName()
+                            .toString()))
                     .forEach(file -> entries.put(repo.relativize(file)
                             .toString()
                             .replace('\\', '/'), file));
         }
         return entries;
+    }
+
+    private static boolean isBundled(String name) {
+        return !name.startsWith("maven-metadata") && !name.endsWith(".sha256") && !name.endsWith(".sha512");
     }
 
     private static void writeZip(Path zip, SortedMap<String, Path> entries) throws IOException {

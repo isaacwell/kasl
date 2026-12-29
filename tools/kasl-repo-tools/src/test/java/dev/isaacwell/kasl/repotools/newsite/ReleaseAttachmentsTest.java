@@ -38,6 +38,9 @@ class ReleaseAttachmentsTest {
         write(group.resolve("kasl-core/1.0.0/kasl-core-1.0.0.jar"), "core");
         write(group.resolve("kasl-core/1.0.0/kasl-core-1.0.0.pom"), "pom");
         write(group.resolve("kasl-core/1.0.0/kasl-core-1.0.0.pom.asc"), "sig");
+        for (String checksum : List.of("md5", "sha1", "sha256", "sha512")) {
+            write(group.resolve("kasl-core/1.0.0/kasl-core-1.0.0.jar." + checksum), checksum);
+        }
         write(group.resolve("kasl-core/0.9.0/kasl-core-0.9.0.jar"), "old");
         write(group.resolve("kasl-core/maven-metadata.xml"), "meta");
         write(group.resolve("kasl-new-site/1.0.0/kasl-new-site-1.0.0.jar"), "generator");
@@ -84,7 +87,7 @@ class ReleaseAttachmentsTest {
         }
 
         @Test
-        @DisplayName("Maven 저장소 묶음에는 이 버전 폴더의 파일만 들고 다른 버전과 maven-metadata는 들지 않는다")
+        @DisplayName("Maven 저장소 묶음에는 이 버전 폴더의 파일만 들고 다른 버전, maven-metadata, Maven Central이 요구하지 않는 체크섬(.sha256, .sha512)은 들지 않는다")
         void create_givenOtherVersionsAndMetadata_zipsOnlyThisVersion(@TempDir Path root) throws Exception {
             // Given
             createRoot(root, "1.0.0", "1.0.0");
@@ -96,6 +99,8 @@ class ReleaseAttachmentsTest {
             assertThat(zipNames(root.resolve("build/release/kasl-maven-repo-1.0.0.zip"))).containsExactly(
                     "dev/isaacwell/kasl/base/dev.isaacwell.kasl.base.gradle.plugin/1.0.0/dev.isaacwell.kasl.base.gradle.plugin-1.0.0.pom",
                     "dev/isaacwell/kasl/kasl-core/1.0.0/kasl-core-1.0.0.jar",
+                    "dev/isaacwell/kasl/kasl-core/1.0.0/kasl-core-1.0.0.jar.md5",
+                    "dev/isaacwell/kasl/kasl-core/1.0.0/kasl-core-1.0.0.jar.sha1",
                     "dev/isaacwell/kasl/kasl-core/1.0.0/kasl-core-1.0.0.pom",
                     "dev/isaacwell/kasl/kasl-core/1.0.0/kasl-core-1.0.0.pom.asc",
                     "dev/isaacwell/kasl/kasl-new-site/1.0.0/kasl-new-site-1.0.0.jar");

@@ -1,0 +1,3 @@
+#!/bin/bash
+# 가짜 gpgconf: 적기만 한다(이 PC의 gpg-agent를 건드리지 않는다).
+echo "gpgconf $*" >>"$FAKE/calls"

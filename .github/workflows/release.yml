@@ -30,6 +30,9 @@
 #
 # - 서명 키는 Gradle과 의존성의 코드가 도는 작업에 주지 않는다: publish 작업이 gpg로 묶음 안의 파일에 서명한다(의존성의 코드가 키를 읽지 못하게).
 # - Maven Central에는 Central Publisher Portal의 올리기 API로 Maven 저장소 모양의 zip(릴리스 첨부 묶음과 같은 파일)을 올린다.
+#   묶음에는 Central이 요구하는 .md5와 .sha1만 넣고 선택인 .sha256과 .sha512는 넣지 않는다: Central은 조직이 한 달에 올리는 파일 수를 제한하고
+#   서명과 체크섬도 센다. 첨부 파일의 sha256은 SHA256SUMS에 있다.
+#   https://central.sonatype.org/publish/requirements/ , https://central.sonatype.org/publish/maven-central-publishing-limits/
 #   https://central.sonatype.org/publish/publish-portal-api/ , https://central.sonatype.org/publish/publish-portal-upload/
 # - Action은 커밋 해시로 고정한다(뒤의 주석이 그 태그). 권한은 작업마다 필요한 것만 준다. 캐시를 쓰지 않는다(결과만 넘기는 gate의 ci.yml은 읽는다).
 # - 비밀 값(release 환경): KASL_SIGNING_KEY(ASCII armor 비밀 키), KASL_SIGNING_PASSWORD, CENTRAL_TOKEN_USERNAME,
@@ -282,15 +285,21 @@ jobs:
           KASL_SIGNING_PASSWORD: ${{ secrets.KASL_SIGNING_PASSWORD }}
         run: |
           set -euo pipefail
+          bundle="$RUNNER_TEMP/bundle"
+          mkdir "$bundle"
+          unzip -q "release/kasl-maven-repo-$VERSION.zip" -d "$bundle"
+          extra="$(find "$bundle" -type f \( -name '*.sha256' -o -name '*.sha512' \) -printf '%P\n' | LC_ALL=C sort)"
+          if [ -n "$extra" ]; then
+            printf '%s\n' "$extra" >&2
+            echo "Maven 저장소 묶음에 .sha256·.sha512가 있습니다. Maven Central의 한 달 파일 수를 쓰는 선택 파일이므로 넣지 않습니다(ReleaseAttachments). 이번 시도에서는 아무것도 올리지 않았습니다" >&2
+            exit 1
+          fi
           export GNUPGHOME="$RUNNER_TEMP/gnupg"
           mkdir -m 700 "$GNUPGHOME"
           printf '%s' "$KASL_SIGNING_KEY" | gpg --batch --import
           passphrase="$RUNNER_TEMP/passphrase"
           (umask 077 && printf '%s' "$KASL_SIGNING_PASSWORD" >"$passphrase")
-          bundle="$RUNNER_TEMP/bundle"
-          mkdir "$bundle"
-          unzip -q "release/kasl-maven-repo-$VERSION.zip" -d "$bundle"
-          find "$bundle" -type f ! -name '*.asc' ! -name '*.md5' ! -name '*.sha1' ! -name '*.sha256' ! -name '*.sha512' -print0 |
+          find "$bundle" -type f ! -name '*.asc' ! -name '*.md5' ! -name '*.sha1' -print0 |
             while IFS= read -r -d '' file; do
               gpg --batch --yes --pinentry-mode loopback --passphrase-file "$passphrase" --armor --detach-sign "$file"
             done

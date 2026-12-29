@@ -16,6 +16,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+import java.util.zip.ZipOutputStream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -25,8 +28,9 @@ import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * 릴리스 워크플로의 단계에 적힌 셸을 그대로 꺼내 가짜 {@code npm}·{@code curl}·{@code gh}({@code src/test/resources/release-workflow/})와 함께
- * 돌린다. 진짜 레지스트리와 GitHub에는 닿지 않는다. 기다리는 시간은 단계의 환경 변수({@code POLL_SECONDS}, {@code DEADLINE_SECONDS})를 덮어써 줄인다.
+ * 릴리스 워크플로의 단계에 적힌 셸을 그대로 꺼내 가짜
+ * {@code npm}·{@code curl}·{@code gh}·{@code gpg}({@code src/test/resources/release-workflow/})와 함께 돌린다. 진짜 레지스트리와
+ * GitHub에는 닿지 않는다. 기다리는 시간은 단계의 환경 변수({@code POLL_SECONDS}, {@code DEADLINE_SECONDS})를 덮어써 줄인다.
  */
 @EnabledOnOs(value = OS.LINUX, disabledReason = "릴리스 워크플로의 단계는 리눅스 러너의 bash와 jq로 실행됩니다")
 class ReleaseWorkflowShellTest {
@@ -59,7 +63,7 @@ class ReleaseWorkflowShellTest {
             fake = Files.createDirectory(dir.resolve("fake"));
             Files.createDirectory(dir.resolve("temp"));
             Files.createDirectory(dir.resolve("bin"));
-            for (String name : List.of("curl", "npm", "gh")) {
+            for (String name : List.of("curl", "npm", "gh", "gpg", "gpgconf")) {
                 Path file = dir.resolve("bin")
                         .resolve(name);
                 try (InputStream in = Objects.requireNonNull(ReleaseWorkflowShellTest.class.getResourceAsStream(
@@ -285,6 +289,68 @@ class ReleaseWorkflowShellTest {
             assertThat(output).hasContent("sha256=" + runner.hex("SHA-256", "SHA256SUMS"));
             assertCode(runner.run("npm-public", "체크섬", Map.of("CHECKSUMS_SHA256", runner.hex("SHA-256",
                     "SHA256SUMS"))), 0);
+        }
+    }
+
+    @Nested
+    @DisplayName("Maven 파일에 서명 단계 테스트")
+    class SignTest {
+
+        private static final String BUNDLE = "release/kasl-maven-repo-0.1.0.zip";
+
+        private static final String JAR = "dev/isaacwell/kasl/kasl-core/0.1.0/kasl-core-0.1.0.jar";
+
+        private static Run sign(Runner runner, String... files) throws IOException, InterruptedException {
+            try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(runner.dir.resolve(BUNDLE)))) {
+                for (String file : files) {
+                    zip.putNextEntry(new ZipEntry(file));
+                    zip.write(file.getBytes(StandardCharsets.UTF_8));
+                    zip.closeEntry();
+                }
+            }
+            return runner.run("publish", "Maven 파일에 서명", Map.of("GITHUB_WORKSPACE", runner.dir.toString()));
+        }
+
+        private static List<String> names(Runner runner) throws IOException {
+            try (ZipFile zip = new ZipFile(runner.dir.resolve(BUNDLE)
+                    .toFile())) {
+                return zip.stream()
+                        .map(ZipEntry::getName)
+                        .toList();
+            }
+        }
+
+        @Test
+        @DisplayName("체크섬이 아닌 파일에만 서명을 붙여 묶음을 다시 만들고, 키와 비밀번호 파일을 남기지 않는다")
+        void sign_addsOnlySignatures(@TempDir Path temp) throws IOException, InterruptedException {
+            // Given
+            Runner runner = new Runner(temp);
+
+            // When
+            Run result = sign(runner, JAR, JAR + ".md5", JAR + ".sha1");
+
+            // Then
+            assertCode(result, 0);
+            assertThat(names(runner)).containsExactly(JAR, JAR + ".asc", JAR + ".md5", JAR + ".sha1");
+            assertThat(runner.dir.resolve("temp/gnupg")).doesNotExist();
+            assertThat(runner.dir.resolve("temp/passphrase")).doesNotExist();
+        }
+
+        @Test
+        @DisplayName("묶음에 Maven Central이 요구하지 않는 체크섬(.sha256, .sha512)이 있으면 키를 꺼내기 전에 멈춘다")
+        void sign_optionalChecksums_fails(@TempDir Path temp) throws IOException, InterruptedException {
+            for (String checksum : List.of(".sha256", ".sha512")) {
+                // Given
+                Runner runner = new Runner(temp);
+
+                // When
+                Run result = sign(runner, JAR, JAR + ".md5", JAR + ".sha1", JAR + checksum);
+
+                // Then
+                assertCode(result, 1);
+                assertThat(result.out()).contains(JAR + checksum, "아무것도 올리지 않았습니다");
+                assertThat(runner.calls("gpg")).isEmpty();
+            }
         }
     }
 

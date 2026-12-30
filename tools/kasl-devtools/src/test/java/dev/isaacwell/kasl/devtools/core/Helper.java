@@ -35,6 +35,8 @@ public final class Helper {
                 .info()
                 .command()
                 .orElse("java"));
+        // 실제로 띄우는 앱과 같이 UTF-8로 찍는다. 없으면 Windows에서 한글이 물음표가 된다
+        command.addAll(Proc.UTF8_OUTPUT);
         command.add("-cp");
         command.add(System.getProperty("java.class.path"));
         command.add(Helper.class.getName());

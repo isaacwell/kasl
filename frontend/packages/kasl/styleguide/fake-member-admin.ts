@@ -165,6 +165,7 @@ function detail(state: MemberState, member: FakeMember, now: number): Api['Membe
         member.extensions[extension.key] ?? null,
       ]),
     ),
+    unreadableExtensions: [],
     version: member.version,
   };
 }
@@ -420,7 +421,7 @@ function routeMembers(
       throw new Problem(
         409,
         'recipients-changed',
-        '확인하는 동안 받는 사람의 수가 바뀌었습니다. 아무것도 발송하지 않았습니다.',
+        '확인하는 동안 받는 사람의 수가 변경되었습니다. 아무것도 발송하지 않았습니다.',
       );
     }
     const sent = { id: (last?.id ?? 0) + 1, recipientCount, recordedAt: iso(Date.now()) };
@@ -460,7 +461,7 @@ function routeMembers(
       );
     }
     if (how === 'OTHER' && text(body['methodNote']) === '') {
-      throw fieldError('methodNote', '방법이 기타이면 어떤 방법인지 200자 안으로 적어 주세요.');
+      throw fieldError('methodNote', '방법이 기타이면 어떤 방법인지 200자 안으로 입력해 주세요.');
     }
     refuseIdNumber('methodNote', text(body['methodNote']));
     const receivedOn = text(body['receivedOn']);
@@ -527,7 +528,7 @@ function routeMembers(
     host.sendMail(member.email, '[데모문화재단] 회원 이용계약이 해지되었습니다', [
       '회원님의 이용계약을 해지하고 계정을 삭제했습니다.',
       `사유: ${notice}`,
-      '삭제한 계정은 복구할 수 없습니다. 해지한 이유를 문의하시려면 이용약관에 적힌 문의처로 연락해 주세요.',
+      '삭제한 계정은 복구할 수 없습니다. 해지한 이유를 문의하시려면 이용약관에 기재된 문의처로 연락해 주세요.',
       `${host.origin}/terms`,
     ]);
     removeMember(state, member, body['contentChoice'] === 'DELETE');
@@ -553,7 +554,7 @@ function routeMembers(
     host.sendMail(member.email, '[데모문화재단] 회원 이용이 정지되었습니다', [
       '회원님의 계정 이용이 정지되었습니다.',
       `사유: ${notice}`,
-      '이의가 있으면 이용약관에 적힌 문의처로 알려 주세요. 확인한 뒤 결과를 알려 드립니다.',
+      '이의가 있으면 이용약관에 기재된 문의처로 알려 주세요. 확인한 뒤 결과를 알려 드립니다.',
       `${host.origin}/terms`,
     ]);
     return changed('SUSPENDED');
@@ -566,7 +567,7 @@ function routeMembers(
     refuseIdNumber('verification', text(body['verification']));
     if (member.termsPrevious.length === 0) {
       throw conflict(
-        '취소할 재동의가 없습니다. 이 회원은 바뀐 이용약관에 다시 동의한 적이 없거나 그 동의가 이미 취소되었습니다.',
+        '취소할 재동의가 없습니다. 이 회원은 변경된 이용약관에 다시 동의한 적이 없거나 그 동의가 이미 취소되었습니다.',
       );
     }
     if (body['agreedVersion'] !== member.termsVersion) throw conflict(STALE_VERSION);
@@ -604,7 +605,7 @@ function routeMembers(
     member.version += 1;
     if (member.identityCheck !== true) {
       host.sendMail(member.email, '[데모문화재단] 사이트 관리자가 2단계 로그인을 껐습니다', [
-        '데모문화재단의 관리자가 회원님 본인의 요청으로 확인하고 계정의 2단계 로그인을 껐습니다.',
+        '데모문화재단의 관리자가 회원님 본인의 요청으로 확인하고 계정의 2단계 로그인을 비활성화했습니다.',
       ]);
     }
     return { status: 200, body: detail(state, member, now) };

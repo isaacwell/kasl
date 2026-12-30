@@ -22,6 +22,7 @@ export { type BreadcrumbItem, type BreadcrumbProps, Breadcrumb } from './Breadcr
 export { type CarouselProps, Carousel } from './Carousel.tsx';
 export { type ChatBubbleProps, type ChatLogProps, ChatBubble, ChatLog } from './ChatBubble.tsx';
 export { type CheckboxGroupProps, type CheckboxOption, CheckboxGroup } from './CheckboxGroup.tsx';
+export { type DateFieldProps, DateField } from './DateField.tsx';
 export { type DisclosureProps, Disclosure } from './Disclosure.tsx';
 export { type FeedProps, Feed } from './Feed.tsx';
 export { type MeterProps, Meter } from './Meter.tsx';
@@ -29,6 +30,7 @@ export { type MultiThumbSliderProps, MultiThumbSlider } from './MultiThumbSlider
 export { type NumberFieldProps, NumberField } from './NumberField.tsx';
 export { type SliderProps, Slider } from './Slider.tsx';
 export { type SpinbuttonProps, Spinbutton } from './Spinbutton.tsx';
+export { type StatusBadgeProps, StatusBadge } from './StatusBadge.tsx';
 export { type TableColumn, type TableProps, Table } from './Table.tsx';
 export { type ToggleButtonProps, ToggleButton, toggleButtonClass } from './ToggleButton.tsx';
 export { type Tone, TONE_CLASS, TONE_ICON, TONE_SURFACE_CLASS, TONE_TEXT_CLASS } from './tone.ts';

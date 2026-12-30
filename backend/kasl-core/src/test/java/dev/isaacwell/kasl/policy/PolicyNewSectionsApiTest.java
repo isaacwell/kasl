@@ -254,7 +254,7 @@ class PolicyNewSectionsApiTest {
         }
 
         @Test
-        @DisplayName("시행 중인 버전을 복사한 초안에서 고치지 않은 조는 직접 고친 항목이 아니다")
+        @DisplayName("시행 중인 버전을 복사한 초안에서 고치지 않은 조는 직접 수정한 항목이 아니다")
         void sections_copiedUntouched_isNotEdited() {
             // Given
             AdminBrowser browser = createSuperAdminBrowser();
@@ -268,7 +268,7 @@ class PolicyNewSectionsApiTest {
         }
 
         @Test
-        @DisplayName("답 없이 처음부터 쓴 초안에서도 템플릿과 내용이 같은 항목은 직접 고친 항목으로 보지 않는다")
+        @DisplayName("답 없이 처음부터 쓴 초안에서도 템플릿과 내용이 같은 항목은 직접 수정한 항목으로 보지 않는다")
         void sections_blankDraftSameAsTemplate_isNotEdited() {
             // Given
             AdminBrowser browser = createSuperAdminBrowser();

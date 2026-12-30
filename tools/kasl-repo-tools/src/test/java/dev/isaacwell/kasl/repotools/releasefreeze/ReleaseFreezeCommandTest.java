@@ -38,6 +38,9 @@ class ReleaseFreezeCommandTest {
     /** 법령 확인 조건을 통과하는 가짜. */
     private static final ReleaseFreezeCommand.Laws LAWS_PASS = (root, version) -> List.of();
 
+    /** 버전 글 조건을 통과하는 가짜. */
+    private static final ReleaseFreezeCommand.Texts TEXTS_PASS = (root, version) -> List.of();
+
     private static Context createContext(Path root, ByteArrayOutputStream err) {
         PrintStream out = new PrintStream(OutputStream.nullOutputStream(), true, StandardCharsets.UTF_8);
         return new Context(new Workspace(root, Workspace.Kind.KASL), root, Map.of(), out,
@@ -107,8 +110,9 @@ class ReleaseFreezeCommandTest {
             List<String> calls = new ArrayList<>();
 
             // When
-            int code = new ReleaseFreezeCommand(createSteps(calls, ""), PASS, LAWS_PASS).run(createContext(root,
-                    new ByteArrayOutputStream()), List.of("0.1.0"));
+            int code = new ReleaseFreezeCommand(createSteps(calls, ""), PASS, LAWS_PASS, TEXTS_PASS)
+                    .run(createContext(root,
+                            new ByteArrayOutputStream()), List.of("0.1.0"));
 
             // Then
             assertThat(code).isEqualTo(Exit.OK);
@@ -128,7 +132,7 @@ class ReleaseFreezeCommandTest {
             List<String> calls = new ArrayList<>();
 
             // When
-            int code = new ReleaseFreezeCommand(createSteps(calls, "schema-sql"), PASS, LAWS_PASS)
+            int code = new ReleaseFreezeCommand(createSteps(calls, "schema-sql"), PASS, LAWS_PASS, TEXTS_PASS)
                     .run(createContext(root,
                             new ByteArrayOutputStream()), List.of("0.1.0"));
 
@@ -145,7 +149,7 @@ class ReleaseFreezeCommandTest {
             Path root = createRoot(dir);
             ByteArrayOutputStream err = new ByteArrayOutputStream();
             ReleaseFreezeCommand command = new ReleaseFreezeCommand(createSteps(new ArrayList<>(), "baseline"), PASS,
-                    LAWS_PASS);
+                    LAWS_PASS, TEXTS_PASS);
 
             // When, Then
             assertThatThrownBy(() -> command.run(createContext(root, err), List.of("0.1.0")))
@@ -163,7 +167,7 @@ class ReleaseFreezeCommandTest {
             Path root = createRoot(dir);
 
             // When
-            int code = new ReleaseFreezeCommand(createSteps(new ArrayList<>(), "skeleton"), PASS, LAWS_PASS)
+            int code = new ReleaseFreezeCommand(createSteps(new ArrayList<>(), "skeleton"), PASS, LAWS_PASS, TEXTS_PASS)
                     .run(createContext(root,
                             new ByteArrayOutputStream()), List.of("0.1.0"));
 
@@ -182,7 +186,8 @@ class ReleaseFreezeCommandTest {
             ByteArrayOutputStream err = new ByteArrayOutputStream();
 
             // When
-            int code = new ReleaseFreezeCommand(createSteps(new ArrayList<>(), "public-api"), PASS, LAWS_PASS)
+            int code = new ReleaseFreezeCommand(createSteps(new ArrayList<>(), "public-api"), PASS, LAWS_PASS,
+                    TEXTS_PASS)
                     .run(createContext(root, err), List.of("0.1.0"));
 
             // Then
@@ -227,7 +232,7 @@ class ReleaseFreezeCommandTest {
                 public int publicApi(Context context, String version) throws Exception {
                     return steps.publicApi(context, version);
                 }
-            }, PASS, LAWS_PASS);
+            }, PASS, LAWS_PASS, TEXTS_PASS);
 
             // When, Then
             assertThatThrownBy(() -> command.run(context, List.of("0.1.0"))).isInstanceOf(DevToolException.class);
@@ -243,7 +248,7 @@ class ReleaseFreezeCommandTest {
             Context context = createContext(root, new ByteArrayOutputStream());
 
             // When
-            new ReleaseFreezeCommand(createSteps(new ArrayList<>(), ""), PASS, LAWS_PASS).run(context,
+            new ReleaseFreezeCommand(createSteps(new ArrayList<>(), ""), PASS, LAWS_PASS, TEXTS_PASS).run(context,
                     List.of("0.1.0"));
             context.cleanups()
                     .runAll();
@@ -260,7 +265,8 @@ class ReleaseFreezeCommandTest {
             Path root = createRoot(dir);
             Files.writeString(root.resolve(BASELINE), "-- 릴리스된 기준선\n", StandardCharsets.UTF_8);
             List<String> calls = new ArrayList<>();
-            ReleaseFreezeCommand command = new ReleaseFreezeCommand(createSteps(calls, ""), PASS, LAWS_PASS);
+            ReleaseFreezeCommand command = new ReleaseFreezeCommand(createSteps(calls, ""), PASS, LAWS_PASS,
+                    TEXTS_PASS);
 
             // When, Then
             assertThatThrownBy(() -> command.run(createContext(root, new ByteArrayOutputStream()), List.of("0.1.0")))
@@ -276,7 +282,7 @@ class ReleaseFreezeCommandTest {
             // Given
             Path root = createRoot(dir);
             ReleaseFreezeCommand command = new ReleaseFreezeCommand(createSteps(new ArrayList<>(), ""), PASS,
-                    LAWS_PASS);
+                    LAWS_PASS, TEXTS_PASS);
 
             // When, Then
             for (List<String> args : List.of(List.<String>of(), List.of("v0.1.0"), List.of("0.1"), List.of("0.1.0.1"),
@@ -294,7 +300,7 @@ class ReleaseFreezeCommandTest {
             List<String> calls = new ArrayList<>();
             ByteArrayOutputStream err = new ByteArrayOutputStream();
             ReleaseFreezeCommand command = new ReleaseFreezeCommand(createSteps(calls, ""),
-                    gateRoot -> List.of("macOS의 OS 확인 기록이 없습니다."), LAWS_PASS);
+                    gateRoot -> List.of("macOS의 OS 확인 기록이 없습니다."), LAWS_PASS, TEXTS_PASS);
 
             // When
             int code = command.run(createContext(root, err), List.of("0.2.0"));
@@ -315,7 +321,7 @@ class ReleaseFreezeCommandTest {
             ReleaseFreezeCommand command = new ReleaseFreezeCommand(createSteps(calls, ""), gateRoot -> {
                 gateCalls.add(gateRoot);
                 return List.of("걸려야 하지 않는다");
-            }, LAWS_PASS);
+            }, LAWS_PASS, TEXTS_PASS);
 
             // When
             int code = command.run(createContext(root, new ByteArrayOutputStream()), List.of("0.1.1"));
@@ -336,7 +342,7 @@ class ReleaseFreezeCommandTest {
                 List<String> calls = new ArrayList<>();
                 ByteArrayOutputStream err = new ByteArrayOutputStream();
                 ReleaseFreezeCommand command = new ReleaseFreezeCommand(createSteps(calls, ""), PASS,
-                        (lawRoot, lawVersion) -> List.of(lawVersion + " 법령 반영이 없습니다."));
+                        (lawRoot, lawVersion) -> List.of(lawVersion + " 법령 반영이 없습니다."), TEXTS_PASS);
 
                 // When
                 int code = command.run(createContext(root, err), List.of(version));
@@ -347,6 +353,27 @@ class ReleaseFreezeCommandTest {
                 assertThat(Files.readString(root.resolve(MIGRATIONS))).isEqualTo("# 옛 목록\n");
                 assertThat(err.toString(StandardCharsets.UTF_8)).contains("  - " + version + " 법령 반영이 없습니다.");
             }
+        }
+
+        @Test
+        @DisplayName("지금 버전을 적은 글이 릴리스할 버전과 다르면 아무 단계도 돌리지 않고 이유를 알린다")
+        void run_textProblems_stopsBeforeSteps(@TempDir Path dir) throws Exception {
+            // Given
+            Path root = createRoot(dir);
+            List<String> calls = new ArrayList<>();
+            ByteArrayOutputStream err = new ByteArrayOutputStream();
+            ReleaseFreezeCommand command = new ReleaseFreezeCommand(createSteps(calls, ""), PASS, LAWS_PASS,
+                    (textRoot, textVersion) -> List.of("README.md: 적힌 버전 0.1.0, 릴리스할 버전 " + textVersion));
+
+            // When
+            int code = command.run(createContext(root, err), List.of("0.2.0"));
+
+            // Then
+            assertThat(code).isEqualTo(Exit.FAIL);
+            assertThat(calls).isEmpty();
+            assertThat(Files.readString(root.resolve(MIGRATIONS))).isEqualTo("# 옛 목록\n");
+            assertThat(err.toString(StandardCharsets.UTF_8))
+                    .contains("  - README.md: 적힌 버전 0.1.0, 릴리스할 버전 0.2.0");
         }
     }
 }

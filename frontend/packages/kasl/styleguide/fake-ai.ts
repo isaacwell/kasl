@@ -163,7 +163,7 @@ export function aiAlerts(state: AiState): Record<string, unknown>[] {
       label: 'AI 사용 한도',
       reason: 'admin',
       message:
-        '관리자 기능의 AI 키가 AI 서비스 업체의 사용 한도에 도달해 작성 보조·번역 초안·챗봇이 멈췄습니다. AI 서비스 업체(Anthropic, OpenAI)의 관리 화면에서 한도를 확인해 주세요.',
+        '관리자 기능의 AI 키가 AI 서비스 업체의 사용 한도에 도달해 작성 보조·번역 초안·챗봇이 중지되었습니다. AI 서비스 업체(Anthropic, OpenAI)의 관리 화면에서 한도를 확인해 주세요.',
       count: null,
       dueOn: null,
       link: 'ai-usage',
@@ -946,7 +946,7 @@ const VISITOR_TEXT = {
     nameLocale: 'ko',
     introLocale: 'ko',
     intro: '사이트에 공개된 내용 안에서 안내해 드립니다.',
-    aiNotice: 'AI가 답변합니다. 답이 정확하지 않을 수 있으니 중요한 내용은 직접 확인해 주세요.',
+    aiNotice: 'AI가 답변합니다. 답변이 정확하지 않을 수 있으니 중요한 내용은 직접 확인해 주세요.',
     privacyNotice:
       '질문은 답변을 만들기 위해 외부 AI 서비스로 전송되므로, 이름·연락처·주민등록번호 같은 개인정보는 입력하지 마세요.',
   },

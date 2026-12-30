@@ -2013,13 +2013,14 @@ function TargetChoices({
       <p id={helpId} className="text-text-muted">
         {help}
       </p>
-      {targets.map((target) => (
+      {targets.map((target, index) => (
         <CheckboxField
           key={target.id}
           label={targetName(target)}
           value={value.has(target.id)}
           error={error}
           errorAt={errorId}
+          announceError={index === 0}
           onChange={(checked) => {
             const next = new Set(value);
             if (checked) next.add(target.id);

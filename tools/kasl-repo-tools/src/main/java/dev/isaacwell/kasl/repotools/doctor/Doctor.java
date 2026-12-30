@@ -466,7 +466,7 @@ final class Doctor {
         if (pinned == null || !pinned.equals(installed)) {
             return new Finding(title, true, Status.VERSION,
                     "설치된 버전 " + installed + ", 브라우저 이미지의 버전 " + (pinned == null ? "알 수 없음" : pinned)
-                            + ". 설치된 프론트 의존성이 잠금 파일과 다를 수 있습니다. frontend 폴더의 node_modules 폴더를 지운 뒤"
+                            + ". 설치된 프론트 의존성이 잠금 파일과 다를 수 있습니다. frontend 폴더의 node_modules 폴더를 삭제한 뒤"
                             + " 아래 명령으로 다시 설치하고 다시 점검하세요",
                     why, List.of(INSTALL_FRONTEND));
         }

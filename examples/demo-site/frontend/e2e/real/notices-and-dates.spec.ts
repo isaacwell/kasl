@@ -143,7 +143,7 @@ test('휴일: 지난 날을 잘못 더했으면 그날 지울 수 있고, 더하
   await expect(actionStatus(page, '휴일로 추가했습니다.')).toBeVisible();
   // 다시 열어도 목록에 있다. 지난해의 날이면 그 연도의 목록이다
   const table = page.getByRole('table', { name: `${past.slice(0, 4)}년 휴일` });
-  await expect(table.getByRole('row').filter({ hasText: name })).toContainText('기관 휴무일');
+  await expect(table.getByRole('row').filter({ hasText: name })).toContainText('자체 휴무일');
   expect(await holidays()).toContainEqual(expect.objectContaining({ date: past, name }));
   // 법이 정한 휴일은 지울 수 없다
   await expect(

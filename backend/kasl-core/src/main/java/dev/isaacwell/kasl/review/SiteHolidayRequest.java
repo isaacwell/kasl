@@ -12,7 +12,7 @@ import java.time.LocalDate;
  * @param date
  *            날짜(한국 시간)
  * @param kind
- *            종류: 기관 휴무일, 임시공휴일, 선거일 가운데 하나
+ *            종류: 자체 휴무일, 임시공휴일, 선거일 가운데 하나
  * @param name
  *            이름(예: 창립기념일, 임시공휴일)
  */

@@ -60,7 +60,7 @@ class KaslWebAutoConfiguration {
                 .map(IpRange::parse)
                 .toList();
         if (trusted.isEmpty() && properties.environment() == KaslEnvironment.PRODUCTION) {
-            throw new IllegalStateException("kasl.proxy.trusted-addresses가 없습니다. 운영 환경에서는 앞단 프록시의 고정 주소를 적어야 합니다"
+            throw new IllegalStateException("kasl.proxy.trusted-addresses가 없습니다. 운영 환경에서는 앞단 프록시의 고정 주소를 지정해야 합니다"
                     + "(개발 PC와 테스트는 kasl.environment=development로 두세요, " + KaslFilesAutoConfiguration.ENVIRONMENT_DOC
                     + ")");
         }

@@ -50,15 +50,18 @@ export function QueryFailed({
 
 export function Section({
   title,
+  rootRef,
   headingRef,
   children,
 }: {
   title: string;
+  rootRef?: Ref<HTMLElement>;
   /** 구역 안의 버튼이 사라졌을 때 초점을 받는다 */ headingRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
 }) {
   return (
     <section
+      ref={rootRef}
       aria-label={title}
       className="border-line mb-8 flex flex-col gap-3 border-b pb-8 last:mb-0 last:border-b-0 last:pb-0"
     >

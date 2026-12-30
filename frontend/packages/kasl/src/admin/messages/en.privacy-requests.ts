@@ -139,7 +139,7 @@ export const enPrivacyRequests = {
     'Do not ask for documents that were not collected in the first place (Standard Personal Information Protection Guidelines, Article 34). This record stays in the processing history.',
   'kasl.privacyRequests.field.identityCheck.help.basis.article': 'Article 46 (1)',
   'kasl.privacyRequests.field.identityCheck.help.basis.summary':
-    'On receiving a request for access, correction, deletion, suspension and the like, the controller must verify that the requester is the data subject or a lawful agent.',
+    'On receiving a request for access, correction, deletion, transmission or suspension, a request to refuse or explain an automated decision, and the like, the controller must verify that the requester is the data subject or a lawful agent.',
   'kasl.privacyRequests.field.identityCheck.intakeHelp':
     'Fill in if you verified identity when receiving the request. It must be recorded before deciding. If an ID or certificate was used, enter only that fact, and do not enter the numbers on it such as a resident registration number, or names and contact details. Example: received a reply to a check sent to the registered email',
   'kasl.privacyRequests.field.identityCheck.intakeHelp.more':

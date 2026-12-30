@@ -63,7 +63,7 @@ class ServerInfoTest {
         }
 
         @Test
-        @DisplayName("기록에서 서버 파일의 값을 만든다: 기본 포트는 비우고, 기관 장비 값은 listen일 때만")
+        @DisplayName("기록에서 서버 파일의 값을 만든다: 기본 포트는 비우고, 자체 장비 값은 listen일 때만")
         void serverFileValues_record_mapsKeys() {
             // Given
             ServerInfo info = ServerInfo.parse("""

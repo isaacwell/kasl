@@ -17,7 +17,7 @@ export const koAuth = defineMessages({
   'kasl.passkey.error.notAllowedHere':
     '이 주소에서는 패스키를 사용할 수 없습니다. 안내받은 관리자 주소로 접속했는지 확인해 주세요.',
   'kasl.passkey.error.unknown':
-    '패스키를 확인하지 못했습니다. 다시 시도해 주세요. 계속 안 되면 다른 기기의 패스키를 써 보세요.',
+    '패스키를 확인하지 못했습니다. 다시 시도해 주세요. 계속 안 되면 다른 기기의 패스키를 사용해 보세요.',
 
   // 로그인 실패가 "이 화면에 등록되지 않은 패스키"일 때의 안내. 관리자·회원 로그인 화면이 함께 쓴다.
   // 메뉴 경로는 각 회사의 공식 도움말과 대조했다
@@ -27,10 +27,10 @@ export const koAuth = defineMessages({
   'kasl.passkey.stale.otherOnMember':
     '관리자용 패스키를 선택하셨다면 선택 창에서 회원용 패스키를 선택해 다시 시도해 주세요.',
   'kasl.passkey.stale.removed':
-    '사이트에서 지운 패스키라면 기기에 남아 있어 선택 창에 계속 보일 수 있습니다. 다른 패스키를 선택해 다시 시도하고, 사용하지 않는 패스키는 기기에서 지워 주세요.',
-  'kasl.passkey.stale.howTo': '지우는 법 보기',
+    '사이트에서 삭제한 패스키라면 기기에 남아 있어 선택 창에 계속 표시될 수 있습니다. 다른 패스키를 선택해 다시 시도하고, 사용하지 않는 패스키는 기기에서 삭제해 주세요.',
+  'kasl.passkey.stale.howTo': '삭제하는 법 보기',
   'kasl.passkey.stale.where':
-    '패스키를 어디에 저장했는지 모르면 로그인할 때 뜨는 선택 창에 적힌 저장 위치를 보세요. 저장 위치마다 지우는 곳이 다릅니다.',
+    '패스키를 어디에 저장했는지 모르면 로그인할 때 표시되는 선택 창에 표시된 저장 위치를 확인하세요. 저장 위치마다 삭제하는 곳이 다릅니다.',
   'kasl.passkey.stale.place.apple':
     'Apple 기기의 암호(iPhone, iPad, Mac): 암호 앱에서 {host}을(를) 찾아 편집 → 삭제를 누릅니다. macOS 14 이하에서는 시스템 설정 → 암호에서 찾습니다. iCloud에 로그인한 Mac의 Chrome에서 만든 패스키도 여기에 저장됩니다.',
   'kasl.passkey.stale.place.google':
@@ -40,7 +40,7 @@ export const koAuth = defineMessages({
   'kasl.passkey.stale.place.manager':
     '비밀번호 관리자 앱·확장 프로그램(1Password, Bitwarden 등): 그 앱에서 {host} 항목을 찾아 패스키를 삭제합니다.',
   'kasl.passkey.stale.place.securityKey':
-    '보안 키: 제조사의 관리 앱에서 지우거나, Chrome 메뉴 → 설정 → 개인 정보 보호 및 보안 → 보안 → 보안 키 관리 → 로그인 데이터에서 {host}을(를) 찾아 삭제합니다.',
+    '보안 키: 제조사의 관리 앱에서 삭제하거나, Chrome 메뉴 → 설정 → 개인 정보 보호 및 보안 → 보안 → 보안 키 관리 → 로그인 데이터에서 {host}을(를) 찾아 삭제합니다.',
   'kasl.passkey.stale.firefox':
     'Firefox는 패스키를 Firefox 비밀번호 관리자에 저장하지 않습니다. Firefox에서 만든 패스키는 기기(운영체제), 보안 키, 비밀번호 관리자 확장 프로그램 가운데 한 곳에 있습니다.',
   'kasl.passkey.stale.versions': '버전에 따라 메뉴 이름이 다를 수 있습니다.',

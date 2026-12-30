@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 기관의 법적 성격의 관리 API. 보기만 한다: 답은 설정 파일({@code kasl.legal})에만 있고 개발자가 고쳐 배포한다.
+ * 운영 주체의 법적 성격의 관리 API. 보기만 한다: 답은 설정 파일({@code kasl.legal})에만 있고 개발자가 고쳐 배포한다.
  *
  * <ul>
  * <li>{@code GET /api/admin/legal-profile}: 일곱 답과 그 답으로 바뀌는 것. 최고관리자 전용.
@@ -31,14 +31,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class LegalProfileController {
 
-    /** 기관의 법적 성격 API의 주소. */
+    /** 운영 주체의 법적 성격 API의 주소. */
     public static final String BASE = "/api/admin/legal-profile";
 
     private final SiteLegalProfiles profiles;
 
     /**
      * @param profiles
-     *            기관의 법적 성격
+     *            운영 주체의 법적 성격
      */
     public LegalProfileController(SiteLegalProfiles profiles) {
         this.profiles = profiles;
@@ -66,10 +66,10 @@ public class LegalProfileController {
     }
 
     /**
-     * 기관의 법적 성격.
+     * 운영 주체의 법적 성격.
      *
      * @param organizationType
-     *            질문 1. 기관의 종류
+     *            질문 1. 운영 주체의 종류
      * @param childProtectionFacilities
      *            질문 2. 아청법 제34조 ②의 기관·시설(해당 없으면 빈 목록)
      * @param sensitiveMembership
@@ -110,7 +110,7 @@ public class LegalProfileController {
      * @param recurring
      *            정기 결제
      * @param nonprofit
-     *            비영리 기관의 판매인지(질문 4·6의 답을 다시 보라고 알린다)
+     *            비영리 단체의 판매인지(질문 4·6의 답을 다시 보라고 알린다)
      */
     public record SalesView(List<SalesKind> kinds, boolean guestBuyers, RecurringPayment recurring,
             boolean nonprofit) {

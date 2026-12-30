@@ -4,6 +4,6 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
-# KASL이 관리하는 사본(KASL 공통 지침과 문서, ./kasl upgrade가 덮어쓴다)은 업그레이드 PR의 diff에서 접어 보이게 한다
+# KASL이 관리하는 파일(KASL 공통 지침과 문서, ./kasl upgrade가 덮어쓴다)은 업그레이드 PR의 diff에서 접어서 표시한다
 # (GitHub와 Forgejo가 linguist-generated를 읽는다)
 .claude/kasl/** linguist-generated=true

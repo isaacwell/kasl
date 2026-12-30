@@ -108,7 +108,7 @@ test.describe('목록', () => {
     await expect(oneDay.getByRole('definition')).toHaveText(['2026. 3. 5.', '대강당']);
   });
 
-  test('쪽 이동(키보드): 주소와 제목이 바뀌고, 초점은 그대로이며, 결과를 알린다', async ({
+  test('쪽 이동(키보드): 주소와 제목이 바뀌고, 목록의 처음으로 옮기고, 결과를 알린다', async ({
     page,
   }) => {
     const problems = watch(page);
@@ -124,11 +124,10 @@ test.describe('목록', () => {
     await expect(
       pagination(page).getByRole('link', { name: '현재 페이지, 2페이지' }),
     ).toHaveAttribute('aria-current', 'page');
-    // 같은 페이지 안의 변화: 초점을 제목으로 옮기지 않는다
-    await expect(h1(page, '행사 안내')).not.toBeFocused();
-    await expect(
-      pagination(page).getByRole('link', { name: '현재 페이지, 2페이지' }),
-    ).toBeFocused();
+    // 쪽 번호는 목록의 끝에 있다: 새 쪽을 처음부터 보도록 스크롤과 초점을 목록의 처음으로 옮긴다
+    const total = main(page).getByText('모두 45건');
+    await expect(total).toBeFocused();
+    await expect(total).toBeInViewport({ ratio: 1 });
     await expect(liveRegion(page)).toHaveText('행사 안내 45건 가운데 2페이지입니다.');
     await expect(main(page).getByRole('link', { name: '지난 행사 6', exact: true })).toBeVisible();
     // 2쪽은 API를 한 번 부른다(주소에 size를 적지 않는다)

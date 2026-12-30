@@ -181,7 +181,7 @@ class TermsDraftGoldenTest {
                 .rev(), PolicyQuestions.CATALOG);
     }
 
-    /** 관리 화면의 [초안에 넣기]와 같은 입력(사실, 사이트 설정의 값, 답)으로 만든 약관. */
+    /** 관리 화면의 [초안에 반영]과 같은 입력(사실, 사이트 설정의 값, 답)으로 만든 약관. */
     private static String draft(Map<String, String> facts, String automated) {
         return draft(facts, automated, "refund");
     }

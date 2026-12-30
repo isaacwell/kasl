@@ -213,7 +213,7 @@ public class LegalRequests {
      * @param recordsRetention
      *            처리 경과 기록을 요청이 끝난 뒤 두는 기간(처리 기록의 기간)
      * @param documentsRetention
-     *            요청자 연락처와 요청서 사본을 요청이 끝난 뒤 두는 기간. {@code null}이면 지우지 않는다(기관의 법적 성격의 구성이 없는 좁은 테스트 구성)
+     *            요청자 연락처와 요청서 사본을 요청이 끝난 뒤 두는 기간. {@code null}이면 지우지 않는다(운영 주체의 법적 성격의 구성이 없는 좁은 테스트 구성)
      * @param retentionHolds
      *            자동 삭제 보류(보관 기간이 지난 기록을 지우기 전에 묻는다). 쓸 때 꺼낸다
      * @param holdGrace

@@ -2,13 +2,14 @@ package org.example.demo.member;
 
 import dev.isaacwell.kasl.member.IdentityVerifier;
 import dev.isaacwell.kasl.member.MemberConsentItem;
+import dev.isaacwell.kasl.retention.RetentionTables;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 데모 사이트가 회원 모듈에 더하는 것: 선택 동의 항목 하나(가입 화면과 내 정보에 나온다)와 개발 환경 전용 테스트용 본인인증 업체 연동.
+ * 데모 사이트가 회원 모듈에 더하는 것: 선택 동의 항목 하나(가입 화면과 내 정보에 나온다), 부가 정보({@link ClubProfileExtension})와 개발 환경 전용 테스트용 본인인증 업체 연동.
  */
 @Configuration(proxyBeanMethods = false)
 public class DemoMemberFeature {
@@ -23,6 +24,14 @@ public class DemoMemberFeature {
     MemberConsentItem surveyConsent() {
         return new MemberConsentItem(SURVEY_CONSENT, "site.member.consent.survey", "site.member.consent.survey",
                 "site.member.consent.survey.data", "1");
+    }
+
+    /**
+     * 부가 정보 테이블의 보관 성격. 회원이 적은 지금의 값뿐이라 자동 삭제 보류로 지키지 않는다.
+     */
+    @Bean
+    RetentionTables clubProfileRetentionTables() {
+        return RetentionTables.notHeld("회원이 내 정보에 적은 활동 정보: 지금 값만 있고 회원과 함께 지운다", ClubProfileExtension.TABLE);
     }
 
     /**

@@ -85,7 +85,8 @@ class FormSubmissionsTest {
     private static String createBody(Map<String, Object> values, boolean collection, boolean transfer) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("values", values);
-        body.put("consent", Map.of("collection", collection, "transfer", transfer, "policyVersion", "1"));
+        body.put("consent",
+                Map.of("fourteenOrOlder", true, "collection", collection, "transfer", transfer, "policyVersion", "1"));
         return JSON.writeValueAsString(body);
     }
 
@@ -290,7 +291,8 @@ class FormSubmissionsTest {
             String consent = column(id, "consented_at::text || ' ' || consent_text");
 
             // Then
-            assertThat(consent).contains("2026-01-01", "문의에 답하기 위해", "1년")
+            assertThat(consent).contains("2026-01-01", "[만 14세 이상 확인] 제출한 사람이 \"만 14세 이상입니다\"에 직접 체크함",
+                    "문의에 답하기 위해", "1년")
                     .doesNotContain("국외");
         }
 
@@ -321,6 +323,61 @@ class FormSubmissionsTest {
         }
 
         @Test
+        @DisplayName("만 14세 이상이라고 확인하지 않으면 400이고 저장하지 않으며, 보호자와 함께 연락할 방법을 알린다")
+        void submit_withoutAgeConfirmation_isRejected() {
+            // Given
+            AdminBrowser visitor = admins.newBrowser();
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("values", createValues());
+            body.put("consent", Map.of("fourteenOrOlder", false, "collection", true, "transfer", true, "policyVersion",
+                    "1"));
+
+            // When
+            MockHttpServletResponse response = visitor.postJson(INQUIRY + "/submissions", JSON.writeValueAsString(
+                    body));
+
+            // Then
+            assertThat(response.getStatus() + " " + submissionCount() + " " + errorFields(visitor, response)
+                    + visitor.json(response)
+                            .path("errors")
+                            .path(0)
+                            .path("message")
+                            .asString())
+                    .isEqualTo("400 0 [consent.fourteenOrOlder]만 14세 이상인지 체크해야 제출할 수 있습니다. "
+                            + "만 14세가 되지 않았으면 보호자와 함께 다음 방법으로 연락해 주세요. 전화 02-000-0000으로도 문의할 수 있습니다.");
+        }
+
+        @Test
+        @DisplayName("이 확인이 생기기 전의 화면이 보낸 제출(확인 값이 없음)도 받지 않고 같은 칸의 오류로 알린다")
+        void submit_consentWithoutAgeField_isRejected() {
+            // Given
+            AdminBrowser visitor = admins.newBrowser();
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("values", createValues());
+            body.put("consent", Map.of("collection", true, "transfer", true, "policyVersion", "1"));
+
+            // When
+            MockHttpServletResponse response = visitor.postJson(INQUIRY + "/submissions", JSON.writeValueAsString(
+                    body));
+
+            // Then
+            assertThat(response.getStatus() + " " + errorFields(visitor, response))
+                    .isEqualTo("400 [consent.fourteenOrOlder]");
+        }
+
+        @Test
+        @DisplayName("근거가 계약인 폼은 동의를 받지 않으므로 나이를 묻지 않고 받는다")
+        void submit_contractForm_needsNoAgeConfirmation() {
+            // Given
+
+            // When
+            long id = createConsultSubmission();
+
+            // Then
+            assertThat(column(id, "coalesce(consent_text, '없음')")).isEqualTo("없음");
+        }
+
+        @Test
         @DisplayName("수집·이용에 동의하지 않으면 400이다")
         void submit_withoutCollectionConsent_isRejected() {
             // Given
@@ -347,7 +404,7 @@ class FormSubmissionsTest {
 
             // Then
             assertThat(response.getStatus() + " " + errorFields(visitor, response))
-                    .isEqualTo("400 [consent.collection]");
+                    .isEqualTo("400 [consent.fourteenOrOlder, consent.collection]");
         }
 
         @Test
@@ -494,7 +551,8 @@ class FormSubmissionsTest {
             // Given
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("values", createValues());
-            body.put("consent", Map.of("collection", true, "transfer", true, "policyVersion", "1"));
+            body.put("consent",
+                    Map.of("fourteenOrOlder", true, "collection", true, "transfer", true, "policyVersion", "1"));
             body.put("website", "https://spam.example.net");
 
             // When
@@ -593,7 +651,8 @@ class FormSubmissionsTest {
         private String keyedBody(String key) {
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("values", createValues());
-            body.put("consent", Map.of("collection", true, "transfer", true, "policyVersion", "1"));
+            body.put("consent",
+                    Map.of("fourteenOrOlder", true, "collection", true, "transfer", true, "policyVersion", "1"));
             body.put("idempotencyKey", key);
             return JSON.writeValueAsString(body);
         }
@@ -691,7 +750,8 @@ class FormSubmissionsTest {
             // Given
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("values", createValues());
-            body.put("consent", Map.of("collection", false, "transfer", false, "policyVersion", "1"));
+            body.put("consent",
+                    Map.of("fourteenOrOlder", true, "collection", false, "transfer", false, "policyVersion", "1"));
             body.put("idempotencyKey", KEY);
             MockHttpServletResponse rejected = submit(JSON.writeValueAsString(body));
 

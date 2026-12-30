@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  *
  * <p>
  * 회원 글에는 관리 화면이 없다: 관리자가 내용을 확인하고 숨긴 글을 지우는 일은 점검 화면에서 한다({@link Deletion}). 가린 글의 자리에는 숨긴 사실만 남고, 내용과 이유는 글쓴이 본인에게만
- * 보인다. 글쓴이가 고치면 노출 점검에 "작성자가 고침"으로 올라 관리자가 확인한 뒤 숨김을 해제한다({@code MemberPostService.update}).
+ * 보인다. 글쓴이가 고치면 노출 점검에 "작성자가 수정함"으로 올라 관리자가 확인한 뒤 숨김을 해제한다({@code MemberPostService.update}).
  */
 @Component
 class MemberPostExposureSource implements ExposureSource {

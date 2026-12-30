@@ -505,7 +505,7 @@ describe('제공 기록 등록', () => {
     fireEvent.change(scope.getByRole('textbox', { name: /원본 명단이 있는 곳/ }), {
       target: { value: '총무팀 문서함' },
     });
-    fireEvent.click(form().getByRole('radio', { name: '보임' }));
+    fireEvent.click(form().getByRole('radio', { name: '표시' }));
     fireEvent.change(form().getByRole('textbox', { name: /선택한 사유/ }), {
       target: { value: '영장의 범위' },
     });
@@ -774,7 +774,7 @@ describe('대상 정보주체', () => {
     fireEvent.click(main().getByRole('button', { name: '대장에 기록' }));
     expect(
       await scope.findByText(
-        '확인한 뒤에 명단이 바뀌었습니다. 인원을 다시 미리 보고 확인해 주세요.',
+        '확인한 뒤에 명단이 변경되었습니다. 인원을 다시 미리 보고 확인해 주세요.',
       ),
     ).toBeDefined();
     expect(scope.queryByRole('checkbox', { name: /정보를 제공했습니다/ })).toBeNull();

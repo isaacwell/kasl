@@ -30,7 +30,7 @@ import java.util.stream.Stream;
 public final class GeneratedFiles {
 
     /** 바뀌었을 때 알리는 머리 줄(빌드는 그대로 통과). */
-    public static final String CHANGED = "생성 파일이 바뀌었습니다. 커밋에 넣으세요:";
+    public static final String CHANGED = "생성 파일이 변경되었습니다. 커밋에 추가하세요:";
 
     /** 엄격 모드({@code --check-generated})에서 실패할 때의 머리 줄. */
     public static final String DIFFERENT = "커밋된 생성 파일이 다시 만든 것과 다릅니다:";

@@ -105,7 +105,7 @@ function description(element: HTMLElement): string {
 }
 
 describe('HiddenDecisionDialog', () => {
-  it('선택지는 삭제·고친 뒤 공개·숨김 해제 셋이고, 처음에는 아무것도 고르지 않았다', () => {
+  it('선택지는 삭제·수정한 뒤 공개·숨김 해제 셋이고, 처음에는 아무것도 고르지 않았다', () => {
     renderDialog();
 
     const radios = screen.getAllByRole<HTMLInputElement>('radio');
@@ -151,7 +151,7 @@ describe('HiddenDecisionDialog', () => {
 
   it.each([
     ['삭제', 'delete'],
-    ['고친 뒤 공개', 'fix'],
+    ['수정한 뒤 공개', 'fix'],
     ['숨김 해제', 'unhide'],
   ])('"%s"를 고르고 진행하면 그것을 넘긴다', (label, choice) => {
     const { onConfirm } = renderDialog();
@@ -162,13 +162,13 @@ describe('HiddenDecisionDialog', () => {
     expect(onConfirm).toHaveBeenCalledExactlyOnceWith(choice);
   });
 
-  it('작성자가 고쳤고 다시 검사에서 찾은 것이 없으면 "고친 뒤 공개"를 고를 수 있다', () => {
+  it('작성자가 고쳤고 다시 검사에서 찾은 것이 없으면 "수정한 뒤 공개"를 고를 수 있다', () => {
     const { onConfirm } = renderDialog(EDITED, '/comments/8');
 
-    fireEvent.click(radio('고친 뒤 공개'));
+    fireEvent.click(radio('수정한 뒤 공개'));
     proceed();
 
-    expect(description(radio('고친 뒤 공개'))).toContain('다시 검사에서 찾은 것이 없습니다.');
+    expect(description(radio('수정한 뒤 공개'))).toContain('다시 검사에서 찾은 것이 없습니다.');
     expect(onConfirm).toHaveBeenCalledExactlyOnceWith('fix');
   });
 
@@ -235,8 +235,8 @@ describe('HiddenDecisionDialog', () => {
       '작성자만 고칠 수 있는데 아직 고치지 않은 글',
       { adminEditable: false },
       '/comments/3',
-      '고친 뒤 공개',
-      '이 글은 작성자만 고칠 수 있어 아직 선택할 수 없습니다.',
+      '수정한 뒤 공개',
+      '이 글은 작성자만 수정할 수 있어 아직 선택할 수 없습니다.',
     ],
     [
       '작성자가 고쳤지만 찾은 것이 남은 글',
@@ -245,15 +245,15 @@ describe('HiddenDecisionDialog', () => {
         recheck: [{ field: 'body', kind: 'PHONE', grade: 'SUSPECT', count: 1, list: false }],
       },
       '/comments/9',
-      '고친 뒤 공개',
+      '수정한 뒤 공개',
       '개인정보로 보이는 값이 남아 있어 선택할 수 없습니다.',
     ],
     [
       '고칠 관리 화면의 주소를 모르는 글',
       {},
       null,
-      '고친 뒤 공개',
-      '이 글을 고칠 관리 화면을 찾을 수 없어 선택할 수 없습니다.',
+      '수정한 뒤 공개',
+      '이 글을 수정할 관리 화면을 찾을 수 없어 선택할 수 없습니다.',
     ],
   ])('%s: 고를 수 없게 두고 이유를 잇는다', (_name, patch, path, label, reason) => {
     const { onConfirm } = renderDialog(patch, path);

@@ -49,7 +49,7 @@ test.describe('목록', () => {
 
     await expect(main(page)).toMatchAriaSnapshot(`
       - heading "공지사항" [level=1]
-      - paragraph: 기관의 새 소식과 안내를 올립니다.
+      - paragraph: 재단의 새 소식과 안내를 올립니다.
       - navigation "분류":
         - list:
           - listitem:
@@ -110,6 +110,9 @@ test.describe('목록', () => {
     await pagination(page).getByRole('link', { name: '2페이지', exact: true }).click();
     await expect(page).toHaveURL(/\/boards\/notice\?page=2$/);
     await expect(liveRegion(page)).toHaveText('모두 35건 가운데 2페이지입니다.');
+    // 새 쪽을 처음부터 보도록 목록의 처음으로 옮긴다
+    await expect(main(page).getByText('모두 35건')).toBeFocused();
+    await expect(main(page).getByText('모두 35건')).toBeInViewport({ ratio: 1 });
     // 쪽이 다른 목록은 제목도 다르다
     await expect(page).toHaveTitle(`공지사항 2페이지 - ${SITE}`);
 
@@ -308,4 +311,35 @@ test.describe('axe 접근성 검사 (위반 0건): 게시판', () => {
     expect(await smallTargets(page)).toEqual([]);
     await expectNoViolations(page);
   });
+});
+
+test.describe('첫 화면의 최근 공지사항', () => {
+  const notices = (page: Page) => main(page).getByRole('region', { name: '공지사항' });
+
+  test('첫 HTML의 초기 데이터로 보여 API를 부르지 않고, 글과 게시판으로 이어진다', async ({
+    page,
+  }) => {
+    const problems = watch(page);
+    await open(page, '/');
+
+    await expect(notices(page).getByRole('listitem')).toHaveCount(5);
+    await expect(notices(page).getByRole('listitem').first()).toContainText('이용 수칙 안내');
+    expect(problems.apiCalls.filter((url) => url.includes('board'))).toEqual([]);
+    expect(problems.errors).toEqual([]);
+
+    await expect(notices(page).getByRole('link', { name: '공지사항 모두 보기' })).toHaveAttribute(
+      'href',
+      '/boards/notice',
+    );
+    await notices(page).getByRole('link', { name: '이용 수칙 안내' }).click();
+    await expect(h1(page, '이용 수칙 안내')).toBeVisible();
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`접근성 검사(axe)에 걸리는 것이 없다 (${theme})`, async ({ page }) => {
+      await openForAxe(page, '/', theme);
+
+      await expectNoViolations(page);
+    });
+  }
 });

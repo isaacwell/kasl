@@ -208,12 +208,12 @@ class KaslSecurityAutoConfigurationTest {
         return args.toArray(String[]::new);
     }
 
-    /** 기관 백신을 부르는 사이트의 검사기를 흉내 낸다. 테스트 전용이라고 밝히지 않는다. */
+    /** 자체 백신을 부르는 사이트의 검사기를 흉내 낸다. 테스트 전용이라고 밝히지 않는다. */
     static final class SiteMalwareScanner implements MalwareScanner {
 
         @Override
         public ScanResult scan(InputStream content) {
-            return ScanResult.unavailable("시험: 기관 백신에 닿지 않음");
+            return ScanResult.unavailable("시험: 자체 백신에 닿지 않음");
         }
     }
 
@@ -722,7 +722,7 @@ class KaslSecurityAutoConfigurationTest {
 
             // When & Then
             assertThatThrownBy(() -> start(args)).rootCause()
-                    .hasMessageContaining("kasl.i18n.*는 환경별 설정으로 바꿀 수 없습니다");
+                    .hasMessageContaining("kasl.i18n.*는 환경별 설정으로 변경할 수 없습니다");
         }
     }
 

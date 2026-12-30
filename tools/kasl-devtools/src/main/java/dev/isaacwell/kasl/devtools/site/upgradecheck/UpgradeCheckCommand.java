@@ -78,7 +78,7 @@ public final class UpgradeCheckCommand implements CommandAction {
         out.println("KASL 업그레이드 안내: " + (from == null ? "(버전 기록 없음)" : from) + " → " + to);
         if (from == null) {
             out.println("  gradle.properties에 kaslUpgradedVersion이 없습니다.");
-            out.println("  이 값을 적기 전에 만든 사이트로 간주합니다.");
+            out.println("  이 값을 기록하기 전에 만든 사이트로 간주합니다.");
         }
         List<UpgradeGate.NotesResult> results = UpgradeGate.evaluate(root,
                 UpgradeGate.applicable(upgradeNotes.get(), from, to));
@@ -142,7 +142,7 @@ public final class UpgradeCheckCommand implements CommandAction {
             return;
         }
         out.println();
-        out.println("꺼낸 부품 (swizzle):");
+        out.println("추출한 부품 (swizzle):");
         SwizzleManifest manifest = null;
         try {
             manifest = SwizzleManifest.read(root);
@@ -161,7 +161,7 @@ public final class UpgradeCheckCommand implements CommandAction {
                     .replace('\\', '/');
             String current = manifest == null ? null : manifest.version();
             out.println(GuideText.fold(
-                    "  " + header.id() + " (" + header.mode() + ", KASL " + header.version() + "에서 꺼냄) " + relative
+                    "  " + header.id() + " (" + header.mode() + ", KASL " + header.version() + "에서 추출) " + relative
                             + (header.version()
                                     .equals(current) ? ": 현재 버전과 같은 버전입니다" : "")));
             if (!diff || manifest == null || header.version()
@@ -171,7 +171,7 @@ public final class UpgradeCheckCommand implements CommandAction {
             printDiff(out, manifest, oldPackage, header, text);
         }
         if (!diff) {
-            out.println("  꺼낸 버전과 현재 버전의 원본 차이: ./kasl upgrade --diff");
+            out.println("  추출한 버전과 현재 버전의 원본 차이: ./kasl upgrade --diff");
         }
     }
 
@@ -200,12 +200,12 @@ public final class UpgradeCheckCommand implements CommandAction {
             result = LineDiff.unified(sourcePath + " (KASL " + header.version() + ")", oldText,
                     sourcePath + " (KASL " + manifest.version() + ")", newText);
             if (result.isEmpty()) {
-                out.println("    원본이 바뀌지 않았습니다");
+                out.println("    원본이 변경되지 않았습니다");
                 return;
             }
         } else {
             out.println(GuideText
-                    .fold("    KASL " + header.version() + "의 원본을 받지 못했습니다(npm pack). 사이트 파일과 현재 버전의 원본 차이를 보여 줍니다:"));
+                    .fold("    KASL " + header.version() + "의 원본을 받지 못했습니다(npm pack). 사이트 파일과 현재 버전의 원본 차이를 표시합니다:"));
             int newline = siteText.indexOf('\n');
             String body = newline < 0 ? "" : siteText.substring(newline + 1);
             result = LineDiff.unified("사이트 파일", body, sourcePath + " (KASL " + manifest.version() + ")", newText);

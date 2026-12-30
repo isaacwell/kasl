@@ -207,8 +207,8 @@ public class MemberAdminService {
         MemberRow member = members.findById(id)
                 .orElseThrow(NotFoundException::new);
         Instant now = clock.instant();
-        Map<String, @Nullable Object> extra = extensions.read(member.id());
-        List<String> sensitive = extensions.sensitiveFields(extra);
+        MemberExtensions.Stored extra = extensions.read(member.id());
+        List<String> sensitive = extra.sensitive();
         if (!sensitive.isEmpty()) {
             // 민감정보는 관리자가 볼 때마다 따로 남긴다. 값은 넣지 않고 어느 칸을 봤는지만 적는다.
             transaction.executeWithoutResult(status -> auditLog.record(AuditEntry.builder(
@@ -228,7 +228,7 @@ public class MemberAdminService {
                                 .orElse(null),
                         members.pastTerms(member.id())),
                 member.dormantNoticeAt(),
-                consents.states(member.id(), KaslLocales.ADMIN_LOCALE), extra, member
+                consents.states(member.id(), KaslLocales.ADMIN_LOCALE), extra.values(), extra.unreadable(), member
                         .version(),
                 guardians.state(member.id())
                         .orElse(null),

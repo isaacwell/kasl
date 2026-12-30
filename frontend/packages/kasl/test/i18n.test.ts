@@ -78,6 +78,25 @@ describe('t', () => {
     i18n.t('ko', 'notice.title', { name: 'a' });
     expect(true).toBe(true);
   });
+
+  it('자리 표시가 있는 문구가 하나도 없는 사전에서도, 없는 키에 값을 주면 인자의 개수가 아니라 키가 타입 오류다', () => {
+    const plain = createI18n('ko', defineMessages({ 'site.a': '하나', 'site.b': '둘' }));
+    const text = plain.t(
+      'ko',
+      // @ts-expect-error 사전에 없는 키. 오류가 값의 줄이 아니라 이 줄에 나야 한다
+      'site.missing',
+      { count: 1 },
+    );
+    expect(text).toBe('site.missing');
+
+    // 있는 키면 값을 줄 수 없는 것은 그대로다
+    // @ts-expect-error 자리 표시가 없는 문구에 값을 줌
+    plain.t('ko', 'site.a', { count: 1 });
+    const either = 'site.b' as 'site.a' | 'site.b';
+    expect(plain.t('ko', either)).toBe('둘');
+    // @ts-expect-error 자리 표시가 없는 문구들에 값을 줌
+    plain.t('ko', either, { count: 1 });
+  });
 });
 
 describe('formatMonth', () => {

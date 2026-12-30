@@ -148,7 +148,8 @@ public final class LogLeaks {
         find.removeAll(allowed);
         for (String value : find) {
             if (value.length() < MIN_LENGTH) {
-                throw DevToolException.fail("로그 누출 검사: " + MIN_LENGTH + "자보다 짧은 표시 값이 있습니다(찾을 수 없어 조용히 빠집니다): " + file);
+                throw DevToolException
+                        .fail("로그 누출 검사: " + MIN_LENGTH + "자보다 짧은 표시 값이 있습니다(찾을 수 없어 조용히 검사에서 제외됩니다): " + file);
             }
         }
         return new Markers(find, allowed);
@@ -272,7 +273,7 @@ public final class LogLeaks {
     /** 찾은 것을 사람이 읽을 글로. 값 전체는 찍지 않는다. */
     public static String report(String where, List<Finding> found) {
         StringBuilder text = new StringBuilder("로그 누출(" + where
-                + "): 개인정보·비밀 값(E2E가 알린 값, 또는 이메일·주민등록번호·전화번호·토큰의 모양)이 앱 기록에 나왔습니다\n");
+                + "): 개인정보·비밀 값(E2E가 알린 값, 또는 이메일·주민등록번호·전화번호·토큰의 모양)이 앱 기록에서 발견되었습니다\n");
         int shown = 0;
         for (Finding finding : found) {
             if (shown == REPORT_LIMIT) {
@@ -290,7 +291,7 @@ public final class LogLeaks {
                     .append('\n');
             shown++;
         }
-        text.append("  그 기록에서 값을 남긴 로그를 찾아 고치세요");
+        text.append("  그 기록에서 값을 남긴 로그를 찾아 수정하세요");
         return text.toString();
     }
 

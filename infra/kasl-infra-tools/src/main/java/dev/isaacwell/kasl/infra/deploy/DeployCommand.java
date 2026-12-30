@@ -168,7 +168,7 @@ public final class DeployCommand implements Command {
             String domain = siteConf.getOrDefault("SITE_DOMAIN", "");
             deploy.summary(ids.imageId(), server, domain, info, FileOps.sha256(root.resolve(SiteConf.PATH)))
                     .forEach(out::println);
-            // 기관의 법적 성격: 빠지거나 받지 않는 기관의 종류, "모름"이 남았으면 경고만 한다
+            // 운영 주체의 법적 성격: 빠지거나 받지 않는 운영 주체의 종류, "모름"이 남았으면 경고만 한다
             LegalProfileCheck.warnings(root)
                     .forEach(context.err()::println);
             ProductionConfirm.confirm(context, server, deploy.site(), domain, "배포합니다.", deploy.yes(), stdin, terminal);
@@ -212,7 +212,7 @@ public final class DeployCommand implements Command {
                 "       ssh " + (server.sshPort() == 22 ? "" : "-p " + server.sshPort() + " ") + server.sshUser() + "@"
                         + server.sshHost(),
                 "  2. 배포가 끝났는지와 결과를 봅니다.", "       kasl-deploy status " + deploy.site(),
-                "  3. 배포되었으면 확인 링크로 확인하고 점검 모드를 끕니다.",
+                "  3. 배포되었으면 확인 링크로 확인하고 점검 모드를 비활성화합니다.",
                 "       kasl-cmd " + deploy.site() + " issue-preview-link --reason=\"배포 확인\"",
                 "       maint off " + deploy.site(),
                 "     시작하지 못했거나 실패했으면 이 명령을 다시 실행합니다.", "",

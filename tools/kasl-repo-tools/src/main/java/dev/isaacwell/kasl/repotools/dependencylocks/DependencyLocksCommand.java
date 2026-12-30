@@ -106,6 +106,13 @@ public final class DependencyLocksCommand implements CommandAction {
      */
     static final List<String> SIGNING_ENV = List.of("KASL_SIGNING_KEY", "KASL_SIGNING_PASSWORD");
 
+    /**
+     * 저장소가 요청이 많다고 거부할 때(429) Gradle이 더 여러 번, 더 길게 쉬며 다시 요청하게 하는 설정(CI의 {@code GRADLE_OPTS}와 같은 값). 빈 캐시로 모두 새로 받아 요청이
+     * 몰리므로 기본값(세 번)으로는 넘기지 못한다.
+     */
+    static final List<String> REPOSITORY_RETRY = List.of("-Dorg.gradle.internal.repository.max.tentatives=8",
+            "-Dorg.gradle.internal.repository.initial.backoff=1000");
+
     /** 잠금 파일을 쓰고 확인하는 init 스크립트(리소스). 사용자의 빌드 파일을 고치지 않고 모든 프로젝트와 포함 빌드에 작업 둘을 더한다. CI의 Gradle 캐시 저장 작업도 쓴다. */
     static final String INIT_SCRIPT = "resolve-locks.init.gradle";
 
@@ -305,6 +312,7 @@ public final class DependencyLocksCommand implements CommandAction {
         List<String> command = new ArrayList<>(List.of(root.resolve(windows ? "gradlew.bat" : "gradlew")
                 .toString(), "--no-configuration-cache", "--dependency-verification", verificationMode, "--init-script",
                 init.toString()));
+        command.addAll(REPOSITORY_RETRY);
         command.addAll(List.of(tasks));
         return command;
     }

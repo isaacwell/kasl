@@ -1,6 +1,6 @@
 {
   "name": "@isaacwell/kasl",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "KASL 프론트엔드 코어: API 클라이언트, 스타일 없는 동작, 기본 UI, 기본 화면 레이아웃, 관리자 화면, Vite 플러그인, 테스트 묶음",
   "license": "Apache-2.0",
   "repository": {
@@ -182,7 +182,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@isaacwell/kasl-config": "0.1.1",
+    "@isaacwell/kasl-config": "0.2.0",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/react-query": "5.108.7",

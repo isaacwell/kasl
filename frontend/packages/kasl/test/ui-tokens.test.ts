@@ -153,10 +153,11 @@ describe('관리자 화면의 넓은 배치 기준 폭', () => {
     for (const file of ['src/admin/AdminLayout.tsx', 'src/admin/SidePanel.tsx']) {
       const code = read(file);
       expect(code, file).toContain('admin-wide:');
-      // 줄·고정·숨김·덮기를 md로 바꾸지 않는다. 여백(p-*, px-*, pt-*, pb-*)만 창 폭(md)을 따른다
+      // 줄·고정·숨김·덮기를 md로 바꾸지 않는다. 여백(p-*, px-* 등)과 그 여백을 덮는 음수 바깥 여백(-mx-* 등)만
+      // 창 폭(md)을 따른다
       const layout = [...code.matchAll(/\b(?:max-)?md:([\w/-]+)/g)]
         .map((each) => each[1] ?? '')
-        .filter((name) => !/^p[xytbse]?-/.test(name));
+        .filter((name) => !/^(?:p|-m)[xytbse]?-/.test(name));
       expect(layout, file).toEqual([]);
     }
   });

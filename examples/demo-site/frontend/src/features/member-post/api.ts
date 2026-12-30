@@ -22,6 +22,9 @@ export const myMemberPostUrl = (id: string | number | undefined) =>
   `${MY_MEMBER_POSTS_URL}/${id ?? ''}`;
 export const memberPostUrl = (id: string | number | undefined) => `${MEMBER_POSTS_URL}/${id ?? ''}`;
 
+/** 새 글을 이메일로 알릴지 정하는 회원의 설정. 바뀐 이용약관에 아직 동의하지 않은 회원에게도 연다 */
+export const MEMBER_POST_NOTICE_URL = `${MEMBER_POSTS_URL}/notice`;
+
 /** 신고의 `targetType` (`MemberPostFeature.TYPE`) */
 export const MEMBER_POST_REPORT_TYPE = 'member-post';
 
@@ -39,5 +42,6 @@ export type MemberPostMeasure = NonNullable<MemberPostItem['measure']>;
 export type MemberPostDetail = Schemas['MemberPostDetail'];
 export type BodyView = NonNullable<MemberPostDetail['editBody']>;
 export type MemberPostList = Schemas['PageResponseMemberPostItem'];
+export type MemberPostNoticeSetting = Schemas['MemberPostNoticeSetting'];
 export type MemberPostRequest = Schemas['MemberPostRequest'];
 export type MemberPostEditRequest = Schemas['MemberPostEditRequest'];

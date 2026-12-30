@@ -24,8 +24,8 @@ export async function openMeTab(
 }
 
 /**
- * 회원이라는 사실이 민감정보인 기관(기관의 법적 성격 질문 3이 예)이면 가입 정보 단계에 나오는 민감정보 별도 동의(필수)에
- * 체크한다. 그런 기관이 아니면 칸이 없어 아무것도 하지 않는다
+ * 회원이라는 사실이 민감정보인 사이트(운영 주체의 법적 성격 질문 3이 예)이면 가입 정보 단계에 나오는 민감정보 별도 동의(필수)에
+ * 체크한다. 그런 사이트이 아니면 칸이 없어 아무것도 하지 않는다
  */
 export async function agreeSensitiveMembership(page: Page): Promise<void> {
   const membership = main(page).getByRole('group', {

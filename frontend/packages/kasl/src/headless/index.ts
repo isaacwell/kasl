@@ -32,6 +32,7 @@ export {
   isFocusMovedByCode,
   tabbableElements,
   useFocusAfterRender,
+  useHeadingFocus,
   useRemountFocus,
   useRemovedItemFocus,
   useRemovedRowFocus,
@@ -77,6 +78,8 @@ export {
   useDismiss,
 } from './a11y/popup.ts';
 export { useControllableState } from './state.ts';
+// 회원 모듈의 내 정보에 더하는 구역(`memberSections`)이 저장하지 않은 입력을 알린다. 모으는 쪽은 KASL의 화면만 쓴다
+export { useReportUnsaved } from './unsaved.tsx';
 export {
   type DialogDescriptionProps,
   type DialogProps,
@@ -166,12 +169,25 @@ export {
   MultiThumbSlider,
 } from './MultiThumbSlider.tsx';
 export {
+  type DateInputControl,
+  type DateRange,
+  type UseDateInputOptions,
+  INCOMPLETE_DATE,
+  dateErrorText,
+  dateRangeText,
+  isDateText,
+  useDateInput,
+} from './date.ts';
+export {
   type NumberFormatOptions,
   type NumberInput,
+  type NumberRange,
   type UseNumberInputOptions,
   cleanNumberText,
   formatNumberText,
   isNumberText,
+  numberErrorText,
+  numberRangeText,
   useNumberInput,
 } from './number.ts';
 export { type SpinbuttonClassNames, type SpinbuttonProps, Spinbutton } from './Spinbutton.tsx';
@@ -191,6 +207,7 @@ export {
   pageRange,
 } from './Pagination.tsx';
 export {
+  type CarouselButtonContents,
   type CarouselClassNames,
   type CarouselProps,
   type CarouselState,

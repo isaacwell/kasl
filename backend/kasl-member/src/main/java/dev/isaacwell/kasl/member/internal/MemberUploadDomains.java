@@ -52,14 +52,14 @@ public final class MemberUploadDomains {
         String media = registrableDomain(mediaUrl);
         if (site == null || media == null) {
             if (production) {
-                throw new IllegalStateException("회원 업로드(kasl.member.upload.enabled)를 켜려면 kasl.site.base-url과 "
+                throw new IllegalStateException("회원 업로드(kasl.member.upload.enabled)를 활성화하려면 kasl.site.base-url과 "
                         + "kasl.media.base-url이 모두 있어야 하고, 둘 다 등록 도메인을 구할 수 있는 이름이어야 합니다");
             }
             return;
         }
         if (site.equals(media)) {
-            throw new IllegalStateException("회원 업로드를 켠 사이트는 media 도메인이 본 사이트와 다른 등록 도메인이어야 합니다. 지금은 둘 다 " + site
-                    + "입니다. media.<사이트 도메인> 같은 하위 도메인이 아니라 별도 도메인(예: example-media.org)을 kasl.media.base-url에 적으세요");
+            throw new IllegalStateException("회원 업로드를 사용하는 사이트는 media 도메인이 본 사이트와 다른 등록 도메인이어야 합니다. 지금은 둘 다 " + site
+                    + "입니다. media.<사이트 도메인> 같은 하위 도메인이 아니라 별도 도메인(예: example-media.org)을 kasl.media.base-url에 지정하세요");
         }
     }
 }

@@ -114,13 +114,13 @@ public final class ComplianceDefaults {
 
     /**
      * R-PIPA 제39조의7 ①, 시행령 제48조의7 ①(손해배상책임의 보장: 보험·공제 가입이나 준비금 적립): 다시 확인하는 주기. 법령에 확인 주기의 숫자가 없어 연 1회는 KASL 기본값이다(설정이
-     * 없는 상수). 대상 기준인 전년도 매출액등과 정보주체 수가 해마다 바뀔 수 있고, 보험도 대개 해마다 갱신한다. 기관의 법적 성격 질문 5가 대상이면, 그 화면에서 "했음"으로 답한 마지막 날부터 이만큼
-     * 지날 때 알린다.
+     * 없는 상수). 대상 기준인 전년도 매출액등과 정보주체 수가 해마다 바뀔 수 있고, 보험도 대개 해마다 갱신한다. 운영 주체의 법적 성격 질문 5가 대상이면, 그 화면에서 "했음"으로 답한 마지막 날부터
+     * 이만큼 지날 때 알린다.
      */
     public static final Period DAMAGE_GUARANTEE_CHECK_INTERVAL = Period.ofYears(1);
 
     /**
-     * R-SAFE 제11조(재해·재난 대비 안전조치): 운영자의 복원 연습(재해 훈련) 주기. 대상 기관이 아닌 사이트에도 같은 기준을 쓴다. 법령에 숫자가 없어 연 1회는 KASL 기본값이다(설정이 없는
+     * R-SAFE 제11조(재해·재난 대비 안전조치): 운영자의 복원 연습(재해 훈련) 주기. 의무 대상이 아닌 사이트에도 같은 기준을 쓴다. 법령에 숫자가 없어 연 1회는 KASL 기본값이다(설정이 없는
      * 상수). 서버 도구의 {@code kasl_status_record}(infra/server/lib/common.sh)가 다음 기한을 1년 뒤로 적고, 앱은 결과가 처음 없던 때부터 이만큼 지나면 "기록
      * 없음"으로 알린다. 두 값은 같아야 한다. ({@code docs/manual/operator/06-backup-restore.md} "복원 연습 (verify)")
      */
@@ -209,14 +209,14 @@ public final class ComplianceDefaults {
 
     /**
      * 불법촬영물등 유통방지를 위한 기술적·관리적 조치 기준(방송미디어통신위원회 고시) 제5조 ③: 처리하기 어려우면 정식 신고의 처리기간을 "한차례" 연장할 수 있다. <b>법정
-     * 상한</b>(사전조치의무사업자만): 기관의 법적 성격 질문 7이 "예"인 사이트는 이 횟수를 넘는 연장을 서버가 거부한다(409 {@code report-notice-extension-limit}).
-     * "아니요"인 사이트는 넘는 연장도 받고 화면의 경고와 감사 기록({@code repeated})만 남긴다.
+     * 상한</b>(사전조치의무사업자만): 운영 주체의 법적 성격 질문 7이 "예"인 사이트는 이 횟수를 넘는 연장을 서버가 거부한다(409
+     * {@code report-notice-extension-limit}). "아니요"인 사이트는 넘는 연장도 받고 화면의 경고와 감사 기록({@code repeated})만 남긴다.
      */
     public static final int PREVENTIVE_RESULT_NOTICE_EXTENSIONS = 1;
 
     /**
      * 불법촬영물등 유통방지를 위한 기술적·관리적 조치 기준(방송미디어통신위원회 고시) 제5조 ④: 사전조치의무사업자(전기통신사업법 시행령 제30조의6 ①)는 신고기록목록을 작성해 신고서와 처리결과를 이 해 수
-     * 동안 보관한다. <b>법정 하한</b>(사전조치의무사업자의 불법촬영물등 신고만): 기관의 법적 성격 질문 7이 "예"이고 신고 모듈을 켰으면 처리 기록
+     * 동안 보관한다. <b>법정 하한</b>(사전조치의무사업자의 불법촬영물등 신고만): 운영 주체의 법적 성격 질문 7이 "예"이고 신고 모듈을 켰으면 처리 기록
      * {@code kasl.legal.records-retention-years}가 이보다 작아도 불법촬영물등 신고(접수 사유)의 기록에는 이 해 수를 적용한다(시작을 막지 않고 큰 값을 쓴다). 그 밖의
      * 신고와 사이트는 사이트가 고른 처리 기록의 기간이다. ({@code RetentionChoices#illegalFilmingReportRecords()})
      */
@@ -371,6 +371,21 @@ public final class ComplianceDefaults {
      * R-NET 제48조의3, 시행령 제58조의8: 침해사고를 안 때부터 신고까지의 기한.
      */
     public static final Duration INCIDENT_REPORT_DEADLINE = Duration.ofHours(24);
+
+    /**
+     * R-NET 제48조의3 ④, 시행령 제58조의9 ① 1호: 침해사고로 장애나 기능 중단이 이만큼 이상 이어지면 이용자에게 통지한다. 통지의 기한은 "지체 없이"라 수치가 없다.
+     */
+    public static final Duration INCIDENT_USER_NOTICE_MIN_OUTAGE = Duration.ofHours(2);
+
+    /**
+     * R-NET 제48조의10 ②, 시행령 제60조의16: 침해사고를 신고한 날부터 이용자 피해구제에 관한 사항을 과학기술정보통신부장관에게 제출하기까지의 기한.
+     */
+    public static final Period INCIDENT_RELIEF_SUBMISSION_DEADLINE = Period.ofDays(14);
+
+    /**
+     * R-NET 시행령 제60조의16 단서: 부득이한 사유로 신청하면 피해구제 사항의 제출 기간을 이 안에서 한 차례만 연장받는다.
+     */
+    public static final Period INCIDENT_RELIEF_MAX_EXTENSION = Period.ofDays(14);
 
     // ---- 목적 외 이용·제3자 제공 (제18조) ----
 

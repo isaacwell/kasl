@@ -294,7 +294,7 @@ public class LegalRequestController {
      * @param recordsYears
      *            처리 경과 기록을 요청이 끝난 뒤 두는 해 수(처리 기록의 기간)
      * @param documentsMonths
-     *            요청자 연락처와 요청서 사본을 요청이 끝난 뒤 두는 달 수. 기관의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 {@code null}
+     *            요청자 연락처와 요청서 사본을 요청이 끝난 뒤 두는 달 수. 운영 주체의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 {@code null}
      * @param basis
      *            기간을 고를 때 참고한 시효와 기한(줄마다 한 근거)
      */

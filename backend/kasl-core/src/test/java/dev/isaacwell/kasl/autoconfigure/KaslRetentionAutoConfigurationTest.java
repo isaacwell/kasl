@@ -16,7 +16,7 @@ class KaslRetentionAutoConfigurationTest {
     class OperatorKindTest {
 
         @Test
-        @DisplayName("기관의 종류는 비영리와 영리를 그대로 보류 화면의 운영 주체에 옮긴다")
+        @DisplayName("운영 주체의 종류는 비영리와 영리를 그대로 보류 화면의 운영 주체에 옮긴다")
         void operatorKind_everyOrganizationType_mapsToOperatorKind() {
             // Given
             List<String> mapped = new ArrayList<>();

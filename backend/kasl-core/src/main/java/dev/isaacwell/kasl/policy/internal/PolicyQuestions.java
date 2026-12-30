@@ -516,7 +516,7 @@ public class PolicyQuestions {
      * @param solo
      *            혼자 운영한다고 답했는지
      * @param ownServerRoom
-     *            서버가 기관의 건물 안에 있다고 답했는지
+     *            서버가 직접 쓰는 건물 안에 있다고 답했는지
      * @param trustees
      *            개인정보 처리를 맡긴 업체의 이름. 없다고 답했으면 빈 목록, 답하지 않아 모르면 {@code null}
      */

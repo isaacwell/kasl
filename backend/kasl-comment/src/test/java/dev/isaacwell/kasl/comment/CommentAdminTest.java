@@ -417,7 +417,7 @@ class CommentAdminTest {
         }
 
         @Test
-        @DisplayName("관리자가 게시판의 댓글을 쓸 수 있는 사람을 바꾸면 코드 기본값(끔)을 이기고 감사 기록에 전후 값이 남는다")
+        @DisplayName("관리자가 게시판의 댓글을 작성할 수 있는 사람을 바꾸면 코드 기본값(끔)을 이기고 감사 기록에 전후 값이 남는다")
         void updateSetting_board_overridesDefaultAndAudits() {
             // Given
             long board = CommentFixtures.board("notice-board");

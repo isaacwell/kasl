@@ -143,7 +143,7 @@ class CommentTermsPendingTest {
         }
     }
 
-    /** 댓글을 쓸 수 있는 사람을 바꾼다(모두 바로 공개). */
+    /** 댓글을 작성할 수 있는 사람을 바꾼다(모두 바로 공개). */
     private static void changeAudience(long postId, String audience) {
         allow(boardOf(postId), audience, "IMMEDIATE", "IMMEDIATE");
     }

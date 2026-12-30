@@ -49,7 +49,7 @@ export async function draftByHelper(page: Page, title: string): Promise<void> {
   if (first) {
     await page.getByRole('button', { name: '저장하고 초안 만들기' }).click();
   } else {
-    await page.getByRole('button', { name: '저장하고 초안에 넣기' }).click();
+    await page.getByRole('button', { name: '저장하고 초안에 반영' }).click();
     await page.getByRole('radio', { name: '전체 변경' }).check();
     await page.getByRole('button', { name: '다음', exact: true }).click();
     await page.getByRole('button', { name: '전체 변경', exact: true }).click();

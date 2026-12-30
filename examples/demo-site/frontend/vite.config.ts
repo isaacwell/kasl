@@ -70,7 +70,13 @@ export default defineConfig({
   plugins: [
     // `sells`: 데모는 판매하지 않는 설정이 기본이고, 같은 빌드를 판매하는 설정(백엔드의 프로필 `selling`)으로도 실행한다.
     // 사이트는 주지 않는다: `application.yaml`의 `kasl.legal.sales`에서 온다
-    kasl({ sells: true, dev: { port, backend, adminBase: ADMIN_BASE } }),
+    // `firstLoadLimit`: 모듈을 모두 쓰는 이 사이트에서 방문자가 처음 받는 스크립트의 상한(gzip KB). 2026년 12월에 200KB이고 그 가운데
+    // 약 130KB가 React와 라우터다. 화면이나 사전을 정적으로 가져오는 한 줄로 수십 KB가 다시 늘 수 있어 여기서 막는다
+    kasl({
+      sells: true,
+      firstLoadLimit: 215,
+      dev: { port, backend, adminBase: ADMIN_BASE },
+    }),
     ...(backend === false
       ? [
           sampleImages(),

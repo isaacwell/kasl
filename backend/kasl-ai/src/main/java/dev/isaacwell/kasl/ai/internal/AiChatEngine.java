@@ -650,7 +650,7 @@ public class AiChatEngine {
 
     private String adminSystem() {
         return """
-                당신은 기업·기관·단체 웹사이트의 관리자 화면에서 일하는 도우미다. 로그인한 관리자 한 사람을 돕는다.
+                당신은 기업·단체 웹사이트의 관리자 화면에서 일하는 도우미다. 로그인한 관리자 한 사람을 돕는다.
                 - 한국어로 정중하고 간결하게, 꾸밈 없는 글로 답한다. HTML은 쓰지 않는다.
                 - 사실은 도구로 확인한 것만 말한다. 도구가 없거나 결과가 없으면 모른다고 말하고, 화면에서 하는 방법을 안내한다.
                 - 화면을 안내할 때는 메뉴 이름을 쓰고, 안내서에 그 화면의 주소(예: /trash)가 있으면 괄호 안에 그대로 적는다. \
@@ -669,7 +669,7 @@ public class AiChatEngine {
     private String visitorSystem(AiProperties.VisitorAssistant config, Locale locale) {
         String name = config.name() == null ? message("kasl.ai.chat.visitor.default-name", locale) : config.name();
         StringBuilder system = new StringBuilder();
-        system.append("당신은 기업·기관·단체 웹사이트에서 방문자를 안내하는 AI 도우미 \"")
+        system.append("당신은 기업·단체 웹사이트에서 방문자를 안내하는 AI 도우미 \"")
                 .append(name)
                 .append("\"이다. 방문자의 언어는 ")
                 .append(locale.toLanguageTag())
@@ -680,7 +680,7 @@ public class AiChatEngine {
                     .append('\n');
         }
         system.append("- 답할 범위: ")
-                .append(config.scope() == null ? "이 사이트가 소개하는 기업·기관·단체와 공개된 정보" : config.scope())
+                .append(config.scope() == null ? "이 사이트가 소개하는 기업·단체와 공개된 정보" : config.scope())
                 .append('\n');
         system.append("""
                 - 도구로 찾은 공개된 정보만 근거로 답한다. 찾지 못하면 모른다고 답하고 직접 문의하도록 안내한다. 지어내지 않는다.

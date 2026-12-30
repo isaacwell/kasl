@@ -77,18 +77,18 @@ class ServersConfTest {
 
             // Then
             assertThat(problems).containsExactlyInAnyOrder(
-                    "알 수 없는 이름입니다: SECRETS_GROUP (비밀 값의 그룹은 <사이트>/<별칭>이고, 다르게 쓰려면 ./kasl ops push secrets의 --group을 씁니다)",
-                    "PROVIDER가 없습니다(클라우드: lightsail 또는 ec2)", "PRODUCTION에는 yes 또는 no만 쓸 수 있습니다: maybe",
-                    "SIZE에는 standard 또는 large만 쓸 수 있습니다: huge",
+                    "알 수 없는 이름입니다: SECRETS_GROUP (비밀 값의 그룹은 <사이트>/<별칭>이고, 다르게 지정하려면 ./kasl ops push secrets의 --group을 사용합니다)",
+                    "PROVIDER가 없습니다(클라우드: lightsail 또는 ec2)", "PRODUCTION에는 yes 또는 no만 사용할 수 있습니다: maybe",
+                    "SIZE에는 standard 또는 large만 사용할 수 있습니다: huge",
                     "WG_ADDRESS는 10.88.<서버 번호>.1이어야 합니다(서버 번호는 0~255): 10.88.300.1",
                     "SSH_HOST는 호스트 이름이나 IP 주소, ~/.ssh/config의 Host 별칭이어야 합니다(-로 시작하지 않음, 사용자는 SSH_USER에): -oProxyCommand=x",
                     "SSH_USER는 리눅스 사용자 이름이어야 합니다: Root", "SSH_PORT는 1~65535의 포트 번호여야 합니다: 70000",
-                    "EGRESS_PORTS에는 1~65535의 포트 번호를 공백으로 나눠 적습니다: 0",
-                    "TUNNEL_ADDR에는 IPv4·IPv6 주소, 대역(CIDR)이나 범위를 쉼표로 나눠 적습니다(공백 없이): a b");
+                    "EGRESS_PORTS에는 1~65535의 포트 번호를 공백으로 나눠 기재합니다: 0",
+                    "TUNNEL_ADDR에는 IPv4·IPv6 주소, 대역(CIDR)이나 범위를 쉼표로 나눠 기재합니다(공백 없이): a b");
         }
 
         @Test
-        @DisplayName("기관 장비 값은 site.conf가 EDGE=external·PROXY=external일 때만 있어야 하고 그때는 둘 다 필요하다")
+        @DisplayName("자체 장비 값은 site.conf가 EDGE=external·PROXY=external일 때만 있어야 하고 그때는 둘 다 필요하다")
         void check_edgeValues_followSiteSwitch() {
             // Given
             String withEdge = MINIMAL + "EDGE_LISTEN=192.0.2.5:8443\nEDGE_TRUSTED=192.0.2.10\n";
@@ -121,7 +121,7 @@ class ServersConfTest {
         void check_missingSshUser_problem() {
             // When, Then
             assertThat(ServersConf.check("prod", MINIMAL.replace("SSH_USER=kim", "SSH_USER="), SITE)
-                    .problems()).containsExactly("SSH_USER가 없습니다(이 서버에서 쓰는 자기 계정)");
+                    .problems()).containsExactly("SSH_USER가 없습니다(이 서버에서 사용하는 자기 계정)");
         }
 
         @Test
@@ -214,7 +214,7 @@ class ServersConfTest {
             // When, Then
             assertThatThrownBy(() -> ServersConf.require(root, "prod", SITE)).hasMessage(
                     "오류: deploy/servers/prod.conf에 문제가 있습니다:\n  [문제] SIZE가 없습니다(서버 규모: standard 또는 large)\n"
-                            + "  고친 뒤 ./kasl ops check site-conf로 확인하세요.");
+                            + "  수정한 뒤 ./kasl ops check site-conf로 확인하세요.");
         }
     }
 

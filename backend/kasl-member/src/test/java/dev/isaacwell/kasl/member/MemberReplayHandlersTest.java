@@ -302,7 +302,7 @@ class MemberReplayHandlersTest {
         }
 
         @Test
-        @DisplayName("2단계 로그인 켜기를 다시 적용하면 꺼진 채 되살아난 회원의 2단계 로그인을 켜고 로그인 유지와 세션을 끊는다")
+        @DisplayName("2단계 로그인 활성화를 다시 적용하면 꺼진 채 되살아난 회원의 2단계 로그인을 켜고 로그인 유지와 세션을 끊는다")
         void apply_twoStepEnable_enablesAndEndsLogins() {
             // Given
             String email = MemberFixtures.email("replay-two-step");

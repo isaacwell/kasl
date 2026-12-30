@@ -44,7 +44,7 @@ public final class RouteTable {
         for (FrontendRoute route : routes) {
             Locale locale = locales.find(route.locale())
                     .orElseThrow(() -> new IllegalStateException(
-                            "라우트 목록에 켜지 않은 언어가 있습니다: " + route.locale() + " " + route.pattern()));
+                            "라우트 목록에 사용하지 않는 언어가 있습니다: " + route.locale() + " " + route.pattern()));
             compiled.add(compile(route, locale, basePattern(route.pattern(), locales.pathPrefix(locale))));
         }
         compiled.sort(Comparator.comparingInt(Entry::rank)

@@ -5,9 +5,11 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
 
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
 
 /**
@@ -38,12 +40,11 @@ public interface RunDevHost {
     int run(List<String> command, Path dir, Map<String, String> env, @Nullable Path log);
 
     /**
-     * 명령을 돌리고 표준 출력을 모은다. 표준 오류는 {@code errLog}에 쓴다.
+     * 일회용 링크를 발급하는 서버 명령을 돌리고 링크를 모은다. 실패하면 링크를 가린 출력을 기록에 남긴다({@link LinkIssue}).
      *
-     * @return 종료 코드가 0이 아니면 null
+     * @return 링크. 발급하지 못했으면 빈 목록
      */
-    @Nullable
-    String capture(List<String> command, Path dir, Map<String, String> env, Path errLog);
+    List<String> issueLinks(List<String> command, Path dir, Map<String, String> env, Pattern link, Path log);
 
     /**
      * 띄우고 바로 돌아온다. 이 도구가 끝날 때(정상 종료, Ctrl+C) 하위 프로세스까지 꺼진다.

@@ -8,6 +8,9 @@
  * `react-router`와 `@tanstack/react-query`가 있어야 한다(패키지의 선택 peer).
  */
 export { DefaultLayout, type DefaultLayoutProps, MAIN_ID } from './DefaultLayout.tsx';
+export { type CollapsibleMenuProps, CollapsibleMenu } from './CollapsibleMenu.tsx';
+export { type MainMenuProps, MainMenu, mainMenuClassNames } from './MainMenu.tsx';
+export { type StickyHeaderProps, StickyHeader } from './StickyHeader.tsx';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog.tsx';
 export { createDevHomeGuide } from './DevHomeGuide.tsx';
 export { DefaultHomePage } from './HomePage.tsx';
@@ -26,6 +29,7 @@ export {
   type PopupZonePlacementValue,
   type PopupZoneSlotProps,
   PopupZoneSlot,
+  popupZoneClassNames,
   popupSlotSize,
   popupZoneUrl,
 } from './PopupZoneSlot.tsx';

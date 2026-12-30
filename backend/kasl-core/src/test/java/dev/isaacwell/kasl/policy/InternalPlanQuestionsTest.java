@@ -249,7 +249,7 @@ class InternalPlanQuestionsTest {
             assertThat(write("plan-4-schedule", answers, offline)).contains("교육은 모여서 하는 교육으로 한다.");
             assertThat(write("plan-4-content", answers, several)).last()
                     .asString()
-                    .contains("개인정보배움터", "기관이 마련한 자료");
+                    .contains("개인정보배움터", "자체로 마련한 자료");
             assertThat(write("plan-4-content", answers, offline)).last()
                     .asString()
                     .doesNotContain("개인정보배움터");
@@ -364,7 +364,7 @@ class InternalPlanQuestionsTest {
     class LastItemsTest {
 
         @Test
-        @DisplayName("서버가 기관 안에 있으면 출입통제 절차를 적는다 (고시 제10조 ①)")
+        @DisplayName("서버가 내부에 있으면 출입통제 절차를 적는다 (고시 제10조 ①)")
         void plan11_ownRoom_writesAccessControl() {
             // When
             List<String> paragraphs = write("plan-11", createAnswers("team", "none", "executive", "server",
@@ -402,7 +402,7 @@ class InternalPlanQuestionsTest {
         }
 
         @Test
-        @DisplayName("침해사고 신고 대상인지는 기관의 법적 성격만 따른다: 대상이 아니면 그 사유를 적고 15호의 해당 없음에도 모은다")
+        @DisplayName("침해사고 신고 대상인지는 운영 주체의 법적 성격만 따른다: 대상이 아니면 그 사유를 적고 15호의 해당 없음에도 모은다")
         void plan14_notProvider_writesReason() {
             // Given
             Map<String, String> facts = createFacts();

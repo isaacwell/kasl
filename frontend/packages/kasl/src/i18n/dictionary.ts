@@ -26,9 +26,19 @@ type ParamNames<Text extends string> = Text extends `${string}{${infer Name}}${i
 type TextOf<M extends Message> = M extends string ? M : M[keyof M] & string;
 type ParamsOf<M extends Message> = ParamNames<TextOf<M>>;
 
-/** 문구의 자리 표시에 넣을 값. 자리 표시가 없는 문구는 인자를 받지 않는다. */
+type IsUnion<T, Whole = T> = T extends unknown ? ([Whole] extends [T] ? false : true) : never;
+
+/**
+ * 문구의 자리 표시에 넣을 값. 자리 표시가 없는 문구는 인자를 받지 않는다.
+ *
+ * 키를 잘못 적으면 TypeScript는 사전의 모든 키를 묶은 유니언으로 이 타입을 계산하고, 키의 타입보다 인자의 개수를 먼저 본다. 자리 표시가
+ * 있는 문구가 하나도 없는 사전에서 이때도 `[]`이면 "Expected 1 arguments, but got 2"만 나와 틀린 것이 키라는 것을 알 수 없다. 그래서
+ * 문구가 여럿이면 개수만 맞춰 준다. 넣은 값은 여전히 타입 오류다(`never`).
+ */
 export type MessageArgs<M extends Message> = [ParamsOf<M>] extends [never]
-  ? []
+  ? true extends IsUnion<M>
+    ? [params?: Readonly<Record<string, never>>]
+    : []
   : [params: Readonly<Record<ParamsOf<M>, string | number>>];
 
 export interface I18n<Base extends Messages> {

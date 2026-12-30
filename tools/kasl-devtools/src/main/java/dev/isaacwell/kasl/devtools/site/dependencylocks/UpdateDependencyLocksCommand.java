@@ -83,13 +83,14 @@ public final class UpdateDependencyLocksCommand implements CommandAction {
         UpdateDependencyLocksCommand update = new UpdateDependencyLocksCommand();
         return List.of(
                 new Alias("update dependency-locks", update, List.of(BOTH),
-                        "의존성을 바꾼 뒤 잠금 파일을 다시 씁니다(backend/gradle.lockfile, frontend/package-lock.json)", USAGE,
+                        "의존성을 변경한 뒤 잠금 파일을 다시 작성합니다(backend/gradle.lockfile, frontend/package-lock.json)", USAGE,
                         Section.BUILD_TEST, site),
                 new Alias("update dependency-locks backend", update, List.of(BACKEND),
-                        "Gradle 잠금 파일을 다시 씁니다(./gradlew backend:dependencies --write-locks)", USAGE, Section.BUILD_TEST,
+                        "Gradle 잠금 파일을 다시 작성합니다(./gradlew backend:dependencies --write-locks)", USAGE,
+                        Section.BUILD_TEST,
                         site),
                 new Alias("update dependency-locks frontend", update, List.of(FRONTEND),
-                        "frontend/의 package-lock.json을 다시 씁니다(npm install)", USAGE, Section.BUILD_TEST, site));
+                        "frontend/의 package-lock.json을 다시 작성합니다(npm install)", USAGE, Section.BUILD_TEST, site));
     }
 
     @Override

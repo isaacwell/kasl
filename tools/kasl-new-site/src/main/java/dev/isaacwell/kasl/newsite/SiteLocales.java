@@ -69,7 +69,7 @@ final class SiteLocales {
             return "export const i18n = createI18n('ko', mergeMessages(ko));";
         }
         return """
-                // 영어 사전. 키는 위의 한국어 사전과 같아야 한다(빠지거나 남으면 타입 오류)
+                // 영어 사전. 키는 위의 한국어 사전과 같아야 한다(누락되거나 남으면 타입 오류)
                 const en: Dictionary<typeof ko> = {
                   // prettier-ignore
                   'site.name': '%s',
@@ -119,7 +119,7 @@ final class SiteLocales {
     static byte[] siteEnProperties() {
         return """
                 # 사이트 전체 문구의 영어 번역(site.properties와 같은 키)과 코어·선택 모듈 문구의 영어 덮어쓰기.
-                # 기능의 문구는 기능마다 messages/site/<기능>_en.properties에 둔다. 켠 언어의 사전 파일이 없으면 앱이 시작할 때 WARN을 남긴다.
+                # 기능의 문구는 기능마다 messages/site/<기능>_en.properties에 둔다. 추가한 언어의 사전 파일이 없으면 앱이 시작할 때 WARN을 남긴다.
                 """.getBytes(StandardCharsets.UTF_8);
     }
 }

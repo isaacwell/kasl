@@ -135,7 +135,7 @@ class KaslFilesAutoConfigurationTest {
         void malwareScannerValidator_productionWithSiteScanner_passes() {
             // Given
             KaslProperties properties = createProperties("production");
-            MalwareScanner siteScanner = content -> ScanResult.unavailable("시험: 기관 백신에 닿지 않음");
+            MalwareScanner siteScanner = content -> ScanResult.unavailable("시험: 자체 백신에 닿지 않음");
             SmartInitializingSingleton validator = new KaslFilesAutoConfiguration()
                     .malwareScannerValidator(siteScanner, properties);
 

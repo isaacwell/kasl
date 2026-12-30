@@ -101,7 +101,7 @@ test('불리한 약관 변경은 30일 뒤부터만 시행할 수 있고, 예약
 });
 
 const GUEST_ARTICLE = '제18조(비회원이 쓴 댓글)';
-const BLOCKED = /비회원 댓글을 켰지만, .* 지금은 비회원 댓글을 받지 않습니다/;
+const BLOCKED = /비회원 댓글을 활성화했지만, .* 지금은 비회원 댓글을 받지 않습니다/;
 
 /** 약관 초안에 꼭 들어가는 사이트 이름이 비어 있으면 적는다. 다른 테스트가 먼저 정했으면 그대로 둔다 */
 async function ensureSiteName(page: Page): Promise<void> {
@@ -117,7 +117,7 @@ async function ensureSiteName(page: Page): Promise<void> {
   );
 }
 
-/** 새 버전을 만들어 도우미에서 빈 칸을 채우고, 답을 초안에 넣는 방법까지 고른다 */
+/** 새 버전을 만들어 도우미에서 빈 칸을 채우고, 답을 초안에 반영하는 방법까지 고른다 */
 async function reviseByHelper(page: Page, mode: RegExp): Promise<void> {
   await page.goto(`${ADMIN}/terms-documents`);
   await main(page)
@@ -128,7 +128,7 @@ async function reviseByHelper(page: Page, mode: RegExp): Promise<void> {
   await expect(h1(page, '이용약관 초안 작성 도우미')).toBeVisible();
   await expect(main(page).locator('[data-kasl-policy-question]').first()).toBeVisible();
   await fillVisibleFields(page);
-  await page.getByRole('button', { name: '저장하고 초안에 넣기' }).click();
+  await page.getByRole('button', { name: '저장하고 초안에 반영' }).click();
   await page.getByRole('radio', { name: mode }).check();
   await page.getByRole('dialog').getByRole('button', { name: '다음', exact: true }).click();
 }
@@ -172,11 +172,11 @@ test('회원 댓글만 받을 때 시행한 약관은 비회원 댓글을 켜면
     await expect(main(page).getByText(BLOCKED)).toBeVisible();
   }
 
-  // 새 버전: 바뀌는 항목만 선택해 넣기에 새 조가 있고, 고친 적 없는 조는 직접 고친 항목이 아니다
-  await reviseByHelper(page, /^바뀌는 항목만/);
-  await expect(h1(page, '바뀌는 항목만 선택해 넣기')).toBeVisible();
+  // 새 버전: 변경되는 항목만 선택해 반영에 새 조가 있고, 고친 적 없는 조는 직접 수정한 항목이 아니다
+  await reviseByHelper(page, /^변경되는 항목만/);
+  await expect(h1(page, '변경되는 항목만 선택해 반영')).toBeVisible();
   await expect(main(page)).toContainText(`초안에 없는 항목이 1개 있습니다: ${GUEST_ARTICLE}.`);
-  await expect(main(page).getByText('직접 고친 항목', { exact: true })).toHaveCount(0);
+  await expect(main(page).getByText('직접 수정한 항목', { exact: true })).toHaveCount(0);
   const headings = main(page).locator('[data-kasl-policy-section]');
   await expect(headings).toHaveCount(18);
   await expect(headings.last()).toHaveAttribute('data-kasl-policy-section', GUEST_ARTICLE);
@@ -193,10 +193,10 @@ test('회원 댓글만 받을 때 시행한 약관은 비회원 댓글을 켜면
   await expect(missing.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true');
 
   // 넣으면 묻지 않고, 시행하면 비회원 댓글을 받는다
-  await missing.getByRole('link', { name: /바뀌는 항목만 선택해 넣기$/ }).click();
-  await page.getByRole('button', { name: `${GUEST_ARTICLE}: 이 항목 넣기` }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '넣기', exact: true }).click();
-  await expect(main(page).getByText(/항목을 넣었습니다/)).toBeVisible();
+  await missing.getByRole('link', { name: /변경되는 항목만 선택해 반영$/ }).click();
+  await page.getByRole('button', { name: `${GUEST_ARTICLE}: 이 항목 추가` }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '추가', exact: true }).click();
+  await expect(main(page).getByText(/항목을 추가했습니다/)).toBeVisible();
   await back.click();
   await expect(editorArea(page)).toContainText(GUEST_ARTICLE);
   await enforceToday(page);

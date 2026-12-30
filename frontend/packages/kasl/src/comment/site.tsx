@@ -1,4 +1,5 @@
 import type { ContentEndProps, SiteModule } from '../site/define.ts';
+import { lazyPage } from '../site/lazy-page.tsx';
 import {
   alertClass,
   checkClass,
@@ -10,6 +11,7 @@ import {
   successClass,
 } from '../site-ui/classes.ts';
 import {
+  Loading,
   primaryButtonClass,
   dangerButtonClass,
   inputClass,
@@ -17,16 +19,14 @@ import {
   subtleButtonClass,
 } from '../site-ui/parts.tsx';
 import { PAGINATION_CLASS_NAMES } from '../ui/pagination.tsx';
-import { Comments } from './Comments.tsx';
-import { MyComments } from './MyComments.tsx';
-import { CommentNoticeSettings } from './NoticeSettings.tsx';
-import { createCommentRoutes } from './pages.tsx';
+import { CommentsLoading } from './CommentsLoading.tsx';
 import type { CommentClassNames } from './parts.tsx';
+import { createCommentRoutes } from './routes.tsx';
 
 /*
  * `@isaacwell/kasl/comment/site`: 댓글(선택 모듈 `kasl-comment`)의 사이트 묶음.
  * `defineSite({ modules: [comment()] })`로 넣으면 글 상세의 본문 뒤 자리(`<ContentEnd>`, 기본 게시판의 글 상세가 둔다)에 댓글이 붙고,
- * 메일의 링크로 여는 화면(`/comment-delete`, `/comment-email-remove`, `/comment-notice-off`, `/comment-post-notice-off`)과 회원 내 정보의 "내가 쓴 댓글"·"댓글 알림"이 더해진다.
+ * 메일의 링크로 여는 화면(`/comment-delete`, `/comment-email-remove`, `/comment-notice-off`, `/comment-post-notice-off`)과 회원 내 정보의 "내가 작성한 댓글"·"댓글 알림"이 더해진다.
  * 사이트 기능의 상세 화면은 `<Comments target={{ type, id }} />`(`@isaacwell/kasl/comment`)를 직접 두어도 된다.
  * 회원만 보는 콘텐츠인지는 화면에 적지 않는다: 댓글이 백엔드의 공개 범위(콘텐츠 종류의 `membersOnly(…)`, 신고 대상의 `visibility()`)를
  * 첫 HTML로 받아 회원 영역의 API를 고른다.
@@ -95,18 +95,34 @@ export interface CommentSiteOptions {
 /** 댓글 모듈의 사이트 묶음 */
 export function comment(options: CommentSiteOptions = {}): SiteModule {
   const classNames = options.classNames ?? commentClassNames;
-  const ContentEndComments = ({ type, id }: ContentEndProps) => (
-    <Comments target={{ type, id }} classNames={classNames} />
+  // 댓글이 있는 글과 내 정보를 열 때 받는다: 다른 화면만 보는 방문자는 댓글의 코드와 문구를 받지 않는다
+  const ContentEndComments = lazyPage<ContentEndProps>(
+    async () => {
+      const { Comments } = await import('./Comments.tsx');
+      return ({ type, id }) => <Comments target={{ type, id }} classNames={classNames} />;
+    },
+    () => <CommentsLoading classNames={classNames} />,
+    () => <CommentsLoading classNames={classNames} failed />,
   );
-  const MemberCommentSettings = () => (
-    <>
-      <MyComments classNames={classNames} />
-      <CommentNoticeSettings classNames={classNames} />
-    </>
+  const MemberCommentSettings = lazyPage(
+    async () => {
+      const [{ MyComments }, { CommentNoticeSettings }] = await Promise.all([
+        import('./MyComments.tsx'),
+        import('./NoticeSettings.tsx'),
+      ]);
+      return () => (
+        <>
+          <MyComments classNames={classNames} />
+          <CommentNoticeSettings classNames={classNames} />
+        </>
+      );
+    },
+    undefined,
+    () => <CommentsLoading classNames={classNames} failed />,
   );
   return {
     id: 'comment',
-    routes: createCommentRoutes({ classNames }),
+    routes: createCommentRoutes({ classNames, loading: Loading }),
     layout: { contentEnd: ContentEndComments, memberSections: MemberCommentSettings },
   };
 }

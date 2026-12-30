@@ -38,7 +38,7 @@ const VISIBLE_CHANGE: Readonly<Record<string, string>> = {
   'admin/review/AccountReviewPage.tsx kasl.form.errorSummary':
     '칸마다 오류가 보이고 초점이 첫 오류로 간다(코어 useForm과 같다)',
   'admin/review/PlanReviewFormPage.tsx kasl.review.plan.answer.cleared':
-    '선택과 메모가 비고 [답 삭제]가 사라지며, 답한 항목 수가 줄어 보인다',
+    '선택과 메모가 비고 [답변 삭제]가 사라지며, 답한 항목 수가 줄어 보인다',
   'admin/review/PrivacyTrainingNewPage.tsx kasl.review.training.attendees.allDone':
     '교육을 받아야 하는 관리자의 체크박스가 모두 선택된다',
   'admin/review/ReviewAlerts.tsx kasl.review.alerts.postponed':

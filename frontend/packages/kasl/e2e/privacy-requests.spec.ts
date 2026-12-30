@@ -276,7 +276,7 @@ test.describe('정보주체 요구', () => {
   test('확인한 방법에 신분증의 번호를 적으면 그 칸에 까닭을 알리고 적은 글을 남긴다', async ({
     page,
   }) => {
-    const refusal = '번호를 지우고 방법만 입력해 주세요.';
+    const refusal = '번호를 삭제하고 방법만 입력해 주세요.';
     const guidance = /주민등록번호 등 .+ 번호와 이름, 연락처는 입력하지 않습니다/;
     const refused = async (box: Locator, value: string) => {
       await expect(box).toBeFocused();

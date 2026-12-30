@@ -86,7 +86,7 @@ test.describe('제공 기록·대장', () => {
     await form
       .getByRole('textbox', { name: /제한·안전 조치/ })
       .fill('수사 목적 외 이용 금지를 문서로 요청');
-    await form.getByRole('radio', { name: '보임' }).check();
+    await form.getByRole('radio', { name: '표시' }).check();
     await form.getByRole('textbox', { name: /선택한 사유/ }).fill('비밀유지 요청이 없음');
     await form.getByRole('button', { name: '대장에 기록' }).click();
     await expect(form.getByText('대상 정보주체를 하나 이상 추가해 주세요.')).toBeVisible();
@@ -156,7 +156,7 @@ test.describe('제공 기록·대장', () => {
     await form.getByRole('textbox', { name: /항목과 범위/ }).fill('연락처');
     await form.getByLabel(/제공\(이용\)한 날/).fill('2026-11-20');
     await form.getByRole('textbox', { name: /제한·안전 조치/ }).fill('역학조사 목적 외 이용 금지');
-    await form.getByRole('radio', { name: '보임' }).check();
+    await form.getByRole('radio', { name: '표시' }).check();
     await form.getByRole('textbox', { name: /선택한 사유/ }).fill('공중위생을 위한 이용');
 
     await form.getByRole('button', { name: '대상 정보주체 추가' }).focus();
@@ -280,7 +280,7 @@ test.describe('제공받는 자 목록', () => {
       .getByRole('textbox', { name: /제공 방식을 선택한 사유/ })
       .fill('해마다 한 번 보낸다');
     await form.getByRole('radio', { name: '국외로 제공하지 않음' }).check();
-    await form.getByRole('radio', { name: '보임' }).check();
+    await form.getByRole('radio', { name: '표시' }).check();
     await form.getByLabel(/제공 시작일/).fill('2026-11-01');
     await form.getByRole('button', { name: '등록', exact: true }).click();
 
@@ -302,7 +302,7 @@ test.describe('제공받는 자 목록', () => {
     await round.getByRole('radio', { name: '제공받는 자 목록의 제공' }).check();
     await round.getByRole('combobox', { name: /제공받는 자 목록의 항목/ }).click();
     await page.getByRole('option', { name: '시험시 체육회: 생활체육 실적 보고' }).click();
-    await expect(round.getByText('목록에 적힌 내용(버전 1)')).toBeVisible();
+    await expect(round.getByText('목록에 기재된 내용(버전 1)')).toBeVisible();
     await expect(round.getByRole('textbox', { name: /이용 부서·제공받는 기관/ })).toHaveCount(0);
     await round.getByLabel(/제공\(이용\)한 날/).fill('2026-11-20');
     await round.getByRole('button', { name: '대상 정보주체 추가' }).click();

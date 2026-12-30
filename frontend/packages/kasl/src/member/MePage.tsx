@@ -1,7 +1,11 @@
 import { NOTICE_BODY_CLASS, ToneIcon } from '../ui/Alert.tsx';
 import { NewWindowLink } from '../headless/NewWindowLink.tsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { MemberSections } from '../site/context.tsx';
+import {
+  MemberSections,
+  useMemberSectionsLoaded,
+  useSiteMemberSections,
+} from '../site/context.tsx';
 import { TERMS_PATH, termsVersionPath } from '../site/Terms.tsx';
 import { useNavigateWithNotice } from '../site/navigation-notice.tsx';
 import {
@@ -54,6 +58,7 @@ import {
 import { GuardianConsentStep } from './guardian-step.tsx';
 import { InquirySection } from './inquiries.tsx';
 import { setMemberHint, useMember } from './MemberSession.tsx';
+import { SiteSection } from './site-section.tsx';
 import { TermsReagreePanel } from './TermsReagree.tsx';
 import { ProvisionNoticeList } from './provision-parts.tsx';
 import {
@@ -82,6 +87,13 @@ import {
   useResending,
   useSecondCheckPasskey,
 } from './second-check.tsx';
+import {
+  type ExtensionInput,
+  ExtensionRow,
+  extensionError,
+  extensionInput,
+  extensionOutput,
+} from './extension-fields.tsx';
 import { TwoStepSection } from './two-step-section.tsx';
 import type {
   MemberContentChoice,
@@ -191,7 +203,11 @@ function EditFailure({
             className={classNames.secondaryButton}
             onClick={(event) => {
               // 누른 버튼은 사라진다: 새 값을 채운 첫 칸으로 초점을 옮긴다
-              const first = event.currentTarget.closest('form')?.querySelector('input');
+              const first = event.currentTarget
+                .closest('form')
+                ?.querySelector<HTMLElement>(
+                  'input:not([type="hidden"]), textarea, [role="combobox"]',
+                );
               reload().then(
                 () => {
                   if (first !== null && first !== undefined) focusByCode(first);
@@ -375,7 +391,7 @@ function Consents({
               <ProvisionNoticeList provision={consent.provision} classNames={classNames} />
             )}
             {consent.item === SENSITIVE_MEMBERSHIP && consent.agreed ? (
-              // 회원 사실 자체가 민감정보인 기관의 필수 동의: 철회하려면 탈퇴한다
+              // 회원 사실 자체가 민감정보인 사이트의 필수 동의: 철회하려면 탈퇴한다
               <span className={classNames.help}>
                 {t('kasl.member.me.consents.sensitiveMembership')}
               </span>
@@ -581,16 +597,11 @@ interface ExtensionFormProps extends PartProps {
 
 function ExtensionForm({ api, classNames, me, saved, extension }: ExtensionFormProps) {
   const t = useMemberT();
-  const valuesOf = (from: MemberMe): Record<string, string> => {
+  const locale = useLocale();
+  const valuesOf = (from: MemberMe): Record<string, ExtensionInput> => {
     const current = from.extensions[extension.key] ?? null;
     return Object.fromEntries(
-      extension.fields.map((item) => {
-        const value = current?.[item.name];
-        return [
-          item.name,
-          typeof value === 'string' || typeof value === 'number' ? String(value) : '',
-        ];
-      }),
+      extension.fields.map((item) => [item.name, extensionInput(item, current?.[item.name])]),
     );
   };
   const consented =
@@ -598,13 +609,21 @@ function ExtensionForm({ api, classNames, me, saved, extension }: ExtensionFormP
     me.consents.some((consent) => consent.item === extension.sensitiveConsent && consent.agreed);
   // 민감정보 칸은 별도 동의가 있어야 적을 수 있다(동의는 위의 "동의 관리"에서 한다)
   const fields = extension.fields.filter((item) => !item.sensitive || consented);
-  const form = useForm<Record<string, string>>({
+  const form = useForm<Record<string, ExtensionInput>>({
     initialValues: valuesOf(me),
+    validate: (values) => {
+      const errors: Record<string, string> = {};
+      for (const item of fields) {
+        const error = extensionError(item, values[item.name], item.requiredToSave, locale, t);
+        if (error !== undefined) errors[item.name] = error;
+      }
+      return errors;
+    },
     onSubmit: async (values) => {
+      const stored = me.extensions[extension.key] ?? null;
       const value: MemberExtensionValue = {};
       for (const item of fields) {
-        const entered = (values[item.name] ?? '').trim();
-        value[item.name] = entered === '' ? null : entered;
+        value[item.name] = extensionOutput(item, values[item.name], stored?.[item.name]);
       }
       try {
         const next = await api.updateExtension(extension.key, value, base.version);
@@ -630,16 +649,11 @@ function ExtensionForm({ api, classNames, me, saved, extension }: ExtensionFormP
   return (
     <form noValidate className={classNames.form} onSubmit={form.handleSubmit}>
       {fields.map((item) => (
-        <TextRow
+        <ExtensionRow
           key={item.name}
-          label={
-            item.sensitive
-              ? t('kasl.member.signup.extension.sensitiveField', { label: item.label })
-              : item.label
-          }
-          autoComplete="off"
-          required={false}
-          {...form.field(item.name)}
+          field={item}
+          required={item.requiredToSave}
+          binding={form.field(item.name)}
           classNames={classNames}
         />
       ))}
@@ -1124,6 +1138,8 @@ const PLACE_TABS: Readonly<Record<string, MemberMeTab>> = {
   profile: 'profile',
   consent: 'profile',
   extension: 'profile',
+  'site-profile': 'profile',
+  'site-records': 'records',
   'usage-notice': 'records',
   email: 'security',
   password: 'security',
@@ -1219,7 +1235,11 @@ export function MePage(context: PageContext) {
     keptAfterSession: true,
   });
   // 처음 연 탭의 첫 응답이 모두 올 때까지 감춘다
-  const settled = useFirstLoadsSettled(member.data !== undefined && member.data.me !== null);
+  const sectionsLoaded = useMemberSectionsLoaded();
+  const siteSections = useSiteMemberSections();
+  const settled = useFirstLoadsSettled(
+    sectionsLoaded && member.data !== undefined && member.data.me !== null,
+  );
 
   const title = t('kasl.member.me.title');
   // 제목은 불러오기 전에도 있다(첫 HTML의 `<h1>`, 이동한 뒤 초점이 갈 곳)
@@ -1297,6 +1317,18 @@ export function MePage(context: PageContext) {
     min: signupOptions.data?.passwordMinLength ?? 15,
     max: signupOptions.data?.passwordMaxLength ?? 128,
   };
+  /** 사이트의 기능이 그 탭에 더한 구역 (`defineFeature({ memberSections })`) */
+  const siteSectionsOf = (tab: 'profile' | 'records') =>
+    siteSections
+      .filter((section) => section.tab === tab)
+      .map((section) => (
+        <SiteSection
+          key={section.id}
+          section={section}
+          classNames={classNames}
+          {...notifyAt(`site-${tab}:${section.id}`)}
+        />
+      ));
   const panels: Record<MemberMeTab, ReactNode> = {
     profile: (
       <>
@@ -1370,15 +1402,24 @@ export function MePage(context: PageContext) {
             classNames={classNames}
             status={statusOf(`extension:${extension.key}`)}
           >
-            {/* 값이 바뀌면(동의 철회로 칸이 비워지는 것 포함) 폼을 새 값으로 다시 만든다 */}
-            <ExtensionForm
-              // 동의가 바뀌면 보이는 칸이 달라져 새로 시작한다. 값이 바뀐 것은 폼이 스스로 가린다(쓰던 글을 버리지 않는다)
-              key={JSON.stringify(me.consents)}
-              {...partAt(`extension:${extension.key}`)}
-              extension={extension}
-            />
+            {me.unreadableExtensions.includes(extension.key) ? (
+              // 빈칸으로 보이면 저장할 때 남아 있던 값이 지워진다: 양식 대신 까닭을 알린다
+              <p className={classNames.notice} data-kasl-member-extension-unreadable="">
+                <ToneIcon tone="warning" />
+                {t('kasl.member.me.extension.unreadable')}
+              </p>
+            ) : (
+              // 값이 바뀌면(동의 철회로 칸이 비워지는 것 포함) 폼을 새 값으로 다시 만든다
+              <ExtensionForm
+                // 동의가 바뀌면 보이는 칸이 달라져 새로 시작한다. 값이 바뀐 것은 폼이 스스로 가린다(쓰던 글을 버리지 않는다)
+                key={JSON.stringify(me.consents)}
+                {...partAt(`extension:${extension.key}`)}
+                extension={extension}
+              />
+            )}
           </Section>
         ))}
+        {siteSectionsOf('profile')}
       </>
     ),
     records: (
@@ -1388,6 +1429,7 @@ export function MePage(context: PageContext) {
         <UsageNoticeSection {...context} {...notifyAt('usage-notice')} />
         {/* 선택 모듈의 내 정보 구역(댓글 알림 등, `SiteLayoutParts.memberSections`) */}
         <MemberSections />
+        {siteSectionsOf('records')}
       </>
     ),
     security: (

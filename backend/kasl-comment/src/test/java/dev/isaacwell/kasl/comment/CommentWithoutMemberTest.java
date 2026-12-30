@@ -31,8 +31,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 회원 모듈 없이 댓글 모듈과 신고 모듈만 켠 사이트: 비회원 댓글만 받는다. 댓글을 쓸 수 있는 사람이 "둘 다"인 글도 비회원만으로 좁히고, 회원 댓글 API는 없다. 테스트 앱의 클래스패스에는 회원 모듈이
- * 있으므로 그 자동 구성을 빼서 같은 구성을 만든다.
+ * 회원 모듈 없이 댓글 모듈과 신고 모듈만 켠 사이트: 비회원 댓글만 받는다. 댓글을 작성할 수 있는 사람이 "둘 다"인 글도 비회원만으로 좁히고, 회원 댓글 API는 없다. 테스트 앱의 클래스패스에는 회원
+ * 모듈이 있으므로 그 자동 구성을 빼서 같은 구성을 만든다.
  */
 @KaslIntegrationTest(classes = CommentTestApplication.class, properties = "spring.autoconfigure.exclude=dev.isaacwell.kasl.member.KaslMemberAutoConfiguration")
 class CommentWithoutMemberTest {
@@ -66,7 +66,7 @@ class CommentWithoutMemberTest {
     class ListTest {
 
         @Test
-        @DisplayName("댓글을 쓸 수 있는 사람이 둘 다인 글도 회원 모듈이 없으면 비회원만 받는다고 알린다")
+        @DisplayName("댓글을 작성할 수 있는 사람이 둘 다인 글도 회원 모듈이 없으면 비회원만 받는다고 알린다")
         void list_bothWithoutMembers_narrowsToGuests() {
             // Given
             long postId = openPost("BOTH", "IMMEDIATE", "IMMEDIATE");

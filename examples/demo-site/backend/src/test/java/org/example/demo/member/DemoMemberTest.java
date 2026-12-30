@@ -37,6 +37,8 @@ class DemoMemberTest {
 
     private static final String PASSWORD = "Maple-Harbor-Lantern-27";
 
+    private static final String CLUB_PROFILE = "{\"region\":\"SOUTH\",\"term\":7,\"intro\":\"주말에 산책해요.\\n반갑습니다.\"}";
+
     @Autowired
     private AdminTestClient admins;
 
@@ -71,6 +73,13 @@ class DemoMemberTest {
         return browser;
     }
 
+    private static MockHttpServletResponse saveClubProfile(AdminBrowser member) {
+        long version = member.json(member.get("/api/member/me"))
+                .get("version")
+                .asLong();
+        return member.putJson("/api/member/me/extensions/club?version=" + version, CLUB_PROFILE);
+    }
+
     private static JdbcClient superuser() {
         return JdbcClient.create(KaslPostgres.shared()
                 .database()
@@ -102,6 +111,7 @@ class DemoMemberTest {
         void withdraw_leavesNoRowReferencingMember() {
             // Given
             AdminBrowser member = createLoggedInMember();
+            saveClubProfile(member);
             long memberId = superuser().sql("SELECT id FROM kasl.member")
                     .query(Long.class)
                     .single();
@@ -116,6 +126,23 @@ class DemoMemberTest {
             // Then
             assertThat(response.getStatus()).isEqualTo(204);
             assertThat(inspector.remainingRows(memberId)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("부가 정보를 저장하면 내 정보가 저장한 값을 돌려준다")
+        void updateExtension_clubProfile_isReturnedByMe() {
+            // Given
+            AdminBrowser member = createLoggedInMember();
+
+            // When
+            MockHttpServletResponse response = saveClubProfile(member);
+
+            // Then
+            assertThat(response.getStatus()).isEqualTo(200);
+            assertThat(member.json(member.get("/api/member/me"))
+                    .get("extensions")
+                    .get("club")
+                    .toString()).isEqualTo(CLUB_PROFILE);
         }
 
         @Test

@@ -491,7 +491,7 @@ class DoctorTest {
             // Then
             assertThat(finding.status()).isEqualTo(Doctor.Status.VERSION);
             assertThat(finding.detail()).startsWith("설치된 버전 1.2.4, 브라우저 이미지의 버전 1.2.3. ")
-                    .contains("node_modules 폴더를 지운 뒤");
+                    .contains("node_modules 폴더를 삭제한 뒤");
             assertThat(finding.fix()).containsExactly("./kasl-repo build frontend");
             assertThat(finding.blocking()).isTrue();
         }

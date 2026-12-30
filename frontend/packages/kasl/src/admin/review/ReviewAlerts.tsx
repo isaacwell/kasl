@@ -1,3 +1,4 @@
+import { INTRUSION_INCIDENTS_PATH } from '../intrusion/intrusion-api.ts';
 import { EXPOSURE_PATH } from '../exposure/exposure-api.ts';
 import { PRIVACY_INCIDENTS_PATH } from '../privacy/incidents-api.ts';
 import { PRIVACY_PROVISIONS_PATH } from '../privacy/provisions-api.ts';
@@ -55,6 +56,7 @@ import {
   REVIEW_ALERTS_URL,
   useReviewApi,
 } from './review-api.ts';
+import { addSeenTodos, useSeenTodos } from './seen-todos.ts';
 import { HelpParagraph } from '../../ui/form.tsx';
 import { useLawBasis } from '../legal-basis.ts';
 
@@ -95,10 +97,12 @@ const LINK_PATH: Readonly<Record<string, string>> = {
   // 개인정보 노출 점검의 처리 전 확실 등급
   exposure: EXPOSURE_PATH,
   'privacy-incidents': PRIVACY_INCIDENTS_PATH,
+  // 침해사고의 신고와 후속 조치(이용자 통지, 피해구제 사항 제출)
+  'intrusion-incidents': INTRUSION_INCIDENTS_PATH,
   'privacy-provisions': PRIVACY_PROVISIONS_PATH,
   // 개인정보 이용·제공 내역 통지: 올해의 답과 통지 기록
   'usage-notices': USAGE_NOTICES_PATH,
-  // 기관의 법적 성격: 영리 기관인데 정보통신서비스 제공자가 아니라고 답한 것
+  // 운영 주체의 법적 성격: 영리 목적의 운영 주체인데 정보통신서비스 제공자가 아니라고 답한 것
   'legal-profile': LEGAL_PROFILE_PATH,
   'accessibility-mark': ACCESSIBILITY_MARK_PATH,
   // 파는 사이트의 비어 있는 사업자 정보
@@ -131,7 +135,7 @@ const KIND_PATH: Readonly<Record<string, string>> = {
 export const TODO_LIMIT = 5;
 
 /**
- * 법이 처리 기한을 정한 할 일(정보주체 요구 10일, 유출 통지·신고 72시간·24시간, 신고의 지체 없는 조치와 결과 통지 14일, 기관 요청의 법정 기한,
+ * 법이 처리 기한을 정한 할 일(정보주체 요구 10일, 유출 통지·신고 72시간·24시간, 침해사고 신고 24시간과 피해구제 사항 제출 14일, 신고의 지체 없는 조치와 결과 통지 14일, 기관 요청의 법정 기한,
  * 저작권 재개 판단). 맨 앞에 기한이 가까운 순으로 두고 접힘에 넣지 않는다(데이터가 쌓이면
  * 앞의 5건 밖으로 밀려 기한을 넘길 수 있다). 서버가 주는 기한(`dueOn`)이 없는 것은 그 뒤에 서버 순서대로 둔다
  */
@@ -141,6 +145,8 @@ const LEGAL_DEADLINE_KINDS: readonly string[] = [
   'privacy-incident-notice-due',
   'privacy-incident-report-pending',
   'privacy-incident-intrusion-report-pending',
+  'intrusion-incident-report-pending',
+  'intrusion-incident-follow-up',
   'report-urgent',
   'report-auto-block-skipped',
   'report-open',
@@ -205,8 +211,6 @@ const DASHBOARD_QUERY = {
 } as const;
 
 const STORAGE_PREFIX = 'kasl-review-alerts-later:';
-/** 이번 로그인에서 처음 본 할 일의 종류. 진행 정도("N건 중 M건 처리")의 기준이다 */
-const START_PREFIX = 'kasl-dashboard-start:';
 
 /** 기한이 이만큼(일) 안에 들거나 지난 할 일을 "기한 임박"으로 센다 */
 export const DUE_SOON_DAYS = 7;
@@ -274,29 +278,6 @@ export function dashboardLinkPath(link: string): string | undefined {
   return LINK_PATH[link];
 }
 
-function readStart(loginAt: string): string[] | null {
-  try {
-    const raw = sessionStorage.getItem(START_PREFIX + loginAt);
-    if (raw === null) return null;
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((kind) => typeof kind === 'string') : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeStart(loginAt: string, kinds: readonly string[]): void {
-  try {
-    for (let index = sessionStorage.length - 1; index >= 0; index -= 1) {
-      const key = sessionStorage.key(index);
-      if (key?.startsWith(START_PREFIX) === true) sessionStorage.removeItem(key);
-    }
-    sessionStorage.setItem(START_PREFIX + loginAt, JSON.stringify(kinds));
-  } catch {
-    // 저장소를 쓸 수 없으면 이 화면을 연 동안만 센다
-  }
-}
-
 /** "나중에"로 숨긴 알림의 종류. 이번 로그인(세션의 로그인 시각) 동안만 기억한다: 서버에는 상태가 없다 */
 function readLater(loginAt: string): string[] {
   try {
@@ -327,7 +308,8 @@ function writeLater(loginAt: string, kinds: readonly string[]): void {
  * 알림의 종류가 메뉴를 정한 것). 최고관리자는 그 알림도 모두 보므로 따로 부르지 않는다.
  *
  * - 앞의 `TODO_LIMIT`줄만 보이고 나머지는 [모두 보기]로 편다(`aria-expanded`). 법정 기한이 있는 일은 접지 않는다(`collapsedTodos`).
- * - 이번 로그인에서 처음 본 할 일 가운데 처리해 사라진 것을 세어 진행 정도를 보인다(`<progress>`와 글자). 서버에는 상태가 없다.
+ * - 이번 로그인에서 본 할 일(로그인한 뒤에 새로 생긴 것도 포함) 가운데 처리해 사라진 것을 세어 진행 정도를 보인다(`<progress>`와 글자).
+ *   처음 본 것만 세면 할 일이 남았는데 막대가 가득 찬다. 서버에는 상태가 없다.
  * - 알림마다 [지금 처리](바로 갈 화면이 있을 때)와 [나중에]를 둔다. [나중에]는 이번 로그인 동안만 숨긴다.
  *   숨기면 누른 버튼이 사라지므로 초점을 구역의 제목으로 옮기고 결과를 알린다.
  * - 기한이 `DUE_SOON_DAYS`일 안이거나 지난 것은 "기한 임박" 글자를 붙인다(색만으로 전하지 않는다).
@@ -339,21 +321,22 @@ export function ReviewAlerts() {
   const loginAt = me.session.loginAt;
   const [later, setLater] = useState(() => ({ loginAt, kinds: readLater(loginAt) }));
   if (later.loginAt !== loginAt) setLater({ loginAt, kinds: readLater(loginAt) });
-  const [start, setStart] = useState(() => ({ loginAt, kinds: readStart(loginAt) }));
-  if (start.loginAt !== loginAt) setStart({ loginAt, kinds: readStart(loginAt) });
+  const seen = useSeenTodos(loginAt);
   const [expanded, setExpanded] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const listId = useId();
   const query = useDashboardAlertsQuery();
   const all = query.data;
   const nav = useAdminNav();
-  // 이번 로그인에서 처음 본 할 일을 기억한다(그 뒤에 처리한 것을 센다)
-  if (all !== undefined && start.kinds === null) {
-    setStart({ loginAt, kinds: [...new Set(all.map((alert) => alert.kind))] });
-  }
+  // 이번 로그인에서 본 할 일을 기억한다(그 뒤에 처리한 것을 센다)
   useEffect(() => {
-    if (start.kinds !== null) writeStart(start.loginAt, start.kinds);
-  }, [start]);
+    if (all !== undefined) {
+      addSeenTodos(
+        loginAt,
+        all.map((alert) => alert.kind),
+      );
+    }
+  }, [all, loginAt]);
   if (all === undefined) {
     // 실패하면 구역을 숨기지 않고 알린다: 할 일이 없는 것으로 읽히면 처리 기한을 놓친다
     if (!query.isError) return null;
@@ -371,10 +354,9 @@ export function ReviewAlerts() {
     );
   }
   const kinds = new Set(all.map((alert) => alert.kind));
-  const initial = start.kinds ?? [];
-  // 한 종류의 할 일이 여러 개여도 하나로 센다. 그 뒤에 새로 생긴 종류는 처음 본 것이 아니므로 넣지 않는다
-  const total = initial.length;
-  const done = initial.filter((kind) => !kinds.has(kind)).length;
+  // 한 종류의 할 일이 여러 개여도 하나로 센다. 그 뒤에 새로 생긴 종류도 넣는다
+  const total = new Set([...seen, ...kinds]).size;
+  const done = seen.filter((kind) => !kinds.has(kind)).length;
   if (all.length === 0 && done === 0) return null;
   const ordered = todoOrder(all);
   const shown = ordered.filter((alert) => !later.kinds.includes(alert.kind));

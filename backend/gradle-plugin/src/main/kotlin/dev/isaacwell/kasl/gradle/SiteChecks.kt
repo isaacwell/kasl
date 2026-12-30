@@ -184,7 +184,7 @@ abstract class WriteKaslModules : DefaultTask() {
 }
 
 /**
- * 이 빌드를 돌리는 Gradle이 KASL이 요구하는 최소 버전 이상인지 본다. 사이트의 Gradle wrapper는 관리 사본이라
+ * 이 빌드를 돌리는 Gradle이 KASL이 요구하는 최소 버전 이상인지 본다. 사이트의 Gradle wrapper는 KASL이 관리하는 파일이라
  * `./kasl upgrade`가 KASL 버전에 맞춰 올린다.
  */
 @DisableCachingByDefault(because = "버전 둘을 비교하기만 합니다")

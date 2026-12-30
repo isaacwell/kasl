@@ -11,6 +11,7 @@ import dev.isaacwell.kasl.forms.internal.FormSubmissionRepository.Row;
 import dev.isaacwell.kasl.forms.internal.FormSubmissionRepository;
 import dev.isaacwell.kasl.forms.internal.PublicForms;
 import dev.isaacwell.kasl.i18n.KaslLocales;
+import dev.isaacwell.kasl.i18n.KstTime;
 import dev.isaacwell.kasl.mail.EmailAddresses;
 import dev.isaacwell.kasl.security.RateLimitExceededException;
 import dev.isaacwell.kasl.security.RateLimitPolicy;
@@ -21,9 +22,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.text.NumberFormat;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -335,6 +339,20 @@ public class FormReplies {
                 .orElse(value);
     }
 
+    /** 문의한 사람에게 보일 글. 날짜와 수는 그 언어의 표기로 바꾸고, 항목의 종류를 바꾸기 전에 받아 그 모양이 아닌 값은 그대로 둔다. */
+    private String shownText(FormField field, String value, Locale locale) {
+        try {
+            return switch (field.type()) {
+                case DATE -> KstTime.formatDate(LocalDate.parse(value), locale);
+                case NUMBER -> NumberFormat.getIntegerInstance(locale)
+                        .format(Long.parseLong(value));
+                default -> optionLabel(field, value, locale);
+            };
+        } catch (DateTimeParseException | NumberFormatException e) {
+            return value;
+        }
+    }
+
     private InquiryView view(PublicForm form, Row row, Locale locale, @Nullable Instant linkExpiresAt) {
         List<InquiryValue> values = new ArrayList<>();
         for (FormField field : form.fields()) {
@@ -345,7 +363,7 @@ public class FormReplies {
             }
             String shown = value instanceof Boolean checked
                     ? text(checked ? "kasl.forms.value.yes" : "kasl.forms.value.no", locale)
-                    : optionLabel(field, String.valueOf(value), locale);
+                    : shownText(field, String.valueOf(value), locale);
             values.add(new InquiryValue(text(field.labelKey(), locale), shown));
         }
         FormSubmissionRepository.Reply reply = row.reply();

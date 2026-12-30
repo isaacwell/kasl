@@ -102,7 +102,7 @@ public class MemberIdentities {
             if (!verifier.provider()
                     .matches("[a-z][a-z0-9-]{0,29}")) {
                 throw new IllegalStateException(
-                        "본인인증 업체의 이름(provider)은 소문자로 시작하고 소문자, 숫자, 붙임표만 30자까지 쓸 수 있습니다: " + verifier.provider());
+                        "본인인증 업체의 이름(provider)은 소문자로 시작하고 소문자, 숫자, 붙임표만 30자까지 사용할 수 있습니다: " + verifier.provider());
             }
             if (this.verifiers.put(verifier.provider(), verifier) != null) {
                 throw new IllegalStateException("같은 이름의 본인인증 업체가 두 번 등록됐습니다: " + verifier.provider());

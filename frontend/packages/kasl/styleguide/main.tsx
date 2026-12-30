@@ -13,6 +13,7 @@ import { ContentGuide, ContentPreview } from './ContentGuide.tsx';
 import { ComponentsPage } from './components/ComponentsPage.tsx';
 import { DataSubjectGuide } from './DataSubjectGuide.tsx';
 import { EditorGuide } from './EditorGuide.tsx';
+import { memberSectionSample } from './MemberSectionSample.tsx';
 import { StyleGuide } from './StyleGuide.tsx';
 
 /** 메뉴의 "사이트 기능" 구역과 페이지 이동(제목·초점)을 보기 위한 견본 화면 */
@@ -82,7 +83,11 @@ createAdminApp({
     ...ai.routes,
   ],
   // 사이트 앱(`createSiteAdminApp`)처럼 모듈의 부품을 합친다: AI, 게시판 편집의 댓글 요약, 사이트 설정의 저작권 수령인
-  extensions: mergeExtensions([ai.extensions, comment.extensions, moderation.extensions]),
+  extensions: {
+    ...mergeExtensions([ai.extensions, comment.extensions, moderation.extensions]),
+    // 사이트의 기능이 회원 상세에 더하는 구역의 자리
+    memberDetailSections: [memberSectionSample],
+  },
   // "번역 만들기"가 아는 종류: 게시글
   translations: board.translations,
 }).mount();

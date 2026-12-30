@@ -386,7 +386,7 @@ final class ServiceToolChecks {
         c.setConfValue(conf, SiteSecrets.KEY, "audit.r2-access-key-id");
         check(bad, "예약된 이름이면 list 거부", secret(printed, null, "list", SITE) == 1
                 && !c.grep(work.resolve("out"), "^(있음|없음)")
-                && c.contains(work.resolve("out"), "SITE_SECRETS의 1번째 이름은 쓸 수 없습니다"));
+                && c.contains(work.resolve("out"), "SITE_SECRETS의 1번째 이름은 사용할 수 없습니다"));
         c.setConfValue(conf, SiteSecrets.KEY, "");
         check(bad, "뺀 뒤의 rm", secret(printed, null, "rm", SITE, name) == 0
                 && !c.exists(stored.resolve(SITE + "." + name)));

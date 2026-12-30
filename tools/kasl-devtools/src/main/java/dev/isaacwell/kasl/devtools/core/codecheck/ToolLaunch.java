@@ -60,7 +60,7 @@ public final class ToolLaunch {
                 .imageExists(image)) {
             return null;
         }
-        say.accept("검사에 쓸 이미지를 내려받습니다: " + image);
+        say.accept("검사에 사용할 이미지를 내려받습니다: " + image);
         ProcResult result = Proc.of("podman", "pull", "--quiet", image)
                 .stdout(Sink.discard())
                 .stderr(Sink.capture())

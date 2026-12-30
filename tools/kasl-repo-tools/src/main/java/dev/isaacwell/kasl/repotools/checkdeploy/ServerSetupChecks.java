@@ -143,7 +143,7 @@ final class ServerSetupChecks {
         setupChecks();
         serverCheck("check-without-conf", "배포 설정이 없습니다");
         serverCheck("check", "모든 역할이 권장 인프라입니다");
-        serverCheck("check-idle", "쓰지 않는 접속을 끊는 설정이 셸에 적용되지 않습니다");
+        serverCheck("check-idle", "사용하지 않는 접속을 끊는 설정이 셸에 적용되지 않습니다");
         serverCheck("check-bad-record", "/etc/kasl/setup.conf 의 바깥 연결 값을 읽지 못했습니다");
     }
 
@@ -205,7 +205,7 @@ final class ServerSetupChecks {
         }
         BoxPath firstConf = out("first-bad-sshd", "sshd");
         if (code("first-bad-sshd").equals("1") && !c.exists(firstConf)
-                && c.contains(log("first-bad-sshd"), SSHD_CONF + " 를 지웠습니다")) {
+                && c.contains(log("first-bad-sshd"), SSHD_CONF + " 를 삭제했습니다")) {
             c.say("server-setup: 처음 설치에서 sshd 설정이 틀리면 그 파일을 지우고 멈춥니다");
         } else {
             problem("first-bad-sshd", "처음 설치에서 틀린 sshd 설정을 남겼거나 안내가 다릅니다");
@@ -229,7 +229,7 @@ final class ServerSetupChecks {
     /** 접속을 좁히는 조건: 들어올 수 있는 운영자가 있는지, 그 사람이 실행했는지, 좁힌 설정이 실제로 그 뜻인지. */
     private void operatorChecks() {
         if (code("no-admin").equals("1") && c.exists(out("no-admin", "same"))
-                && c.contains(log("no-admin"), "root 작업 운영자가 없습니다. 아무것도 바꾸지 않았습니다")) {
+                && c.contains(log("no-admin"), "root 작업 운영자가 없습니다. 아무것도 변경하지 않았습니다")) {
             c.say("server-setup: 들어올 수 있는 root 작업 운영자가 없으면 무엇도 바꾸기 전에 멈춥니다");
         } else {
             problem("no-admin", "운영자가 없는데 멈추지 않았거나 파일을 바꿨습니다");

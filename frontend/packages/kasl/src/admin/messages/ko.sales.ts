@@ -20,13 +20,13 @@ export const koSales = defineMessages({
   'kasl.businessInfo.sellerName': '상호',
   'kasl.businessInfo.sellerName.none': '아직 정하지 않았습니다',
   'kasl.businessInfo.sellerName.help':
-    '개인정보 처리방침에 적는 개인정보처리자 이름을 그대로 표시합니다. 사업자등록증의 상호와 다르면 아래 화면에서 변경합니다.',
+    '개인정보 처리방침에 기재하는 개인정보처리자 이름을 그대로 표시합니다. 사업자등록증의 상호와 다르면 아래 화면에서 변경합니다.',
   'kasl.businessInfo.sellerName.link': '개인정보처리자 이름 변경',
   'kasl.businessInfo.field.representative': '대표자 성명',
   'kasl.businessInfo.field.representative.help': '사업자등록증의 대표자란에서 확인합니다.',
   'kasl.businessInfo.field.address': '영업소 주소',
   'kasl.businessInfo.field.address.help':
-    '사업자등록증의 사업장 소재지에서 확인합니다. 영업소가 여러 곳이면 이 사이트의 판매를 맡은 곳을 입력합니다.',
+    '사업자등록증의 사업장 소재지에서 확인합니다. 영업소가 여러 곳이면 이 사이트의 판매를 담당하는 곳을 입력합니다.',
   'kasl.businessInfo.field.complaintAddress': '소비자의 불만을 처리하는 곳의 주소',
   'kasl.businessInfo.field.complaintAddress.help':
     '구매자의 반품이나 불만을 영업소가 아닌 곳에서 받으면 그 주소를 입력합니다. 비워 두면 영업소 주소만 표시합니다.',
@@ -38,10 +38,10 @@ export const koSales = defineMessages({
     '구매자가 문의를 보낼 주소입니다. 고객 문의를 받는 부서에서 확인합니다. 예: help@example.org',
   'kasl.businessInfo.field.registrationNumber': '사업자등록번호',
   'kasl.businessInfo.field.registrationNumber.help':
-    '사업자등록증에 적힌 10자리 번호입니다. 방문자가 공정거래위원회에서 판매자를 확인할 수 있도록 이 번호의 확인 화면 링크도 함께 표시합니다.',
+    '사업자등록증에 기재된 10자리 번호입니다. 방문자가 공정거래위원회에서 판매자를 확인할 수 있도록 이 번호의 확인 화면 링크도 함께 표시합니다.',
   'kasl.businessInfo.field.hostingProvider': '호스팅서비스 제공자의 상호',
   'kasl.businessInfo.field.hostingProvider.help':
-    '서버를 빌려주거나 사이트의 구축과 서버 관리를 맡은 업체의 상호입니다. 처음 값은 사이트 개발자가 입력했습니다. 업체가 바뀌었는지는 사이트 개발자나 호스팅 계약서에서 확인합니다.',
+    '서버를 빌려주거나 사이트의 구축과 서버 관리를 담당하는 업체의 상호입니다. 처음 값은 사이트 개발자가 입력했습니다. 업체가 변경되었는지는 사이트 개발자나 호스팅 계약서에서 확인합니다.',
   'kasl.businessInfo.section.report': '통신판매업 신고',
   'kasl.businessInfo.field.mailOrderReport': '판매자가 통신판매업 신고를 했나요?',
   'kasl.businessInfo.field.mailOrderReport.lead':
@@ -59,12 +59,12 @@ export const koSales = defineMessages({
     '다른 정보는 저장하고 표시합니다. 사업장이 있는 시·군·구청이나 정부24에 신고한 뒤 신고번호를 입력해 주세요. 신고를 마칠 때까지 최고관리자의 대시보드에 할 일로 남습니다.',
   'kasl.businessInfo.field.mailOrderNumber': '통신판매업 신고번호',
   'kasl.businessInfo.field.mailOrderNumber.help':
-    '통신판매업 신고증에 적힌 번호를 그대로 입력합니다. 예: 제2026-서울중구-0000호',
+    '통신판매업 신고증에 기재된 번호를 그대로 입력합니다. 예: 제2026-서울중구-0000호',
   'kasl.businessInfo.field.mailOrderAgency': '신고를 받은 기관',
   'kasl.businessInfo.field.mailOrderAgency.help':
     '통신판매업 신고증을 발급한 기관입니다. 예: 서울특별시 중구청',
   'kasl.businessInfo.report.change':
-    '통신판매업 신고서에 적은 내용(상호, 주소, 전화번호, 전자우편주소, 인터넷 도메인 등)이 바뀌었으면 바뀐 날부터 {days}일 안에 신고한 기관에 변경 신고를 해 주세요(전자상거래법 시행령 제16조 ①).',
+    '통신판매업 신고서에 기재한 내용(상호, 주소, 전화번호, 전자우편주소, 인터넷 도메인 등)이 변경되었으면 변경된 날부터 {days}일 안에 신고한 기관에 변경 신고를 해 주세요(전자상거래법 시행령 제16조 ①).',
   'kasl.businessInfo.section.safety': '구매안전서비스',
   'kasl.businessInfo.field.purchaseSafety': '판매자가 구매안전서비스에 가입했나요?',
   'kasl.businessInfo.field.purchaseSafety.lead':
@@ -83,7 +83,7 @@ export const koSales = defineMessages({
     '구매자에게서 신용카드로만 대금을 받는 경우입니다. 무통장 입금이나 계좌이체로도 받으면 가입 대상입니다. 구매안전서비스에 관한 내용을 방문자에게 표시하지 않습니다.',
   'kasl.businessInfo.field.purchaseSafetyProvider': '구매안전서비스 제공 사업자의 이름',
   'kasl.businessInfo.field.purchaseSafetyProvider.help':
-    '구매안전서비스 이용 확인증이나 계약서에 적힌 사업자의 이름입니다.',
+    '구매안전서비스 이용 확인증이나 계약서에 기재된 사업자의 이름입니다.',
   'kasl.businessInfo.field.purchaseSafetyRegistration': '제공 사업자의 전자금융업 등록번호',
   'kasl.businessInfo.field.purchaseSafetyRegistration.help':
     '결제대금예치를 제공하는 사업자의 등록번호입니다. 구매안전서비스 이용 확인증이나 제공 사업자의 사이트에서 확인합니다.',
@@ -105,7 +105,7 @@ export const koSales = defineMessages({
   'kasl.tradeRecords.search.tooShort': '검색할 내용을 {min}글자 이상 입력해 주세요.',
   'kasl.tradeRecords.result.title': '검색한 거래 기록',
   'kasl.tradeRecords.list.caption': '검색한 거래 기록 목록',
-  'kasl.tradeRecords.list.summary': '모두 {total}건. 최근에 분리 보관한 기록부터 보입니다.',
+  'kasl.tradeRecords.list.summary': '모두 {total}건. 최근에 분리 보관한 기록부터 표시됩니다.',
   'kasl.tradeRecords.list.empty':
     '검색한 내용과 일치하는 거래 기록이 없습니다. 탈퇴하지 않은 구매자의 기록은 주문을 관리하는 화면에 있고, 보존 기간이 지난 기록은 이미 파기했습니다.',
   'kasl.tradeRecords.field.reference': '거래 번호',

@@ -264,7 +264,7 @@ public final class PolicyTestSupport {
     static final String QUESTIONS = "/api/admin/policy-questions";
 
     /**
-     * 사이트 설정의 "개인정보 처리방침에 적는 정보"를 바꾼다. 주지 않은 칸은 비운다.
+     * 사이트 설정의 "개인정보 처리방침에 기재하는 정보"를 바꾼다. 주지 않은 칸은 비운다.
      *
      * @param fields
      *            JSON 객체의 안쪽(예: {@code "processorName":"데모재단"})

@@ -25,7 +25,7 @@ class UpgradeCommandTest {
     class RunTest {
 
         @Test
-        @DisplayName("관리 사본 맞추기가 통과하면 업그레이드 안내 검사를 이어서 실행하고 그 코드로 끝낸다")
+        @DisplayName("KASL이 관리하는 파일 맞추기가 통과하면 업그레이드 안내 검사를 이어서 실행하고 그 코드로 끝낸다")
         void run_syncPasses_runsCheck(@TempDir Path dir) throws Exception {
             // Given
             List<String> calls = new ArrayList<>();
@@ -48,7 +48,7 @@ class UpgradeCommandTest {
         }
 
         @Test
-        @DisplayName("관리 사본 맞추기가 실패하면 업그레이드 안내 검사를 실행하지 않는다")
+        @DisplayName("KASL이 관리하는 파일 맞추기가 실패하면 업그레이드 안내 검사를 실행하지 않는다")
         void run_syncFails_skipsCheck(@TempDir Path dir) throws Exception {
             // Given
             List<String> calls = new ArrayList<>();
@@ -71,7 +71,7 @@ class UpgradeCommandTest {
         }
 
         @Test
-        @DisplayName("--check는 관리 사본을 비교만 하고 업그레이드 안내 검사를 실행하지 않는다")
+        @DisplayName("--check는 KASL이 관리하는 파일을 비교만 하고 업그레이드 안내 검사를 실행하지 않는다")
         void run_check_comparesOnly(@TempDir Path dir) throws Exception {
             // Given
             List<String> calls = new ArrayList<>();
@@ -94,7 +94,7 @@ class UpgradeCommandTest {
         }
 
         @Test
-        @DisplayName("--diff는 관리 사본을 맞춘 뒤 업그레이드 안내 검사에 --diff를 넘긴다")
+        @DisplayName("--diff는 KASL이 관리하는 파일을 맞춘 뒤 업그레이드 안내 검사에 --diff를 넘긴다")
         void run_diff_passesDiffToCheck(@TempDir Path dir) throws Exception {
             // Given
             List<String> calls = new ArrayList<>();

@@ -317,7 +317,7 @@ test.describe('저장하기 전에 빼는 행', () => {
     await expectKept(page, field.locator('[data-kasl-pick]'));
   });
 
-  test('초안 작성 도우미의 답 삭제', async ({ page }) => {
+  test('초안 작성 도우미의 답변 삭제', async ({ page }) => {
     await page.route('**/api/admin/policy-questions?*', async (route) => {
       await route.fulfill({
         json: {
@@ -352,8 +352,8 @@ test.describe('저장하기 전에 빼는 행', () => {
       .filter({ has: page.getByRole('radio') })
       .first();
     await question.getByRole('radio').first().check();
-    await press(question.getByRole('button', { name: /답 삭제$/ }));
-    await expect(question.getByRole('button', { name: /답 삭제$/ })).toHaveCount(0);
+    await press(question.getByRole('button', { name: /답변 삭제$/ }));
+    await expect(question.getByRole('button', { name: /답변 삭제$/ })).toHaveCount(0);
     await expectKept(page, question.locator('input, textarea').first());
   });
 

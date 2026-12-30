@@ -50,6 +50,9 @@ public enum PrivacyAuditAction implements AuditActionType {
     /** 침해사고 신고 기록을 고쳤다. */
     INCIDENT_INTRUSION_REPORT("privacy.incident.intrusion-report"),
 
+    /** 침해사고 기록과 연결했다. 비운 침해사고 신고 값을 함께 남긴다. */
+    INCIDENT_INTRUSION_LINK("privacy.incident.intrusion-link"),
+
     /** 직접 알림이나 홈페이지 게시를 적었다. */
     INCIDENT_NOTICE("privacy.incident.notice"),
 

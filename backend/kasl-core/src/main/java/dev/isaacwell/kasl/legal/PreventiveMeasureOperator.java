@@ -8,7 +8,7 @@ package dev.isaacwell.kasl.legal;
  * "예"면 불법촬영물등 유통방지 고시의 의무를 시작 검사로 지킨다: 신고 모듈을 켰으면 불법촬영물등 신고 기록을 3년 이상 두고(제5조 ④,
  * {@code ComplianceDefaults.PREVENTIVE_REPORT_RECORDS_YEARS}), 댓글 모듈을 켰으면 댓글 폼의 불법촬영물 사전 안내를 끌 수 없다(제8조). 정식 신고의 처리 결과
  * 통지 기한은 한 차례만 연장할 수 있다(제5조 ③, {@code ComplianceDefaults.PREVENTIVE_RESULT_NOTICE_EXTENSIONS}). "아니요"면 사이트가 고른 값을 그대로
- * 쓴다. 질문 4(부가통신사업)가 "아니요"면 2호에 해당할 수 없어 묻지 않고 "아니요"다.
+ * 쓴다. 1호는 규모를 보지 않고, 신고가 아니라 등록 대상(제22조 ②)이지만 역시 부가통신사업자다. 그래서 질문 4(부가통신사업)가 "아니요"면 1호와 2호 어느 쪽도 아니므로 묻지 않고 "아니요"다.
  */
 public enum PreventiveMeasureOperator {
 

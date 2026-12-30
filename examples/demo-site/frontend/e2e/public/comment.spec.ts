@@ -269,7 +269,7 @@ test.describe('비회원 댓글', () => {
     const mine = article(page, '새 방문자');
     await expect(mine).toContainText('안내 잘 봤습니다.');
     await expect(mine).toContainText('확인 중인 내 댓글');
-    await expect(mine.getByText(/^이 댓글은 지금 브라우저 탭에서만 보입니다\./)).toBeVisible();
+    await expect(mine.getByText(/^이 댓글은 지금 브라우저 탭에서만 표시됩니다\./)).toBeVisible();
 
     // 새로 고쳐도 이 탭에는 남는다
     await page.reload();
@@ -642,7 +642,7 @@ test.describe('비회원 댓글', () => {
 
     const leaving = page.getByRole('alertdialog');
     await expect(leaving).toContainText(
-      '아직 등록하지 않은 댓글이 있습니다. 이 화면에서 나가면 댓글 입력란에 작성한 내용이 지워집니다.',
+      '아직 등록하지 않은 댓글이 있습니다. 이 화면에서 나가면 댓글 입력란에 작성한 내용이 삭제됩니다.',
     );
     await leaving.getByRole('button', { name: '계속 작성' }).click();
     await expect(leaving).toHaveCount(0);
@@ -677,7 +677,7 @@ test.describe('비회원 댓글', () => {
     await reply.fill('쓰던 답글');
     await back();
     await expect(leaving).toHaveCount(1);
-    await expect(leaving).toContainText('댓글 입력란에 작성한 내용이 지워집니다.');
+    await expect(leaving).toContainText('댓글 입력란에 작성한 내용이 삭제됩니다.');
     await expectNoViolations(page);
     await page.keyboard.press('Escape');
     await expect(leaving).toHaveCount(0);
@@ -687,7 +687,7 @@ test.describe('비회원 댓글', () => {
 
     // 답글 폼만 닫는다: 쓰던 답글이 있으므로 먼저 묻는다
     await page.keyboard.press('Escape');
-    await leaving.getByRole('button', { name: '지우고 닫기' }).click();
+    await leaving.getByRole('button', { name: '삭제하고 닫기' }).click();
     await register(await fillGuest(writeForm(page), '떠나는 방문자', '등록할 댓글')).click();
     await expect(article(page, '떠나는 방문자')).toBeFocused();
     await back();
@@ -716,7 +716,7 @@ test.describe('비회원 댓글', () => {
 
     await edited.fill(original);
     await menu.click();
-    await expect(h1(page, '기관 소개')).toBeFocused();
+    await expect(h1(page, '재단 소개')).toBeFocused();
   });
 
   test('비밀번호로 고치고 지운다. 틀린 비밀번호는 글로 알린다', async ({ page }) => {
@@ -793,7 +793,7 @@ test.describe('비회원 댓글', () => {
     await expect(edit.getByRole('alert')).toContainText('비밀번호가 맞지 않습니다');
     await expect(edit.locator(':focus')).toHaveCount(1);
     await edit.getByRole('button', { name: '취소' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: '지우고 닫기' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: '삭제하고 닫기' }).click();
 
     await first.getByRole('button', { name: '지나가던 방문자의 댓글 삭제' }).click();
     const remove = page.locator('[data-kasl-comment-delete]');
@@ -844,7 +844,7 @@ test.describe('비회원 댓글', () => {
     // 목록에서 사라졌어도 폼, 까닭, 쓰던 글이 남는다
     const body = late.getByRole('textbox', { name: /^댓글 \(/ });
     await expect(late.getByRole('alert')).toContainText(
-      '지금은 목록에 보이지 않고 이 탭에서는 저장할 수 없습니다',
+      '지금은 목록에 표시되지 않고 이 탭에서는 저장할 수 없습니다',
     );
     await expect(body).toHaveValue('오래 쓴 글입니다.');
     await expect(body).toBeFocused();
@@ -856,7 +856,7 @@ test.describe('비회원 댓글', () => {
     await expectNoViolations(other);
 
     await late.getByRole('button', { name: '취소' }).click();
-    await other.getByRole('alertdialog').getByRole('button', { name: '지우고 닫기' }).click();
+    await other.getByRole('alertdialog').getByRole('button', { name: '삭제하고 닫기' }).click();
     await expect(late).toHaveCount(0);
     await expect(comments(other).getByText('오래 쓴 글입니다.')).toHaveCount(0);
     await expect(other.locator('body')).not.toBeFocused();
@@ -906,7 +906,7 @@ test.describe('비회원 댓글', () => {
     const message = warning.getByText(/^개인정보로 보이는 글이 있습니다\(전화번호\)/);
     await expect(message).toBeFocused();
     await expect(message).toContainText(
-      '승인 대기가 되어 관리자가 확인할 때까지 다른 사람에게 보이지 않습니다',
+      '승인 대기가 되어 관리자가 확인할 때까지 다른 사람에게 표시되지 않습니다',
     );
     // 다음 Tab이 확인 버튼이다
     await page.keyboard.press('Tab');
@@ -953,7 +953,7 @@ test.describe('비회원 댓글', () => {
     // Esc로 닫으려 하면 묻고, Enter면 [계속 작성]이다
     await page.keyboard.press('Escape');
     await expect(asked).toContainText(
-      '아직 등록하지 않은 답글이 있습니다. 답글 쓰기를 닫으면 답글 입력란에 작성한 내용이 지워집니다.',
+      '아직 등록하지 않은 답글이 있습니다. 답글 작성을 닫으면 답글 입력란에 작성한 내용이 삭제됩니다.',
     );
     await expect(asked.getByRole('button', { name: '계속 작성' })).toBeFocused();
     await expectNoViolations(page);
@@ -973,7 +973,7 @@ test.describe('비회원 댓글', () => {
     await other.focus();
     await page.keyboard.press('Enter');
     await page.keyboard.press('Tab');
-    await expect(asked.getByRole('button', { name: '지우고 닫기' })).toBeFocused();
+    await expect(asked.getByRole('button', { name: '삭제하고 닫기' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(asked).toHaveCount(0);
     await expect(other).toHaveAttribute('aria-expanded', 'true');
@@ -999,7 +999,7 @@ test.describe('비회원 댓글', () => {
     }
 
     await form.getByRole('button', { name: '취소' }).click();
-    await asked.getByRole('button', { name: '지우고 닫기' }).click();
+    await asked.getByRole('button', { name: '삭제하고 닫기' }).click();
     await expect(form).toHaveCount(0);
     await expect(other).toBeFocused();
   });
@@ -1252,7 +1252,7 @@ test.describe('관리자가 닫은 글', () => {
     await expect(article(page, '지나가던 방문자')).toBeVisible();
     await expect(
       comments(page).getByText(
-        '관리자가 이 글에 댓글을 쓸 수 없도록 설정했습니다. 이미 달린 댓글은 그대로 볼 수 있습니다.',
+        '관리자가 이 글에 댓글을 작성할 수 없도록 설정했습니다. 이미 달린 댓글은 그대로 볼 수 있습니다.',
       ),
     ).toBeVisible();
     await expect(writeForm(page)).toHaveCount(0);
@@ -1267,7 +1267,9 @@ test.describe('관리자가 닫은 글', () => {
     await open(page, POST, { commentClosed: { type: 'example-post', id: 1, mode: 'HIDE_ALL' } });
     await present(page, '[data-kasl-comments="hidden"]');
     await expect(
-      comments(page).getByText('관리자가 이 글의 댓글을 숨기고, 댓글을 쓸 수 없도록 설정했습니다.'),
+      comments(page).getByText(
+        '관리자가 이 글의 댓글을 숨기고, 댓글을 작성할 수 없도록 설정했습니다.',
+      ),
     ).toBeVisible();
     await expect(comments(page).locator('article')).toHaveCount(0);
     await expect(writeForm(page)).toHaveCount(0);
@@ -1310,8 +1312,8 @@ test.describe('관리자가 닫은 글', () => {
     const alert = page.locator('[data-kasl-comment-blocked]');
 
     for (const [closedMode, reason] of [
-      ['NEW_ONLY', '관리자가 이 글에 댓글을 쓸 수 없도록 설정했습니다.'],
-      ['HIDE_ALL', '관리자가 이 글의 댓글을 숨기고, 댓글을 쓸 수 없도록 설정했습니다.'],
+      ['NEW_ONLY', '관리자가 이 글에 댓글을 작성할 수 없도록 설정했습니다.'],
+      ['HIDE_ALL', '관리자가 이 글의 댓글을 숨기고, 댓글을 작성할 수 없도록 설정했습니다.'],
     ] as const) {
       policy = { closed: true, closedMode };
       await comeBack();
@@ -1382,11 +1384,11 @@ test.describe('관리자가 닫은 글', () => {
       hidden = true;
       await comeBack();
       const note = comments(page).locator('[data-kasl-comment-unlisted]');
-      await expect(note).toContainText('그 댓글은 지금 보이지 않습니다.');
+      await expect(note).toContainText('그 댓글은 지금 표시되지 않습니다.');
       if (kind === '답글') {
         await expect(note).toContainText('지나가던 방문자의 댓글(');
         await expect(form.getByRole('alert')).toContainText(
-          '관리자가 이 글의 댓글을 숨기고, 댓글을 쓸 수 없도록 설정했습니다.',
+          '관리자가 이 글의 댓글을 숨기고, 댓글을 작성할 수 없도록 설정했습니다.',
         );
         await expect(form.getByRole('alert')).toContainText('필요한 내용을 복사해 주세요.');
       } else {
@@ -1468,7 +1470,9 @@ test.describe('관리자가 닫은 글', () => {
       await answered;
     };
     await openPost(page);
-    const opener = comments(page).getByRole('button', { name: '내가 쓴 댓글이면 비밀번호로 열기' });
+    const opener = comments(page).getByRole('button', {
+      name: '내가 작성한 댓글이면 비밀번호로 열기',
+    });
     await opener.click();
     const place = comments(page).locator('[data-kasl-comment-guest-hidden]');
     await field(place, /비밀번호/).fill('guest-pass');
@@ -1513,7 +1517,7 @@ test.describe('관리자가 닫은 글', () => {
             json: {
               status: 403,
               code: 'comment-audience',
-              detail: '이 글에는 회원만 댓글을 쓸 수 있습니다. 로그인해 주세요.',
+              detail: '이 글에는 회원만 댓글을 작성할 수 있습니다. 로그인해 주세요.',
             },
           });
           return;
@@ -1533,7 +1537,7 @@ test.describe('관리자가 닫은 글', () => {
     await register(dialog).click();
     await expect(dialog).toHaveCount(0);
     const blocked = writeForm(page).locator('[data-kasl-comment-blocked]');
-    await expect(blocked).toContainText('이 글에는 회원만 댓글을 쓸 수 있습니다.');
+    await expect(blocked).toContainText('이 글에는 회원만 댓글을 작성할 수 있습니다.');
     await expect(blocked).toContainText('이 화면으로 돌아와 [댓글 등록]을 눌러 주세요.');
     const body = writeForm(page).getByRole('textbox', { name: /^댓글 \(/ });
     await expect(body).toHaveValue(text);
@@ -1662,7 +1666,7 @@ test.describe('다시 로그인한 회원이 누구인지 확인하지 못한 �
     state.mode = 'other';
     await page.getByRole('button', { name: '다시 확인하기' }).first().click();
     await expect(comments(page).locator('[data-kasl-comment-result]')).toContainText(
-      '앞서 로그인한 회원이 이 화면에서 작성하던 내용을 지웠습니다.',
+      '앞서 로그인한 회원이 이 화면에서 작성하던 내용을 삭제했습니다.',
     );
     await expect(newBox(page)).toHaveValue('');
     await expect(replyBox(page)).toHaveCount(0);
@@ -1699,7 +1703,7 @@ test.describe('다시 로그인한 회원이 누구인지 확인하지 못한 �
       } else {
         await expect(dialog).toHaveCount(0);
         await expect(comments(page).locator('[data-kasl-comment-result]')).toContainText(
-          '작성하던 내용을 지웠습니다.',
+          '작성하던 내용을 삭제했습니다.',
         );
       }
     });

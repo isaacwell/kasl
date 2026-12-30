@@ -26,7 +26,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @ModuleApi
 public final class RetentionTableCheck {
 
-    private static final String HOW = "테이블마다 RetentionTables 빈으로 보관 성격을 선언하세요: 행을 기한·본인 삭제로 지우고 보류로 지켜야 하면 "
+    private static final String HOW = "테이블마다 RetentionTables 빈으로 보관 성격을 선언하세요: 기한이 지나거나 본인이 요청하면 행을 삭제하고 보류로 지켜야 하면 "
             + "RetentionTables.heldBy(보류 종류 빈, \"site.<테이블>\"), 콘텐츠 종류에 딸린 테이블이면 RetentionTables.contentOf(콘텐츠 종류, …), "
             + "보류할 개인정보·글이 없거나 일회성 데이터면 RetentionTables.notHeld(\"이유\", …). 자세한 것은 docs/recipes/modules.md "
             + "\"테이블의 보관 성격\"";
@@ -52,6 +52,9 @@ public final class RetentionTableCheck {
                             "kasl.privacy_provision_scope", "kasl.privacy_provision_subject",
                             "kasl.privacy_request_subject", "kasl.privacy_request_unlisted_check",
                             "kasl.privacy_request_recipient_check")),
+            RetentionTables.core(
+                    "침해사고 기록. 정보주체의 개인정보를 입력하는 항목이 없다. 종결한 뒤 기록 보관 기간이 지나고 연결한 유출 사고가 남아 있지 않으면 매일 작업이 지운다",
+                    List.of("kasl.intrusion_incident")),
             // 제공받는 자 목록
             RetentionTables.core(
                     "제공받는 자 목록. 정보주체가 아니라 약정 수준의 사실이다. 끝난 날 뒤 기록 보관 기간이 지나고 이어진 대장의 행이 없으면 매일 작업이 지운다",
@@ -217,7 +220,7 @@ public final class RetentionTableCheck {
             if (owner.getValue()
                     .size() > 1) {
                 problems.add("테이블 " + owner.getKey() + "을 두 번 선언했습니다: " + String.join(", ", owner.getValue())
-                        + ". 하나만 두세요(콘텐츠 종류의 엔티티 테이블은 자동으로 선언되므로 적지 않습니다)");
+                        + ". 하나만 두세요(콘텐츠 종류의 엔티티 테이블은 자동으로 선언되므로 선언하지 않습니다)");
             }
         }
         Set<String> actual = new TreeSet<>(actualTables);
@@ -240,8 +243,8 @@ public final class RetentionTableCheck {
             String table = membersOnly.getKey();
             if (!actual.contains(table)) {
                 problems.add("회원만 보는 글 " + membersOnly.getValue() + "의 테이블 " + table
-                        + "이 DB에 없습니다: 이름이 틀리면 코어가 공개 노출 경로에서 그 글을 막지 못합니다. "
-                        + "ContentVisibility.membersOnly(권한 판단, \"site.<테이블>\", …)에 글을 담은 테이블을 스키마를 붙여 적으세요");
+                        + "이 DB에 없습니다: 이름이 틀리면 코어가 공개 노출 경로에서 그 글을 차단하지 못합니다. "
+                        + "ContentVisibility.membersOnly(권한 판단, \"site.<테이블>\", …)에 글을 담은 테이블을 스키마를 붙여 지정하세요");
             } else if (!owners.containsKey(table)) {
                 problems.add("회원만 보는 글 " + membersOnly.getValue() + "의 테이블 " + table
                         + "에 보관 성격 선언이 없습니다: 회원 글의 테이블이면 RetentionTables.heldBy(보류 종류, \"" + table

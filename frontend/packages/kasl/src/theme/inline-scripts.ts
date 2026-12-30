@@ -1,6 +1,19 @@
 /** 인라인 스크립트가 `<html>`에 붙이는 클래스. 붙어 있는 동안 서버 본문을 화면에서만 숨긴다. */
 export const WAIT_CLASS = 'kasl-wait';
 
+/** 준비되기 전에 누르면 기억해 둘 펼침 버튼의 표시. 접고 펴기처럼 화면 안의 상태만 바꾸는 버튼에만 붙인다 */
+export const EARLY_PRESS_ATTRIBUTE = 'data-kasl-early-press';
+
+/**
+ * 좁은 화면의 "메뉴" 버튼과 펼친 상태의 표시(`site-ui/CollapsibleMenu.tsx`, `styles/public.css`). 메뉴는 버튼 바로 다음의 요소다.
+ * 다른 펼침 버튼과 달리 준비되기를 기다리지 않고 바로 펼친다: 스크립트 파일을 받지 못한 화면에서도 메뉴로 다른 페이지에 갈 수 있어야 한다
+ */
+export const MENU_TOGGLE_ATTRIBUTE = 'data-site-menu-toggle';
+export const MENU_OPEN_ATTRIBUTE = 'data-open';
+
+/** 준비되기 전에 누른 버튼을 담아 두는 `window`의 이름. 화면이 준비되면 비우고 없앤다(`headless/early-press.ts`) */
+export const EARLY_PRESS_STORE = 'kaslEarlyPresses';
+
 /** React가 뜨지 않아도 서버 본문을 다시 보여 주는 제한 시간(ms) */
 export const WAIT_TIMEOUT = 3000;
 
@@ -49,6 +62,23 @@ function waitSnippet(): string {
   ].join('');
 }
 
+/**
+ * 준비되기 전에 누른 펼침 버튼을 기억하는 조각. 미리 만든 HTML은 스크립트를 받기 전에도 보여, 그때 누른 버튼은 아무 일도 하지 않는다.
+ * 반응이 없어 여러 번 눌러도 한 번으로 본다: 두 번 누른 것을 그대로 옮기면 펼쳤다가 다시 접힌다.
+ */
+function earlyPressSnippet(): string {
+  return [
+    `var p=w.${EARLY_PRESS_STORE}=[];`,
+    'd.addEventListener("click",function(e){',
+    `var b=e.target.closest&&e.target.closest("[${EARLY_PRESS_ATTRIBUTE}]");`,
+    `if(b&&w.${EARLY_PRESS_STORE}&&p.indexOf(b)<0){p.push(b);`,
+    `if(b.hasAttribute("${MENU_TOGGLE_ATTRIBUTE}")&&b.nextElementSibling){`,
+    `b.nextElementSibling.setAttribute("${MENU_OPEN_ATTRIBUTE}","");`,
+    'b.setAttribute("aria-expanded","true")}}',
+    '})',
+  ].join('');
+}
+
 function wrap(body: string): string {
   return `(function(d,w){var r=d.documentElement;${body}})(document,window)`;
 }
@@ -69,7 +99,7 @@ function contrastSnippet(storageKey: string): string {
 
 /**
  * 공개 화면 `<head>`의 하나뿐인 인라인 스크립트를 만든다.
- * CSP가 허용하는 인라인 스크립트는 하나라서 테마·"선명하게" 적용과 깜빡임 방지를 합친다.
+ * CSP가 허용하는 인라인 스크립트는 하나라서 테마·"선명하게" 적용, 깜빡임 방지, 준비되기 전에 누른 버튼의 기억을 합친다.
  * 빌드가 이 글자 그대로 HTML에 넣고 sha256을 계산하므로, 내용이 바뀌면 해시도 바뀐다.
  * "선명하게"는 공개 다크 모드와 관계없이 모든 사이트에 있다.
  *
@@ -79,7 +109,9 @@ export function publicHeadScript(options: { theme: boolean }): string {
   return wrap(
     (options.theme ? themeSnippet(THEME_STORAGE_KEY.public) : '') +
       contrastSnippet(PUBLIC_CONTRAST_STORAGE_KEY) +
-      waitSnippet(),
+      waitSnippet() +
+      ';' +
+      earlyPressSnippet(),
   );
 }
 

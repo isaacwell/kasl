@@ -411,7 +411,7 @@ class WorkCalendarTest {
             assertThat(response.getStatus()).isEqualTo(409);
             assertThat(browser.json(response)
                     .toString()).contains(
-                            "지난 기록의 근무 시간 외 판정이 바뀌지 않게");
+                            "지난 기록의 근무 시간 외 판정이 변경되지 않게");
             assertThat(rows()).hasSize(1);
         }
 

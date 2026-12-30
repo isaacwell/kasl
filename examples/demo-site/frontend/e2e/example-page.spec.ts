@@ -69,7 +69,7 @@ test.describe('언어판 편집', () => {
 
     await expect(page).toHaveTitle('인사말 - KASL 데모');
     await expect(tab(page, '한국어')).toHaveAttribute('aria-selected', 'true');
-    await expect(titleField(page)).toHaveValue('기관 소개');
+    await expect(titleField(page)).toHaveValue('재단 소개');
     await expect(titleField(page)).toHaveAttribute('lang', 'ko');
     await expect(editorArea(page)).toContainText('지역 주민을 위한 강좌와 행사를 엽니다.');
     await expect(main(page)).toContainText('저장하면 바로 방문자에게 공개됩니다.');
@@ -112,7 +112,7 @@ test.describe('언어판 편집', () => {
     expect(saved).toMatchObject({ locale: 'en', title: 'About us', version: 0 });
     expect(saved.body.html).toBe('<p>We run classes and events.</p>');
     // 한국어판은 그대로다
-    expect((await server<PageView>(page, `${PAGE}?locale=ko`)).title).toBe('기관 소개');
+    expect((await server<PageView>(page, `${PAGE}?locale=ko`)).title).toBe('재단 소개');
 
     // 저장한 언어판을 한 번 더 고쳐 저장한다(서버가 준 새 버전으로 보낸다)
     await tabTo(page, titleField(page), 'Shift+Tab');
@@ -145,7 +145,7 @@ test.describe('언어판 편집', () => {
 
     await expect(dialog).toBeHidden();
     await expect(tab(page, '한국어')).toHaveAttribute('aria-selected', 'true');
-    await expect(titleField(page)).toHaveValue('기관 소개 (수정)');
+    await expect(titleField(page)).toHaveValue('재단 소개 (수정)');
 
     await tabTo(page, tab(page, '한국어'), 'Shift+Tab');
     await page.keyboard.press('ArrowRight');
@@ -154,7 +154,7 @@ test.describe('언어판 편집', () => {
 
     await expect(tab(page, '영어')).toHaveAttribute('aria-selected', 'true');
     await expect(main(page)).toContainText(UNSAVED);
-    expect((await server<PageView>(page, `${PAGE}?locale=ko`)).title).toBe('기관 소개');
+    expect((await server<PageView>(page, `${PAGE}?locale=ko`)).title).toBe('재단 소개');
   });
 
   test('키보드만으로: 본문을 고쳐 저장하면 서버에 저장되고 나가기 경고가 풀린다', async ({
@@ -192,13 +192,13 @@ test.describe('언어판 편집', () => {
 
     const reload = page.getByRole('button', { name: '최신 내용 다시 불러오기' });
     await expect(main(page)).toContainText('다른 곳에서 먼저 수정했습니다.');
-    await expect(titleField(page)).toHaveValue('기관 소개 (내 수정)');
-    expect((await server<PageView>(page, `${PAGE}?locale=ko`)).title).toBe('기관 소개');
+    await expect(titleField(page)).toHaveValue('재단 소개 (내 수정)');
+    expect((await server<PageView>(page, `${PAGE}?locale=ko`)).title).toBe('재단 소개');
 
     await press(page, reload, 'Shift+Tab');
 
     await expect(reload).toHaveCount(0);
-    await expect(titleField(page)).toHaveValue('기관 소개');
+    await expect(titleField(page)).toHaveValue('재단 소개');
     await expect(main(page)).toBeFocused();
 
     await tabTo(page, titleField(page));
@@ -206,7 +206,7 @@ test.describe('언어판 편집', () => {
     await page.keyboard.type(' 2');
     await press(page, saveButton(page));
     await expect(actionStatus(page, /에 한국어 페이지를 저장했습니다\./)).toBeVisible();
-    expect((await server<PageView>(page, `${PAGE}?locale=ko`)).title).toBe('기관 소개 2');
+    expect((await server<PageView>(page, `${PAGE}?locale=ko`)).title).toBe('재단 소개 2');
   });
 
   test('처음 저장하려는 언어판을 다른 관리자가 먼저 만들었으면(409) 덮어쓰지 않는다', async ({
@@ -234,7 +234,7 @@ test.describe('언어판 편집', () => {
       permissions: ['example-page:VIEW'],
     });
 
-    await expect(titleField(page)).toHaveValue('기관 소개');
+    await expect(titleField(page)).toHaveValue('재단 소개');
     await expect(saveButton(page)).toHaveAttribute('aria-disabled', 'true');
     await expect(main(page)).toContainText('수정 권한이 없어 저장할 수 없습니다.');
   });

@@ -30,6 +30,8 @@ import dev.isaacwell.kasl.forms.FormReplies;
 import dev.isaacwell.kasl.forms.internal.FormSubmissionService;
 import dev.isaacwell.kasl.forms.internal.FormPurgeAlerts;
 import dev.isaacwell.kasl.forms.internal.FormScheduledJobs;
+import dev.isaacwell.kasl.intrusion.internal.IntrusionIncidents;
+import dev.isaacwell.kasl.intrusion.internal.IntrusionScheduledJobs;
 import dev.isaacwell.kasl.mail.MailOutbox;
 import dev.isaacwell.kasl.mail.internal.MailScheduledJobs;
 import dev.isaacwell.kasl.policy.PolicyDocuments;
@@ -136,6 +138,12 @@ public class KaslSchedulingAutoConfiguration {
     PrivacyScheduledJobs privacyScheduledJobs(PrivacyRequests requests, PrivacyRequestAlerts requestAlerts,
             PrivacyIncidents incidents, ProvisionLedger ledger) {
         return new PrivacyScheduledJobs(requests, requestAlerts, incidents, ledger);
+    }
+
+    @Bean
+    @ConditionalOnBean(IntrusionIncidents.class)
+    IntrusionScheduledJobs intrusionScheduledJobs(IntrusionIncidents incidents) {
+        return new IntrusionScheduledJobs(incidents);
     }
 
     @Bean

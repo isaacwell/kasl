@@ -1,6 +1,7 @@
 import { REPORT_REASONS } from '../src/moderation/api.ts';
 import {
   type MemberConsentOption,
+  type MemberExtensionField,
   type MemberExtensionOption,
   type MemberSignupMode,
   type MemberStatus,
@@ -65,6 +66,8 @@ export interface FakeMember {
   lockedUntil: number | null;
   /** 2단계 로그인을 켠 시각. 사용하지 않으면 없거나 null */
   twoStepAt?: number | null;
+  /** 데모의 동호회 게시판에 새 글이 등록되면 메일로 알려 달라고 했는지 */
+  postNotice?: boolean;
   emailVerifiedAt: number;
   passkeys: {
     id: number;
@@ -120,8 +123,8 @@ type SecondCheckAction =
 type CodePurpose = 'SIGNUP' | 'EMAIL_CHANGE' | 'LOGIN' | `CHECK:${SecondCheckAction}`;
 
 const SECOND_CHECK_SUBJECTS: Record<SecondCheckAction, string> = {
-  TWO_STEP_ENABLE: '2단계 로그인을 켜는 인증 코드',
-  TWO_STEP_DISABLE: '2단계 로그인을 끄는 인증 코드',
+  TWO_STEP_ENABLE: '2단계 로그인을 활성화하는 인증 코드',
+  TWO_STEP_DISABLE: '2단계 로그인을 비활성화하는 인증 코드',
   PASSKEY_REGISTER: '패스키를 등록하는 인증 코드',
   EMAIL_CHANGE: '이메일을 변경하는 인증 코드',
   WITHDRAW: '회원 탈퇴를 확인하는 인증 코드',
@@ -273,7 +276,7 @@ export interface MemberState {
   alerts: boolean;
   /** 내 정보의 열람 안내에 견본 제공 기록과 안내 문구를 보일지 */
   accessInfo: boolean;
-  /** 기관이 이용·제공 내역을 정보주체에게 알릴 의무가 있다고 답했는지 */
+  /** 운영 주체가 이용·제공 내역을 정보주체에게 알릴 의무가 있다고 답했는지 */
   usageNoticeApplies: boolean;
   /** 통지를 거부한 회원: 회원 id → 적은 시각, 받은 길, 관리자가 대신 적었으면 받은 날 */
   usageNoticeRefusals: Map<
@@ -453,14 +456,44 @@ const CONSENTS: MemberConsentOption[] = [
 const consentName = (consent: MemberConsentOption): string =>
   CONSENT_NAMES[consent.item] ?? consent.label;
 
+/** 부가 정보의 칸. 적지 않은 것은 선택으로 받는 한 줄 글의 값이다 */
+function extensionField(
+  field: Pick<MemberExtensionField, 'name' | 'label'> & Partial<MemberExtensionField>,
+): MemberExtensionField {
+  return {
+    sensitive: false,
+    required: false,
+    requiredToSave: false,
+    type: 'TEXT',
+    options: [],
+    maxLength: null,
+    min: null,
+    max: null,
+    ...field,
+  };
+}
+
 const EXTENSIONS: MemberExtensionOption[] = [
   {
     key: 'profile',
     requiredAtSignup: false,
     sensitiveConsent: 'sensitive-profile',
     fields: [
-      { name: 'affiliation', label: '소속', sensitive: false, required: false },
-      { name: 'position', label: '직분', sensitive: true, required: false },
+      extensionField({ name: 'affiliation', label: '소속', maxLength: 50 }),
+      extensionField({
+        name: 'region',
+        label: '활동 지역',
+        type: 'SELECT',
+        options: [
+          { value: 'SEOUL', label: '서울' },
+          { value: 'BUSAN', label: '부산' },
+        ],
+      }),
+      extensionField({ name: 'joinedOn', label: '활동을 시작한 날', type: 'DATE' }),
+      extensionField({ name: 'term', label: '기수', type: 'NUMBER', min: 1, max: 99 }),
+      extensionField({ name: 'mentor', label: '새 회원 안내를 맡을 수 있음', type: 'CHECKBOX' }),
+      extensionField({ name: 'intro', label: '소개', type: 'MULTILINE', maxLength: 200 }),
+      extensionField({ name: 'position', label: '직분', sensitive: true, maxLength: 50 }),
     ],
   },
 ];
@@ -710,13 +743,14 @@ export function requireTermsAgreed(
   if (member === undefined || !termsAgreementRequired(state, member)) return;
   const own =
     path === '/api/member/comments/settings' ||
+    path === '/api/member/member-posts/notice' ||
     (method === 'GET' && /^\/api\/member\/(comments|member-posts)\/mine(\/\d+)?$/.test(path)) ||
     (method === 'DELETE' && /^\/api\/member\/(comments|member-posts)\/\d+$/.test(path));
   if (own) return;
   throw new Problem(
     403,
     'terms-agreement-required',
-    '바뀐 이용약관에 동의한 뒤에 이용할 수 있습니다.',
+    '변경된 이용약관에 동의한 뒤에 이용할 수 있습니다.',
   );
 }
 
@@ -781,6 +815,7 @@ export function meView(state: MemberState, member: FakeMember): Api['MemberMe'] 
     extensions: Object.fromEntries(
       EXTENSIONS.map((extension) => [extension.key, member.extensions[extension.key] ?? null]),
     ),
+    unreadableExtensions: [],
   };
 }
 
@@ -798,17 +833,24 @@ function extensionValue(
   for (const [name, entered] of Object.entries(value)) {
     const field = extension.fields.find((item) => item.name === name);
     if (field === undefined) throw fieldError(`extensions.${key}`, '모르는 칸이 있습니다.');
-    const filled = typeof entered === 'string' && entered.trim() !== '';
-    if (filled && entered.length > 50) {
-      throw fieldError(
-        `extensions.${key}.${name}`,
-        `${field.label}은(는) 50자까지 적을 수 있습니다.`,
-      );
-    }
+    const path = `extensions.${key}.${name}`;
+    const given: unknown = typeof entered === 'string' ? entered.trim() : entered;
+    const filled = given !== null && given !== undefined && given !== '';
     if (filled && field.sensitive && !consented(extension.sensitiveConsent ?? '')) {
       throw fieldError('consents', '민감정보를 적으려면 동의가 필요합니다.');
     }
-    result[name] = filled ? entered.trim() : null;
+    if (filled && typeof given === 'string') {
+      if (field.maxLength !== null && given.length > field.maxLength) {
+        throw fieldError(path, `크기가 0에서 ${String(field.maxLength)} 사이여야 합니다`);
+      }
+      if (field.type === 'DATE' && Number.isNaN(Date.parse(given))) {
+        throw fieldError(path, '연도, 월, 일을 모두 입력해 주세요. 달력에 있는 날짜여야 합니다.');
+      }
+    }
+    if (filled && field.type === 'NUMBER' && !Number.isInteger(given)) {
+      throw fieldError(path, '소수점 없이 정수로 입력해 주세요.');
+    }
+    result[name] = filled ? given : null;
   }
   return result;
 }
@@ -852,7 +894,7 @@ function joinFields(state: MemberState, body: Record<string, unknown>, guardianA
     throw new Problem(
       409,
       'terms-changed',
-      '이용약관이 방금 바뀌었습니다. 바뀐 약관을 확인하고 다시 동의해 주세요.',
+      '이용약관이 방금 변경되었습니다. 변경된 약관을 확인하고 다시 동의해 주세요.',
     );
   }
   const password = passwordError(text(body['password']));
@@ -1848,7 +1890,7 @@ export function routeMember(
       throw new Problem(
         409,
         'terms-changed',
-        '그사이 이용약관이 바뀌었습니다. 바뀐 약관을 확인하고 다시 동의해 주세요.',
+        '그사이 이용약관이 변경되었습니다. 변경된 약관을 확인하고 다시 동의해 주세요.',
       );
     }
     if (me.termsVersion < Number(body['version']))

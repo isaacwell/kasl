@@ -1,3 +1,4 @@
+import dev.isaacwell.kasl.devtools.core.InstalledModules
 import dev.isaacwell.kasl.gradle.CheckKaslGradleVersion
 import dev.isaacwell.kasl.gradle.CheckKaslLicenses
 import dev.isaacwell.kasl.gradle.CheckKaslModules
@@ -11,6 +12,7 @@ import dev.isaacwell.kasl.gradle.KaslSiteExtension
 import dev.isaacwell.kasl.gradle.KaslVersions
 import dev.isaacwell.kasl.gradle.WriteKaslModules
 import dev.isaacwell.kasl.gradle.stripBuildVcsReferences
+import groovy.json.JsonSlurper
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
@@ -422,12 +424,12 @@ val checkKaslGradleVersion =
         minimum = KaslVersions.MIN_GRADLE
     }
 
-// ── 관리 사본 검사 ───────────────────────────────────────────────
+// ── KASL이 관리하는 파일 검사 ───────────────────────────────────────────────
 // KASL이 관리하는 사이트 파일(실행 스크립트, CI, Renovate, 스킬, Gradle wrapper 등)이 이 버전의 원본과 같은지 kasl-devtools의
 // `upgrade --check`로 본다. 다르면 `./kasl upgrade`로 덮어쓴다. 종료 코드만 본다(0 같음, 1 다름, 그 밖은 실패):
 // kasl-devtools는 이 플러그인과 같은 버전(KaslVersions.KASL)을 받으므로 명령이 없는 경우는 없다.
 // 이 작업, installKaslDev, 설치 자리 build/kasl-dev/와 시작 스크립트 이름 kasl-dev는 실행 스크립트와 플러그인 사이의 계약이라 이름을 바꾸지 않는다.
-// KASL 저장소 안의 사이트(데모)는 관리 사본을 갖지 않으므로 건너뛴다.
+// KASL 저장소 안의 사이트(데모)는 KASL이 관리하는 파일을 갖지 않으므로 건너뛴다.
 val kaslInRepository = rootProject.findProject(":kasl-core") != null
 
 val checkKaslManagedFiles =
@@ -445,8 +447,8 @@ val checkKaslManagedFiles =
         isIgnoreExitValue = true
         onlyIf("KASL 저장소 밖의 사이트일 때") {
             if (kaslInRepository) {
-                // 건너뛴 검사가 아니라 대상이 없다: 데모는 생성한 사이트가 아니어서 관리 사본이 없다(생성한 사이트의 관리 사본은 test new-site ④·⑤-2가 본다)
-                logger.lifecycle("관리 사본: KASL 저장소 안의 사이트라 대상이 없습니다(생성한 사이트는 test new-site가 확인합니다)")
+                // 건너뛴 검사가 아니라 대상이 없다: 데모는 생성한 사이트가 아니어서 KASL이 관리하는 파일이 없다(생성한 사이트의 것은 test new-site ④·⑤-2가 본다)
+                logger.lifecycle("KASL이 관리하는 파일: KASL 저장소 안의 사이트라 대상이 없습니다(생성한 사이트는 test new-site가 확인합니다)")
             }
             !kaslInRepository
         }
@@ -461,11 +463,11 @@ val checkKaslManagedFiles =
 
                 2 ->
                     throw GradleException(
-                        "관리 사본 검사(kasl-devtools upgrade --check)가 멈췄습니다(종료 코드 2). 위 출력의 안내를 보세요(예: gradle.properties의 kaslCi).",
+                        "KASL이 관리하는 파일 검사(kasl-devtools upgrade --check)가 멈췄습니다(종료 코드 2). 위 출력의 안내를 보세요(예: gradle.properties의 kaslCi).",
                     )
 
                 else ->
-                    throw GradleException("관리 사본 검사(kasl-devtools upgrade --check)가 실패했습니다(종료 코드 $exit).")
+                    throw GradleException("KASL이 관리하는 파일 검사(kasl-devtools upgrade --check)가 실패했습니다(종료 코드 $exit).")
             }
         }
     }
@@ -473,7 +475,7 @@ val checkKaslManagedFiles =
 // ── 프론트 빌드와 산출물 ───────────────
 val frontendInstall =
     tasks.register<Exec>("frontendInstall") {
-        description = "프론트 의존성을 잠금 파일대로 설치합니다 (npm ci --ignore-scripts). node_modules가 있으면 건너뜁니다"
+        description = "프론트 의존성을 잠금 파일대로 설치합니다 (npm ci --ignore-scripts). 설치된 node_modules가 잠금 파일과 같으면 건너뜁니다"
         group = "kasl"
         workingDir = kasl.frontendDir.get().asFile
         // 의존성의 설치 스크립트(preinstall·install·postinstall)를 돌리지 않는다. 공급망 공격이 흔히 쓰는 길이다
@@ -486,11 +488,21 @@ val frontendInstall =
                 packageJson.isFile &&
                 Regex("\"(devD|d)ependencies\"").containsMatchIn(packageJson.readText())
         }
-        onlyIf("프론트를 빌드하고 node_modules가 없을 때") {
+        // 폴더가 있어도 잠금 파일과 다르면 다시 설치한다: 패키지가 늘어난 변경을 받은 뒤 그대로 빌드하면 "failed to resolve import"로만 실패한다.
+        // 규칙과 표시 파일은 개발용 명령의 자동 설치(FrontendModules)와 같다(InstalledModules)
+        val modules = { InstalledModules.state(workingDir.toPath()) { JsonSlurper().parseText(it) } }
+        onlyIf("프론트를 빌드하고 node_modules가 없거나 잠금 파일과 다를 때") {
             kasl.frontendBuild.get() &&
                 (workingDir.resolve("package-lock.json").isFile || needsLock()) &&
-                !workingDir.resolve("node_modules").isDirectory
+                modules() != InstalledModules.State.CURRENT
         }
+        doFirst {
+            if (modules() == InstalledModules.State.STALE) {
+                logger.lifecycle("frontend/node_modules가 package-lock.json과 달라 npm ci로 다시 설치합니다")
+            }
+            InstalledModules.beforeInstall(workingDir.toPath())
+        }
+        doLast { InstalledModules.afterInstall(workingDir.toPath()) }
         doFirst {
             if (needsLock()) {
                 throw GradleException(

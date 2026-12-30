@@ -310,7 +310,7 @@ class ReleaseTest {
             assertThat(run.stdout()).contains("릴리스 이미지 파일을 만들었습니다 (",
                     "  이미지 파일   release/demo-1.4.0.tar\n", "  jar           release/demo-1.4.0.jar\n",
                     "  기록          release/demo-1.4.0.tar.release\n",
-                    "    ./kasl release scan release/demo-1.4.0.tar\n", "컨테이너 없이 배포하면 jar도 옮깁니다.",
+                    "    ./kasl release scan release/demo-1.4.0.tar\n", "컨테이너 없이 배포하면 jar도 복사합니다.",
                     "    ./kasl release load demo-1.4.0.tar\n");
         }
 
@@ -406,7 +406,7 @@ class ReleaseTest {
                     .containerfile()).isEqualTo("FROM scratch\n");
             assertThat(Files.readAllLines(root.resolve("release/demo-1.4.0.tar.release"))).contains(
                     "CONTAINERFILE=site");
-            assertThat(run.stderr()).contains("경고: 사이트의 Containerfile을 씁니다(KASL 기본값 대신)");
+            assertThat(run.stderr()).contains("경고: 사이트의 Containerfile을 사용합니다(KASL 기본값 대신)");
         }
 
         @Test
@@ -726,7 +726,7 @@ class ReleaseTest {
             // When, Then
             assertThatThrownBy(() -> new ReleaseCommand(createContainers(), List.of()).run(run.context(),
                     List.of("verify", "demo-1.4.0.tar")))
-                    .hasMessage("오류: 파일의 체크섬이 기록과 다릅니다(옮기는 중에 깨졌거나 다른 파일입니다): ./demo-1.4.0.jar");
+                    .hasMessage("오류: 파일의 체크섬이 기록과 다릅니다(복사하는 중에 손상되었거나 다른 파일입니다): ./demo-1.4.0.jar");
         }
 
         @Test
@@ -742,7 +742,7 @@ class ReleaseTest {
                     "오류: 기록 파일에 실행 jar의 이름이 없거나 모양이 틀렸습니다: demo-1.4.0.tar.release");
             Files.delete(dir.resolve(archive.getFileName() + ".release"));
             assertThatThrownBy(() -> command.run(run.context(), List.of("verify", "demo-1.4.0.tar"))).hasMessage(
-                    "오류: 기록 파일이 없습니다: demo-1.4.0.tar.release (이미지 파일과 함께 옮기세요)");
+                    "오류: 기록 파일이 없습니다: demo-1.4.0.tar.release (이미지 파일과 함께 복사하세요)");
         }
 
         @Test
@@ -822,7 +822,7 @@ class ReleaseTest {
                 assertThatThrownBy(() -> new ReleaseCommand(containers, List.of()).run(run.context(),
                         List.of("load", "demo-1.4.0.tar"))).as(overrides.toString())
                         .hasMessage("오류: 검사용으로 만든 릴리스입니다(DIRTY·SKIP_BUILD·SKIP_IMAGE_SBOM이 0이 아니거나,"
-                                + " FRONTEND_CLEAN이 1이 아니거나, SBOM이 빠졌습니다)."
+                                + " FRONTEND_CLEAN이 1이 아니거나, SBOM이 누락되었습니다)."
                                 + " 태그한 커밋에서 건너뛰기 없이 다시 빌드하세요: demo-1.4.0.tar.release");
                 assertThat(containers.loads).isEmpty();
             }
@@ -975,7 +975,7 @@ class ReleaseTest {
         }
 
         @Test
-        @DisplayName("scan은 --release의 버전에서 취약점을 찾으면 1로 끝나고 패키지와 고칠 방법을 알린다")
+        @DisplayName("scan은 --release의 버전에서 취약점을 찾으면 1로 끝나고 패키지와 수정 방법을 알린다")
         void scan_vulnerable_fails(@TempDir Path dir) throws Exception {
             // Given
             Run run = createLoadedSite(dir);
@@ -988,8 +988,8 @@ class ReleaseTest {
             // Then
             assertThat(code).isEqualTo(1);
             assertThat(run.stdout()).contains("  근거     --release\n",
-                    "openssl 3.0.13\n  CVE-1   HIGH   고친 버전 3.0.14\n",
-                    "  앱 이미지         실패 (종료 코드 1)\n", "이미지와 서버 라이브러리의 취약점을 고치는 방법",
+                    "openssl 3.0.13\n  CVE-1   HIGH   수정된 버전 3.0.14\n",
+                    "  앱 이미지         실패 (종료 코드 1)\n", "이미지와 서버 라이브러리의 취약점을 수정하는 방법",
                     "새로 릴리스해 배포해야");
         }
 
@@ -1072,7 +1072,7 @@ class ReleaseTest {
             assertThat(containers.runs).containsExactly(Trivy.scanArgs(archive),
                     Trivy.sbomScanArgs(dir.resolve("demo-1.4.0.sbom-frontend.cdx.json")));
             assertThat(run.stdout()).contains("  앱 이미지     실패 (종료 코드 1)\n  화면 패키지   통과\n",
-                    "이미지와 서버 라이브러리의 취약점을 고치는 방법");
+                    "이미지와 서버 라이브러리의 취약점을 수정하는 방법");
         }
 
         @Test
@@ -1091,13 +1091,13 @@ class ReleaseTest {
                     == 화면 패키지의 취약점
                       파일         demo-1.4.0.sbom-frontend.cdx.json
                       npm 패키지   1개
-                      고칠 수 있는 HIGH 이상의 취약점이 없습니다.
+                      수정할 수 있는 HIGH 이상의 취약점이 없습니다.
                     """, "  앱 이미지     통과\n  화면 패키지   통과\n")
-                    .doesNotContain("고치는 방법");
+                    .doesNotContain("수정하는 방법");
         }
 
         @Test
-        @DisplayName("화면 패키지에 취약점이 있으면 이미지가 통과해도 실패하고, 가져온 곳에 따라 고칠 방법을 알린다")
+        @DisplayName("화면 패키지에 취약점이 있으면 이미지가 통과해도 실패하고, 가져온 곳에 따라 수정 방법을 알린다")
         void scan_vulnerableFrontend_failsWithAdvice(@TempDir Path dir) throws Exception {
             // Given
             createRelease(dir, Map.of());
@@ -1134,25 +1134,25 @@ class ReleaseTest {
                     """;
             assertThat(run.stdout()).contains("""
                     react-router 8.5.5
-                      CVE-1   HIGH   고친 버전 8.5.6
-                      CVE-2   HIGH   고친 버전 8.5.7
-                      고칠 방법: 고친 버전이 든 KASL 버전으로 변경합니다.
+                      CVE-1   HIGH   수정된 버전 8.5.6
+                      CVE-2   HIGH   수정된 버전 8.5.7
+                      수정 방법: 수정된 버전이 포함된 KASL 버전으로 변경합니다.
                       KASL이 버전을 정하는 패키지에서 왔습니다: react-router
                     """ + kasl, """
                     postcss 8.0.0
-                      CVE-3   HIGH   고친 버전 8.0.1
-                      고칠 방법: 고친 버전이 든 KASL 버전으로 변경합니다.
+                      CVE-3   HIGH   수정된 버전 8.0.1
+                      수정 방법: 수정된 버전이 포함된 KASL 버전으로 변경합니다.
                       KASL이 버전을 정하는 패키지에서 왔습니다: @isaacwell/kasl
                     """ + kasl, """
                     postcss 7.0.0
-                      CVE-4   HIGH   고친 버전 7.0.1
-                      고칠 방법: 이 패키지를 가져온 사이트의 의존성을 새 버전으로 변경합니다.
+                      CVE-4   HIGH   수정된 버전 7.0.1
+                      수정 방법: 이 패키지를 가져온 사이트의 의존성을 새 버전으로 변경합니다.
                       사이트의 의존성: site-chart
                     """, """
                     site-chart 1.0.0
-                      CVE-5   HIGH   고친 버전 1.0.1
-                      고칠 방법: frontend/package.json에서 이 패키지를 고친 버전으로 변경합니다.
-                      frontend/package.json을 고친 뒤 잠금 파일을 다시 만듭니다.
+                      CVE-5   HIGH   수정된 버전 1.0.1
+                      수정 방법: frontend/package.json에서 이 패키지를 수정된 버전으로 변경합니다.
+                      frontend/package.json을 수정한 뒤 잠금 파일을 다시 만듭니다.
                         ./kasl update dependency-locks
                     """, "    npm --prefix frontend explain unknown\n",
                     "  앱 이미지     통과\n  화면 패키지   실패 (종료 코드 1)\n");

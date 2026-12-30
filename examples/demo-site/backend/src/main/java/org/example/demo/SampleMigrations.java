@@ -98,4 +98,44 @@ public final class SampleMigrations {
             super("sample-order", FIRST_ORDER + 40);
         }
     }
+
+    /** 비회원 투표 견본. */
+    public static final class HelpfulVote extends Sample {
+
+        public HelpfulVote() {
+            super("helpful-vote", FIRST_ORDER + 50);
+        }
+    }
+
+    /** 세미나 참가 신청 견본의 정원. */
+    public static final class Seminar extends Sample {
+
+        public Seminar() {
+            super("seminar", FIRST_ORDER + 60);
+        }
+    }
+
+    /** 모임방 출입 번호 견본. */
+    public static final class ClubRoom extends Sample {
+
+        public ClubRoom() {
+            super("club-room", FIRST_ORDER + 70);
+        }
+    }
+
+    /** 회원 부가 정보 견본. {@code kasl.member}를 참조하므로 회원 모듈 뒤에 돈다. */
+    public static final class ClubProfile extends Sample {
+
+        public ClubProfile() {
+            super("club-profile", FIRST_ORDER + 80);
+        }
+    }
+
+    /** 동호회 등급 견본. {@code kasl.member}를 참조하므로 회원 모듈 뒤에 돈다. */
+    public static final class ClubGrade extends Sample {
+
+        public ClubGrade() {
+            super("club-grade", FIRST_ORDER + 90);
+        }
+    }
 }

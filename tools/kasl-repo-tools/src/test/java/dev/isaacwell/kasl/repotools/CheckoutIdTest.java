@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import dev.isaacwell.kasl.devtools.core.WorkTreeId;
+
 class CheckoutIdTest {
 
     @Nested
@@ -29,7 +31,7 @@ class CheckoutIdTest {
             // Then
             assertThat(CheckoutId.of(root)).isEqualTo(id);
             assertThat(CheckoutId.of(same)).isEqualTo(id);
-            assertThat(id).hasSize(CheckoutId.LENGTH)
+            assertThat(id).hasSize(WorkTreeId.LENGTH)
                     .matches("[0-9a-f]{8}");
         }
 
@@ -60,17 +62,6 @@ class CheckoutIdTest {
 
             // Then
             assertThat(viaLink).isEqualTo(CheckoutId.of(real));
-        }
-
-        @Test
-        @DisplayName("id는 경로 글자의 SHA-256 앞 8글자다")
-        void hash_knownPath_isSha256Prefix() {
-            // When
-            String id = CheckoutId.hash("/home/u/kasl");
-
-            // Then
-            // printf %s /home/u/kasl | sha256sum
-            assertThat(id).isEqualTo("0faeead2");
         }
     }
 

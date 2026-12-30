@@ -7,6 +7,8 @@ import dev.isaacwell.kasl.policy.PolicyFacts;
 import dev.isaacwell.kasl.policy.internal.PolicyTemplates;
 import dev.isaacwell.kasl.popupzone.PopupZone;
 import dev.isaacwell.kasl.popupzone.internal.DefaultHomePublicPages;
+import dev.isaacwell.kasl.privacy.internal.PrivacyRequestPublicController;
+import dev.isaacwell.kasl.privacy.internal.PrivacyRequestPublicPages;
 import dev.isaacwell.kasl.security.ClientIpResolver;
 import dev.isaacwell.kasl.security.RateLimitPolicy;
 import dev.isaacwell.kasl.security.RateLimiter;
@@ -27,6 +29,7 @@ import dev.isaacwell.kasl.web.internal.PublicPageHandler;
 import dev.isaacwell.kasl.web.internal.PublicPageLimits;
 import dev.isaacwell.kasl.web.internal.RouteTable;
 import dev.isaacwell.kasl.web.internal.RssFeeds;
+import dev.isaacwell.kasl.web.internal.ShareImages;
 import dev.isaacwell.kasl.web.internal.Sitemap;
 import java.net.URI;
 import java.time.Clock;
@@ -165,7 +168,9 @@ class KaslPagesAutoConfiguration {
         return new FirstHtml(bundle, routes, locales, settings, messages, jsonMapper, baseUrl(properties),
                 adminPath(properties), indexing(properties), layoutData.orderedStream()
                         .toList(),
-                feeds, adminThemes.getIfAvailable(), () -> policies.stream()
+                feeds, adminThemes.getIfAvailable(), ShareImages.of(properties.seo()
+                        .shareImage(), locales, bundle),
+                () -> policies.stream()
                         .allMatch(PolicyDocuments::hasTermsPage),
                 () -> policyFacts.stream()
                         .anyMatch(facts -> PolicyTemplates.signupClosedToVisitors(facts.current())));
@@ -177,7 +182,8 @@ class KaslPagesAutoConfiguration {
             KaslLocales locales,
             AiCrawlerSync aiCrawlers, Redirects redirects, ProblemResponseWriter problems,
             KaslProperties properties, ObjectProvider<AdminThemes> adminThemes, RateLimiter rateLimiter,
-            ClientIpResolver clientIpResolver, ObjectProvider<PopupZone> popupZone) {
+            ClientIpResolver clientIpResolver, ObjectProvider<PopupZone> popupZone,
+            ObjectProvider<PrivacyRequestPublicController> privacyRequests) {
         String adminPath = adminPath(properties);
         if (adminPath != null) {
             // 관리자 주소가 공개 라우트·정적 파일·코어의 주소를 가리거나 그것에 가려지면 시작하지 않는다.
@@ -188,6 +194,8 @@ class KaslPagesAutoConfiguration {
         // 사이트가 첫 화면의 제공자를 두지 않았으면 기본 첫 화면의 팝업존 공지를 코어가 첫 HTML에 싣는다.
         popupZone.ifAvailable(
                 zone -> byPattern.putIfAbsent(DefaultHomePublicPages.PATH, new DefaultHomePublicPages(zone)));
+        privacyRequests.ifAvailable(controller -> byPattern.putIfAbsent(PrivacyRequestPublicPages.PATH,
+                new PrivacyRequestPublicPages(controller)));
         return new PublicPageHandler(bundle, routes, byPattern, firstHtml, sitemap, feeds, locales, aiCrawlers,
                 redirects, problems, baseUrl(properties),
                 adminPath(properties), indexing(properties), adminThemes.getIfAvailable(),
@@ -237,7 +245,7 @@ class KaslPagesAutoConfiguration {
                 }
                 PublicPageProvider existing = byPattern.put(pattern, provider);
                 if (existing != null) {
-                    throw new IllegalStateException("같은 주소 패턴을 두 PublicPageProvider가 맡고 있습니다: " + pattern);
+                    throw new IllegalStateException("같은 주소 패턴을 두 PublicPageProvider가 담당하고 있습니다: " + pattern);
                 }
             }
         }

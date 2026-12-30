@@ -132,6 +132,7 @@ export function createPrivacyIncidents(now: number): PrivacyIncidentsState {
     intrusionReportStatus: 'PENDING',
     intrusionReportedAt: null,
     intrusionReportNote: null,
+    intrusionIncidentId: null,
     mitigation: null,
     lateReason: null,
     status: 'OPEN',
@@ -325,7 +326,10 @@ function view(incident: Incident): Api['PrivacyIncident'] {
         ? null
         : iso(Date.parse(incident.breachConfirmedAt) + PROFILE.noticeDeadlineHours * HOUR),
     reportDeadline: reportDeadlineOf(incident.kind, incident.knownAt, incident.breachConfirmedAt),
-    intrusionReportDeadline: iso(known + PROFILE.intrusionReportDeadlineHours * HOUR),
+    intrusionReportDeadline:
+      incident.intrusionIncidentId === null
+        ? iso(known + PROFILE.intrusionReportDeadlineHours * HOUR)
+        : null,
     reportRequired: reportRequired(
       incident.kind,
       incident.sensitiveOrUnique,
@@ -339,7 +343,11 @@ function view(incident: Incident): Api['PrivacyIncident'] {
 }
 
 /** 사고 열기·고치기의 값을 확인한다 (`PrivacyIncidents.check`의 흉내) */
-function readForm(body: Record<string, unknown>, before: Incident | null = null) {
+function readForm(
+  body: Record<string, unknown>,
+  before: Incident | null = null,
+  linked = before !== null && before.intrusionIncidentId !== null,
+) {
   const title = text(body['title']);
   if (title === '') throw fieldError('title', '사고를 가리킬 제목을 입력해 주세요.');
   const kind = (['BREACH', 'POSSIBILITY'] as const).find((value) => value === body['kind']);
@@ -409,12 +417,14 @@ function readForm(body: Record<string, unknown>, before: Incident | null = null)
     );
   }
   if ((reportStatus === 'NOT_REQUIRED' || reportStatus === 'MITIGATED') && reportNote === null) {
-    throw fieldError('reportNote', '신고하지 않는 까닭을 적어 주세요.');
+    throw fieldError('reportNote', '신고하지 않는 까닭을 기재해 주세요.');
   }
   let intrusionStatus: Incident['intrusionReportStatus'] = null;
   let intrusionAt: number | null = null;
-  const intrusionNote = intrusion === 'NO' ? null : optional(body['intrusionReportNote']);
-  if (intrusion !== 'NO') {
+  // 침해사고 기록과 이었으면 신고는 그 기록에서 관리한다
+  const asked = intrusion !== 'NO' && !linked;
+  const intrusionNote = asked ? optional(body['intrusionReportNote']) : null;
+  if (asked) {
     intrusionStatus =
       (['REPORTED', 'PENDING', 'COVERED', 'NOT_APPLICABLE'] as const).find(
         (value) => value === body['intrusionReportStatus'],
@@ -428,7 +438,7 @@ function readForm(body: Record<string, unknown>, before: Incident | null = null)
         throw fieldError('intrusionReportedAt', '침해사고 신고 일시를 입력해 주세요.');
       }
     } else if (intrusionStatus !== 'PENDING' && intrusionNote === null) {
-      throw fieldError('intrusionReportNote', '갈음한 신고나 해당하지 않는 까닭을 적어 주세요.');
+      throw fieldError('intrusionReportNote', '갈음한 신고나 해당하지 않는 까닭을 기재해 주세요.');
     }
   }
   const lateReason = optional(body['lateReason']);
@@ -731,10 +741,13 @@ export function routePrivacyIncidents(
     return { status: 200, body: paged(items.map(view), url) };
   }
   if (path === BASE && method === 'POST') {
-    const form = readForm(body);
+    const intrusionId =
+      typeof body['intrusionIncidentId'] === 'number' ? body['intrusionIncidentId'] : null;
+    const form = readForm(body, null, intrusionId !== null);
     const incident: Incident = {
       ...form,
       id: state.nextId,
+      intrusionIncidentId: intrusionId,
       mitigation: null,
       status: 'OPEN',
       closedAt: null,
@@ -877,6 +890,7 @@ export function routePrivacyIncidents(
     }
     if (
       incident.externalIntrusion !== 'NO' &&
+      incident.intrusionIncidentId === null &&
       (incident.intrusionReportStatus === null || incident.intrusionReportStatus === 'PENDING')
     ) {
       throw conflict('침해사고 신고를 "아직 안 함"으로 표시한 사고는 종결할 수 없습니다.');

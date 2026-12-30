@@ -833,7 +833,7 @@ class MemberSuspendedAccessTest {
 
             // Then
             assertThat(mails.lastTo(MemberFixtures.email("mail"))
-                    .text()).contains("정지된 동안에도 로그인 화면에서 로그인하면 내가 쓴 글과 댓글을 삭제하거나 탈퇴할 수 있습니다.");
+                    .text()).contains("정지된 동안에도 로그인 화면에서 로그인하면 내가 작성한 글과 댓글을 삭제하거나 탈퇴할 수 있습니다.");
         }
     }
 }

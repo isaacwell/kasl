@@ -6,10 +6,14 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.example.demo.memberpost.MemberPostDtos.MemberPostMeasure;
 import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -19,13 +23,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 class MemberPostRepository {
 
-    private static final String COLUMNS = "id, member_id, author_name, title, body, measure, author_hidden, exposure_hidden, created_at, edited_at, version";
+    private static final String COLUMNS = "id, member_id, title, body, measure, author_hidden, exposure_hidden, created_at, edited_at, version";
 
     /**
-     * 자동 삭제 보류 등록 화면의 대상 찾기: 제목·작성자 이름으로(숫자만이면 번호로도) 찾아 최근 글부터. 고르는 데 필요한 작성자 이름과 쓴 날만 보인다.
+     * 자동 삭제 보류 등록 화면의 대상 찾기: 제목으로(숫자만이면 번호로도) 찾아 최근 글부터. 작성자의 이름은 {@link MemberPostHoldTargetSearch}가 지금 닉네임으로 채운다.
      */
     static final String HOLD_SEARCH_SQL = """
-            SELECT id, title AS label, author_name AS author, created_at AS date,
+            SELECT id, title AS label, created_at AS date,
                    'site.member-post.status.' || CASE
                        WHEN measure IS NOT NULL THEN measure
                        WHEN delete_requested_at IS NOT NULL OR purge_pending THEN 'DELETING'
@@ -33,7 +37,7 @@ class MemberPostRepository {
                        WHEN author_hidden OR exposure_hidden THEN 'HIDDEN'
                        ELSE 'PUBLISHED' END AS status
               FROM site.member_post
-             WHERE title ILIKE :pattern ESCAPE '\\' OR author_name ILIKE :pattern ESCAPE '\\' OR id = :id
+             WHERE title ILIKE :pattern ESCAPE '\\' OR id = :id
             """;
 
     private final JdbcClient jdbcClient;
@@ -89,6 +93,18 @@ class MemberPostRepository {
                 .param("memberId", memberId)
                 .query(Long.class)
                 .single();
+    }
+
+    /** 글마다 글쓴이의 회원 번호. 탈퇴한 회원의 글은 빠진다. */
+    Map<Long, Long> authorsOf(Collection<Long> ids) {
+        Map<Long, Long> authors = new HashMap<>();
+        if (ids.isEmpty()) {
+            return authors;
+        }
+        jdbcClient.sql("SELECT id, member_id FROM site.member_post WHERE id IN (:ids) AND member_id IS NOT NULL")
+                .param("ids", List.copyOf(ids))
+                .query((RowCallbackHandler) result -> authors.put(result.getLong(1), result.getLong(2)));
+        return authors;
     }
 
     /** 숨기지 않은 글 하나({@code hidden}만 본다. 보호자 동의 대기나 개인정보 노출로 가린 글은 {@link Row#veiled()}로 가려낸다). */
@@ -168,14 +184,13 @@ class MemberPostRepository {
     }
 
     /** 본문이 빈 글을 넣고 id를 돌려준다. 같은 트랜잭션에서 {@link #fillBody}로 본문을 채운다. */
-    long insert(long memberId, @Nullable String authorName, String title, Instant now) {
+    long insert(long memberId, String title, Instant now) {
         return jdbcClient.sql("""
-                INSERT INTO site.member_post (member_id, author_name, title, body, html_sanitizer_version, created_at)
-                VALUES (:memberId, :authorName, :title, '', 0, :now)
+                INSERT INTO site.member_post (member_id, title, body, html_sanitizer_version, created_at)
+                VALUES (:memberId, :title, '', 0, :now)
                 RETURNING id
                 """)
                 .param("memberId", memberId)
-                .param("authorName", authorName)
                 .param("title", title)
                 .param("now", Timestamp.from(now))
                 .query(Long.class)
@@ -212,7 +227,7 @@ class MemberPostRepository {
     void detach(long memberId, boolean delete) {
         jdbcClient.sql("""
                 UPDATE site.member_post
-                   SET member_id = NULL, author_name = NULL,
+                   SET member_id = NULL,
                        hidden = hidden OR :delete, purge_pending = purge_pending OR :delete
                  WHERE member_id = :memberId
                 """)
@@ -306,14 +321,15 @@ class MemberPostRepository {
                 .optional();
     }
 
-    /** 잠가 둔 글의 작성자 이름, 제목, 본문. */
+    /** 잠가 둔 글의 글쓴이, 제목, 본문. */
     Optional<Held> findHeld(long id) {
         return jdbcClient.sql("""
-                SELECT author_name, title, body FROM site.member_post
+                SELECT member_id, title, body FROM site.member_post
                  WHERE id = :id AND delete_requested_at IS NOT NULL
                 """)
                 .param("id", id)
-                .query((result, rowNumber) -> new Held(result.getString(1), String.valueOf(result.getString(2)),
+                .query((result, rowNumber) -> new Held(result.getObject(1, Long.class),
+                        String.valueOf(result.getString(2)),
                         String.valueOf(result.getString(3))))
                 .optional();
     }
@@ -357,7 +373,7 @@ class MemberPostRepository {
         Long memberIdOrNull = result.wasNull() ? null : memberId;
         String measure = result.getString("measure");
         Timestamp editedAt = result.getTimestamp("edited_at");
-        return new Row(result.getLong("id"), memberIdOrNull, result.getString("author_name"),
+        return new Row(result.getLong("id"), memberIdOrNull,
                 String.valueOf(result.getString("title")), String.valueOf(result.getString("body")),
                 measure == null ? null : MemberPostMeasure.valueOf(measure), result.getBoolean("author_hidden"),
                 result.getBoolean("exposure_hidden"), result.getTimestamp("created_at")
@@ -366,7 +382,7 @@ class MemberPostRepository {
     }
 
     /** 글 한 행. */
-    record Row(long id, @Nullable Long memberId, @Nullable String authorName, String title, String body,
+    record Row(long id, @Nullable Long memberId, String title, String body,
             @Nullable MemberPostMeasure measure, boolean authorHidden, boolean exposureHidden, Instant createdAt,
             @Nullable Instant editedAt, long version) {
 
@@ -385,6 +401,6 @@ class MemberPostRepository {
     }
 
     /** 잠가 둔 글의 내용. */
-    record Held(@Nullable String authorName, String title, String body) {
+    record Held(@Nullable Long memberId, String title, String body) {
     }
 }

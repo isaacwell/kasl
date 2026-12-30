@@ -134,7 +134,7 @@ class AiVisitorPrivacyPolicyPendingTest {
         void adminChat_withoutPolicy_answers() {
             // Given
             AdminBrowser admin = admins.loginAsSuperAdmin();
-            provider.answer("사이트 설정에서 바꿉니다");
+            provider.answer("사이트 설정에서 변경합니다");
 
             // When
             MockHttpServletResponse response = admin.postJson("/api/admin/ai/assistant/chat", AiFixtures.json(Map.of(

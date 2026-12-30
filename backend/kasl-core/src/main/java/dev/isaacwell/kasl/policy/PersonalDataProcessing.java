@@ -94,7 +94,7 @@ public final class PersonalDataProcessing {
         if (!KEY.matcher(key)
                 .matches()) {
             throw new IllegalArgumentException(
-                    "개인정보 처리 선언의 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 50자까지 쓸 수 있습니다(예: counsel): " + key);
+                    "개인정보 처리 선언의 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 50자까지 사용할 수 있습니다(예: counsel): " + key);
         }
         if (!PREFIX.matcher(messagePrefix)
                 .matches()) {
@@ -119,7 +119,7 @@ public final class PersonalDataProcessing {
         for (String name : all) {
             if (!TABLE.matcher(name)
                     .matches()) {
-                throw new IllegalArgumentException("테이블은 스키마를 붙여 소문자로 적으세요(예: site.counsel): " + name);
+                throw new IllegalArgumentException("테이블은 스키마를 붙여 소문자로 지정하세요(예: site.counsel): " + name);
             }
         }
         return new PersonalDataProcessing(key, basis, subjects, nickname, messagePrefix, all, subjectTypes, emails);

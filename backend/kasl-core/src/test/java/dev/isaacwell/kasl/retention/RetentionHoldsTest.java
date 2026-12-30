@@ -225,7 +225,7 @@ class RetentionHoldsTest {
         MockHttpServletResponse response = admins.newBrowser()
                 .postJson("/api/public/forms/" + TestForms.INQUIRY + "/submissions",
                         "{\"values\":{\"name\":\"김가상\",\"email\":\"visitor@example.com\","
-                                + "\"message\":\"견학 일정을 문의합니다.\"},\"consent\":{\"collection\":true,\"transfer\":true,\"policyVersion\":\"1\"}}");
+                                + "\"message\":\"견학 일정을 문의합니다.\"},\"consent\":{\"fourteenOrOlder\":true,\"collection\":true,\"transfer\":true,\"policyVersion\":\"1\"}}");
         assertThat(response.getStatus()).as("제출 응답")
                 .isEqualTo(201);
         return TestArticles.db()
@@ -887,7 +887,7 @@ class RetentionHoldsTest {
     class ProfileTest {
 
         @Test
-        @DisplayName("영리 기관이면 보전요청 경고를 끄고, 기타 근거의 만료일 기본값은 90일 뒤다")
+        @DisplayName("영리 목적의 운영 주체면 보전요청 경고를 끄고, 기타 근거의 만료일 기본값은 90일 뒤다")
         void profile_commercialOperator_doesNotWarnAndDefaultsOtherToNinetyDays() {
             // Given
             AdminBrowser admin = createSuperAdmin();

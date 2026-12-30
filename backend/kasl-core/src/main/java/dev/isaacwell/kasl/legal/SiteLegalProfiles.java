@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 기관의 법적 성격: 일곱 질문의 지금 답과 그 답으로 갈리는 판단.
+ * 운영 주체의 법적 성격: 일곱 질문의 지금 답과 그 답으로 갈리는 판단.
  *
  * <p>
  * 답은 설정 파일({@code kasl.legal.*})에만 있다. 개발자가 고쳐 배포하면 처리방침 사실({@code legal.*})이 바뀌어 시행 중인 처리방침에 "갱신 필요"가 뜨고, 앱이 시작할 때 바뀐
@@ -19,7 +19,7 @@ import java.util.Locale;
 @ModuleApi
 public class SiteLegalProfiles {
 
-    /** 처리방침 사실: 기관의 종류({@link OrganizationType#code()}). */
+    /** 처리방침 사실: 운영 주체의 종류({@link OrganizationType#code()}). */
     public static final String FACT_ORGANIZATION_TYPE = "legal.organization-type";
 
     /** 처리방침 사실: 회원 정보를 민감정보로 다루는지({@code true}·{@code false}). */
@@ -68,22 +68,25 @@ public class SiteLegalProfiles {
         facts.add(PolicyFact.of(FACT_PREVENTIVE_MEASURE, profile.preventiveMeasureOperator()
                 .name()
                 .toLowerCase(Locale.ROOT)));
-        // 정보통신서비스 제공자인지: 내부 관리계획 14호의 침해사고 신고에 미리 채운다
-        facts.add(PolicyFact.of(PolicyImports.FACT_CISO, profile.ciso()
-                .name()
-                .toLowerCase(Locale.ROOT)
-                .replace('_', '-')));
+        // 정보통신서비스 제공자인지: 내부 관리계획 14호의 침해사고 신고에 미리 채운다. 제공자가 아니라는 답이 다른 답과 어긋나면 화면의 안내와 같게 제공자로 적는다
+        facts.add(PolicyFact.of(PolicyImports.FACT_CISO, profile.providerAnswersConflict() == null
+                ? profile.ciso()
+                        .name()
+                        .toLowerCase(Locale.ROOT)
+                        .replace('_', '-')
+                : PolicyImports.PROVIDER));
         return facts;
     }
 
     /**
-     * 점검 알림: 영리인데 정보통신서비스 제공자가 아니라고 답했으면 하나.
+     * 점검 알림: 정보통신서비스 제공자가 아니라는 답이 부가통신사업자라는 답이나 영리라는 답과 어긋나면 하나.
      */
     public List<ReviewAlert> reviewAlerts() {
-        List<ReviewAlert> alerts = new ArrayList<>();
-        if (current().commercialWithoutCiso()) {
-            alerts.add(ReviewAlert.of(LegalReviewAlertType.COMMERCIAL_CISO_NOT_PROVIDER, "open"));
-        }
-        return List.copyOf(alerts);
+        // 부가통신사업자이면 영리인지와 관계없이 답이 틀렸다. 영리만의 알림은 "확인되었으면 그대로 두어도 된다"고 안내하므로 함께 띄우지 않는다
+        return switch (current().providerAnswersConflict()) {
+            case TELECOM -> List.of(ReviewAlert.of(LegalReviewAlertType.TELECOM_CISO_NOT_PROVIDER, "open"));
+            case COMMERCIAL -> List.of(ReviewAlert.of(LegalReviewAlertType.COMMERCIAL_CISO_NOT_PROVIDER, "open"));
+            case null -> List.of();
+        };
     }
 }

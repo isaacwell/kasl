@@ -1,8 +1,10 @@
 import type { Dictionary } from '../../i18n/dictionary.ts';
 import type { koReport } from './ko.ts';
+import { enReportShell } from './en.shell.ts';
 
 /** Public text of reports */
 export const enReport: Dictionary<typeof koReport> = {
+  ...enReportShell,
   'kasl.report.error.emailRequired': 'Enter your email.',
   'kasl.report.error.emailFormat':
     'That does not look like an email address. Enter it like name@example.com.',
@@ -107,7 +109,6 @@ export const enReport: Dictionary<typeof koReport> = {
     'We received your formal report. We will email you the result by {dueOn}.',
   'kasl.report.illegalFilmingNotice':
     'Posting illegally filmed material, fake sexual media (deepfakes) or child sexual exploitation material leads to immediate removal and blocking, and can be punished by law.',
-  'kasl.report.copyright.title': 'Copyright protection',
   'kasl.report.copyright.intro':
     'If you believe a post on this website infringes your copyright or other rights, you can ask the agent below to stop its reproduction and transmission (Copyright Act Art. 103(1)).',
   'kasl.report.copyright.agent': 'Agent who receives takedown and resume requests',

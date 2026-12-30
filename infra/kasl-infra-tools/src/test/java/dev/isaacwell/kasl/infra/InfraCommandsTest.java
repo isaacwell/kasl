@@ -47,7 +47,8 @@ class InfraCommandsTest {
                             "site conditions", "new feature", "extract samples", "upgrade", "release build",
                             "release scan",
                             "release verify",
-                            "release load", "sbom find", "sbom scan", "ops add server", "ops deploy",
+                            "release load", "sbom find", "sbom scan", "ops prepare server", "ops add server",
+                            "ops deploy",
                             "ops check site-conf",
                             "ops push secrets", "ops install server-tools");
             assertThat(new Dispatcher(KaslDevtools.PROGRAM, commands).commands()).hasSize(commands.size());

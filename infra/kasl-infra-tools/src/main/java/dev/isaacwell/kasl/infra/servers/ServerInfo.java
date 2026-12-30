@@ -132,7 +132,7 @@ public record ServerInfo(@Nullable String kaslVersion, boolean setupPresent, Map
                 .noneMatch(line -> line.strip()
                         .equals(SHELL_MARK))) {
             throw DevToolException.fail("오류: 서버에 접속했지만 서버가 명령을 실행하지 않았습니다(ssh 종료 코드 " + result.exitCode()
-                    + "). 임시 비밀번호를 아직 바꾸지 않은 계정이면 새 비밀번호를 정하기 전에는 명령을 쓸 수 없습니다."
+                    + "). 임시 비밀번호를 아직 변경하지 않은 계정이면 새 비밀번호를 정하기 전에는 명령을 사용할 수 없습니다."
                     + " 터미널에서 ssh <자기 계정>@<주소>로 접속해 새 비밀번호를 정한 뒤 다시 실행하세요");
         }
     }
@@ -185,16 +185,16 @@ public record ServerInfo(@Nullable String kaslVersion, boolean setupPresent, Map
         if (!recordedName.equals(server.alias())) {
             throw DevToolException.fail("오류: " + where + "는 " + shown(recordedName) + "(으)로 설치되었습니다(별칭 "
                     + server.alias()
-                    + "로 불렀습니다). 서버 파일의 주소가 바뀌었거나 다른 서버의 값을 받았습니다.\n"
+                    + "로 불렀습니다). 서버 파일의 주소가 변경되었거나 다른 서버의 값을 받았습니다.\n"
                     + "  서버의 기록을 다시 받으려면: ./kasl ops add server --from-server " + server.display() + "\n"
-                    + "  서버의 이름을 " + server.alias() + "로 바꾸려면: ./kasl ops install server-tools " + server.alias());
+                    + "  서버의 이름을 " + server.alias() + "로 변경하려면: ./kasl ops install server-tools " + server.alias());
         }
         String recordedProduction = setupValue("PRODUCTION");
         String expected = server.production() ? "yes" : "no";
         if (!recordedProduction.equals(expected)) {
             throw DevToolException.fail("오류: " + where + "의 기록은 PRODUCTION=" + shown(recordedProduction) + "인데 "
                     + ServersConf.display(server.alias()) + "는 PRODUCTION=" + expected
-                    + "입니다. 운영 서버인지가 다르면 확인 방법이 달라지므로 멈춥니다.\n"
+                    + "입니다. 운영 서버인지가 다르면 확인 방법이 달라지므로 중단합니다.\n"
                     + "  서버의 기록이 맞다면: ./kasl ops add server --from-server " + server.display() + "로 서버 파일을 다시 받으세요\n"
                     + "  서버 파일이 맞다면: ./kasl ops install server-tools " + server.alias() + "로 서버에 기록하세요");
         }

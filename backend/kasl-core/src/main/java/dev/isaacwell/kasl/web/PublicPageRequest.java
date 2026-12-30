@@ -1,5 +1,6 @@
 package dev.isaacwell.kasl.web;
 
+import java.net.URLDecoder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -83,7 +84,8 @@ public record PublicPageRequest(String pattern, Map<String, String> params, Loca
      * {@code locale=<BCP 47>}을 붙인다(프론트의 {@code localizedApiUrl}·{@code apiKey}와 같은 규칙).
      *
      * @param path
-     *            API 경로(예: {@code /api/public/notices/12})
+     *            API 경로(예: {@code /api/public/notices/12}). 선택 모듈이 내주는 주소처럼 쿼리가 이미 붙어 있으면({@code ?board=notice}) 그 쿼리도
+     *            함께 정렬한다
      * @param queryPairs
      *            쿼리의 이름과 값을 번갈아 적는다(예: {@code "page", "2"})
      */
@@ -92,6 +94,19 @@ public record PublicPageRequest(String pattern, Map<String, String> params, Loca
             throw new IllegalArgumentException("쿼리는 이름과 값을 쌍으로 넘기세요");
         }
         Map<String, String> sorted = new TreeMap<>();
+        int queryStart = path.indexOf('?');
+        String base = queryStart < 0 ? path : path.substring(0, queryStart);
+        if (queryStart >= 0) {
+            for (String part : path.substring(queryStart + 1)
+                    .split("&", -1)) {
+                if (part.isEmpty()) {
+                    continue;
+                }
+                String[] pair = part.split("=", 2);
+                sorted.put(URLDecoder.decode(pair[0], StandardCharsets.UTF_8),
+                        pair.length == 1 ? "" : URLDecoder.decode(pair[1], StandardCharsets.UTF_8));
+            }
+        }
         for (int index = 0; index < queryPairs.length; index += 2) {
             sorted.put(queryPairs[index], queryPairs[index + 1]);
         }
@@ -99,13 +114,13 @@ public record PublicPageRequest(String pattern, Map<String, String> params, Loca
             sorted.put("locale", locale.toLanguageTag());
         }
         if (sorted.isEmpty()) {
-            return path;
+            return base;
         }
         List<String> parts = new ArrayList<>();
         for (Map.Entry<String, String> entry : sorted.entrySet()) {
             parts.add(URLEncoder.encode(entry.getKey(), StandardCharsets.UTF_8) + "="
                     + URLEncoder.encode(entry.getValue(), StandardCharsets.UTF_8));
         }
-        return path + "?" + String.join("&", parts);
+        return base + "?" + String.join("&", parts);
     }
 }

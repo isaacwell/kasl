@@ -11,8 +11,8 @@ import {
 } from './auth-helpers.ts';
 
 /*
- * 기관의 법적 성격 (`/legal-profile`): 답은 사이트의 설정 파일(`kasl.legal`)에만 있고, 이 화면은 보기만 한다.
- * 질문마다 지금 답, "왜 묻나요?", "이 답으로 바뀌는 것"을 보인다(개발 이야기는 두지 않는다). 가짜 서버의
+ * 운영 주체의 법적 성격 (`/legal-profile`): 답은 사이트의 설정 파일(`kasl.legal`)에만 있고, 이 화면은 보기만 한다.
+ * 질문마다 지금 답, "왜 묻나요?", "이 답변으로 변경되는 것"을 보인다(개발 이야기는 두지 않는다). 가짜 서버의
  * 처음 상태: 민간 비영리, 회원 사실이 민감정보가 아님, 손해배상책임 보장은 기준 미만, 정보통신서비스 제공자 아님, 사전조치의무사업자 아님(질문 7).
  * `legal` 패치로 다른 답을 준다(`all-duties`: 질문 2~7이 모두 의무가 있는 쪽의 답).
  */
@@ -21,40 +21,42 @@ test.use({ baseURL: LOCALHOST });
 
 const main = (page: Page) => page.getByRole('main');
 
-/** 질문마다 접힌 설명(왜 묻나요?, 이 답으로 바뀌는 것, 판단 기준)을 모두 편다 */
+/** 질문마다 접힌 설명(왜 묻나요?, 이 답변으로 변경되는 것, 판단 기준)을 모두 편다 */
 async function openExplains(page: Page) {
   const summaries = main(page).locator('[data-kasl-legal-explain] > summary');
   await expect(summaries).toHaveCount(7);
   for (const summary of await summaries.all()) await summary.click();
 }
 
-test.describe('기관의 법적 성격', () => {
+test.describe('운영 주체의 법적 성격', () => {
   test('메뉴에서 열면 일곱 질문의 지금 답과 왜 묻는지, 바뀌는 것, 지금 적용되는 것이 보이고 고칠 칸은 없다', async ({
     page,
   }) => {
     await openLoggedIn(page, '/');
-    await (await menuLink(page, '기관의 법적 성격')).click();
+    await (await menuLink(page, '운영 주체의 법적 성격')).click();
 
-    await expect(h1(page, '기관의 법적 성격')).toBeVisible();
+    await expect(h1(page, '운영 주체의 법적 성격')).toBeVisible();
     // 맨 위의 표로 현재 답을 훑어보고, 설명은 질문마다 접혀 있다가 펼친다
-    const answers = main(page).getByRole('table', { name: '질문과 현재 답' });
-    await expect(answers.getByRole('row', { name: /^1\. 기관의 종류/ })).toContainText(
+    const answers = main(page).getByRole('table', { name: '질문과 현재 답변' });
+    await expect(answers.getByRole('row', { name: /^1\. 운영 주체의 종류/ })).toContainText(
       '민간 비영리',
     );
     await expect(main(page).getByRole('heading', { name: '왜 묻나요?' })).toHaveCount(0);
     await openExplains(page);
     await expect(main(page).getByRole('heading', { name: '왜 묻나요?' })).toHaveCount(7);
-    await expect(main(page).getByRole('heading', { name: '이 답으로 바뀌는 것' })).toHaveCount(7);
+    await expect(main(page).getByRole('heading', { name: '이 답변으로 변경되는 것' })).toHaveCount(
+      7,
+    );
     await expect(main(page).getByRole('heading', { name: '개발에 미치는 것' })).toHaveCount(0);
-    await expect(main(page).getByRole('region', { name: '1. 기관의 종류' })).toContainText(
+    await expect(main(page).getByRole('region', { name: '1. 운영 주체의 종류' })).toContainText(
       '민간 비영리',
     );
     await expect(main(page)).toContainText(
-      '기관의 성격이 바뀌었으면 사이트 개발자에게 알려 주세요',
+      '운영 주체의 성격이 변경되었으면 사이트 개발자에게 알려 주세요',
     );
-    await expect(main(page).getByRole('region', { name: '현재 답으로 적용되는 것' })).toContainText(
-      '법적 의무가 아닐 수 있지만',
-    );
+    await expect(
+      main(page).getByRole('region', { name: '현재 답변으로 적용되는 것' }),
+    ).toContainText('법적 의무가 아닐 수 있지만');
     await expect(main(page).getByRole('radio')).toHaveCount(0);
     await expect(main(page).getByRole('button', { name: /저장/ })).toHaveCount(0);
   });
@@ -68,8 +70,9 @@ test.describe('기관의 법적 성격', () => {
     const preventive = main(page).getByRole('region', { name: '7. 사전조치의무사업자인가요?' });
     await expect(preventive).toContainText('아니요');
     await expect(preventive).toContainText('전기통신사업법」 제22조의5 ②');
-    // 판단 기준: 서비스 종류, 빠지는 서비스, 규모(전년도 매출·이용자)
+    // 판단 기준: 규모와 관계없는 서비스(1호)와, 서비스 종류·빠지는 서비스·규모(2호)
     const criteria = preventive.getByRole('region', { name: /^판단 기준/ });
+    await expect(criteria).toContainText('매출과 이용자 수에 관계없이 "예"입니다');
     await expect(criteria).toContainText('여러 사람과 나누는 서비스');
     await expect(criteria).toContainText('국가·지방자치단체·공공기관의 서비스는 빠집니다');
     await expect(criteria).toContainText('매출이 10억 원 이상');
@@ -77,9 +80,11 @@ test.describe('기관의 법적 성격', () => {
     // 앱이 시작할 때 확인하는 의무와 이 사이트에 없는 의무
     await expect(preventive).toContainText('앱이 시작할 때 확인하거나');
     await expect(preventive).toContainText('3년보다 짧아도 불법촬영물등 신고는 3년 동안 보관하고');
-    await expect(preventive).toContainText('사전 안내를 끌 수 없습니다');
+    await expect(preventive).toContainText('사전 안내를 비활성화할 수 없습니다');
     await expect(preventive).toContainText('유통방지 계획(같은 기준 제3조)은 이 사이트에 없습니다');
-    await expect(main(page).getByRole('region', { name: '현재 답으로 적용되는 것' })).toContainText(
+    await expect(
+      main(page).getByRole('region', { name: '현재 답변으로 적용되는 것' }),
+    ).toContainText(
       '사전조치의무사업자의 의무(불법촬영물등 신고 기록의 3년 보관 등)를 앱이 확인하지 않습니다',
     );
     // 화면 문구에 프레임워크 이름을 쓰지 않는다
@@ -123,9 +128,9 @@ test.describe('기관의 법적 성격', () => {
     await ciso.getByText(/^소기업·중기업인지 판단하는 방법/).click();
     await expect(smeTable).toBeVisible();
     await expect(smeTable.getByRole('row', { name: /정보통신업 \(J\)/ })).toContainText('50억원');
-    await expect(main(page).getByRole('region', { name: '현재 답으로 적용되는 것' })).toContainText(
-      '정보보호 최고책임자의 지정·신고를 안내하지 않습니다',
-    );
+    await expect(
+      main(page).getByRole('region', { name: '현재 답변으로 적용되는 것' }),
+    ).toContainText('정보보호 최고책임자의 지정·신고를 안내하지 않습니다');
   });
 
   test('대상인 의무를 했는지 의무마다 따로 기록하고, 아직이면 대상이 아닐 때 할 일을 안내한다', async ({
@@ -175,10 +180,10 @@ test.describe('기관의 법적 성격', () => {
   }) => {
     await openLoggedIn(page, '/legal-profile');
 
-    const question = main(page).getByRole('region', { name: '1. 기관의 종류' });
+    const question = main(page).getByRole('region', { name: '1. 운영 주체의 종류' });
     await expect(question).toContainText('공공기관과 학교는 지원 대상이 아닙니다');
     await expect(question).toContainText(
-      '공공기관·학교: 지원 대상이 아니어서 이 답으로는 사이트가 시작하지 않습니다.',
+      '공공기관·학교: 지원 대상이 아니어서 이 답변으로는 사이트가 시작하지 않습니다.',
     );
     await expect(question).toContainText(
       '「공공기록물 관리에 관한 법률 시행령」 제3조(공공기관의 범위)',
@@ -186,7 +191,7 @@ test.describe('기관의 법적 성격', () => {
   });
 });
 
-test.describe('axe 접근성 검사 (위반 0건): 기관의 법적 성격', () => {
+test.describe('axe 접근성 검사 (위반 0건): 운영 주체의 법적 성격', () => {
   for (const theme of ['light', 'dark'] as const) {
     test(`${theme} 테마: 질문과 예시 표, 판단 기준`, async ({ page }) => {
       await useTheme(page, theme);

@@ -19,10 +19,10 @@ import {
  * `adverse-again`은 그 뒤 버전 3도 시행된 상태다. 시행 화면(관리자)은 코어의 `e2e/terms.spec.ts`가 본다.
  */
 
-const banner = (page: Page) => page.getByRole('region', { name: '바뀐 이용약관 안내' });
-const panel = (page: Page) => main(page).getByRole('region', { name: '이용약관이 바뀌었습니다' });
+const banner = (page: Page) => page.getByRole('region', { name: '변경된 이용약관 안내' });
+const panel = (page: Page) => main(page).getByRole('region', { name: '이용약관이 변경되었습니다' });
 const agree = (page: Page) =>
-  panel(page).getByRole('button', { name: '바뀐 이용약관에 동의합니다' });
+  panel(page).getByRole('button', { name: '변경된 이용약관에 동의합니다' });
 
 /** 견본 회원으로 로그인한다. `next`를 주면 보던 화면에서 온 로그인이다 */
 async function login(page: Page, patch: FakeWorldPatch, next?: string): Promise<void> {
@@ -85,7 +85,7 @@ test('동의하기 전에는 모든 화면에 띠가 있고, 회원 글은 내 �
   await page.goto('/about');
   await mounted(page);
   await expect(banner(page)).toContainText(
-    '바뀐 약관에 동의할 때까지 회원 기능을 사용할 수 없습니다.',
+    '변경된 약관에 동의할 때까지 회원 기능을 사용할 수 없습니다.',
   );
 
   await page.goto('/member-posts');
@@ -99,7 +99,7 @@ test('동의하기 전에는 모든 화면에 띠가 있고, 회원 글은 내 �
     main(page).locator('[data-site-member-post-terms]').getByRole('link'),
   ).toHaveAttribute('href', '/member/me');
   await expect(page.locator('[data-kasl-comments]')).toContainText(
-    '바뀐 이용약관에 동의하면 댓글을 보고 쓸 수 있습니다.',
+    '변경된 이용약관에 동의하면 댓글을 보고 작성할 수 있습니다.',
   );
   await expect(page.locator('form[data-kasl-comment-form]')).toHaveCount(0);
   await main(page).getByRole('button', { name: '글 삭제' }).click();
@@ -107,7 +107,7 @@ test('동의하기 전에는 모든 화면에 띠가 있고, 회원 글은 내 �
   await expect(main(page)).toContainText('내가 쓴 글이 없습니다.');
 
   // 띠의 링크로 동의하는 자리에 간다(키보드)
-  await tabTo(page, banner(page).getByRole('link', { name: '바뀐 약관 확인하고 동의하기' }));
+  await tabTo(page, banner(page).getByRole('link', { name: '변경된 약관 확인하고 동의하기' }));
   await page.keyboard.press('Enter');
   await expect(h1(page, '내 정보')).toBeFocused();
   await expect(agree(page)).toBeVisible();
@@ -139,12 +139,13 @@ test('공개된 글: 동의하기 전의 회원에게 비회원의 댓글 양식
   await mounted(page);
   const comments = page.locator('[data-kasl-comments]');
   await expect(comments.locator('article').first()).toBeVisible();
-  await expect(comments).toContainText('바뀐 이용약관에 동의하면 회원으로 댓글을 쓸 수 있습니다.');
-  await expect(comments.locator('form[data-kasl-comment-form]')).toHaveCount(0);
-  await expect(comments.getByRole('link', { name: '바뀐 약관 확인하고 동의하기' })).toHaveAttribute(
-    'href',
-    '/member/me',
+  await expect(comments).toContainText(
+    '변경된 이용약관에 동의하면 회원으로 댓글을 작성할 수 있습니다.',
   );
+  await expect(comments.locator('form[data-kasl-comment-form]')).toHaveCount(0);
+  await expect(
+    comments.getByRole('link', { name: '변경된 약관 확인하고 동의하기' }),
+  ).toHaveAttribute('href', '/member/me');
   await expectNoViolations(page);
 });
 
@@ -176,7 +177,7 @@ test('화면을 쓰는 사이 시행되면 막힌 요청에서 띠가 나타나 
   await world(page, { terms: 'adverse' });
   await main(page).getByRole('button', { name: '글 등록' }).click();
   await expect(banner(page)).toBeVisible();
-  await expect(liveRegion(page)).toContainText('이용약관이 바뀌었습니다.');
+  await expect(liveRegion(page)).toContainText('이용약관이 변경되었습니다.');
   // 폼도 권한 탓이 아니라 약관 때문이라고 말한다
   await expect(main(page).getByText(/약관.*글은 등록되지 않았습니다\./)).toBeVisible();
   await expect(main(page).getByRole('textbox', { name: '내용', exact: true })).toHaveText(
@@ -194,7 +195,7 @@ test.describe('회원으로 댓글을 쓰는 사이 바뀐 약관에 동의해�
   async function agreeAndReturn(page: Page): Promise<void> {
     const opened = page.waitForEvent('popup');
     await form(page)
-      .getByRole('link', { name: /^바뀐 약관 확인하고 동의하기/ })
+      .getByRole('link', { name: /^변경된 약관 확인하고 동의하기/ })
       .click();
     const me = await opened;
     await mounted(me);
@@ -228,7 +229,7 @@ test.describe('회원으로 댓글을 쓰는 사이 바뀐 약관에 동의해�
     await world(page, { terms: 'adverse' });
     await register(page).click();
     await expect(form(page).getByRole('alert')).toContainText(
-      '로그인한 회원이 바뀐 이용약관에 아직 동의하지 않아 댓글을 등록하지 못했습니다.',
+      '로그인한 회원이 변경된 이용약관에 아직 동의하지 않아 댓글을 등록하지 못했습니다.',
     );
     await expect(form(page).getByRole('alert')).toContainText(
       '이 화면으로 돌아와 [댓글 등록]을 눌러 주세요.',
@@ -253,7 +254,7 @@ test.describe('회원으로 댓글을 쓰는 사이 바뀐 약관에 동의해�
     await expect(agree(other)).toBeVisible();
     await other.close();
     const blocked = form(page).locator('[data-kasl-comment-blocked]');
-    await expect(blocked).toContainText('새 창에서 바뀐 이용약관에 동의한 뒤');
+    await expect(blocked).toContainText('새 창에서 변경된 이용약관에 동의한 뒤');
     await expect(blocked).not.toContainText('복사해 주세요');
     await expect(register(page)).toHaveAttribute('aria-disabled', 'true');
     await agreeAndReturn(page);
@@ -267,7 +268,7 @@ test('동의를 누르는 사이 새 버전이 시행되면 바뀐 버전으로 
   await world(page, { terms: 'adverse-again' });
   await agree(page).click();
   await expect(panel(page).getByRole('alert')).toContainText(
-    '동의하기 전에 이용약관이 다시 바뀌었습니다. 버전 3을 확인하고 다시 동의해 주세요.',
+    '동의하기 전에 이용약관이 다시 변경되었습니다. 버전 3을 확인하고 다시 동의해 주세요.',
   );
   await expect(agree(page)).toBeFocused();
   await agree(page).click();

@@ -338,7 +338,7 @@ test.describe('만들기와 공개', () => {
 
     await expect(statusLine(page)).toHaveText(/공개\s*게시 시각/);
     await expect(statusLine(page)).toBeFocused();
-    await expect(notices(page)).toContainText('공개했습니다. 방문자에게 보입니다.');
+    await expect(notices(page)).toContainText('공개했습니다. 방문자에게 표시됩니다.');
     const saved = await server<Post>(page, `${POSTS}/27`);
     expect(saved).toMatchObject({
       title: '키보드로 쓴 글',
@@ -559,9 +559,9 @@ test.describe('편집', () => {
     await openEdit(page, 22);
 
     await press(page, page.getByRole('button', { name: '휴지통으로' }));
-    const dialog = page.getByRole('alertdialog', { name: '휴지통으로 옮기기' });
+    const dialog = page.getByRole('alertdialog', { name: '휴지통으로 이동' });
     await expect(dialog).toHaveAccessibleDescription(
-      new RegExp(`"${target}"를 휴지통으로 옮깁니다`),
+      new RegExp(`"${target}"를 휴지통으로 이동합니다`),
     );
     await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused();
     await page.keyboard.press('Tab');

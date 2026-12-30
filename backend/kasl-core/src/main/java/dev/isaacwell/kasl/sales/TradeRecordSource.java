@@ -84,7 +84,7 @@ public interface TradeRecordSource {
     default RetentionTables retentionTables() {
         List<String> tables = tables();
         if (tables.isEmpty()) {
-            throw new IllegalStateException("거래 기록 '" + key() + "'에 표가 없습니다: tables()에 스키마를 붙인 표 이름을 적으세요");
+            throw new IllegalStateException("거래 기록 '" + key() + "'에 표가 없습니다: tables()에 스키마를 붙인 표 이름을 지정하세요");
         }
         return RetentionTables.heldBy(holdType(), tables.getFirst(), tables.subList(1, tables.size())
                 .toArray(String[]::new));

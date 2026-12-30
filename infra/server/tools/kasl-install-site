@@ -3,7 +3,7 @@
 # docs/manual/operator/02-server-setup.md "사이트 설치 (`kasl-install-site`)"
 # 여러 번 실행해도 결과가 같다. 앞 단계: server-setup(③), 비밀 값 넣기(④, kasl-secret).
 #
-#   kasl-install-site <사이트> --deploy-dir <사이트 저장소의 deploy 폴더 사본(site.conf)> [--server-conf <파일>]
+#   kasl-install-site <사이트> --deploy-dir <사이트 프로젝트의 deploy 폴더 사본(site.conf)> [--server-conf <파일>]
 #
 # 배포 템플릿(Quadlet·Caddy 등)은 사이트가 아니라 서버 도구 번들(/opt/kasl/deploy)에 있다. server.conf와 app.env의 견본도 거기에 있다.
 #
@@ -58,7 +58,7 @@ bootstrap_sql="$KASL_HOME/share/bootstrap.sql"
 
 # 1. 폴더 확인 (server-setup이 만든다)
 for sub in uploads db backup logs/access status data replay export/audit export/host maint; do
-    [[ -d "$site_dir/$sub" && -w "$site_dir/$sub" ]] || kasl_die "폴더가 없거나 쓸 수 없습니다: $site_dir/$sub (server-setup을 먼저 실행하세요)"
+    [[ -d "$site_dir/$sub" && -w "$site_dir/$sub" ]] || kasl_die "폴더가 없거나 쓰기 권한이 없습니다: $site_dir/$sub (server-setup을 먼저 실행하세요)"
 done
 mkdir -p "$site_dir/backup/db" "$site_dir/backup/predeploy" "$site_dir/backup/restic-cache" "$site_dir/backup/state"
 # 접속 로그 보전: 요청은 앱이 쓰고(앱 유닛에 연결), 사본은 kasl-log-preserve만 쓴다. server-setup이 만들지만 없으면 여기서도 만든다
@@ -97,7 +97,7 @@ trap 'rm -rf -- "$conf_dir/deploy.new" "$conf_dir/server.conf.new"' EXIT
 if [[ -n "$source_deploy" ]]; then
     require_readable "배포 폴더" "$source_deploy"
     [[ -d "$source_deploy" ]] || kasl_die "--deploy-dir는 폴더여야 합니다: $source_deploy"
-    [[ -r "$source_deploy/site.conf" ]] || kasl_die "site.conf가 없습니다: $source_deploy (사이트 저장소의 deploy 폴더를 지정하세요. 새 사이트 생성기가 만든 deploy/site.conf가 있어야 합니다)"
+    [[ -r "$source_deploy/site.conf" ]] || kasl_die "site.conf가 없습니다: $source_deploy (사이트 프로젝트의 deploy 폴더를 지정하세요. 새 사이트 생성기가 만든 deploy/site.conf가 있어야 합니다)"
     stage "배포 폴더" "$source_deploy" "$conf_dir/deploy.new"
     # 서버 파일(deploy/servers)은 운영자 PC의 것이다. 다른 서버의 주소·역할을 이 서버에 남기지 않는다
     rm -rf "$conf_dir/deploy.new/servers"
@@ -112,7 +112,7 @@ if [[ -n "$source_deploy" ]]; then
     rm -rf "$conf_dir/deploy"
     mv "$conf_dir/deploy.new" "$conf_dir/deploy"
 fi
-[[ -r "$conf_dir/deploy/site.conf" ]] || kasl_die "배포 설정이 없습니다. --deploy-dir로 사이트 저장소의 deploy 폴더를 지정하세요"
+[[ -r "$conf_dir/deploy/site.conf" ]] || kasl_die "배포 설정이 없습니다. --deploy-dir로 사이트 프로젝트의 deploy 폴더를 지정하세요"
 if [[ -n "$source_server_conf" ]]; then
     chmod 0600 "$conf_dir/server.conf.new"
     mv -f -T "$conf_dir/server.conf.new" "$conf_dir/server.conf"
@@ -120,14 +120,14 @@ fi
 [[ -r "$conf_dir/server.conf" ]] || kasl_die "server.conf가 없습니다. $KASL_DEPLOY_TEMPLATES/server.conf.example을 채워 --server-conf로 지정하세요"
 if [[ ! -e "$conf_dir/app.env" ]]; then
     install -m 0600 "$KASL_DEPLOY_TEMPLATES/app.env.example" "$conf_dir/app.env"
-    kasl_warn "$conf_dir/app.env를 견본으로 만들었습니다. 값을 채운 뒤 첫 배포를 하세요"
+    kasl_warn "$conf_dir/app.env를 샘플로 만들었습니다. 값을 채운 뒤 첫 배포를 하세요"
 fi
 [[ -e "$conf_dir/state/migrate.env" ]] || : >"$conf_dir/state/migrate.env"
 
 # 3. 비밀 값 확인 (값은 보지 않는다)
 "$KASL_HOME/tools/kasl-secret" list "$site" >/dev/null || {
     "$KASL_HOME/tools/kasl-secret" list "$site" | grep '^없음' >&2 || true
-    kasl_die "없는 비밀 값이 있습니다. 먼저 비밀 값을 넣으세요(운영자 PC에서 ./kasl ops push secrets <서버 별칭>)"
+    kasl_die "없는 비밀 값이 있습니다. 먼저 비밀 값을 등록하세요(운영자 PC에서 ./kasl ops push secrets <서버 별칭>)"
 }
 
 # 4. 유닛 설치
@@ -135,12 +135,12 @@ fi
 
 declare -A db=()
 kasl_read_role_settings db "$site"
-# 역할별 스위치: 기관 것으로 바꾼 역할의 유닛은 kasl-render가 만들지 않았다. 켤 것만 고른다
+# 역할별 스위치: 자체 구성으로 바꾼 역할의 유닛은 kasl-render가 만들지 않았다. 켤 것만 고른다
 # 아웃바운드 프록시: 다른 서비스와 외부 DB 검사보다 먼저 뜬다
 kasl_outbound_start "$site"
 services=("$site-outbound.service" "$site-imaging.service")
 [[ "${db[PROXY]}" == recommended ]] && services+=("$site-caddy.service")
-# EDGE=external: 기관 장비가 닿는 호스트 포트는 소켓 유닛이 열어 Caddy에 넘긴다. Caddy보다 먼저 켠다.
+# EDGE=external: 자체 장비가 닿는 호스트 포트는 소켓 유닛이 열어 Caddy에 넘긴다. Caddy보다 먼저 켠다.
 # EDGE=direct: 같은 소켓 유닛이 80·443을 연다. 인증서를 남길 폴더는 server-setup이 만들지만 없으면 여기서도 만든다
 if [[ "${db[EDGE]}" == direct ]]; then
     [[ -d "$site_dir/caddy-data" ]] || install -d -m 0750 "$site_dir/caddy-data"
@@ -150,7 +150,7 @@ fi
 if [[ "${db[EDGE]}" != recommended && "${db[PROXY]}" == recommended ]]; then
     systemctl --user enable --now "$site-caddy.socket"
 fi
-# PROXY=external: 기관 프록시가 닿는 호스트 포트(PROXY_LISTEN)는 소켓 유닛이 열어 게이트 컨테이너에 넘긴다. 게이트보다 먼저 켠다
+# PROXY=external: 자체 프록시가 닿는 호스트 포트(PROXY_LISTEN)는 소켓 유닛이 열어 게이트 컨테이너에 넘긴다. 게이트보다 먼저 켠다
 if [[ "${db[PROXY]}" == external ]]; then
     systemctl --user enable --now "$site-gate.socket"
     services+=("$site-gate.service")
@@ -166,12 +166,12 @@ for role in "${KASL_ROLES[@]}"; do
     [[ "${db[$role]}" == external ]] && external_roles+=" $role"
 done
 if [[ -n "$external_roles" ]]; then
-    kasl_info "기관 것으로 바꾼 역할:$external_roles. 그 역할의 약속과 법적 의무는 기관이 지킵니다(위 알림과 KASL 문서 docs/environment/roles/)"
+    kasl_info "자체 구성으로 변경한 역할:$external_roles. 그 역할의 약속과 법적 의무는 운영 주체가 지킵니다(위 알림과 KASL 문서 docs/environment/roles/)"
 fi
 if [[ "${db[DB_MODE]}" == external ]]; then
     # 5. 외부 PostgreSQL: DBA가 준비한 것을 확인만 한다(이 서버에서 앱과 같은 길로 접속한다)
     kasl_info "외부 PostgreSQL(${db[DB_HOST]}:${db[DB_PORT]}, sslmode=${db[DB_SSLMODE]})에 접속해 조건을 확인합니다"
-    "$KASL_HOME/tools/kasl-db-check" "$site" || kasl_die "외부 DB가 조건을 갖추지 않았습니다. 위의 [문제]를 DBA와 함께 고친 뒤 다시 실행하세요 (docs/site-guide/external-postgresql.md)"
+    "$KASL_HOME/tools/kasl-db-check" "$site" || kasl_die "외부 DB가 조건을 갖추지 않았습니다. 위의 [문제]를 DBA와 함께 수정한 뒤 다시 실행하세요 (docs/site-guide/external-postgresql.md)"
     systemctl --user start "${services[@]}"
     systemctl --user enable --now "${timers[@]}"
     logger --tag kasl-deploy --priority auth.notice -- "site=$site user=$KASL_INVOKER action=install-site db=external"
@@ -181,12 +181,12 @@ $site: 설치를 마쳤습니다 (외부 PostgreSQL)
 
 이어서 할 일
   1. restic 저장소가 아직 없으면 만들고 키 세 개를 둡니다(BACKUP=recommended).
-     운영자 설명서 6장 "백업 저장소 만들기"를 따릅니다.
-  2. 운영자 PC의 사이트 저장소에서 첫 배포를 합니다. --db-image는 주지 않습니다.
+     운영자 설명서 "백업과 복원"의 "백업 저장소 만들기"를 따릅니다.
+  2. 운영자 PC의 사이트 프로젝트 폴더에서 첫 배포를 합니다. --db-image는 주지 않습니다.
        ./kasl ops deploy
   3. 첫 관리자의 설정 링크를 받습니다.
        kasl-cmd $site issue-reset-link --username=<첫 관리자> --reason="사이트 개설"
-  4. 서버에 복사해 둔 deploy 폴더와 server.conf는 지워도 됩니다.
+  4. 서버에 복사해 둔 deploy 폴더와 server.conf는 삭제해도 됩니다.
      아래 설정 폴더로 복사했습니다.
        $conf_dir
   5. 서버를 점검합니다.
@@ -208,7 +208,7 @@ declare -A images=()
 kasl_read_images images "$site"
 if [[ "${images[DB_PRELOAD_LIBRARIES]:-}" == *pgaudit* ]]; then
     kasl_db_enable_pgaudit "$site" "${db[DB_ROLE_OPS]}"
-    kasl_info "${db[DB_ROLE_OPS]} 역할에 pgaudit을 켰습니다"
+    kasl_info "${db[DB_ROLE_OPS]} 역할에 pgaudit을 활성화했습니다"
 else
     kasl_warn "DB 이미지에 pgaudit이 없습니다(images.env의 DB_PRELOAD_LIBRARIES). 운영자가 kasl-db로 접속할 수 없습니다. 첫 배포 때 --db-image를 주세요"
 fi
@@ -227,7 +227,7 @@ podman run --rm --name "$site-db-passwords" --pull never \
     --entrypoint /bin/bash \
     "${images[IMAGE_DB]}" /opt/kasl/container/db-set-passwords.sh
 
-# 7. 앞단, 터널, imaging과 서버 작업 타이머(기관 것으로 바꾼 역할의 것은 빼고)
+# 7. 앞단, 터널, imaging과 서버 작업 타이머(자체 구성으로 바꾼 역할의 것은 빼고)
 systemctl --user start "${services[@]}"
 systemctl --user enable --now "${timers[@]}"
 
@@ -238,15 +238,15 @@ $site: 설치를 마쳤습니다
 
 이어서 할 일
   1. restic 저장소가 아직 없으면 만들고 키 세 개를 둡니다(BACKUP=recommended).
-     운영자 설명서 6장 "백업 저장소 만들기"를 따릅니다.
-  2. 운영자 PC의 사이트 저장소에서 첫 배포를 합니다.
+     운영자 설명서 "백업과 복원"의 "백업 저장소 만들기"를 따릅니다.
+  2. 운영자 PC의 사이트 프로젝트 폴더에서 첫 배포를 합니다.
        ./kasl ops deploy
   3. 첫 관리자의 설정 링크를 받습니다.
        kasl-cmd $site issue-reset-link --username=<첫 관리자> --reason="사이트 개설"
-     첫 관리자의 이름은 사이트 저장소의 아래 파일에 있습니다
+     첫 관리자의 이름은 사이트 프로젝트의 아래 파일에 있습니다
      (kasl.admin.bootstrap-username).
        backend/src/main/resources/application.yaml
-  4. 서버에 복사해 둔 deploy 폴더와 server.conf는 지워도 됩니다.
+  4. 서버에 복사해 둔 deploy 폴더와 server.conf는 삭제해도 됩니다.
      아래 설정 폴더로 복사했습니다.
        $conf_dir
   5. 서버를 점검합니다.

@@ -57,7 +57,7 @@ public final class SbomCommand implements CommandAction {
             사용법: ./kasl sbom scan [--release <릴리스 버전>]
               운영 중인 버전에 지금 알려진 취약점이 있는지 이 PC에 보관한 SBOM으로 검사합니다.
               앱·DB 이미지의 운영체제 패키지, 서버 라이브러리, 화면 패키지를 모두 검사합니다.
-              고칠 수 있는 HIGH 이상이 있거나 하나라도 검사하지 못하면 1로 끝납니다.
+              수정할 수 있는 HIGH 이상이 있거나 하나라도 검사하지 못하면 1로 끝납니다.
               Podman과 인터넷 연결이 필요합니다(취약점 정보를 받습니다).
               Java 실행 환경(JRE)의 취약점은 찾지 못합니다.""";
 
@@ -201,7 +201,7 @@ public final class SbomCommand implements CommandAction {
         GuideText last = new GuideText().blank()
                 .text("Java 실행 환경(JRE)의 취약점은 이 검사로 찾지 못합니다.");
         if (code != Exit.OK) {
-            last.text("고친 버전은 새로 릴리스해 배포해야 운영 사이트에 반영됩니다.");
+            last.text("수정된 버전은 새로 릴리스해 배포해야 운영 사이트에 반영됩니다.");
         }
         out.println(last);
         out.flush();

@@ -21,8 +21,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 자동 삭제 보류가 기관의 법적 성격(설정 파일 {@code kasl.legal})을 따르는지: 사이트가 {@link RetentionSiteProfile} 빈을 두지 않으면 질문 1의 답이 운영 주체가 되고,
- * 영리가 아닌 기관에 보전요청(근거 "법령상 보존 의무")의 보류가 살아 있으면 점검 알림을 띄운다.
+ * 자동 삭제 보류가 운영 주체의 법적 성격(설정 파일 {@code kasl.legal})을 따르는지: 사이트가 {@link RetentionSiteProfile} 빈을 두지 않으면 질문 1의 답이 운영 주체가
+ * 되고, 영리가 아닌 운영 주체에 보전요청(근거 "법령상 보존 의무")의 보류가 살아 있으면 점검 알림을 띄운다.
  */
 @KaslIntegrationTest(classes = TestApplication.class, properties = "kasl.legal.organization-type=nonprofit")
 class RetentionLegalProfileTest {
@@ -85,7 +85,7 @@ class RetentionLegalProfileTest {
     class ProfileTest {
 
         @Test
-        @DisplayName("사이트가 운영 주체 빈을 두지 않으면 기관의 법적 성격의 답(비영리)을 따라 보전요청 경고를 켠다")
+        @DisplayName("사이트가 운영 주체 빈을 두지 않으면 운영 주체의 법적 성격의 답(비영리)을 따라 보전요청 경고를 켠다")
         void profile_nonprofitLegalProfile_followsConfiguredAnswer() {
             // Given
             AdminBrowser admin = createSuperAdmin();
@@ -107,7 +107,7 @@ class RetentionLegalProfileTest {
     class ReviewAlertsTest {
 
         @Test
-        @DisplayName("영리가 아닌 기관에 근거가 법령상 보존 의무인 보류가 살아 있으면 점검 알림이 뜨고, 해제하면 지금 상태에서 다시 셈해 사라진다")
+        @DisplayName("영리가 아닌 운영 주체에 근거가 법령상 보존 의무인 보류가 살아 있으면 점검 알림이 뜨고, 해제하면 지금 상태에서 다시 셈해 사라진다")
         void reviewAlerts_statutoryHoldOnNonprofit_alertsUntilReleased() {
             // Given
             AdminBrowser admin = createSuperAdmin();

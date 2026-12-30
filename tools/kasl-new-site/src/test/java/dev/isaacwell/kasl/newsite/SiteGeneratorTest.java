@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** 생성 핵심을 jar에 든 템플릿 원본으로 돌린다. 파일 시스템을 쓰지 않는다. */
 class SiteGeneratorTest {
 
-    /** 기관의 법적 성격 질문 2~6의 답(질문 4가 no라서 질문 7은 no). */
+    /** 운영 주체의 법적 성격 질문 2~6의 답(질문 4가 no라서 질문 7은 no). */
     private static final Map<String, String> LEGAL_ANSWERS = Map.of("legal_child_protection", "none",
             "legal_sensitive_membership", "no", "legal_telecom_business", "no", "legal_damage_guarantee", "below",
             "legal_ciso", "not-provider");
@@ -127,6 +127,7 @@ class SiteGeneratorTest {
         answers.putAll(LEGAL_ANSWERS);
         answers.put("ci", "github");
         answers.put("legal_telecom_business", "yes");
+        answers.put("legal_ciso", "designate");
         answers.put("legal_preventive_measure_operator", preventive);
         answers.put("legal_records_retention_years", recordsYears);
         answers.put("legal_records_retention_reason", "분쟁에 답하기 위해");
@@ -231,7 +232,7 @@ class SiteGeneratorTest {
         }
 
         @Test
-        @DisplayName("두 구성의 차이는 gradle.properties와 README.md, 권장 인프라의 deploy/뿐이다(관리 사본과 코드는 같다)")
+        @DisplayName("두 구성의 차이는 gradle.properties와 README.md, 권장 인프라의 deploy/뿐이다(KASL이 관리하는 파일과 코드는 같다)")
         void generate_infraBranches_differOnlyInPropertiesAndReadme() {
             // When
             Map<String, SiteFile> recommended = byPath(
@@ -375,7 +376,7 @@ class SiteGeneratorTest {
         }
 
         @ParameterizedTest
-        @ValueSource(strings = {"off", "system", "system-with-toggle"})
+        @ValueSource(strings = {"off", "system-with-toggle"})
         @DisplayName("공개 다크 모드의 답을 application.yaml의 kasl.theme.dark와 빌드 설정에 그대로 적는다")
         void generate_themeDark_writesValue(String themeDark) {
             // When
@@ -439,7 +440,7 @@ class SiteGeneratorTest {
         }
 
         @Test
-        @DisplayName("기관의 법적 성격의 답을 설정 파일에 쓴다: 해당 없음은 [none], yes·no는 따옴표로 감싼다")
+        @DisplayName("운영 주체의 법적 성격의 답을 설정 파일에 쓴다: 해당 없음은 [none], yes·no는 따옴표로 감싼다")
         void generate_legalAnswers_writesAnswers() {
             // When
             Map<String, SiteFile> files = byPath(SiteGenerator.generate(createRequest(null, null)));
@@ -458,7 +459,7 @@ class SiteGeneratorTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"none", "prorated-refund", "period-end-or-refund"})
-        @DisplayName("파는 사이트는 판매의 선언을 설정 파일에 쓰고, 프론트 빌드 설정과 다음에 할 일에 알린다")
+        @DisplayName("판매하는 사이트는 판매의 선언을 설정 파일에 쓰고, 프론트 빌드 설정과 다음에 할 일에 알린다")
         void generate_selling_writesSales(String recurring) {
             // Given
             Map<String, String> answers = new LinkedHashMap<>(LEGAL_ANSWERS);
@@ -504,8 +505,8 @@ class SiteGeneratorTest {
 
             // Then
             assertThat(String.join("\n", plain)).isEqualTo("""
-                    기관의 법적 성격으로 선택한 답
-                      1 기관의 종류            nonprofit
+                    운영 주체의 법적 성격으로 선택한 답
+                      1 운영 주체의 종류       nonprofit
                       2 아청법 기관·시설       none
                       3 회원 사실의 민감정보   no
                       4 부가통신사업자         no
@@ -513,7 +514,7 @@ class SiteGeneratorTest {
                       6 정보보호 최고책임자    not-provider
                       7 사전조치의무사업자     no
 
-                      공개 전에 고객과 확인하고, 다르면 아래 파일의 kasl.legal을 고칩니다.
+                      공개 전에 고객과 확인하고, 다르면 아래 파일의 kasl.legal을 수정합니다.
                         backend/src/main/resources/application.yaml""");
             assertThat(sensitive).hasSize(plain.size() + 1)
                     .contains("  2 아청법 기관·시설       school·academy", "  3 회원 사실의 민감정보   yes");
@@ -529,6 +530,7 @@ class SiteGeneratorTest {
                     "media_domain", "media.church.example.org", "package_name", "kr.or.church",
                     "legal_organization_type", "nonprofit", "legal_processor_name", "재단법인 데모교회", "ci", "github"));
             answers.put("legal_telecom_business", "yes");
+            answers.put("legal_ciso", "designate");
 
             // When / Then
             assertThatThrownBy(() -> SiteRequest.of(answers, "1.2.3", null)).isInstanceOf(NewSiteException.class)
@@ -564,7 +566,7 @@ class SiteGeneratorTest {
             // Then
             assertThat(get(files, "gradle.properties")
                     .text()).endsWith("auto-download=false\n\n# 공개 저장소에 아직 없는 KASL을 받을 폴더 저장소(사이트를 만든 PC의 경로). "
-                            + "KASL이 공개 저장소에 올라오면 지운다\nkaslRepo=file:///srv/kasl/repo/\n");
+                            + "KASL이 공개 저장소에 게시되면 삭제한다\nkaslRepo=file:///srv/kasl/repo/\n");
         }
 
         @Test
@@ -606,7 +608,7 @@ class SiteGeneratorTest {
         }
 
         @Test
-        @DisplayName("관리 사본(실행 스크립트 kasl·kasl.cmd 포함)은 형식이 허락하면 첫 줄에 kasl-managed <버전> 표시를 갖고, upgrade의 기대값과 같다")
+        @DisplayName("KASL이 관리하는 파일(실행 스크립트 kasl·kasl.cmd 포함)은 형식이 허락하면 첫 줄에 kasl-managed <버전> 표시를 갖고, upgrade의 기대값과 같다")
         void generate_managedFiles_markedAndEqualToSync() {
             // When
             Map<String, SiteFile> files = byPath(SiteGenerator.generate(createRequest(null, null)));
@@ -678,7 +680,7 @@ class SiteGeneratorTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"github", "forgejo", "none"})
-        @DisplayName("고른 CI의 관리 사본만 만들고 표시 줄을 넣으며, gradle.properties에 kaslCi를 적는다")
+        @DisplayName("고른 CI의 KASL이 관리하는 파일만 만들고 표시 줄을 넣으며, gradle.properties에 kaslCi를 적는다")
         void generate_ci_onlyChosenFilesAndProperty(String ci) {
             // Given
             SiteCi chosen = SiteCi.valueOf(ci.toUpperCase(Locale.ROOT));
@@ -708,7 +710,7 @@ class SiteGeneratorTest {
 
             // Then
             assertThat(get(github, "README.md").text()).contains("`kaslCi=github`", ".github/workflows/ci.yml",
-                    "Dependabot", "| `./kasl check all` (CI가 GitHub Actions에서 같은 단계를 돌립니다) |")
+                    "Dependabot", "| `./kasl check all` (CI가 GitHub Actions에서 같은 단계를 실행합니다) |")
                     .doesNotContain(".forgejo/");
             assertThat(get(forgejo, "README.md").text()).contains("`kaslCi=forgejo`", ".forgejo/workflows/ci.yml",
                     "라벨 `docker`")
@@ -719,7 +721,7 @@ class SiteGeneratorTest {
                     .contains("- CI: GitHub Actions(`gradle.properties`의 `kaslCi=github`)");
             assertThat(get(forgejo, "CLAUDE.md").text())
                     .contains("- CI: Forgejo Actions(`gradle.properties`의 `kaslCi=forgejo`)");
-            assertThat(get(none, "CLAUDE.md").text()).contains("`kaslCi=none`", "push 전에 `./kasl check all`을 직접 돌립니다");
+            assertThat(get(none, "CLAUDE.md").text()).contains("`kaslCi=none`", "push 전에 `./kasl check all`을 직접 실행합니다");
         }
 
         @Test
@@ -776,7 +778,7 @@ class SiteGeneratorTest {
     class SiteCiTest {
 
         @Test
-        @DisplayName("값마다 관리 사본은 정확한 파일이고, 다른 값의 파일만 다른 CI의 파일로 본다")
+        @DisplayName("값마다 KASL이 관리하는 파일은 정확한 파일이고, 다른 값의 파일만 다른 CI의 파일로 본다")
         void managedPaths_exactFiles() {
             // When, Then
             assertThat(SiteCi.names()).containsExactly("github", "forgejo", "none");
@@ -793,7 +795,7 @@ class SiteGeneratorTest {
         }
 
         @Test
-        @DisplayName("관리 사본은 고른 CI의 파일만이고 .github 폴더째 잡지 않는다")
+        @DisplayName("KASL이 관리하는 파일은 고른 CI의 파일만이고 .github 폴더째 잡지 않는다")
         void isManaged_ciFiles_exactOnly() {
             // When, Then
             assertThat(ManagedFiles.isManaged(".github/workflows/ci.yml", SiteCi.GITHUB)).isTrue();

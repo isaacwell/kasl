@@ -51,7 +51,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 중인 기록이 없다고만 알린다({@link PrivacyTrainingState#NO_RECORD}). 앞서 교육했는지를 따로 저장하지는 않는다.
  *
  * <p>
- * 교육의 내용은 기관이 정하고, 기록은 고치거나 지우지 않는다.
+ * 교육의 내용은 운영 주체가 정하고, 기록은 고치거나 지우지 않는다.
  */
 public class PrivacyTrainings {
 

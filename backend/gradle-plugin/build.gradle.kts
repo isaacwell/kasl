@@ -84,7 +84,7 @@ tasks.test {
     }
 }
 
-// 사이트 빌드에 요구하는 Gradle의 최소 버전: KASL 저장소의 wrapper 버전이다. 사이트의 wrapper는 같은 버전의 관리 사본이다(./kasl upgrade).
+// 사이트 빌드에 요구하는 Gradle의 최소 버전: KASL 저장소의 wrapper 버전이다. 사이트의 wrapper도 같은 버전이고 KASL이 관리하는 파일이다(./kasl upgrade).
 val minGradle =
     Properties()
         .apply { file("../../gradle/wrapper/gradle-wrapper.properties").inputStream().use { load(it) } }
@@ -118,23 +118,25 @@ val generateVersions by tasks.registering {
     }
 }
 
-// 쓸 수 있는 메모리와 컨테이너 VM(podman machine)을 재는 코드는 kasl-devtools의 파일 하나를 그대로 복사해 컴파일한다.
-// check-all 대기열의 예산과 테스트 JVM의 예산(TestJvms)이 같은 코드로 잰다(같은 규칙을 두 곳에 적지 않는다). 그 파일은 JDK에만 기댄다.
-val hostResourcesSource =
-    tasks.register<Sync>("hostResourcesSource") {
+// kasl-devtools와 같은 규칙을 쓰는 곳은 그 파일을 그대로 복사해 컴파일한다(같은 규칙을 두 곳에 적지 않는다). 그 파일들은 JDK에만 기댄다.
+// - HostResources: 쓸 수 있는 메모리와 컨테이너 VM(podman machine). check-all 대기열의 예산과 테스트 JVM의 예산(TestJvms)이 함께 쓴다.
+// - InstalledModules: node_modules가 잠금 파일과 맞는지. frontendInstall과 개발용 명령의 자동 설치가 함께 쓴다.
+val devtoolsSource =
+    tasks.register<Sync>("devtoolsSource") {
         from("../../tools/kasl-devtools/src/main/java") {
             include("dev/isaacwell/kasl/devtools/core/HostResources.java")
+            include("dev/isaacwell/kasl/devtools/core/InstalledModules.java")
         }
-        into(layout.buildDirectory.dir("generated/host-resources"))
+        into(layout.buildDirectory.dir("generated/devtools-source"))
     }
 
 sourceSets.main {
     kotlin.srcDir(generateVersions)
-    java.srcDir(hostResourcesSource)
+    java.srcDir(devtoolsSource)
 }
 
 // Maven Central은 jar마다 소스 jar와 javadoc jar를 요구한다. 플러그인은 Kotlin 코드라 javadoc이 만들 문서가 없고, 함께 컴파일하는
-// Java 파일(HostResources)은 kasl-devtools의 사본이라 뺀다. 그래서 javadoc jar는 비어 있다(Central은 빈 jar도 받는다)
+// Java 파일(HostResources, InstalledModules)은 kasl-devtools의 사본이라 뺀다. 그래서 javadoc jar는 비어 있다(Central은 빈 jar도 받는다)
 java {
     withSourcesJar()
     withJavadocJar()

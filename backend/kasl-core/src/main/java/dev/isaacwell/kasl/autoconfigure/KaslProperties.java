@@ -509,7 +509,7 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      *            서버 작업이 결과 파일을 쓰는 폴더. 앱 컨테이너 안의 경로를 적는다(권장 인프라: {@code /data/status}, 서버의 {@code /srv/<사이트>/status}를 읽기
      *            전용으로 연결). 운영 환경에서는 꼭 있어야 한다
      * @param externalRoles
-     *            권장 인프라에서 기관 것으로 바꾼 역할({@code site.conf}의 스위치가 {@code external}인 것). 이름은 역할 문서의 이름({@code backup},
+     *            권장 인프라에서 자체 구성으로 바꾼 역할({@code site.conf}의 스위치가 {@code external}인 것). 이름은 역할 문서의 이름({@code backup},
      *            {@code audit-upload} 등)이고 권장 인프라의 앱 유닛이 넣는다. 이 역할의 결과 파일이 없는 것은 정상이라 "결과 없음"으로 알리지 않는다
      */
     public record Status(@Nullable Path dir,
@@ -709,10 +709,25 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      * @param aiCrawlersEdgeSync
      *            AI 크롤러 설정이 바뀌면 운영자에게 앞단(CDN·WAF)의 AI 봇 설정을 맞추라고 알리고 [반영 완료]까지 점검 알림에 띄울지. 앞단에 그런 설정이 없는 사이트는 끈다. 꺼도
      *            robots.txt는 바로 바뀐다
+     * @param shareImage
+     *            메신저와 SNS에 공유한 주소의 미리 보기에 보일 사이트의 기본 그림({@code og:image}). 자기 이미지가 없는 화면(고정 페이지, 목록, 이미지 없는 글)에 쓴다. 적지
+     *            않으면 그런 화면에는 그림이 없다
      */
     public record Seo(@Nullable Boolean indexing, @DefaultValue("block") @NotNull AiCrawlerPolicy aiCrawlers,
             @DefaultValue("10m") @NotNull @DurationMin(seconds = 1) Duration sitemapCacheTtl,
-            @DefaultValue("true") boolean aiCrawlersEdgeSync) {
+            @DefaultValue("true") boolean aiCrawlersEdgeSync, @Nullable @Valid ShareImage shareImage) {
+    }
+
+    /**
+     * 사이트의 기본 공유 그림. 앱이 시작할 때 파일이 있는지와 켠 언어마다 대체 텍스트가 있는지 확인한다.
+     *
+     * @param path
+     *            그림의 주소. 프론트의 {@code public/}에 둔 PNG나 JPEG 파일이다(예: {@code public/share.png} → {@code /share.png}).
+     *            1200×630을 권한다
+     * @param alt
+     *            언어마다의 대체 텍스트(언어 표기 → 글). 켠 언어마다 적는다
+     */
+    public record ShareImage(@NotBlank String path, @DefaultValue Map<String, String> alt) {
     }
 
     /**

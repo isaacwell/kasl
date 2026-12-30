@@ -82,7 +82,7 @@ journalctl --since "$day 00:00:00" --until "$next_day 00:00:00" --output json --
 # 접두어(DB_ROLE_PREFIX)까지 이 사이트의 역할 이름 그대로 고른다
 ops_role="$(kasl_site_ops_role "$site")" || fail "site.conf에서 DB 역할의 이름을 읽지 못했습니다"
 # pgaudit 줄은 로그 접두어부터 고정해 고른다: 오류 줄에 실린 방문자 입력의 "AUDIT:"를 넣지 않는다
-kasl_pgaudit_select "$site" "$ops_role" <"$work/db.raw" >"$work/db.audit" || fail "pgaudit 줄을 고르지 못했습니다"
+kasl_pgaudit_select "$site" "$ops_role" <"$work/db.raw" >"$work/db.audit" || fail "pgaudit 줄을 추출하지 못했습니다"
 jq -c "$reduce" "$work/db.audit" >"$work/pgaudit-$day.jsonl" || fail "pgaudit 기록을 정리하지 못했습니다"
 
 # 하루치 파일의 해시를 함께 둔다(위·변조 확인용)
@@ -104,7 +104,7 @@ done
 unconfirmed="$(kasl_purge_confirmed "$out_dir" "$(kasl_export_confirmed_file "$site")" "$KASL_EXPORT_HOST_KEEP_DAYS")" ||
     fail "오래된 접속기록 파일을 정리하지 못했습니다"
 [[ "$unconfirmed" =~ ^[0-9]+$ ]] || fail "오래된 접속기록 파일을 정리하지 못했습니다"
-((unconfirmed == 0)) || kasl_warn "업로드가 확인되지 않아 지우지 않은 파일이 ${unconfirmed}개 있습니다($out_dir). 감사 반출의 결과를 확인하세요"
+((unconfirmed == 0)) || kasl_warn "업로드가 확인되지 않아 삭제하지 않은 파일이 ${unconfirmed}개 있습니다($out_dir). 감사 반출의 결과를 확인하세요"
 
 # 방문자 접속 로그는 사이트가 고른 날수(site.conf의 ACCESS_LOG_KEEP_DAYS, 처리방침에 적힌 날수) 뒤 파기한다.
 # Caddy가 날마다 파일을 바꾸며 그 날수가 지난 것을 지우지만, Caddy가 오래 멈춰 있었던 경우에 대비해 여기서 같은 날수로 한 번 더 지운다
@@ -134,7 +134,7 @@ purge_operator_history() {
     fi
     exec 9>&-
 }
-purge_operator_history || fail "보관 기간이 지난 운영자 기록을 지우지 못했습니다"
+purge_operator_history || fail "보관 기간이 지난 운영자 기록을 삭제하지 못했습니다"
 
 details="$(jq -n -c --arg day "$day" --argjson access "$(wc -l <"$work/access-$day.jsonl")" \
     --argjson pgaudit "$(wc -l <"$work/pgaudit-$day.jsonl")" --argjson unconfirmed "$unconfirmed" \

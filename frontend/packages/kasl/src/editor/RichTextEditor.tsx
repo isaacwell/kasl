@@ -6,6 +6,7 @@ import { SELECT_TOOLS, toolbarLayout } from './toolbar-layout.ts';
 import { loadEditor } from './load.ts';
 import { moveKindTexts } from './move-kinds.ts';
 import { ManualChecks } from './ManualChecks.tsx';
+import { usePressWatch, useWaitForRelease } from './press.ts';
 import { IssuesTitle, STATUS_HELP, STATUS_SECTION, StatusArea } from './StatusArea.tsx';
 import type { RichTextEditorProps } from './types.ts';
 
@@ -36,7 +37,8 @@ function toolbarShape(t: EditorT, images: boolean, videos: boolean) {
 /**
  * 에디터를 불러오는 동안의 자리. 에디터와 같은 틀(도구 모음, 편집 영역의 최소 높이, 아래의 상태 영역)을 그려
  * 불러온 뒤에 아래 칸이 밀리지 않게 한다. 밀리는 순간의 누름은 브라우저에 따라 사라질 수 있다(WebKit).
- * 본문이 편집 영역의 최소 높이보다 길면 그만큼은 불러온 뒤에 늘어난다.
+ * 본문이 편집 영역의 최소 높이보다 길거나 검사 목록이 있으면 그만큼은 불러온 뒤에 늘어난다. 그래서 누르고 있는 동안에는 에디터로
+ * 바꾸지 않는다(`AfterRelease`).
  *
  * 접근성: 불러오는 중임은 편집 영역 자리의 상태 글(`role="status"`)로 알린다. 나머지 틀은 보조기기에 숨기고, 초점을 받는
  * 것이 없어 불러온 뒤에도 초점이 옮겨지지 않는다.
@@ -82,6 +84,15 @@ function EditorLoading({
   );
 }
 
+/**
+ * 포인터를 누르고 있으면 뗄 때까지 자리를 그대로 둔다. `EditorImpl` 바로 앞의 형제로 둔다. 누르는 사이에 에디터로 바뀌면 본문이 긴
+ * 만큼 아래의 버튼이 밀려, 떼는 곳이 다른 요소가 되어 클릭이 사라진다(예: 처리방침 초안을 열자마자 누른 [초안 삭제])
+ */
+function AfterRelease() {
+  useWaitForRelease();
+  return null;
+}
+
 /** 에디터의 틀이 붙은 커밋의 레이아웃 효과에서 부른다. `EditorImpl` 바로 뒤의 형제로 둔다 */
 function AfterEditorMount({ onMounted }: { onMounted: () => (() => void) | undefined }) {
   useLayoutEffect(onMounted, [onMounted]);
@@ -115,6 +126,11 @@ function AfterEditorMount({ onMounted }: { onMounted: () => (() => void) | undef
  */
 export function RichTextEditor(props: RichTextEditorProps) {
   const frame = useRef<HTMLDivElement>(null);
+  const waiting = useCallback(
+    () => (frame.current?.querySelector('[data-kasl-editor-loading]') ?? null) !== null,
+    [],
+  );
+  usePressWatch(waiting);
   // 자리의 높이를 재어 틀(자리의 부모)의 최소 높이로 쓴다. 처음 한 번은 자리가 붙는 커밋에서 바로 잰다(레이아웃을 한 번
   // 계산한다). ResizeObserver만 기다리면 그 알림은 다음 렌더링 갱신에야 오는데, 그 전에 에디터가 도착하면(미리 받아 두었거나
   // 브라우저가 갱신을 늦출 때. WebKit은 수백 ms 늦추기도 한다) 잡아 둔 높이 없이 자리가 빠진다. 그 뒤로 자리의 크기가 바뀌면
@@ -174,6 +190,7 @@ export function RichTextEditor(props: RichTextEditorProps) {
           />
         }
       >
+        <AfterRelease />
         <EditorImpl {...props} />
         <AfterEditorMount onMounted={release} />
       </Suspense>

@@ -112,7 +112,7 @@ describe('칸 안 목록의 항목 (칸 안에는 문단·목록·이미지만)'
     expect(errors(editor)).toEqual(['cellBlock', 'cellBlock', 'cellBlock', 'cellBlock']);
     const messages = lint(editor.state.doc, t).map((issue) => issue.message);
     expect(messages[0]).toBe(
-      '표의 셀 안에는 제목을 넣을 수 없습니다. 표 밖으로 옮기거나 삭제해 주세요.',
+      '표의 셀 안에는 제목을 추가할 수 없습니다. 표 밖으로 이동하거나 삭제해 주세요.',
     );
     expect(messages.join(' ')).toMatch(/인용.*구분선.*동영상/);
     // 프론트 허용 목록도 같은 것을 잡는다
@@ -131,7 +131,7 @@ describe('칸 안 목록의 항목 (칸 안에는 문단·목록·이미지만)'
 
     expect(errors(editor)).toEqual(['nestedTable']);
     expect(checkAllowlist(saved(editor))).toContain('nested table');
-    expect(lint(editor.state.doc, t)[0]?.message).toMatch(/표 안에는 표를 넣을 수 없습니다/);
+    expect(lint(editor.state.doc, t)[0]?.message).toMatch(/표 안에는 표를 추가할 수 없습니다/);
   });
 
   it('표 밖의 목록 항목에는 제목·인용·구분선·동영상을 그대로 둘 수 있다', () => {

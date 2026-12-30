@@ -68,12 +68,12 @@ public final class Sealer {
      */
     public Sealer(ServerKeys keys, String purpose, String... columns) {
         if (columns.length == 0) {
-            throw new IllegalArgumentException("잠근 값을 두는 열을 하나 이상 적으세요: 용도 " + purpose);
+            throw new IllegalArgumentException("잠근 값을 두는 열을 하나 이상 지정하세요: 용도 " + purpose);
         }
         for (String column : columns) {
             if (!COLUMN.matcher(column)
                     .matches()) {
-                throw new IllegalArgumentException("열은 스키마.테이블.열로 적으세요: " + column);
+                throw new IllegalArgumentException("열은 스키마.테이블.열로 지정하세요: " + column);
             }
         }
         for (String id : keys.keyIds()) {
@@ -114,8 +114,8 @@ public final class Sealer {
      */
     public String seal(String column, String context, String plain) {
         if (!columns.contains(column)) {
-            throw new IllegalArgumentException("Sealer(용도 " + purpose + ")를 만들 때 적지 않은 열입니다: " + column
-                    + ". Sealer에 열을 더하고, 마스터 키를 변경할 때 다시 잠그도록 RekeyTargetProvider에도 등록하세요");
+            throw new IllegalArgumentException("Sealer(용도 " + purpose + ")를 만들 때 지정하지 않은 열입니다: " + column
+                    + ". Sealer에 열을 추가하고, 마스터 키를 변경할 때 다시 잠그도록 RekeyTargetProvider에도 등록하세요");
         }
         return encrypt(context, plain);
     }

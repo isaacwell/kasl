@@ -61,7 +61,7 @@ public final class KstTime {
 
     /**
      * 메일과 안내문에 넣을 글자: 그 언어의 날짜·시각 표기. 한국어에는 시간대를 붙이지 않고({@code 2026. 11. 27. 오후 3:00}), 다른 언어에는 "KST"를
-     * 붙인다({@code Nov 27, 2026, 3:00 PM KST}). 한국 기관의 한국어 문서는 한국 시간이 당연하지만, 외국어 독자는 자기 나라 시간으로 잘못 알 수 있어서다.
+     * 붙인다({@code Nov 27, 2026, 3:00 PM KST}). 한국 사이트의 한국어 문서는 한국 시간이 당연하지만, 외국어 독자는 자기 나라 시간으로 잘못 알 수 있어서다.
      */
     public static String format(Instant instant, Locale locale) {
         String text = localized(instant, locale);

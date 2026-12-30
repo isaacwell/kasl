@@ -14,6 +14,7 @@ import dev.isaacwell.kasl.security.MemberApiAccess;
 import dev.isaacwell.kasl.security.PublicEndpoint;
 import dev.isaacwell.kasl.security.PublicEndpointProvider;
 import dev.isaacwell.kasl.security.PublicEndpointRegistry;
+import dev.isaacwell.kasl.security.PublicWrite;
 import dev.isaacwell.kasl.security.RateLimitPolicy;
 import dev.isaacwell.kasl.security.RateLimiter;
 import dev.isaacwell.kasl.security.RequiredSecretProvider;
@@ -26,6 +27,9 @@ import dev.isaacwell.kasl.security.internal.NulRejectingHttpFirewall;
 import dev.isaacwell.kasl.security.internal.NulRejectingInterceptor;
 import dev.isaacwell.kasl.security.internal.PermissionInterceptor;
 import dev.isaacwell.kasl.security.internal.ProblemSecurityHandlers;
+import dev.isaacwell.kasl.security.internal.PublicWriteAdvice;
+import dev.isaacwell.kasl.security.internal.PublicWriteEndpoints;
+import dev.isaacwell.kasl.security.internal.PublicWriteFilter;
 import dev.isaacwell.kasl.security.internal.RateLimitFilter;
 import dev.isaacwell.kasl.security.internal.RequiredSecrets;
 import dev.isaacwell.kasl.security.internal.SecurityHeaderWriter;
@@ -41,8 +45,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.util.List;
 import java.util.Set;
+import org.springframework.aop.Advisor;
+import org.springframework.aop.support.DefaultPointcutAdvisor;
+import org.springframework.aop.support.annotation.AnnotationMatchingPointcut;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -53,6 +61,8 @@ import org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSec
 import org.springframework.boot.session.autoconfigure.SessionAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Role;
+import org.springframework.core.Ordered;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
@@ -63,6 +73,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.firewall.HttpFirewall;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -192,7 +203,7 @@ public class KaslSecurityAutoConfiguration {
             boolean production = properties.environment() == KaslEnvironment.PRODUCTION;
             boolean secure = configured == null ? production : configured;
             if (production && !secure) {
-                throw new IllegalStateException("운영 환경에서는 kasl.security.secure-cookies를 끌 수 없습니다");
+                throw new IllegalStateException("운영 환경에서는 kasl.security.secure-cookies를 비활성화할 수 없습니다");
             }
             return secure;
         }
@@ -240,7 +251,7 @@ public class KaslSecurityAutoConfiguration {
             boolean developmentPolicy = csp.mode() == KaslProperties.CspMode.DEVELOPMENT;
             if (developmentPolicy && production) {
                 throw new IllegalStateException(
-                        "kasl.security.csp.mode=development는 개발 환경에서만 쓸 수 있습니다(kasl.environment=development)");
+                        "kasl.security.csp.mode=development는 개발 환경에서만 사용할 수 있습니다(kasl.environment=development)");
             }
             URI mediaBaseUrl = properties.media()
                     .baseUrl();
@@ -309,6 +320,26 @@ public class KaslSecurityAutoConfiguration {
         }
 
         /**
+         * 사이트가 {@link PublicWrite}로 연 주소. 시작 검사가 채운다.
+         */
+        @Bean
+        PublicWriteEndpoints publicWriteEndpoints(PublicEndpointRegistry registry) {
+            return new PublicWriteEndpoints(registry);
+        }
+
+        /**
+         * {@link PublicWrite} 처리기를 감싼다. 트랜잭션보다 바깥이라 트랜잭션이 끝날 때의 쓰기도 막는다.
+         */
+        @Bean
+        @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+        static Advisor publicWriteAdvisor() {
+            DefaultPointcutAdvisor advisor = new DefaultPointcutAdvisor(
+                    new AnnotationMatchingPointcut(null, PublicWrite.class, true), new PublicWriteAdvice());
+            advisor.setOrder(Ordered.HIGHEST_PRECEDENCE);
+            return advisor;
+        }
+
+        /**
          * 코어의 필터 체인. 규칙은 {@link ApiPathRuleFilter}를 본다.
          */
         @Bean
@@ -317,7 +348,7 @@ public class KaslSecurityAutoConfiguration {
                 ObjectProvider<KaslHttpSecurityCustomizer> customizers, SessionCsrfTokenRepository csrfTokenRepository,
                 SecurityHeaderWriter headerWriter, ProblemSecurityHandlers handlers, ProblemResponseWriter problems,
                 RateLimiter rateLimiter, ClientIpResolver clientIpResolver,
-                EncodedPathRejections encodedPathRejections) throws Exception {
+                EncodedPathRejections encodedPathRejections, PublicWriteEndpoints publicWrites) throws Exception {
             MemberApiAccess member = memberApiAccess.getIfAvailable();
             PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
             RequestMatcher publicEndpoint = request -> registry.find(request)
@@ -371,8 +402,10 @@ public class KaslSecurityAutoConfiguration {
                         searchPolicy(rateLimit), problems),
                         ApiPathRuleFilter.class);
             } else if (properties.environment() == KaslEnvironment.PRODUCTION) {
-                throw new IllegalStateException("운영 환경에서는 kasl.security.rate-limit.enabled를 끌 수 없습니다");
+                throw new IllegalStateException("운영 환경에서는 kasl.security.rate-limit.enabled를 비활성화할 수 없습니다");
             }
+            http.addFilterAfter(new PublicWriteFilter(publicWrites, rateLimit.enabled() ? rateLimiter : null,
+                    clientIpResolver, problems), AuthorizationFilter.class);
             for (KaslHttpSecurityCustomizer customizer : customizers.orderedStream()
                     .toList()) {
                 requireCorePackage(customizer);
@@ -407,9 +440,9 @@ public class KaslSecurityAutoConfiguration {
         SecurityStartupValidator securityStartupValidator(ObjectProvider<SecurityFilterChain> filterChains,
                 ObjectProvider<WebSecurityCustomizer> webSecurityCustomizers,
                 ObjectProvider<RequestMappingHandlerMapping> handlerMappings, PublicEndpointRegistry registry,
-                ObjectProvider<AdminMenus> menus) {
+                PublicWriteEndpoints publicWrites, ObjectProvider<AdminMenus> menus) {
             return new SecurityStartupValidator(filterChains, webSecurityCustomizers, handlerMappings, registry,
-                    () -> {
+                    publicWrites, () -> {
                         AdminMenus found = menus.getIfAvailable();
                         return found == null ? null : found.actionsByKey();
                     });
@@ -420,7 +453,7 @@ public class KaslSecurityAutoConfiguration {
                     .getPackageName();
             if (!packageName.equals(PublicEndpointRegistry.ALLOWED_PACKAGE)
                     && !packageName.startsWith(PublicEndpointRegistry.ALLOWED_PACKAGE + ".")) {
-                throw new IllegalStateException("필터 체인은 코어와 선택 모듈만 고칠 수 있습니다. 사이트 코드가 등록했습니다: " + customizer.getClass()
+                throw new IllegalStateException("필터 체인은 코어와 선택 모듈만 변경할 수 있습니다. 사이트 코드가 등록했습니다: " + customizer.getClass()
                         .getName());
             }
         }

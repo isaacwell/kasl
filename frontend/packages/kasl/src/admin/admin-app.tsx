@@ -16,6 +16,16 @@ import type { AdminRoute, KaslHandle } from '../routing/routes.ts';
 import { ACCESS_RULES_PATH, FEATURE_SECURITY } from './access/access-api.ts';
 import { AccessRulesPage } from './access/AccessRulesPage.tsx';
 import { RETENTION_HOLD_NEW_PATH, RETENTION_HOLDS_PATH } from './retention/retention-api.ts';
+import {
+  FEATURE_INTRUSION_INCIDENTS,
+  INTRUSION_INCIDENT_NEW_PATH,
+  INTRUSION_INCIDENTS_PATH,
+} from './intrusion/intrusion-api.ts';
+import {
+  IntrusionIncidentDetailPage,
+  IntrusionIncidentListPage,
+  IntrusionIncidentNewPage,
+} from './intrusion/IntrusionIncidentPages.tsx';
 import { FEATURE_PRIVACY_INCIDENTS, PRIVACY_INCIDENTS_PATH } from './privacy/incidents-api.ts';
 import { IncidentNoticeDraftPage } from './privacy/IncidentNoticeDraftPage.tsx';
 import {
@@ -271,7 +281,7 @@ function AdminRouterShell({
  * 폼 접수(`/forms`, 메뉴 `form-<이름>`), 계정 관리(`/accounts`)와 역할 관리(`/roles`), 감사 로그(`/audit-logs`),
  * 점검(`/reviews`), IP 접근 제어(`/access-rules`), 정보주체 요구(`/privacy-requests`, 메뉴 `privacy-requests`),
  * 개인정보 노출 점검(`/exposure`, 메뉴 `exposure`),
- * 유출 사고(`/privacy-incidents`), 제공 기록·대장(`/privacy-provisions`), 이용·제공 내역 통지(`/privacy/usage-notices`), 처리방침과 아동용 안내(`/policy-documents`),
+ * 유출 사고(`/privacy-incidents`), 침해사고 기록(`/intrusion-incidents`), 제공 기록·대장(`/privacy-provisions`), 이용·제공 내역 통지(`/privacy/usage-notices`), 처리방침과 아동용 안내(`/policy-documents`),
  * 내부 관리계획(`/internal-plan-documents`),
  * 이용약관(`/terms-documents`, 회원이나 신고 모듈의 관리자 화면을 등록한 앱만),
  * 법적 보류(`/retention-holds`), 시스템 점검 예정 안내(`/maintenance-notice`), 웹 접근성 인증마크(`/accessibility-mark`), 파는 사이트의 사업자 정보(`/business-info`)와 분리 보관한 거래 기록(`/trade-records`, 이상 최고관리자 전용),
@@ -409,6 +419,14 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
       feature: FEATURE_PRIVACY_INCIDENTS,
       group: 'privacy',
     },
+    // 침해사고: 개인정보에 영향이 없는 공격도 기록한다. 유출 사고와 이어서 쓰므로 그 옆에 둔다
+    {
+      to: INTRUSION_INCIDENTS_PATH,
+      label: kaslAdminI18n.text('kasl.intrusionIncidents.title'),
+      description: kaslAdminI18n.text('kasl.admin.menuHint.intrusionIncidents'),
+      feature: FEATURE_INTRUSION_INCIDENTS,
+      group: 'privacy',
+    },
     {
       to: PRIVACY_PROVISIONS_PATH,
       label: kaslAdminI18n.text('kasl.privacyProvisions.title'),
@@ -503,7 +521,7 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
       superAdmin: true,
       group: 'settings',
     },
-    // 기관의 법적 성격: 최고관리자 전용, 바꿀 때 재인증과 사유
+    // 운영 주체의 법적 성격: 최고관리자 전용, 바꿀 때 재인증과 사유
     {
       to: LEGAL_PROFILE_PATH,
       label: kaslAdminI18n.text('kasl.legal.title'),
@@ -818,6 +836,24 @@ export function createAdminApp(options: AdminAppOptions): AdminApp {
               FEATURE_PRIVACY_INCIDENTS,
               <FormIncidentNoticePage />,
               kaslAdminI18n.text('kasl.privacyIncidents.formNotice.title'),
+            ),
+            exclusive(
+              INTRUSION_INCIDENTS_PATH,
+              FEATURE_INTRUSION_INCIDENTS,
+              <IntrusionIncidentListPage />,
+              kaslAdminI18n.text('kasl.intrusionIncidents.title'),
+            ),
+            exclusive(
+              INTRUSION_INCIDENT_NEW_PATH,
+              FEATURE_INTRUSION_INCIDENTS,
+              <IntrusionIncidentNewPage />,
+              kaslAdminI18n.text('kasl.intrusionIncidents.new'),
+            ),
+            exclusive(
+              `${INTRUSION_INCIDENTS_PATH}/:id`,
+              FEATURE_INTRUSION_INCIDENTS,
+              <IntrusionIncidentDetailPage />,
+              kaslAdminI18n.text('kasl.intrusionIncidents.detail.title'),
             ),
             exclusive(
               PRIVACY_PROVISIONS_PATH,

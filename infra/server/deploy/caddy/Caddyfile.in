@@ -1,7 +1,7 @@
 # Caddyfile — @SITE@ 앞단 (평소 구성: Cloudflare 터널 뒤에서 HTTP만 받는다. EDGE=direct면 인터넷에서 바로 받는다)
 # docs/environment/roles/proxy.md, docs/environment/roles/maintenance.md
 #
-# 쓰는 기능은 reverse_proxy, respond, 안내 파일(점검·장애 하나씩), 접속 로그뿐이다. 다른 지시어(rewrite, file_server,
+# 쓰는 기능은 reverse_proxy, respond, 안내 파일(점검·장애 하나씩), 접속 로그, 정적 파일의 압축(encode)뿐이다. 다른 지시어(rewrite, file_server,
 # php_fastcgi, forward_auth 등)를 더하지 않는다. CSP·HSTS 등 보안 헤더는 앱이 붙인다.
 # Caddy는 자기가 만드는 응답(점검·장애 안내)에만 헤더를 붙인다.
 {
@@ -19,10 +19,23 @@
 		}
 		max_header_size 16KB
 	}
-	# Caddy 자체의 로그는 journald로 (경고 이상)
+	# Caddy 자체의 로그는 journald로 (경고 이상). 앱의 응답이 도중에 끊기면 Caddy가 요청을 함께 남기는데, journald에는 접속 로그의 보관 기간이
+	# 적용되지 않으므로 쿼리, 방문자 IP, 헤더를 제외한다. 원인을 찾을 때 필요한 주소의 경로와 upstream은 남긴다
 	log {
 		output stderr
-		format json
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.* ""
+				request>headers delete
+				request>tls delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				resp_headers delete
+				user_id delete
+			}
+		}
 		level WARN
 	}
 }
@@ -104,6 +117,32 @@
 	}
 }
 
+# 압축: 사이트의 정적 파일(스크립트, 스타일, SVG, 글 파일)만 한다. 방문자가 화면을 처음 열 때 받는 크기가 1/3 이하로 준다.
+# 화면(HTML)과 API 응답은 압축하지 않는다: 로그인한 사람의 응답에는 비밀 값(CSRF 토큰 등)과 요청에서 온 글자가 함께 있을 수 있고,
+# 그런 응답을 압축하면 응답의 크기만 보고 비밀 값을 알아내는 공격(BREACH)이 된다. 그래서 주소의 확장자와 응답의 종류가 둘 다 맞아야 한다.
+# 이미지(WebP·PNG·JPEG)와 글꼴(WOFF2)은 이미 압축된 형식이라 넣지 않는다.
+# 상태가 200이 아닌 응답(304, 이어 받기의 206, 오류)도 그대로 둔다. Vary: Accept-Encoding은 Caddy가 붙인다
+(compress_static) {
+	@static_file {
+		method GET HEAD
+		path *.js *.mjs *.css *.svg *.txt *.webmanifest
+		not path /api/*
+	}
+	encode @static_file {
+		zstd
+		gzip
+		match {
+			status 200
+			header Content-Type text/css*
+			header Content-Type text/javascript*
+			header Content-Type application/javascript*
+			header Content-Type image/svg+xml*
+			header Content-Type text/plain*
+			header Content-Type application/manifest+json*
+		}
+	}
+}
+
 # 앱이 답하지 않으면(502·503·504) 장애 안내를, 그 밖의 Caddy 오류는 상태 코드만 낸다.
 # 점검 중이면(확인 쿠키로 넘긴 요청이 배포 중이라 앱에 닿지 않을 때) 장애가 아니라 점검(업데이트 중) 안내를 낸다
 (errors) {
@@ -148,7 +187,7 @@
 }
 
 # 터널 리스너: cloudflared만 닿는다(edge 네트워크). EDGE=external이면 server.conf의 EDGE_LISTEN으로 연 호스트 소켓을 넘겨받아
-# (<사이트>-caddy.socket, fd 3) 기관 장비의 요청을 받고, 출발지가 server.conf의 EDGE_TRUSTED 밖이면 403이다.
+# (<사이트>-caddy.socket, fd 3) 자체 장비의 요청을 받고, 출발지가 server.conf의 EDGE_TRUSTED 밖이면 403이다.
 # EDGE=direct면 앞단 장비가 없다: 호스트의 443을 넘겨받아(fd 4) 도메인 이름으로 받고 TLS를 직접 끝낸다. 80(fd 3)은 맨 아래 블록.
 # 본 사이트와 media 도메인이 함께 들어온다
 @EDGE_SITE_ADDRESS@ {
@@ -158,7 +197,7 @@
 	header -Server
 	header -Via
 
-	# EDGE=external: 기관 장비가 아닌 출발지는 여기서 끝낸다. 앱은 이 Caddy가 넘긴 방문자 IP 헤더를 믿으므로, 밖에서 온 요청의
+	# EDGE=external: 자체 장비가 아닌 출발지는 여기서 끝낸다. 앱은 이 Caddy가 넘긴 방문자 IP 헤더를 믿으므로, 밖에서 온 요청의
 	# 그 헤더는 앱에 닿지 않아야 한다. remote_ip는 TCP 연결의 주소다(X-Forwarded-For 등 헤더를 보지 않는다)
 	@EDGE_SOURCE_CHECK@
 
@@ -171,9 +210,10 @@
 
 	handle {
 		import body_limits
+		import compress_static
 		reverse_proxy @SITE@-app:8080 {
 			# 방문자 IP는 외부 진입이 넣은 @CLIENT_IP_HEADER@를 그대로 넘긴다(권장 구성은 Cloudflare의 CF-Connecting-IP).
-			# EDGE=external이면 EDGE_TRUSTED의 기관 장비에서 온 요청만 여기에 닿고, 그 장비가 방문자가 보낸 같은 이름의 헤더를
+			# EDGE=external이면 EDGE_TRUSTED의 자체 장비에서 온 요청만 여기에 닿고, 그 장비가 방문자가 보낸 같은 이름의 헤더를
 			# 덮어써야 한다(docs/environment/roles/edge.md).
 			# EDGE=direct면 방문자가 보낸 방문자 IP 헤더를 모두 지우고 Caddy가 본 TCP 연결의 주소를 @CLIENT_IP_HEADER@에 넣는다
 			@EDGE_HEADER_UP@

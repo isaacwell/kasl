@@ -21,15 +21,15 @@ test.describe('화면 구조', () => {
 
     await expect(main(page)).toMatchAriaSnapshot(`
       - article:
-        - heading "기관 소개" [level=1]
+        - heading "재단 소개" [level=1]
         - heading "하는 일" [level=2]
         - paragraph
-        - img "잔디밭 너머로 보이는 기관 건물"
+        - img "잔디밭 너머로 보이는 재단 건물"
         - heading "찾아오는 길" [level=2]
         - paragraph
     `);
     // 관리자가 정한 제목이 탭 제목이다
-    await expect(page).toHaveTitle(`기관 소개 - ${SITE}`);
+    await expect(page).toHaveTitle(`재단 소개 - ${SITE}`);
   });
 });
 
@@ -41,8 +41,8 @@ test('메뉴로 들어오면 제목이 데이터에서 온 제목으로 바뀌�
   await tabTo(page, mainNav(page).getByRole('link', { name: '인사말' }));
   await page.keyboard.press('Enter');
 
-  await expect(h1(page, '기관 소개')).toBeFocused();
-  await expect(page).toHaveTitle(`기관 소개 - ${SITE}`);
+  await expect(h1(page, '재단 소개')).toBeFocused();
+  await expect(page).toHaveTitle(`재단 소개 - ${SITE}`);
 });
 
 test('메뉴에 있는데 아직 저장하지 않은 언어판의 주소는 404이고 준비 중이라고 안내한다', async ({

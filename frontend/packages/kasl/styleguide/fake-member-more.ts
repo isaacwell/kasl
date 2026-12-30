@@ -843,6 +843,11 @@ export function routeMemberMore(
       .map((post) => postItem(state, post, me));
     return { status: 200, body: paged(items, url) };
   }
+  // 새 글 알림 설정 (`MemberPostNotices`)
+  if (path === `${base}/notice` && (method === 'GET' || method === 'PUT')) {
+    if (method === 'PUT') me.postNotice = body['notice'] === true;
+    return { status: 200, body: { notice: me.postNotice ?? false } };
+  }
   const own = /^\/api\/member\/member-posts\/mine\/(\d+)$/.exec(path);
   if (own !== null && method === 'GET') {
     const post = state.posts.find((item) => item.id === Number(own[1]) && item.authorId === me.id);

@@ -124,7 +124,7 @@ test.describe('목록과 순서', () => {
 
     await expect(rows.nth(2)).toContainText('기업 교육');
     await expect(down).toBeFocused();
-    await expect(liveRegion(page)).toHaveText(/기업 교육: 4개 중 3번째로 옮겼습니다/);
+    await expect(liveRegion(page)).toHaveText(/기업 교육: 4개 중 3번째로 이동했습니다/);
     await expect
       .poll(() => serverNames(page))
       .toEqual(['경영 자문', '행사 대행', '기업 교육', '인쇄물 제작']);
@@ -147,7 +147,7 @@ test.describe('목록과 순서', () => {
     const dialog = page.getByRole('alertdialog', {
       name: '순서를 저장하지 못해 원래 순서로 되돌렸습니다.',
     });
-    await expect(dialog).toContainText('목록을 다시 불러왔으니 확인한 뒤 다시 옮겨 주세요.');
+    await expect(dialog).toContainText('목록을 다시 불러왔으니 확인한 뒤 다시 이동해 주세요.');
     await dialog.getByRole('button', { name: '닫기' }).click();
     await expect(dialog).toHaveCount(0);
     await expect(rows).toHaveCount(3);
@@ -160,7 +160,7 @@ test.describe('목록과 순서', () => {
     await openLoggedIn(page, '/example-ordered-items');
 
     await press(page, orderList(page).getByRole('button', { name: '경영 자문 휴지통으로' }));
-    const dialog = page.getByRole('alertdialog', { name: '휴지통으로 옮기기' });
+    const dialog = page.getByRole('alertdialog', { name: '휴지통으로 이동' });
     await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');

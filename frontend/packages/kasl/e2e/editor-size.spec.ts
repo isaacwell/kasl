@@ -42,11 +42,19 @@ async function box(locator: Locator) {
   return found ?? { x: 0, y: 0, width: 0, height: 0 };
 }
 
-/** 요소가 세로로 창 안에 모두 있는지 */
+/** 창 위쪽에 고정한 머리글이 덮는 높이. 고정하지 않은 화면(견본, 낮은 창)에서는 0이다 */
+const pinnedTop = (page: Page) =>
+  page.evaluate(
+    () =>
+      document.querySelector('[data-kasl-admin-header="pinned"]')?.getBoundingClientRect().height ??
+      0,
+  );
+
+/** 요소가 세로로 창 안에(고정한 머리글 아래에) 모두 있는지 */
 async function expectInWindow(page: Page, locator: Locator): Promise<void> {
   await expect(async () => {
     const { y, height } = await box(locator);
-    expect(y).toBeGreaterThanOrEqual(0);
+    expect(y).toBeGreaterThanOrEqual(await pinnedTop(page));
     expect(y + height).toBeLessThanOrEqual(page.viewportSize()?.height ?? 0);
   }).toPass({ timeout: 5000 });
 }
@@ -302,7 +310,7 @@ test.describe('편집기와 상태 영역을 한 화면에 담기', () => {
         const top = await box(frame(page));
         const below = await box(status(page));
         // 틀의 위아래 테두리 2px는 위아래 여백 2rem 안에 든다
-        const most = size.height - 32 + 2;
+        const most = size.height - (await pinnedTop(page)) - 32 + 2;
         expect(below.y + below.height - top.y).toBeLessThanOrEqual(most + 0.5);
         // 남는 자리는 본문이 모두 쓴다
         expect(below.y + below.height - top.y).toBeGreaterThan(most - 4);

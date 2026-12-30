@@ -68,7 +68,7 @@ test('정렬 목록형: 이미지가 있는 항목을 만들면 공개 목록과
   // 휴지통으로 옮기면 공개 목록에서 빠진다
   await page.goto(`${ADMIN}/example-ordered-items`);
   await order.getByRole('button', { name: `${name} 휴지통으로` }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 옮기기' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 이동' }).click();
   await expect(order.getByRole('listitem').filter({ hasText: name })).toHaveCount(0);
   expect(await firstHtml(page, '/example-ordered')).not.toContain(name);
 });
@@ -77,7 +77,7 @@ test('단일 페이지형: 저장하면 공개 화면과 첫 HTML의 제목·본
   page,
   signedIn,
 }) => {
-  const title = unique('기관 소개');
+  const title = unique('재단 소개');
   const body = `${title}의 본문입니다.`;
   await loginAsAdmin(page, signedIn);
   await (await menuLink(page, '인사말', { exact: true })).click();
@@ -152,7 +152,7 @@ test('게시판: 분류를 더하고 글을 써서 공개하면 공개 목록과
   expect(detailHtml).toContain('게시판에 올리는 글입니다.');
 });
 
-test('팝업존: 포스터의 내용을 이미지 칸에서 한 번 적으면 첫 화면의 카드에 펼침 하나로 보인다', async ({
+test('팝업존: 포스터의 내용을 이미지 칸에서 한 번 적으면 첫 화면의 카드에서 "글로 보기"로 읽는다', async ({
   page,
   signedIn,
 }) => {
@@ -177,7 +177,7 @@ test('팝업존: 포스터의 내용을 이미지 칸에서 한 번 적으면 �
   await saveButton(page).click();
   await expect(h1(page, '팝업존')).toBeVisible();
 
-  // 카드에는 짧은 글이 바로 보이고, 이미지 내용은 펼침 하나로 읽는다. 자동 넘김과 관계없이 보이게 그 카드까지 넘긴다
+  // 카드에는 짧은 글이 바로 보이고, 이미지 내용은 버튼 하나로 읽는다. 자동 넘김과 관계없이 보이게 그 카드까지 넘긴다
   await page.goto('/');
   const zone = page.locator('[data-site-popup-slot] section');
   const card = zone.getByRole('group').filter({ hasText: title });
@@ -192,11 +192,11 @@ test('팝업존: 포스터의 내용을 이미지 칸에서 한 번 적으면 �
   await expect(card).toContainText('무료로 관람합니다.');
   await expect(card.getByRole('button')).toHaveCount(1);
   await card.getByRole('button', { name: '이미지 내용 글로 보기' }).click();
-  await expect(card.getByText(/4월 5일 오후 3시/)).toBeVisible();
+  await expect(card.getByRole('dialog', { name: '이미지 내용' })).toContainText('4월 5일 오후 3시');
 
   await page.goto(`${ADMIN}/popup-zone`);
   await page.getByRole('button', { name: `${title} 휴지통으로` }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 옮기기' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 이동' }).click();
   await expect(main(page).getByRole('listitem').filter({ hasText: title })).toHaveCount(0);
 });
 
@@ -220,6 +220,10 @@ test('팝업존: 공지를 만들면 첫 화면에 나오고, 휴지통으로 �
   await expect(h1(page, '팝업존')).toBeVisible();
   await expect(main(page).getByRole('listitem').filter({ hasText: title })).toBeVisible();
 
+  // 프리렌더한 화면의 스타일이 자리를 미리 확보하도록 첫 HTML에 공지가 있다는 표시가 있다. 화면 안에서 이동하면 삭제한다
+  const first = await page.request.get('/');
+  expect(await first.text()).toContain('data-kasl-page-flags="popup-zone-content"');
+
   // 첫 화면: 초기 데이터에 실려 오고(프리렌더 파일 + 서버가 채운 데이터) 화면에 보인다
   expect(await firstHtml(page, '/')).toContain(title);
   await page.goto('/');
@@ -227,7 +231,7 @@ test('팝업존: 공지를 만들면 첫 화면에 나오고, 휴지통으로 �
 
   await page.goto(`${ADMIN}/popup-zone`);
   await page.getByRole('button', { name: `${title} 휴지통으로` }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 옮기기' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 이동' }).click();
   await expect(main(page).getByRole('listitem').filter({ hasText: title })).toHaveCount(0);
   expect(await firstHtml(page, '/')).not.toContain(title);
 });

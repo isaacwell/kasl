@@ -8,7 +8,8 @@ import {
   inputClass,
 } from '../site-ui/parts.tsx';
 import { PAGINATION_CLASS_NAMES } from '../ui/pagination.tsx';
-import { type BoardClassNames, type BoardOptions, createBoardRoutes } from './BoardPublic.tsx';
+import type { BoardClassNames, BoardOptions } from './BoardPublic.tsx';
+import { createBoardRoutes } from './routes.tsx';
 
 /*
  * `@isaacwell/kasl/board/site`: 기본 게시판(선택 모듈 `kasl-board`)의 사이트 묶음.

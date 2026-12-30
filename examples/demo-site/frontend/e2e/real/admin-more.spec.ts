@@ -66,7 +66,7 @@ test('옛 주소 연결의 경고: 지금 사용하는 주소와 없는 새 주�
     }
     await page.getByRole('textbox', { name: '옛 주소' }).fill(from);
     await page.getByRole('textbox', { name: '새 주소' }).fill(to);
-    await page.getByRole('checkbox', { name: '아래 주소도 함께 옮기기' }).setChecked(prefix);
+    await page.getByRole('checkbox', { name: '아래 주소도 함께 변경' }).setChecked(prefix);
     await dialog.getByRole('button', { name: '규칙 추가' }).click();
   };
   const remove = async (path: string) => {

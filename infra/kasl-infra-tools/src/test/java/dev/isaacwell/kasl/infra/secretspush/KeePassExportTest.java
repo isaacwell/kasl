@@ -156,7 +156,8 @@ class KeePassExportTest {
         void select_malformed_fails() {
             // When, Then
             assertThatThrownBy(() -> KeePassExport.select(createCsv("\"Title\",\"Password\"\n\"a\",\"b\"\n"), "demo",
-                    "demo/prod", List.of("a"))).hasMessageStartingWith("오류: keepassxc-cli가 낸 CSV의 모양이 예상과 다릅니다(머리 줄에");
+                    "demo/prod", List.of("a")))
+                    .hasMessageStartingWith("오류: keepassxc-cli가 출력한 CSV의 형식이 예상과 다릅니다(머리 줄에");
             assertThatThrownBy(() -> KeePassExport.select(createCsv(HEADER + "\"P/demo/prod\",\"a\",\"\",\"b"), "demo",
                     "demo/prod", List.of("a"))).hasMessageContaining("따옴표가 닫히지 않았습니다")
                     .hasMessageNotContaining("\"b");
@@ -188,7 +189,7 @@ class KeePassExportTest {
 
             // When, Then
             assertThatThrownBy(() -> KeePassExport.select(createCsv(csv), "demo", "demo/prod", List.of("a.one")))
-                    .hasMessageContaining("칸 수가 머리 줄과 다른 줄이 있습니다");
+                    .hasMessageContaining("열 수가 머리 줄과 다른 줄이 있습니다");
         }
 
         @Test

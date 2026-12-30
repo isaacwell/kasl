@@ -87,7 +87,7 @@ class GeneratedFilesTest {
 
             // Then
             assertThat(empty).isEmpty();
-            assertThat(bytes.toString(StandardCharsets.UTF_8)).isEqualTo("생성 파일이 바뀌었습니다. 커밋에 넣으세요:"
+            assertThat(bytes.toString(StandardCharsets.UTF_8)).isEqualTo("생성 파일이 변경되었습니다. 커밋에 추가하세요:"
                     + System.lineSeparator() + "  frontend/src/generated/site-api.ts" + System.lineSeparator());
         }
 

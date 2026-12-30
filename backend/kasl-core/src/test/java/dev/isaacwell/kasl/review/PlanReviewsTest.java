@@ -211,7 +211,7 @@ class PlanReviewsTest {
                     row(5, "item_title || '|' || basis || '|' || group_key || '|' || check_key || '|' || check_text")))
                     .containsExactly(TODAY, "1", ComplianceDefaults.INTERNAL_PLAN_ITEMS_REVISION, "18", "18",
                             "접근 권한 관리|개인정보의 안전성 확보조치 기준 제4조 제1항 제5호·제5조, 개인정보 보호법 시행령 제30조 제1항 제2호|people|rights"
-                                    + "|내부 관리계획을 시행한 날(2026. 1. 1.) 뒤에 일을 그만두었거나 맡은 일이 바뀐 사람의 관리자 계정은 바로 정지하거나 역할을 변경했고, 관리자 계정 하나를 여러 사람이 함께 사용하지 않습니다.");
+                                    + "|내부 관리계획을 시행한 날(2026. 1. 1.) 뒤에 일을 그만두었거나 담당 업무가 변경된 사람의 관리자 계정은 바로 정지하거나 역할을 변경했고, 관리자 계정 하나를 여러 사람이 함께 사용하지 않습니다.");
         }
 
         @Test
@@ -654,7 +654,7 @@ class PlanReviewsTest {
         }
 
         @Test
-        @DisplayName("지난 점검에서 고치기로 한 것을 새 점검에서 사실이라고 답하면 어떻게 고쳤는지가 필수이고, 조치 완료를 기록한 것은 필수가 아니다")
+        @DisplayName("지난 점검에서 조치하기로 한 것을 새 점검에서 사실이라고 답하면 어떻게 고쳤는지가 필수이고, 조치 완료를 기록한 것은 필수가 아니다")
         void save_openCheckTrue_requiresMemo() {
             // Given
             AdminBrowser browser = loginWithPlan();
@@ -1161,7 +1161,7 @@ class PlanReviewsTest {
         }
 
         @Test
-        @DisplayName("고치기로 한 것은 가장 최근 점검에서 오고, 접속기록 점검 수는 그 점검 뒤로 센다")
+        @DisplayName("조치하기로 한 것은 가장 최근 점검에서 오고, 접속기록 점검 수는 그 점검 뒤로 센다")
         void form_lastReview_showsFollowUps() {
             // Given
             AdminBrowser browser = loginWithPlan();

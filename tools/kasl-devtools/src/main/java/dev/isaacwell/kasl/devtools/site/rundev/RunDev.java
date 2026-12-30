@@ -7,11 +7,8 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +24,7 @@ import dev.isaacwell.kasl.devtools.core.EnvFile;
 import dev.isaacwell.kasl.devtools.core.Exit;
 import dev.isaacwell.kasl.devtools.core.FileOps;
 import dev.isaacwell.kasl.devtools.core.FrontendModules;
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.Os;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
 import dev.isaacwell.kasl.devtools.core.Proc;
@@ -124,27 +122,6 @@ public final class RunDev {
                 .run(options);
     }
 
-    /** 작업 트리 루트의 이름 조각: 절대 경로(심볼릭 링크를 푼 것)의 SHA-256 앞 8글자. KASL 저장소의 {@code CheckoutId}와 같은 값이다. */
-    public static String checkoutHash(Path root) {
-        Path absolute = root.toAbsolutePath()
-                .normalize();
-        try {
-            absolute = absolute.toRealPath();
-        } catch (IOException e) {
-            // 아직 없는 경로: 정규화한 절대 경로를 쓴다
-        }
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(absolute.toString()
-                            .getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of()
-                    .formatHex(digest)
-                    .substring(0, 8);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     int run(RunDevOptions options) {
         createDirectories(settings.stateDir());
         if (!host.lock(settings.lockName())) {
@@ -154,7 +131,7 @@ public final class RunDev {
         if (started > 0) {
             throw DevToolException.fail(new GuideText().line("앱(백엔드)이 start로 실행 중입니다 (pid " + started + ")")
                     .blank()
-                    .text("아래 명령으로 앱을 멈춘 뒤 다시 실행하세요.")
+                    .text("아래 명령으로 앱을 중지한 뒤 다시 실행하세요.")
                     .command(settings.commands() + " stop")
                     .toString());
         }
@@ -166,7 +143,7 @@ public final class RunDev {
         stopLeftover(vitePid, marker);
         writeString(runPid, host.pid() + "\n");
         context.cleanups()
-                .register("dev 상태 파일 지우기", this::deletePidFiles);
+                .register("dev 상태 파일 삭제", this::deletePidFiles);
         // 정상 종료, 실패, Ctrl+C 모두 끝 안내를 찍는다(정리 목록이 끝날 때 돈다)
         context.cleanups()
                 .register("dev 끝 안내", () -> {
@@ -213,7 +190,7 @@ public final class RunDev {
                             .toString())
                     .blank()
                     .text(options.skipBuild()
-                            ? "--skip-build를 빼고 다시 실행하세요(프론트 의존성을 설치합니다)."
+                            ? "--skip-build를 제외하고 다시 실행하세요(프론트 의존성을 설치합니다)."
                             : FrontendModules.reinstallAdvice(frontendLabel))
                     .toString());
         }
@@ -233,7 +210,7 @@ public final class RunDev {
                     .item("부트스트랩 SQL", services.bootstrapSql()
                             .toString())
                     .blank()
-                    .text("--skip-build를 빼고 다시 실행하세요.")
+                    .text("--skip-build를 제외하고 다시 실행하세요.")
                     .toString());
         }
         boolean newDb = dbBefore.isEmpty()
@@ -303,7 +280,7 @@ public final class RunDev {
         String previousBase = previousBaseUrl(ideEnv);
         EnvFile.writePrivate(ideEnv, ideEnvLines(env, appPort, webPort));
         if (previousBase != null && !previousBase.equals(web)) {
-            out.println(new GuideText().line("화면 주소가 바뀌었습니다. IDE의 앱을 다시 시작하세요.")
+            out.println(new GuideText().line("화면 주소가 변경되었습니다. IDE의 앱을 다시 시작하세요.")
                     .item("새 주소", web));
         }
         if (options.setupLink() || newDb || !Files.isRegularFile(linkFile)) {
@@ -362,8 +339,8 @@ public final class RunDev {
     List<String> ideEnvLines(Map<String, String> env, int appPort, int webPort) {
         List<String> lines = new ArrayList<>();
         lines.add("# " + settings.commands()
-                + " dev --no-app이 쓴 파일입니다. IDE의 실행 설정이 읽습니다(VS Code: launch.json의 envFile).");
-        lines.add("# 비밀번호가 들어 있습니다. 다른 곳에 옮기지 마세요. 실행할 때마다 다시 씁니다.");
+                + " dev --no-app이 작성한 파일입니다. IDE의 실행 설정이 읽습니다(VS Code: launch.json의 envFile).");
+        lines.add("# 비밀번호가 들어 있습니다. 다른 곳에 이동하지 마세요. 실행할 때마다 다시 작성합니다.");
         for (Map.Entry<String, String> entry : env.entrySet()) {
             if (!entry.getKey()
                     .startsWith(DEV_ONLY_PREFIX)) {
@@ -441,9 +418,9 @@ public final class RunDev {
         addPasskeyTip(guide);
         return guide.blank()
                 .line("알아 둘 것")
-                .text("화면은 고치면 바로 반영됩니다.")
-                .text("스키마 변경 파일을 고쳤으면 Ctrl+C로 끝낸 뒤 다시 실행하세요.")
-                .text("Ctrl+C로 끝내도 IDE의 앱은 멈추지 않습니다.")
+                .text("화면은 수정하면 바로 반영됩니다.")
+                .text("스키마 변경 파일을 수정했으면 Ctrl+C로 끝낸 뒤 다시 실행하세요.")
+                .text("Ctrl+C로 끝내도 IDE의 앱은 중지하지 않습니다.")
                 .item("컨테이너 상태", settings.commands() + " status")
                 .toString();
     }
@@ -491,8 +468,8 @@ public final class RunDev {
         addPasskeyTip(guide);
         return guide.blank()
                 .line("알아 둘 것")
-                .text("화면은 고치면 바로 반영됩니다.")
-                .text("백엔드 코드를 고쳤으면 Ctrl+C로 끝낸 뒤 다시 실행하세요.")
+                .text("화면은 수정하면 바로 반영됩니다.")
+                .text("백엔드 코드를 수정했으면 Ctrl+C로 끝낸 뒤 다시 실행하세요.")
                 .item("컨테이너 상태", settings.commands() + " status")
                 .toString();
     }
@@ -506,10 +483,10 @@ public final class RunDev {
                 .blank();
         if (noApp) {
             guide.text("이 터미널에서 실행합니다. Ctrl+C로 끝냅니다.")
-                    .text("끝내면 Vite가 멈추고 개발용 컨테이너는 남습니다. IDE의 앱은 멈추지 않습니다.");
+                    .text("끝내면 Vite가 중지되고 개발용 컨테이너는 남습니다. IDE의 앱은 중지하지 않습니다.");
         } else {
             guide.text("이 터미널에서 실행합니다. Ctrl+C로 끝냅니다.")
-                    .text("끝내면 앱(백엔드)과 Vite가 멈추고 개발용 컨테이너는 남습니다.");
+                    .text("끝내면 앱(백엔드)과 Vite가 중지되고 개발용 컨테이너는 남습니다.");
         }
         return guide.blank()
                 .toString();
@@ -521,13 +498,13 @@ public final class RunDev {
         if (noApp) {
             guide.line("dev --no-app을 끝냈습니다. 개발용 컨테이너와 데이터는 남아 있습니다.")
                     .blank()
-                    .text("IDE의 앱은 IDE에서 멈추세요.");
+                    .text("IDE의 앱은 IDE에서 중지하세요.");
         } else {
             guide.line("dev를 끝냈습니다. 개발용 컨테이너와 데이터는 남아 있습니다.");
         }
         return guide.blank()
-                .item("컨테이너 멈추기", settings.commands() + " stop")
-                .item("멈춘 뒤 데이터 지우기", settings.commands() + " reset")
+                .item("컨테이너 중지", settings.commands() + " stop")
+                .item("중지한 뒤 데이터 삭제", settings.commands() + " reset")
                 .toString();
     }
 
@@ -563,9 +540,11 @@ public final class RunDev {
         deleteQuietly(linkFile);
         Path log = settings.stateDir()
                 .resolve("issue-reset-link.log");
-        String output = host.capture(jarCommand(List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + web,
-                "--username=" + settings.bootstrapUsername(), "--reason=개발 PC 첫 관리자 설정")), settings.root(), env, log);
-        List<String> links = output == null ? List.of() : setupLinks(output, web);
+        List<String> links = host.issueLinks(
+                jarCommand(List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + web,
+                        "--username=" + settings.bootstrapUsername(), "--reason=개발 PC 첫 관리자 설정")),
+                settings.root(), env,
+                LinkIssue.setupLink(web), log);
         if (links.isEmpty()) {
             err.println(new GuideText().blank()
                     .line("첫 관리자 설정 링크를 발급하지 못했습니다. 개발 서버는 계속 실행합니다.")
@@ -574,19 +553,6 @@ public final class RunDev {
             return;
         }
         FileOps.writePrivate(linkFile, String.join("\n", links) + "\n");
-    }
-
-    /** 서버 명령의 출력에서 줄 첫머리의 {@code <주소>/…#…}. */
-    static List<String> setupLinks(String output, String baseUrl) {
-        Pattern link = Pattern.compile("^" + Pattern.quote(baseUrl) + "/\\S*#\\S*");
-        List<String> found = new ArrayList<>();
-        for (String line : output.split("\\R", -1)) {
-            Matcher matcher = link.matcher(line);
-            if (matcher.find()) {
-                found.add(matcher.group());
-            }
-        }
-        return found;
     }
 
     private List<String> jarCommand(List<String> args) {
@@ -603,7 +569,7 @@ public final class RunDev {
         }
         if (!host.claimPort(fixed)) {
             throw DevToolException.fail(
-                    "포트 " + fixed + "을(를) 다른 프로그램이 사용하고 있습니다.\n" + option + "를 빼면 빈 포트를 선택합니다.");
+                    "포트 " + fixed + "을(를) 다른 프로그램이 사용하고 있습니다.\n" + option + "를 제외하면 빈 포트를 선택합니다.");
         }
         return fixed;
     }
@@ -672,7 +638,7 @@ public final class RunDev {
         if (otherSchema) {
             guide.blank()
                     .text("이 PC의 개발용 데이터는 지금 코드와 다른 스키마 변경 파일로 만든 것입니다.")
-                    .text("데이터를 지우고 새로 시작하려면 아래 명령을 차례로 실행한 뒤 다시 실행하세요.")
+                    .text("데이터를 삭제하고 새로 시작하려면 아래 명령을 차례로 실행한 뒤 다시 실행하세요.")
                     .command(commands + " stop")
                     .command(commands + " reset");
         }

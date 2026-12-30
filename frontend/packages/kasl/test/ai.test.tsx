@@ -146,9 +146,13 @@ describe('AI 오류의 안내', () => {
   it('쓸 수 없음(reason), 거절, 쓸 수 없는 답, 만료를 가른다', () => {
     const unavailable = (reason: string) => aiError(503, 'ai-unavailable', { reason });
 
-    expect(describeAiError(unavailable('disabled'), t)).toContain('AI 기능을 켜지 않았습니다.');
-    expect(describeAiError(unavailable('paused'), t)).toContain('AI 기능이 멈춰 있습니다.');
-    expect(describeAiError(unavailable('task-off'), t)).toContain('이 작업을 켜지 않았습니다.');
+    expect(describeAiError(unavailable('disabled'), t)).toContain(
+      'AI 기능을 활성화하지 않았습니다.',
+    );
+    expect(describeAiError(unavailable('paused'), t)).toContain('AI 기능이 중지되어 있습니다.');
+    expect(describeAiError(unavailable('task-off'), t)).toContain(
+      '이 작업을 활성화하지 않았습니다.',
+    );
     expect(describeAiError(unavailable('provider-failed'), t)).toContain('응답하지 않습니다.');
     expect(describeAiError(unavailable('timeout'), t)).toContain('응답이 늦어 중단했습니다.');
     expect(describeAiError(unavailable('paused'), t, 'visitor')).toBe('지금은 이용할 수 없습니다.');
@@ -356,7 +360,7 @@ describe('방문자 AI', () => {
     const input = screen.getByRole('textbox', { name: '질문' });
     expect(input.getAttribute('maxlength')).toBeNull();
     expect(document.getElementById(input.getAttribute('aria-describedby') ?? '')?.textContent).toBe(
-      'Enter는 줄을 바꿉니다. 보내려면 [보내기] 버튼을 누르세요. 개인정보를 입력하지 마세요. 20자까지 입력할 수 있습니다. 이 대화의 남은 질문: 3개.',
+      'Enter를 누르면 줄이 바뀝니다. 보내려면 [보내기] 버튼을 누르세요. 개인정보를 입력하지 마세요. 20자까지 입력할 수 있습니다. 이 대화의 남은 질문: 3개.',
     );
 
     ask('언제 여나요?');
@@ -857,7 +861,7 @@ describe('관리자 화면', () => {
     );
 
     expect(await screen.findByText(/이미지를 아는 사람에게 확인한 뒤/)).toBeDefined();
-    expect(screen.getByRole('button', { name: '설명 입력란에 넣기' })).toBeDefined();
+    expect(screen.getByRole('button', { name: '설명 입력란에 입력' })).toBeDefined();
     expect(screen.queryByRole('button', { name: '설명 요청으로 두기' })).toBeNull();
   });
 
@@ -1188,12 +1192,12 @@ describe('관리자 화면', () => {
     mountApp(backend.client, '/ai/usage', { routes: ai.routes, extensions: ai.extensions });
     await heading('AI 사용량');
 
-    expect(await screen.findByText('AI 기능이 멈춰 있습니다')).toBeDefined();
+    expect(await screen.findByText('AI 기능이 중지되어 있습니다')).toBeDefined();
     expect(screen.getByRole('link', { name: '사이트 설정으로' }).getAttribute('href')).toMatch(
       /\/site-settings\?tab=ai$/,
     );
     expect(screen.getByText('AI 사용 한도에 도달한 키가 있습니다')).toBeDefined();
-    expect(screen.getByText(/방문자 AI의 키: 방문자 AI가 멈췄습니다\./)).toBeDefined();
+    expect(screen.getByText(/방문자 AI의 키: 방문자 AI가 중지되었습니다\./)).toBeDefined();
     // 조회할 달은 [연도][월]을 고르는 칸이다. 글로 적는 칸은 없다
     expect(screen.queryByRole('textbox', { name: /조회할/ })).toBeNull();
     expect(chosenValue(screen.getByRole('combobox', { name: '조회할 연도' }))).toBe(
@@ -1217,7 +1221,7 @@ describe('관리자 화면', () => {
     });
     mountApp(off.client, '/ai/usage', { routes: ai.routes, extensions: ai.extensions });
     await heading('AI 사용량');
-    expect(await screen.findByText('AI 기능이 꺼져 있습니다')).toBeDefined();
+    expect(await screen.findByText('AI 기능이 비활성화되어 있습니다')).toBeDefined();
     expect(off.count(USAGE)).toBe(0);
   });
 

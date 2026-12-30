@@ -1213,8 +1213,8 @@ public class RetentionHoldOperations implements RetentionHolds, RetentionHolds.H
     // ---- 점검 알림 ----
 
     /**
-     * 사이트가 영리가 아니라고 답했는데 근거가 법령상 보존 의무(형사소송법 제215조의2의 보전요청)인 살아 있는 보류의 수. 보전요청의 상대는 영리 목적의 정보통신서비스 제공자라서, 등록한 뒤 기관의 법적
-     * 성격이 바뀌었거나 처음부터 맞지 않았을 수 있다. 운영 주체를 모르면(점검 알림은 기관의 법적 성격이 따로 띄운다) 0이다. 지금 상태에서 셈한다.
+     * 사이트가 영리가 아니라고 답했는데 근거가 법령상 보존 의무(형사소송법 제215조의2의 보전요청)인 살아 있는 보류의 수. 보전요청의 상대는 영리 목적의 정보통신서비스 제공자라서, 등록한 뒤 운영 주체의
+     * 법적 성격이 바뀌었거나 처음부터 맞지 않았을 수 있다. 운영 주체를 모르면(점검 알림은 운영 주체의 법적 성격이 따로 띄운다) 0이다. 지금 상태에서 셈한다.
      */
     public int statutoryHoldsOnNonCommercialSite() {
         RetentionSiteProfile.OperatorKind kind = operatorKind();

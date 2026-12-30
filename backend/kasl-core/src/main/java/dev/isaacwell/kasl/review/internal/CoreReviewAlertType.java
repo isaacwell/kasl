@@ -141,14 +141,14 @@ public enum CoreReviewAlertType implements ReviewAlertType {
     USAGE_NOTICE_DUE("usage-notice-due", "usage-notices"),
 
     /**
-     * 손해배상책임 보장(보호법 제39조의7): 기관의 법적 성격 질문 5가 대상인데 이행했는지 답한 기록이 보관되어 있지 않거나({@code never-recorded}), 가장 최근 답이 "아직 하지
+     * 손해배상책임 보장(보호법 제39조의7): 운영 주체의 법적 성격 질문 5가 대상인데 이행했는지 답한 기록이 보관되어 있지 않거나({@code never-recorded}), 가장 최근 답이 "아직 하지
      * 않음"이거나({@code not-yet}), "했음"으로 답한 뒤 1년이 지났다({@code interval-passed}).
      */
     DAMAGE_GUARANTEE_DUE("damage-guarantee-due", "legal-profile"),
 
     /**
-     * 정보보호 최고책임자의 지정·신고(정보통신망법 제45조의3): 기관의 법적 성격 질문 6이 지정·신고 대상인데 이행했는지 답한 기록이 보관되어 있지 않거나 ({@code never-recorded}),
-     * 가장 최근 답이 "아직 하지 않음"이다({@code not-yet}).
+     * 정보보호 최고책임자의 지정·신고(정보통신망법 제45조의3): 운영 주체의 법적 성격 질문 6이 지정·신고 대상인데 이행했는지 답한 기록이 보관되어 있지 않거나
+     * ({@code never-recorded}), 가장 최근 답이 "아직 하지 않음"이다({@code not-yet}).
      */
     CISO_REPORT_DUE("ciso-report-due", "legal-profile"),
 
@@ -168,8 +168,8 @@ public enum CoreReviewAlertType implements ReviewAlertType {
     RETENTION_HOLD_RESTORED("retention-hold-restored", "retention-holds"),
 
     /**
-     * 기관의 법적 성격이 영리가 아닌데 근거가 법령상 보존 의무(형사소송법 제215조의2의 보전요청)인 살아 있는 자동 삭제 보류가 있다. 보전요청의 상대는 영리 목적의 정보통신서비스 제공자다. 지금 상태에서
-     * 셈한다.
+     * 운영 주체의 법적 성격이 영리가 아닌데 근거가 법령상 보존 의무(형사소송법 제215조의2의 보전요청)인 살아 있는 자동 삭제 보류가 있다. 보전요청의 상대는 영리 목적의 정보통신서비스 제공자다. 지금
+     * 상태에서 셈한다.
      */
     RETENTION_PRESERVATION_NOT_COMMERCIAL("retention-preservation-not-commercial", "retention-holds"),
 
@@ -198,6 +198,15 @@ public enum CoreReviewAlertType implements ReviewAlertType {
 
     /** 외부의 불법 접근으로 보이는 사고의 침해사고 신고를 아직 하지 않았다({@code pending}, {@code overdue}) (정보통신망법 제48조의3). */
     PRIVACY_INCIDENT_INTRUSION_REPORT_PENDING("privacy-incident-intrusion-report-pending", "privacy-incidents"),
+
+    /** 신고를 "아직 안 함"으로 둔 침해사고 기록이 있다(정보통신망법 제48조의3 ①의 24시간). 신고를 기록하면 사라진다. */
+    INTRUSION_INCIDENT_REPORT_PENDING("intrusion-incident-report-pending", "intrusion-incidents"),
+
+    /**
+     * 신고한 뒤의 일이 남은 침해사고 기록이 있다: 이용자 통지({@code notice}), 피해구제 사항 제출({@code relief}, 기한이 지났으면 {@code relief-overdue}, 다른
+     * 신고로 갈음해 기한을 세지 않으면 {@code relief-undated}).
+     */
+    INTRUSION_INCIDENT_FOLLOW_UP("intrusion-incident-follow-up", "intrusion-incidents"),
 
     /** 끝난(해제·만료) 자동 삭제 보류 가운데 본인에게 알릴 것으로 정했는데 통지 기록이 없는 것이 있다. 보류 상세에서 통지 기록을 적으면 사라진다. */
     RETENTION_NOTICE_AFTER_END("retention-notice-after-end", "retention-holds"),

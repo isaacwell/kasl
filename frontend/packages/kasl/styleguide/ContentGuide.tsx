@@ -441,7 +441,7 @@ function ListDemo() {
               ? [
                   {
                     id: 'trash',
-                    label: '휴지통으로 옮기기',
+                    label: '휴지통으로 이동',
                     onSelect: () => {
                       setTarget(post);
                     },

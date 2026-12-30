@@ -1,14 +1,14 @@
-# @SITE@-gate.container — 기관 프록시가 닿는 게이트 (PROXY=external일 때만. 실제 서버 확인 전)
+# @SITE@-gate.container — 자체 프록시가 닿는 게이트 (PROXY=external일 때만. 실제 서버 확인 전)
 # docs/environment/roles/proxy.md
-# 앞단 프록시를 기관 웹서버가 맡으면 Caddy 유닛(@SITE@-caddy) 대신 이 유닛이 뜬다. 하는 일은 둘뿐이다:
+# 앞단 프록시를 자체 웹서버가 맡으면 Caddy 유닛(@SITE@-caddy) 대신 이 유닛이 뜬다. 하는 일은 둘뿐이다:
 # ① 호스트 소켓 유닛(@SITE@-gate.socket)이 연 server.conf의 PROXY_LISTEN을 fd 3으로 넘겨받아 듣는다
-# ② TCP 연결의 출발지가 PROXY_TRUSTED(기관 프록시의 주소) 밖이면 403, 안이면 요청을 그대로 앱에 넘긴다.
-# 점검 모드·장애 안내·본문 한도·방문자 접속 로그는 하지 않는다: 그것은 기관 프록시의 약속이다.
+# ② TCP 연결의 출발지가 PROXY_TRUSTED(자체 프록시의 주소) 밖이면 403, 안이면 요청을 그대로 앱에 넘긴다.
+# 점검 모드·장애 안내·본문 한도·방문자 접속 로그는 하지 않는다: 그것은 자체 프록시의 약속이다.
 # 앱의 웹 포트를 PublishPort로 열지 않는 까닭: 루트 없는 Podman의 포트 넘김(rootlessport)을 거치면 앱이 보는 출발지가 늘 네트워크의
-# 게이트웨이라 PROXY_TRUSTED로 기관 프록시를 가를 수 없다(실제로 재서 확인했다). 앱(Tomcat)은 넘겨받은 소켓에서 듣지 못한다.
+# 게이트웨이라 PROXY_TRUSTED로 자체 프록시를 가를 수 없다(실제로 재서 확인했다). 앱(Tomcat)은 넘겨받은 소켓에서 듣지 못한다.
 # kasl-render-if: PROXY=external
 [Unit]
-Description=KASL @SITE@ 기관 프록시가 닿는 게이트 (Caddy)
+Description=KASL @SITE@ 자체 프록시가 닿는 게이트 (Caddy)
 Requires=@SITE@-gate.socket
 After=@SITE@-gate.socket
 

@@ -59,7 +59,7 @@ async function openPrivacyForm(page: Page): Promise<Locator> {
   const officer = page.getByRole('group', { name: /개인정보 보호책임자/ }).first();
   await officer.getByRole('textbox', { name: '성명' }).fill('김하늘');
   await officer.getByRole('textbox', { name: '전화번호' }).fill('02-0000-0000');
-  return page.getByRole('button', { name: '처리방침에 적는 정보 저장' });
+  return page.getByRole('button', { name: '처리방침에 기재하는 정보 저장' });
 }
 
 /** 상태 줄이 창 맨 아래에 꼭 맞게 보이는지(그보다 더 움직이지 않았는지) 본다 */

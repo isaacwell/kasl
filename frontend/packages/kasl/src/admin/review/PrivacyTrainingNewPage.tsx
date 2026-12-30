@@ -230,6 +230,7 @@ function RecordForm({ people }: { people: readonly PrivacyTrainingPerson[] }) {
             {...(index === 0 ? { inputRef: attendeeRef } : {})}
             error={errors.accountIds}
             errorAt={attendeesErrorId}
+            announceError={index === 0}
             onChange={(checked) => {
               setChosen((before) => {
                 const next = new Set(before);

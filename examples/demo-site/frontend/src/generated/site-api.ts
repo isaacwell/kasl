@@ -10,7 +10,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post: operations["add_1"];
         delete?: never;
@@ -106,7 +106,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post: operations["create_10"];
         delete?: never;
@@ -138,13 +138,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_18"];
+        get: operations["get_20"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_16"];
+        patch: operations["update_18"];
         trace?: never;
     };
     "/api/admin/accounts/{id}/expiry": {
@@ -522,7 +522,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_30"];
+        get: operations["list_31"];
         put?: never;
         post?: never;
         delete?: never;
@@ -906,7 +906,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post: operations["create_9"];
         delete?: never;
@@ -938,8 +938,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_16"];
-        put: operations["update_15"];
+        get: operations["get_18"];
+        put: operations["update_17"];
         post?: never;
         delete: operations["delete_7"];
         options?: never;
@@ -986,7 +986,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_29"];
+        get: operations["list_30"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1002,8 +1002,24 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_15"];
-        put: operations["update_14"];
+        get: operations["get_17"];
+        put: operations["update_16"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/club-grades/{memberId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_16"];
+        put: operations["update_15"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1130,7 +1146,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_28"];
+        get: operations["list_29"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1210,7 +1226,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_14"];
+        get: operations["get_15"];
         put: operations["editReply"];
         post?: never;
         delete?: never;
@@ -1290,8 +1306,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_13"];
-        put: operations["update_13"];
+        get: operations["get_14"];
+        put: operations["update_14"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1562,7 +1578,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         post: operations["create_8"];
         delete?: never;
@@ -1594,8 +1610,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_12"];
-        put: operations["update_12"];
+        get: operations["get_13"];
+        put: operations["update_13"];
         post?: never;
         delete: operations["delete_6"];
         options?: never;
@@ -1610,7 +1626,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_11"];
+        get: operations["get_12"];
         put: operations["save"];
         post?: never;
         delete?: never;
@@ -1626,7 +1642,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post: operations["create_7"];
         delete?: never;
@@ -1642,8 +1658,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_10"];
-        put: operations["update_11"];
+        get: operations["get_11"];
+        put: operations["update_12"];
         post?: never;
         delete: operations["delete_5"];
         options?: never;
@@ -1898,7 +1914,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_29"];
+        get: operations["get_31"];
         put?: never;
         post?: never;
         delete: operations["delete_10"];
@@ -1946,7 +1962,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_27"];
+        get: operations["list_28"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1962,7 +1978,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_28"];
+        get: operations["get_30"];
         put?: never;
         post?: never;
         delete: operations["purge"];
@@ -2051,6 +2067,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/intrusion-incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_12"];
+        put?: never;
+        post: operations["open_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/intrusion-incidents/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["profile_5"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/intrusion-incidents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_10"];
+        put: operations["update_11"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/intrusion-incidents/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/intrusion-incidents/{id}/privacy-incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/intrusion-incidents/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reopen_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/launch-checklist/steps/{code}/deferral": {
         parameters: {
             query?: never;
@@ -2074,7 +2186,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_27"];
+        get: operations["get_29"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2202,7 +2314,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_26"];
+        get: operations["get_28"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2426,7 +2538,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_26"];
+        get: operations["list_27"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2570,7 +2682,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_25"];
+        get: operations["list_26"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2650,7 +2762,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_25"];
+        get: operations["get_27"];
         put?: never;
         post?: never;
         delete: operations["forceWithdraw"];
@@ -2794,7 +2906,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_17"];
+        get: operations["get_19"];
         put?: never;
         post: operations["choose_2"];
         delete?: never;
@@ -3868,7 +3980,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["notice_1"];
+        post: operations["notice_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3930,7 +4042,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_24"];
+        get: operations["list_25"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4026,7 +4138,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_24"];
+        get: operations["get_26"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4316,7 +4428,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["notice"];
+        post: operations["notice_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4890,7 +5002,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_23"];
+        get: operations["list_24"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5130,7 +5242,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_22"];
+        get: operations["list_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5946,7 +6058,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_23"];
+        get: operations["get_25"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6138,7 +6250,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_21"];
+        get: operations["list_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6154,7 +6266,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_22"];
+        get: operations["get_24"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6499,6 +6611,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/member/member-posts/notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notice"];
+        put: operations["updateNotice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/member/member-posts/{id}": {
         parameters: {
             query?: never;
@@ -6618,7 +6746,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_20"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6634,7 +6762,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_21"];
+        get: operations["get_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6938,7 +7066,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_19"];
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6954,7 +7082,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_20"];
+        get: operations["get_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6970,7 +7098,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7018,7 +7146,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_19"];
+        get: operations["get_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7130,7 +7258,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7261,6 +7389,38 @@ export interface paths {
         get: operations["overseasTransfers"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/site/estimate-sheets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["makeEstimateSheet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/site/helpful-votes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["voteHelpful"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8351,6 +8511,20 @@ export interface components {
             mode: "OPEN" | "NEW_ONLY" | "HIDE_ALL";
             reason?: null | string;
         };
+        ClubGradeRequest: {
+            /** @enum {null|string} */
+            grade?: "ASSOCIATE" | "REGULAR" | "STAFF" | null;
+            /** Format: int64 */
+            version: number;
+        };
+        ClubGradeView: {
+            /** @enum {null|string} */
+            grade: "ASSOCIATE" | "REGULAR" | "STAFF" | null;
+            /** Format: int64 */
+            memberId: number;
+            /** Format: int64 */
+            version: number;
+        };
         ColorRequest: {
             darkPrimaryColor?: null | string;
             /** Format: int64 */
@@ -8778,6 +8952,12 @@ export interface components {
             status: "DRAFT" | "SCHEDULED" | "PUBLISHED" | "HIDDEN";
             title: string;
         };
+        EstimateSheetRequest: {
+            details?: null | string;
+            project: string;
+            /** @enum {string} */
+            work: "NEW_SITE" | "RENEWAL" | "MAINTENANCE";
+        };
         EventView: {
             channel: null | string;
             /** Format: date-time */
@@ -9184,6 +9364,7 @@ export interface components {
         };
         FormConsentRequest: {
             collection: boolean;
+            fourteenOrOlder: boolean;
             policyVersion?: null | string;
             transfer: boolean;
         };
@@ -9191,7 +9372,7 @@ export interface components {
             label: string;
             name: string;
             /** @enum {string} */
-            type: "TEXT" | "MULTILINE" | "EMAIL" | "PHONE" | "SELECT" | "CHECKBOX";
+            type: "TEXT" | "MULTILINE" | "EMAIL" | "PHONE" | "SELECT" | "CHECKBOX" | "DATE" | "NUMBER";
         };
         FormListTitleHiddenRequest: {
             hidden: boolean;
@@ -9336,7 +9517,7 @@ export interface components {
             name: string;
             personalData: boolean;
             /** @enum {null|string} */
-            type: "TEXT" | "MULTILINE" | "EMAIL" | "PHONE" | "SELECT" | "CHECKBOX" | null;
+            type: "TEXT" | "MULTILINE" | "EMAIL" | "PHONE" | "SELECT" | "CHECKBOX" | "DATE" | "NUMBER" | null;
             value: string;
         };
         FormSummary: {
@@ -9448,6 +9629,15 @@ export interface components {
         HeldFile: {
             name: string;
             url: string;
+        };
+        HelpfulVoteRequest: {
+            helpful: boolean;
+            /** @enum {string} */
+            page: "ABOUT";
+        };
+        HelpfulVotes: {
+            /** Format: int64 */
+            helpful: number;
         };
         HiddenNoticeView: {
             /** Format: date-time */
@@ -9630,6 +9820,8 @@ export interface components {
             breachConfirmedAt?: null | string;
             /** @enum {null|string} */
             externalIntrusion?: "YES" | "NO" | "UNKNOWN" | null;
+            /** Format: int64 */
+            intrusionIncidentId?: number | null;
             intrusionReportNote?: null | string;
             /** @enum {null|string} */
             intrusionReportStatus?: "REPORTED" | "PENDING" | "COVERED" | "NOT_APPLICABLE" | null;
@@ -9715,6 +9907,138 @@ export interface components {
             /** Format: kasl-rendered-html */
             renderedHtml: RenderedHtml;
             /** Format: int32 */
+            version: number;
+        };
+        IntrusionForm: {
+            cause: null | string;
+            damage: null | string;
+            followUpReportNote: null | string;
+            /** Format: date-time */
+            knownAt: null | string;
+            knownHow: null | string;
+            lateReason: null | string;
+            occurredNote: null | string;
+            /** @enum {null|string} */
+            outage: "YES" | "NO" | null;
+            /** Format: date-time */
+            outageFrom: null | string;
+            /** Format: date-time */
+            outageUntil: null | string;
+            prevention: null | string;
+            /** Format: date */
+            reliefExtendedUntil: null | string;
+            reliefNote: null | string;
+            /** @enum {null|string} */
+            reliefStatus: "SUBMITTED" | "PENDING" | "NOT_SUBMITTED" | null;
+            /** Format: date */
+            reliefSubmittedOn: null | string;
+            reportNote: null | string;
+            /** @enum {null|string} */
+            reportStatus: "REPORTED" | "PENDING" | "COVERED" | "NOT_APPLICABLE" | null;
+            /** Format: date-time */
+            reportedAt: null | string;
+            response: null | string;
+            title: null | string;
+            /** @enum {null|string} */
+            userInfoImpact: "NONE" | "PERSONAL" | "OTHER" | "UNKNOWN" | null;
+            userInfoNote: null | string;
+            userNoticeNote: null | string;
+            /** @enum {null|string} */
+            userNoticeStatus: "NOTIFIED" | "PENDING" | "COVERED" | "NOT_REQUIRED" | null;
+            /** Format: date-time */
+            userNoticedAt: null | string;
+        };
+        IntrusionIncidentView: {
+            closeBlockers: ("OCCURRED_NOTE" | "CAUSE" | "DAMAGE" | "RESPONSE" | "OUTAGE_UNTIL" | "USER_INFO_IMPACT" | "PRIVACY_INCIDENT_MISSING" | "REPORT" | "LATE_REASON" | "USER_NOTICE" | "RELIEF" | "PREVENTION" | "PRIVACY_INCIDENT_OPEN")[];
+            /** Format: date-time */
+            closedAt: null | string;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: string;
+            /** Format: int64 */
+            id: number;
+            noticeTargets: ("OUTAGE" | "USER_INFO")[];
+            privacyIncidents: components["schemas"]["LinkedPrivacyIncident"][];
+            /** Format: date */
+            reliefDeadline: null | string;
+            /** Format: date-time */
+            reportDeadline: string;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED";
+            /** Format: date-time */
+            updatedAt: null | string;
+            updatedByName: null | string;
+            values: components["schemas"]["IntrusionValues"];
+            /** Format: int64 */
+            version: number;
+        };
+        IntrusionLinkRequest: {
+            privacyIncident: components["schemas"]["PrivacyIncidentRef"];
+            /** Format: int64 */
+            version: number;
+        };
+        IntrusionOpenRequest: {
+            privacyIncident?: components["schemas"]["PrivacyIncidentRef"] | null;
+            values: components["schemas"]["IntrusionForm"];
+        };
+        IntrusionProfile: {
+            /** Format: int64 */
+            noticeMinOutageHours: number;
+            /** Format: int32 */
+            reliefDeadlineDays: number;
+            /** Format: int32 */
+            reliefMaxExtensionDays: number;
+            /** Format: int64 */
+            reportDeadlineHours: number;
+            /** Format: int32 */
+            retentionYears: number;
+        };
+        IntrusionUpdateRequest: {
+            values: components["schemas"]["IntrusionForm"];
+            /** Format: int64 */
+            version: number;
+        };
+        IntrusionValues: {
+            cause: null | string;
+            damage: null | string;
+            followUpReportNote: null | string;
+            /** Format: date-time */
+            knownAt: string;
+            knownHow: string;
+            lateReason: null | string;
+            occurredNote: null | string;
+            /** @enum {string} */
+            outage: "YES" | "NO";
+            /** Format: date-time */
+            outageFrom: null | string;
+            /** Format: date-time */
+            outageUntil: null | string;
+            prevention: null | string;
+            /** Format: date */
+            reliefExtendedUntil: null | string;
+            reliefNote: null | string;
+            /** @enum {null|string} */
+            reliefStatus: "SUBMITTED" | "PENDING" | "NOT_SUBMITTED" | null;
+            /** Format: date */
+            reliefSubmittedOn: null | string;
+            reportNote: null | string;
+            /** @enum {string} */
+            reportStatus: "REPORTED" | "PENDING" | "COVERED" | "NOT_APPLICABLE";
+            /** Format: date-time */
+            reportedAt: null | string;
+            response: null | string;
+            title: string;
+            /** @enum {string} */
+            userInfoImpact: "NONE" | "PERSONAL" | "OTHER" | "UNKNOWN";
+            userInfoNote: null | string;
+            userNoticeNote: null | string;
+            /** @enum {string} */
+            userNoticeStatus: "NOTIFIED" | "PENDING" | "COVERED" | "NOT_REQUIRED";
+            /** Format: date-time */
+            userNoticedAt: null | string;
+        };
+        IntrusionVersionRequest: {
+            /** Format: int64 */
             version: number;
         };
         Investigation: {
@@ -9952,11 +10276,13 @@ export interface components {
         LegalNotices: {
             childProtectionReporter: boolean;
             cisoDuty: boolean;
-            commercial: boolean;
             communicationsSecrecyBasis: boolean;
             damageGuaranteeDuty: boolean;
             illegalFilmingReview: boolean;
             preventiveMeasureDuty: boolean;
+            provider: boolean;
+            /** @enum {null|string} */
+            providerAnswersConflict: "TELECOM" | "COMMERCIAL" | null;
             sensitive: boolean;
         };
         LegalProfileView: {
@@ -10096,6 +10422,13 @@ export interface components {
             pngPixels: number;
             /** Format: int64 */
             progressiveJpegPixels: number;
+        };
+        LinkedPrivacyIncident: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status: "OPEN" | "CLOSED";
+            title: string;
         };
         LocaleCount: {
             /** Format: int32 */
@@ -10358,6 +10691,7 @@ export interface components {
             terms: components["schemas"]["MemberTermsAgreement"];
             /** Format: date-time */
             twoStepEnabledAt: null | string;
+            unreadableExtensions: string[];
             /** Format: int64 */
             version: number;
         };
@@ -10380,11 +10714,25 @@ export interface components {
         MemberEmailRequest: {
             email: string;
         };
+        MemberExtensionChoice: {
+            label: string;
+            value: string;
+        };
         MemberExtensionField: {
             label: string;
+            /** Format: int64 */
+            max: number | null;
+            /** Format: int32 */
+            maxLength: number | null;
+            /** Format: int64 */
+            min: number | null;
             name: string;
+            options: components["schemas"]["MemberExtensionChoice"][];
             required: boolean;
+            requiredToSave: boolean;
             sensitive: boolean;
+            /** @enum {string} */
+            type: "TEXT" | "MULTILINE" | "SELECT" | "DATE" | "CHECKBOX" | "NUMBER";
         };
         MemberExtensionOption: {
             fields: components["schemas"]["MemberExtensionField"][];
@@ -10558,6 +10906,7 @@ export interface components {
             status: "APPROVAL_PENDING" | "ACTIVE" | "SUSPENDED" | "GUARDIAN_REQUIRED";
             terms: components["schemas"]["MemberTermsState"];
             twoStep: components["schemas"]["MemberTwoStepState"];
+            unreadableExtensions: string[];
             /** Format: int64 */
             version: number;
         };
@@ -10673,6 +11022,9 @@ export interface components {
             measure: "BLOCKED" | "REMOVED" | "HIDDEN" | null;
             mine: boolean;
             title: null | string;
+        };
+        MemberPostNoticeSetting: {
+            notice: boolean;
         };
         MemberPostRequest: {
             body: components["schemas"]["MemberBodyRequest"];
@@ -11494,6 +11846,17 @@ export interface components {
         };
         PageResponseFormSubmissionSummary: {
             items: components["schemas"]["FormSubmissionSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            totalItems: number;
+            /** Format: int32 */
+            totalPages: number;
+        };
+        PageResponseIntrusionIncidentView: {
+            items: components["schemas"]["IntrusionIncidentView"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -12601,8 +12964,10 @@ export interface components {
             externalIntrusion: "YES" | "NO" | "UNKNOWN";
             /** Format: int64 */
             id: number;
+            /** Format: int64 */
+            intrusionIncidentId: number | null;
             /** Format: date-time */
-            intrusionReportDeadline: string;
+            intrusionReportDeadline: null | string;
             intrusionReportNote: null | string;
             /** @enum {null|string} */
             intrusionReportStatus: "REPORTED" | "PENDING" | "COVERED" | "NOT_APPLICABLE" | null;
@@ -12640,6 +13005,12 @@ export interface components {
             /** Format: date-time */
             updatedAt: null | string;
             updatedByName: null | string;
+            /** Format: int64 */
+            version: number;
+        };
+        PrivacyIncidentRef: {
+            /** Format: int64 */
+            id: number;
             /** Format: int64 */
             version: number;
         };
@@ -13052,13 +13423,15 @@ export interface components {
         PublicFormField: {
             help: null | string;
             label: string;
+            max: null | string;
             /** Format: int32 */
             maxLength: number;
+            min: null | string;
             name: string;
             options: components["schemas"]["PublicFormOption"][];
             required: boolean;
             /** @enum {string} */
-            type: "TEXT" | "MULTILINE" | "EMAIL" | "PHONE" | "SELECT" | "CHECKBOX";
+            type: "TEXT" | "MULTILINE" | "EMAIL" | "PHONE" | "SELECT" | "CHECKBOX" | "DATE" | "NUMBER";
         };
         PublicFormOption: {
             label: string;
@@ -14728,7 +15101,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 kind?: "ALLOW_ONLY" | "ALLOW_EXCEPTION" | "BLOCK" | null;
@@ -14931,7 +15304,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: {
                 q?: null | string;
@@ -14999,7 +15372,7 @@ export interface operations {
             };
         };
     };
-    get_18: {
+    get_20: {
         parameters: {
             query?: never;
             header?: never;
@@ -15021,7 +15394,7 @@ export interface operations {
             };
         };
     };
-    update_16: {
+    update_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -15674,7 +16047,7 @@ export interface operations {
             };
         };
     };
-    list_30: {
+    list_31: {
         parameters: {
             query?: {
                 from?: null | string;
@@ -16257,7 +16630,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: {
                 boardId?: number | null;
@@ -16327,7 +16700,7 @@ export interface operations {
             };
         };
     };
-    get_16: {
+    get_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -16349,7 +16722,7 @@ export interface operations {
             };
         };
     };
-    update_15: {
+    update_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -16443,7 +16816,7 @@ export interface operations {
             };
         };
     };
-    list_29: {
+    list_30: {
         parameters: {
             query?: never;
             header?: never;
@@ -16463,7 +16836,7 @@ export interface operations {
             };
         };
     };
-    get_15: {
+    get_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -16485,7 +16858,7 @@ export interface operations {
             };
         };
     };
-    update_14: {
+    update_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -16507,6 +16880,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BoardAdminView"];
+                };
+            };
+        };
+    };
+    get_16: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubGradeView"];
+                };
+            };
+        };
+    };
+    update_15: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                memberId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClubGradeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClubGradeView"];
                 };
             };
         };
@@ -16701,7 +17122,7 @@ export interface operations {
             };
         };
     };
-    list_28: {
+    list_29: {
         parameters: {
             query?: {
                 status?: null | string;
@@ -16823,7 +17244,7 @@ export interface operations {
             };
         };
     };
-    get_14: {
+    get_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -16969,7 +17390,7 @@ export interface operations {
             };
         };
     };
-    get_13: {
+    get_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -16989,7 +17410,7 @@ export interface operations {
             };
         };
     };
-    update_13: {
+    update_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -17355,7 +17776,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -17423,7 +17844,7 @@ export interface operations {
             };
         };
     };
-    get_12: {
+    get_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -17445,7 +17866,7 @@ export interface operations {
             };
         };
     };
-    update_12: {
+    update_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -17491,7 +17912,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_12: {
         parameters: {
             query?: {
                 locale?: null | string;
@@ -17537,7 +17958,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: {
                 locale?: null | string;
@@ -17586,7 +18007,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -17608,7 +18029,7 @@ export interface operations {
             };
         };
     };
-    update_11: {
+    update_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -18043,7 +18464,7 @@ export interface operations {
             };
         };
     };
-    get_29: {
+    get_31: {
         parameters: {
             query?: {
                 ownerType?: null | string;
@@ -18132,7 +18553,7 @@ export interface operations {
             };
         };
     };
-    list_27: {
+    list_28: {
         parameters: {
             query?: {
                 status?: "RECEIVED" | "IN_PROGRESS" | "ANSWERED" | "CLOSED" | null;
@@ -18158,7 +18579,7 @@ export interface operations {
             };
         };
     };
-    get_28: {
+    get_30: {
         parameters: {
             query?: never;
             header?: never;
@@ -18327,6 +18748,200 @@ export interface operations {
             };
         };
     };
+    list_12: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "CLOSED" | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageResponseIntrusionIncidentView"];
+                };
+            };
+        };
+    };
+    open_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntrusionOpenRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntrusionIncidentView"];
+                };
+            };
+        };
+    };
+    profile_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntrusionProfile"];
+                };
+            };
+        };
+    };
+    get_10: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntrusionIncidentView"];
+                };
+            };
+        };
+    };
+    update_11: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntrusionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntrusionIncidentView"];
+                };
+            };
+        };
+    };
+    close_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntrusionVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntrusionIncidentView"];
+                };
+            };
+        };
+    };
+    link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntrusionLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntrusionIncidentView"];
+                };
+            };
+        };
+    };
+    reopen_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntrusionVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntrusionIncidentView"];
+                };
+            };
+        };
+    };
     defer_1: {
         parameters: {
             query?: never;
@@ -18371,7 +18986,7 @@ export interface operations {
             };
         };
     };
-    get_27: {
+    get_29: {
         parameters: {
             query?: never;
             header?: never;
@@ -18594,7 +19209,7 @@ export interface operations {
             };
         };
     };
-    get_26: {
+    get_28: {
         parameters: {
             query?: never;
             header?: never;
@@ -18996,7 +19611,7 @@ export interface operations {
             };
         };
     };
-    list_26: {
+    list_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -19210,7 +19825,7 @@ export interface operations {
             };
         };
     };
-    list_25: {
+    list_26: {
         parameters: {
             query?: {
                 status?: "APPROVAL_PENDING" | "ACTIVE" | "SUSPENDED" | "GUARDIAN_REQUIRED" | null;
@@ -19339,7 +19954,7 @@ export interface operations {
             };
         };
     };
-    get_25: {
+    get_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -19591,7 +20206,7 @@ export interface operations {
             };
         };
     };
-    get_17: {
+    get_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -21616,7 +22231,7 @@ export interface operations {
             };
         };
     };
-    notice_1: {
+    notice_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -21732,7 +22347,7 @@ export interface operations {
             };
         };
     };
-    list_24: {
+    list_25: {
         parameters: {
             query?: {
                 status?: "OPEN" | "BLOCKED" | "REMOVED" | "DISMISSED" | "RESTORED" | null;
@@ -21871,7 +22486,7 @@ export interface operations {
             };
         };
     };
-    get_24: {
+    get_26: {
         parameters: {
             query?: never;
             header?: never;
@@ -22338,7 +22953,7 @@ export interface operations {
             };
         };
     };
-    notice: {
+    notice_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -23399,7 +24014,7 @@ export interface operations {
             };
         };
     };
-    list_23: {
+    list_24: {
         parameters: {
             query?: never;
             header?: never;
@@ -23763,7 +24378,7 @@ export interface operations {
             };
         };
     };
-    list_22: {
+    list_23: {
         parameters: {
             query?: {
                 type?: null | string;
@@ -25074,7 +25689,7 @@ export interface operations {
             };
         };
     };
-    get_23: {
+    get_25: {
         parameters: {
             query: {
                 member: components["schemas"]["MemberPrincipal"];
@@ -25433,7 +26048,7 @@ export interface operations {
             };
         };
     };
-    list_21: {
+    list_22: {
         parameters: {
             query: {
                 member: components["schemas"]["MemberPrincipal"];
@@ -25455,7 +26070,7 @@ export interface operations {
             };
         };
     };
-    get_22: {
+    get_24: {
         parameters: {
             query: {
                 member: components["schemas"]["MemberPrincipal"];
@@ -26063,6 +26678,54 @@ export interface operations {
             };
         };
     };
+    notice: {
+        parameters: {
+            query: {
+                member: components["schemas"]["MemberPrincipal"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPostNoticeSetting"];
+                };
+            };
+        };
+    };
+    updateNotice: {
+        parameters: {
+            query: {
+                member: components["schemas"]["MemberPrincipal"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemberPostNoticeSetting"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberPostNoticeSetting"];
+                };
+            };
+        };
+    };
     get: {
         parameters: {
             query: {
@@ -26278,7 +26941,7 @@ export interface operations {
             };
         };
     };
-    list_20: {
+    list_21: {
         parameters: {
             query?: {
                 board?: null | string;
@@ -26304,7 +26967,7 @@ export interface operations {
             };
         };
     };
-    get_21: {
+    get_23: {
         parameters: {
             query?: never;
             header?: never;
@@ -26754,7 +27417,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_20: {
         parameters: {
             query?: never;
             header?: never;
@@ -26774,7 +27437,7 @@ export interface operations {
             };
         };
     };
-    get_20: {
+    get_22: {
         parameters: {
             query?: never;
             header?: never;
@@ -26794,7 +27457,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: {
                 q?: null | string;
@@ -26863,7 +27526,7 @@ export interface operations {
             };
         };
     };
-    get_19: {
+    get_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -27021,7 +27684,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: {
                 placement?: "TOP" | "LEFT" | "RIGHT" | "CONTENT" | null;
@@ -27215,6 +27878,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportTransfersView"];
+                };
+            };
+        };
+    };
+    makeEstimateSheet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EstimateSheetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    voteHelpful: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HelpfulVoteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpfulVotes"];
                 };
             };
         };

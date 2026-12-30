@@ -189,6 +189,37 @@ afterEach(() => {
   window.history.replaceState(null, '', '/');
 });
 
+describe('라우트에 없는 주소', () => {
+  const reload = vi.fn();
+  beforeEach(() => {
+    reload.mockClear();
+    vi.stubGlobal('location', {
+      href: window.location.href,
+      pathname: '/',
+      search: '',
+      hash: '',
+      origin: window.location.origin,
+      reload,
+    });
+  });
+
+  it('화면 안에서 옮겨 오면 서버에서 한 번 새로 연다: 옛 주소의 리다이렉트는 서버만 안다', async () => {
+    const router = renderApp('/about');
+    await act(() => router.navigate('/old-page?from=menu'));
+
+    expect(await screen.findByRole('status')).toBeDefined();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(screen.queryByText('Not found')).toBeNull();
+  });
+
+  it('이 문서를 연 주소이면 서버가 404로 답한 것이라 다시 열지 않고 사이트의 화면을 그린다', () => {
+    renderApp('/old-page');
+
+    expect(reload).not.toHaveBeenCalled();
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});
+
 describe('pageNumberOf (서버의 PublicPageRequest.pageNumber와 같은 규칙)', () => {
   it.each([
     ['', 1],

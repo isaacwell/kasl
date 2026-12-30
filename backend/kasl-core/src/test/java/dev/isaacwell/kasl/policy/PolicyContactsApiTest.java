@@ -66,7 +66,7 @@ class PolicyContactsApiTest {
     class GetTest {
 
         @Test
-        @DisplayName("처음에는 설정 파일의 이름이 없어(테스트 앱) 이름이 비어 있고 기관 종류를 함께 준다")
+        @DisplayName("처음에는 설정 파일의 이름이 없어(테스트 앱) 이름이 비어 있고 운영 주체의 종류를 함께 준다")
         void get_initially_returnsEmptyValuesWithOrganizationType() {
             // Given
             AdminBrowser browser = createSuperAdminBrowser();

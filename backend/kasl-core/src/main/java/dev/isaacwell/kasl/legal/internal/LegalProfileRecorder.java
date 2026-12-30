@@ -5,6 +5,7 @@ import dev.isaacwell.kasl.audit.AuditChannel;
 import dev.isaacwell.kasl.audit.AuditEntry;
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.legal.ChildProtectionFacility;
+import dev.isaacwell.kasl.legal.ProviderAnswersConflict;
 import dev.isaacwell.kasl.legal.SalesBuyers;
 import dev.isaacwell.kasl.legal.SiteLegalProfile;
 import dev.isaacwell.kasl.legal.SiteSales;
@@ -23,14 +24,15 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 앱이 일반(웹) 모드로 시작하면 설정 파일의 기관의 법적 성격을 마지막으로 적용한 답({@code kasl.legal_profile_applied})과 비교한다.
+ * 앱이 일반(웹) 모드로 시작하면 설정 파일의 운영 주체의 법적 성격을 마지막으로 적용한 답({@code kasl.legal_profile_applied})과 비교한다.
  *
  * <ul>
  * <li>처음이면 행을 만들기만 한다(감사 기록과 알림 없음).
  * <li>다르면 옛 답과 새 답을 감사 로그({@code legal.profile.change})에 남기고 행을 고친다.
  * </ul>
- * 영리({@code commercial})인데 질문 6이 {@code not-provider}면 정보통신망법 제2조 ① 3호와 어긋날 수 있다고 시작 로그에 경고한다(막지는 않는다). 어긋난 데이터(형소법 보전
- * 보류, 민감정보 동의가 없는 회원)는 고치지 않는다: 각 영역의 점검 알림이 지금 상태를 보고 알린다. 처리방침의 "갱신 필요"는 처리방침 사실이 맡는다.
+ * 부가통신사업(질문 4)이 {@code yes}이거나 영리({@code commercial})인데 질문 6이 {@code not-provider}면 정보통신망법 제2조 ① 3호와 어긋난다고(영리만이면 어긋날 수
+ * 있다고) 시작 로그에 경고한다(막지는 않는다). 어긋난 데이터(형소법 보전 보류, 민감정보 동의가 없는 회원)는 고치지 않는다: 각 영역의 점검 알림이 지금 상태를 보고 알린다. 처리방침의 "갱신 필요"는
+ * 처리방침 사실이 맡는다.
  */
 public class LegalProfileRecorder implements ApplicationListener<ApplicationReadyEvent> {
 
@@ -78,7 +80,13 @@ public class LegalProfileRecorder implements ApplicationListener<ApplicationRead
 
     @Override
     public void onApplicationEvent(ApplicationReadyEvent event) {
-        if (profile.commercialWithoutCiso()) {
+        ProviderAnswersConflict conflict = profile.providerAnswersConflict();
+        if (conflict == ProviderAnswersConflict.TELECOM) {
+            LOG.warn("kasl.legal.telecom-business가 yes(부가통신사업자)인데 kasl.legal.ciso가 not-provider(정보통신서비스 제공자 아님)입니다. "
+                    + "전기통신사업자는 정보통신서비스 제공자이고(정보통신망법 제2조 ① 3호), 신고가 면제된 부가통신사업자도 전기통신사업자입니다"
+                    + "(전기통신사업법 제2조 8호). 두 답이 함께 맞을 수 없으니 질문 4와 질문 6의 답을 다시 확인하고, 부가통신사업자가 맞으면 "
+                    + "kasl.legal.ciso를 designate나 report로 고치세요(점검 알림).");
+        } else if (conflict == ProviderAnswersConflict.COMMERCIAL) {
             LOG.warn("kasl.legal.organization-type이 commercial(영리)인데 kasl.legal.ciso가 not-provider입니다. 영리를 목적으로 정보를 "
                     + "제공하거나 매개하면 정보통신서비스 제공자이고(정보통신망법 제2조 ① 3호) 정보보호 최고책임자를 지정해야 합니다(제45조의3 ①). "
                     + "자본금 1억원 이하·소기업 등은 신고만 면제되고(시행령 제36조의7 ②) 신고하지 않으면 대표자가 최고책임자입니다(③). "
@@ -113,7 +121,7 @@ public class LegalProfileRecorder implements ApplicationListener<ApplicationRead
                         .params(next)
                         .param("now", now)
                         .update();
-                LOG.info("기관의 법적 성격을 처음 적었습니다: {}", next);
+                LOG.info("운영 주체의 법적 성격을 처음 적었습니다: {}", next);
                 return false;
             }
             Map<String, String> before = applied.get();
@@ -136,7 +144,7 @@ public class LegalProfileRecorder implements ApplicationListener<ApplicationRead
                         .detail(detailName(key) + "_before", before.get(key));
             }
             auditLog.record(entry.build());
-            LOG.warn("기관의 법적 성격이 바뀌었습니다: {} → {}. 이미 쌓인 데이터와 보류를 검토해야 합니다(점검 알림)", before, next);
+            LOG.warn("운영 주체의 법적 성격이 바뀌었습니다: {} → {}. 이미 쌓인 데이터와 보류를 검토해야 합니다(점검 알림)", before, next);
             return true;
         });
         return Boolean.TRUE.equals(changed);

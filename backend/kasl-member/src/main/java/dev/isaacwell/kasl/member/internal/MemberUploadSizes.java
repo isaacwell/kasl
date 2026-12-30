@@ -24,7 +24,7 @@ public final class MemberUploadSizes {
         if (member.compareTo(core) > 0) {
             throw new IllegalStateException("kasl.member.upload.image-max-size(" + member
                     + ")가 kasl.files.image-max-size(" + core + ")보다 큽니다. 그 사이 크기의 이미지는 회원 화면이 된다고 안내하고 "
-                    + "서버가 거부합니다. 회원 쪽 값을 낮추거나 두 설정을 함께 올리세요");
+                    + "서버가 거부합니다. 회원 쪽 값을 낮추거나 두 설정을 함께 높이세요");
         }
     }
 }

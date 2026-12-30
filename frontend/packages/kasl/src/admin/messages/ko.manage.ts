@@ -14,7 +14,7 @@ export const koManage = defineMessages({
   'kasl.accounts.title': '계정 관리',
   'kasl.accounts.description': '관리자 계정을 만들고 역할, 사용 기한, 상태를 관리합니다.',
   'kasl.accounts.singleSuperAdmin':
-    '최고관리자가 1명입니다. 이 계정의 패스키와 복구 코드를 모두 잃으면 운영 담당자에게 요청해야 합니다. 최고관리자를 한 명 더 두기를 권합니다.',
+    '최고관리자가 1명입니다. 이 계정의 패스키와 복구 코드를 모두 분실하면 운영 담당자에게 요청해야 합니다. 최고관리자를 한 명 더 두기를 권합니다.',
   'kasl.accounts.create': '계정 만들기',
   'kasl.accounts.create.body':
     '계정을 만들면 입력한 이메일로 48시간 동안 사용할 수 있는 초대 링크를 보냅니다. 받은 사람이 해당 링크로 패스키를 등록합니다.',
@@ -72,7 +72,7 @@ export const koManage = defineMessages({
   'kasl.accounts.field.displayName.required': '이름을 입력해 주세요.',
   'kasl.accounts.field.email.help': '초대 링크와 보안 알림을 받을 주소입니다.',
   'kasl.accounts.field.email.editHelp':
-    '주소를 변경하면 새 주소로 확인 이메일을 보내고 확인된 이전 주소에도 변경 사실을 알립니다. 확인할 때까지 "확인 전"으로 보입니다. 이 계정에 앞서 보낸 초대 링크와 재설정 링크는 무효가 됩니다. 초대를 기다리는 계정에는 확인 이메일 대신 초대 링크를 새 주소로 다시 보냅니다.',
+    '주소를 변경하면 새 주소로 확인 이메일을 보내고 확인된 이전 주소에도 변경 사실을 알립니다. 확인할 때까지 "확인 전"으로 표시됩니다. 이 계정에 앞서 보낸 초대 링크와 재설정 링크는 무효가 됩니다. 초대를 기다리는 계정에는 확인 이메일 대신 초대 링크를 새 주소로 다시 보냅니다.',
   'kasl.accounts.field.role.choose': '선택',
   'kasl.accounts.field.role.can': '이 역할로 할 수 있는 일: {menus}',
   'kasl.accounts.field.role.none': '이 역할에는 아직 권한이 없습니다.',
@@ -89,7 +89,7 @@ export const koManage = defineMessages({
   'kasl.accounts.field.expiry.date': '기한 정함',
   'kasl.accounts.field.expiresOn.required': '사용 기한(마지막 날)을 입력해 주세요.',
   'kasl.accounts.field.expiresOn.past':
-    '사용 기한은 오늘이나 그 뒤 날짜로 입력해 주세요. 지금 바로 막으려면 계정 정지를 사용합니다.',
+    '사용 기한은 오늘이나 그 뒤 날짜로 입력해 주세요. 지금 바로 차단하려면 계정 정지를 사용합니다.',
   'kasl.accounts.superAdmin.noExpiry': '최고관리자 계정에는 사용 기한을 설정하지 않습니다.',
   'kasl.accounts.field.reason': '부여 사유',
   'kasl.accounts.field.reason.help':
@@ -106,7 +106,7 @@ export const koManage = defineMessages({
   'kasl.accounts.role.done': '{name} 계정의 역할을 변경했습니다: {role}',
   'kasl.accounts.suspend.title': '계정 정지',
   'kasl.accounts.suspend.offboarding':
-    '이 사람이 퇴직하거나 업무가 바뀌었다면 그날 바로 정지하거나 역할을 변경합니다. 변경 내역은 감사 로그에 3년 동안 남습니다.',
+    '이 사람이 퇴직하거나 업무가 변경되었다면 그날 바로 정지하거나 역할을 변경합니다. 변경 내역은 감사 로그에 3년 동안 남습니다.',
   'kasl.accounts.suspend.offboarding.subject': '퇴직·업무 변경',
   'kasl.accounts.suspend.offboarding.basis.article': '제5조 ②',
   'kasl.accounts.suspend.offboarding.basis.summary':
@@ -128,7 +128,7 @@ export const koManage = defineMessages({
   'kasl.accounts.resend.done': '{name} 계정에 초대 이메일을 다시 보냈습니다.',
   'kasl.accounts.reset.title': '재설정 링크 발급',
   'kasl.accounts.reset.warning':
-    '재설정 링크를 발급하면 즉시 이 계정의 패스키와 복구 코드가 모두 무효가 되고, 로그인한 기기에서 로그아웃됩니다. 패스키를 모두 잃었거나 계정을 빼앗긴 것으로 보일 때만 사용합니다.',
+    '재설정 링크를 발급하면 즉시 이 계정의 패스키와 복구 코드가 모두 무효가 되고, 로그인한 기기에서 로그아웃됩니다. 패스키를 모두 분실했거나 계정을 빼앗긴 것으로 보일 때만 사용합니다.',
   'kasl.accounts.reset.body':
     '{name} 계정의 패스키와 복구 코드를 즉시 무효로 하고, 이 계정의 이메일로 재설정 링크를 보냅니다. 되돌릴 수 없습니다.',
   'kasl.accounts.reset.done':
@@ -141,9 +141,9 @@ export const koManage = defineMessages({
   'kasl.accounts.terminate.body': '{name} 계정이 로그인한 모든 기기에서 로그아웃시킵니다.',
   'kasl.accounts.terminate.done': '{count}개 기기에서 로그아웃시켰습니다.',
   'kasl.accounts.self.role':
-    '스스로 권한을 높이는 것을 막기 위해 자기 역할은 변경할 수 없습니다. 다른 최고관리자에게 요청해 주세요.',
+    '스스로 권한을 높이는 것을 방지하기 위해 자기 역할은 변경할 수 없습니다. 다른 최고관리자에게 요청해 주세요.',
   'kasl.accounts.self.suspend':
-    '실수로 자기 계정을 잠그는 것을 막기 위해 자기 계정은 정지할 수 없습니다. 다른 최고관리자에게 요청해 주세요.',
+    '실수로 자기 계정을 잠그는 것을 방지하기 위해 자기 계정은 정지할 수 없습니다. 다른 최고관리자에게 요청해 주세요.',
   'kasl.accounts.self.reset': '자기 계정의 패스키와 복구 코드는 내 계정에서 관리합니다.',
   'kasl.accounts.lastSuperAdmin':
     '최고관리자가 한 명도 없으면 사이트를 관리할 수 없으므로 마지막 최고관리자는 정지하거나 다른 역할로 변경할 수 없습니다. 먼저 다른 최고관리자를 만들어 주세요.',
@@ -153,7 +153,7 @@ export const koManage = defineMessages({
   'kasl.roles.description':
     '역할은 메뉴별·동작별 권한의 묶음입니다. 계정에는 역할 하나를 줍니다. 업무에 필요한 권한만 줍니다.',
   'kasl.roles.create': '역할 만들기',
-  'kasl.roles.create.body': '새 역할은 아무 권한 없이 시작합니다. 필요한 권한만 켜 주세요.',
+  'kasl.roles.create.body': '새 역할은 아무 권한 없이 시작합니다. 필요한 권한만 활성화해 주세요.',
   'kasl.roles.create.submit': '역할 만들기',
   'kasl.roles.create.reasonBody': '새 역할을 만듭니다. 이 역할이 필요한 사유를 입력해 주세요.',
   'kasl.roles.create.done': '{name} 역할을 만들었습니다.',
@@ -186,12 +186,12 @@ export const koManage = defineMessages({
     '다음 기능은 최고관리자만 사용할 수 있고 다른 역할에 나눠 줄 수 없습니다.',
   'kasl.roles.grid.caption': '메뉴와 동작별 권한',
   'kasl.roles.grid.summary':
-    '행은 메뉴, 열은 동작입니다. 셀을 켜면 해당 메뉴에서 해당 동작을 할 수 있습니다. 화살표 키로 셀 사이를 이동할 수 있습니다.',
+    '행은 메뉴, 열은 동작입니다. 셀을 활성화하면 해당 메뉴에서 해당 동작을 할 수 있습니다. 화살표 키로 셀 사이를 이동할 수 있습니다.',
   'kasl.roles.grid.help':
-    '조회를 켜야 메뉴가 보입니다. 메뉴가 사용하지 않는 동작의 셀은 비어 있습니다.',
+    '조회를 활성화해야 메뉴가 표시됩니다. 메뉴가 사용하지 않는 동작의 셀은 비어 있습니다.',
   'kasl.roles.grid.viewRequired': '등록·수정·삭제·다운로드 권한에는 조회가 함께 필요합니다.',
   'kasl.roles.grid.exposureView':
-    '{menu}의 조회 권한이 있으면 점검에 걸린 회원 글 가운데 처리할 일이 남은 글의 내용을 열어 볼 수 있습니다. 글에 개인정보가 들어 있을 수 있어 열 때마다 접속기록에 남습니다. 이 업무를 맡은 사람에게만 주세요.',
+    '{menu}의 조회 권한이 있으면 점검에 걸린 회원 글 가운데 처리할 일이 남은 글의 내용을 열어 볼 수 있습니다. 글에 개인정보가 들어 있을 수 있어 열 때마다 접속기록에 남습니다. 이 업무를 담당하는 사람에게만 주세요.',
   'kasl.roles.grid.menu': '메뉴',
   'kasl.roles.grid.rowAll': '모든 동작',
   'kasl.roles.grid.rowAllOf': '{menu}의 모든 동작',
@@ -213,7 +213,7 @@ export const koManage = defineMessages({
   'kasl.roles.grid.unused': '사용 안 함',
   'kasl.roles.copy.field': '기존 역할의 권한으로 시작',
   'kasl.roles.copy.help':
-    '선택한 역할의 권한을 아래 표에 채웁니다. 채운 뒤 필요 없는 권한은 끄고 필요한 권한만 켜 주세요. 선택한 역할은 바뀌지 않습니다.',
+    '선택한 역할의 권한을 아래 표에 채웁니다. 채운 뒤 필요 없는 권한은 비활성화하고 필요한 권한만 활성화해 주세요. 선택한 역할은 변경되지 않습니다.',
   'kasl.roles.copy.none': '선택하지 않음(권한 없이 시작)',
   'kasl.roles.grid.selected': '선택한 권한: {count}개',
   'kasl.roles.grid.empty': '등록된 메뉴가 없습니다.',
@@ -245,7 +245,7 @@ export const koManage = defineMessages({
     '"최고관리자 전용"으로 표시한 메뉴입니다. 역할에 배정되지 않아도 대시보드에 알리지 않습니다. 다른 관리자도 사용하게 되면 표시를 해제하고 역할에 권한을 줍니다.',
   'kasl.roles.superAdminOnly.mark': '{menu}: 최고관리자 전용으로 표시',
   'kasl.roles.superAdminOnly.markBody':
-    '{menu} 메뉴를 최고관리자 전용 메뉴로 표시합니다. 대시보드의 "역할에 배정되지 않은 메뉴" 알림에서 제외되고, 권한은 바뀌지 않습니다. 사유는 감사 로그에 남습니다.',
+    '{menu} 메뉴를 최고관리자 전용 메뉴로 표시합니다. 대시보드의 "역할에 배정되지 않은 메뉴" 알림에서 제외되고, 권한은 변경되지 않습니다. 사유는 감사 로그에 남습니다.',
   'kasl.roles.superAdminOnly.markAction': '표시',
   'kasl.roles.superAdminOnly.unmark': '{menu}: 표시 해제',
   'kasl.roles.superAdminOnly.unmarkBody':
@@ -259,6 +259,6 @@ export const koManage = defineMessages({
     '이 역할에는 현재 없는 메뉴나 동작의 권한이 남아 있습니다: {permissions}. 권한 판정에는 사용되지 않습니다. 정리하거나 역할을 저장하면 삭제됩니다.',
   'kasl.roles.orphaned.action': '남은 권한 정리',
   'kasl.roles.orphaned.reasonBody':
-    '없어진 메뉴의 남은 권한을 삭제합니다. 현재 사용하는 권한은 바뀌지 않습니다.',
+    '없어진 메뉴의 남은 권한을 삭제합니다. 현재 사용하는 권한은 변경되지 않습니다.',
   'kasl.roles.orphaned.done': '{name} 역할의 남은 권한을 정리했습니다.',
 });

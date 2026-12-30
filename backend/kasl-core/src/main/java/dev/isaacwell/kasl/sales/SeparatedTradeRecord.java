@@ -49,11 +49,11 @@ public record SeparatedTradeRecord(long sourceId, Set<TradeRecordKind> kinds, St
                 .collect(Collectors.toSet());
         if (periods.size() != 1) {
             throw new IllegalArgumentException(
-                    "분리 보관하는 거래 기록 하나에는 보존 기간이 같은 종류만 하나 이상 적을 수 있습니다. 기간이 다르면 기록을 나누세요: " + kinds);
+                    "분리 보관하는 거래 기록 하나에는 보존 기간이 같은 종류만 하나 이상 지정할 수 있습니다. 기간이 다르면 기록을 나누세요: " + kinds);
         }
         if (fields.stream()
                 .anyMatch(RetainedField::secret)) {
-            throw new IllegalArgumentException("분리 보관하는 거래 기록에는 암호화해야 하는 값을 넣지 않습니다. 보존할 필요가 없는 값이면 빼세요");
+            throw new IllegalArgumentException("분리 보관하는 거래 기록에는 암호화해야 하는 값을 저장하지 않습니다. 보존할 필요가 없는 값이면 제외하세요");
         }
     }
 

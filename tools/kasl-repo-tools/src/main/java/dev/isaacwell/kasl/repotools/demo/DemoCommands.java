@@ -1,6 +1,5 @@
 package dev.isaacwell.kasl.repotools.demo;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -13,6 +12,7 @@ import dev.isaacwell.kasl.devtools.core.Command;
 import dev.isaacwell.kasl.devtools.core.Context;
 import dev.isaacwell.kasl.devtools.core.DevToolException;
 import dev.isaacwell.kasl.devtools.core.FrontendModules;
+import dev.isaacwell.kasl.devtools.core.InstalledModules;
 import dev.isaacwell.kasl.devtools.core.Section;
 import dev.isaacwell.kasl.devtools.core.Tools;
 import dev.isaacwell.kasl.devtools.core.Workspace;
@@ -62,13 +62,13 @@ public final class DemoCommands {
     }
 
     /** 데모의 {@code start}·{@code restart} 설정: 빌드는 데모 프론트까지 만들어 jar에 넣는다. */
-    public static DevAppSettings settings(Path root, Path gradlew, String npm, boolean installed) {
-        RunDevSettings dev = RepoRunDevCommand.settings(root, gradlew, npm, installed);
+    public static DevAppSettings settings(Path root, Path gradlew, String npm, InstalledModules.State modules) {
+        RunDevSettings dev = RepoRunDevCommand.settings(root, gradlew, npm, modules);
         Path frontend = root.resolve("frontend");
         List<RunDevSettings.Step> prepare = new ArrayList<>();
-        if (!installed) {
+        if (modules != InstalledModules.State.CURRENT) {
             prepare.add(new RunDevSettings.Step(FrontendModules.ciCommand(npm), frontend, FrontendModules.notice(root,
-                    frontend)));
+                    frontend, modules)));
         }
         prepare.add(new RunDevSettings.Step(List.of("node", frontend.resolve("scripts/link-demo-site.js")
                 .toString()), root));
@@ -88,8 +88,8 @@ public final class DemoCommands {
         Tools.require("node");
         Tools.require(Tools.npm());
         Path root = context.root();
-        return new DevApp(context, settings(root, Tools.gradlew(root), Tools.npm(), Files.isDirectory(root.resolve(
-                "frontend/node_modules"))));
+        return new DevApp(context,
+                settings(root, Tools.gradlew(root), Tools.npm(), FrontendModules.state(root.resolve("frontend"))));
     }
 
     private static int start(Context context, List<String> args) throws InterruptedException {

@@ -11,12 +11,15 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.core.simple.JdbcClient.StatementSpec;
 
@@ -79,6 +82,22 @@ public class MemberRepository {
                 .param("id", id)
                 .query(MemberRepository::map)
                 .optional();
+    }
+
+    /**
+     * 여러 회원의 지금 닉네임. 상태로 거르지 않는다. 탈퇴한 회원은 행이 없어 결과에도 없다.
+     */
+    public Map<Long, String> nicknames(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> nicknames = new HashMap<>();
+        jdbcClient.sql("SELECT id, nickname FROM kasl.member WHERE id IN (:ids)")
+                .param("ids", Set.copyOf(ids))
+                .query((RowCallbackHandler) result -> {
+                    nicknames.put(result.getLong("id"), result.getString("nickname"));
+                });
+        return Map.copyOf(nicknames);
     }
 
     /**

@@ -6,12 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { InquiryView } from '../src/api/types.ts';
 import { type SiteConfig, defaultSiteConfig } from '../src/config/site-config.ts';
 import { createPublicRoutes } from '../src/routing/createPublicRoutes.tsx';
-import {
-  FORM_REPLY_LINKS_URL,
-  FORM_REPLY_PATH,
-  FORM_REPLY_VIEW_URL,
-  createFormReplyRoutes,
-} from '../src/site/FormReply.tsx';
+import { FORM_REPLY_LINKS_URL, FORM_REPLY_VIEW_URL } from '../src/site/FormReply.tsx';
+import { FORM_REPLY_PATH, createFormReplyRoutes } from '../src/site/form-reply-routes.tsx';
 import { clearLinkToken } from '../src/site/link-token.ts';
 
 /*

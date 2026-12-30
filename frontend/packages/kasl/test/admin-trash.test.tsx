@@ -453,13 +453,13 @@ describe('복구', () => {
     choose('봄 행사 팝업', '복구');
 
     const dialog = within(screen.getByRole('alertdialog', { name: '복구' }));
-    expect(dialog.getByText(/복구하면 삭제하기 전처럼 방문자에게 다시 보입니다\./)).toBeDefined();
+    expect(dialog.getByText(/복구하면 삭제하기 전처럼 방문자에게 다시 표시됩니다\./)).toBeDefined();
     expect(dialog.queryByText(/다시 공개되지 않습니다/)).toBeNull();
     fireEvent.click(dialog.getByRole('button', { name: '복구' }));
 
     expect(
       (await notice()).getByText(
-        '"봄 행사 팝업"을 복구했습니다. 방문자에게 다시 보일 수 있습니다.',
+        '"봄 행사 팝업"을 복구했습니다. 방문자에게 다시 표시될 수 있습니다.',
       ),
     ).toBeDefined();
   });

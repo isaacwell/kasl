@@ -65,7 +65,7 @@ test('정지된 회원이 로그인 화면에서 댓글을 지우고 글과 함�
 
   // 회원: 로그인은 되지 않지만 본인 확인을 마친 화면이 열린다
   await memberLogin(member, email);
-  await main(member).getByRole('button', { name: '내가 쓴 글·댓글 삭제, 회원 탈퇴' }).click();
+  await main(member).getByRole('button', { name: '내가 작성한 글·댓글 삭제, 회원 탈퇴' }).click();
   await expect(h1(member, '이용이 정지된 계정')).toBeFocused();
   expect((await member.request.get('/api/member/me')).status()).toBe(401);
   await expect(main(member)).toContainText(title);

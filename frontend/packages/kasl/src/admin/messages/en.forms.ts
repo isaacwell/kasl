@@ -68,7 +68,7 @@ export const enFormsAdmin: Dictionary<typeof koFormsAdmin> = {
   'kasl.popupZone.field.locale.fixed': 'Language: {language}',
   'kasl.popupZone.field.period': 'Posting period',
   'kasl.popupZone.field.period.help':
-    'Enter Korea Standard Time (KST). A new notice is filled in to start at 00:00 today.',
+    'Enter Korea Standard Time (KST). A new notice is filled in to start at 00:00 today. If you set an end, the end date follows the start date (or today, if the start date has passed) until you change it yourself.',
   'kasl.popupZone.field.endsMode': 'End of posting',
   'kasl.popupZone.field.endsMode.none': 'Until taken down',
   'kasl.popupZone.field.endsMode.date': 'Set an end',

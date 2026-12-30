@@ -8,7 +8,7 @@ import {
   useSearchTitle,
 } from '@isaacwell/kasl/site';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { type SyntheticEvent, useEffect } from 'react';
+import { type SyntheticEvent, useEffect, useId } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { i18n } from '../../i18n.ts';
 import {
@@ -35,7 +35,8 @@ const SEARCH_MAX = 100;
  * 견본 게시물 목록 (`/example-posts`, 데이터 페이지). 쪽 번호(`?page=`)와 검색어(`?q=`)는 주소에 둔다:
  * 주소로 그 쪽을 바로 열 수 있고, 2쪽부터는 탭 제목에 쪽 번호가 붙는다(코어가 붙인다, KWCAG 6.4.2).
  *
- * 쪽 번호나 검색어가 바뀌는 것은 같은 페이지 안의 변화다: 초점을 옮기지 않고 결과를 `aria-live`로 알린다.
+ * 검색어가 바뀌는 것은 같은 페이지 안의 변화다: 초점을 옮기지 않고 결과를 `aria-live`로 알린다. 쪽을 넘기면 `PageNav`가 목록의
+ * 처음(`listId`)으로 스크롤과 초점을 옮긴다.
  */
 export function ExamplePostListPage() {
   const t = useT(i18n);
@@ -43,6 +44,7 @@ export function ExamplePostListPage() {
   const to = useLocalePath();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const listId = useId();
   const page = pageNumberOf(searchParams);
   const q = searchParams.get('q') ?? '';
   // 검색 결과의 문서 제목("'검색어' 검색 결과 - 목록"). 서버의 첫 HTML은 `PageMeta.withSearch`가 같은 제목을 넣는다
@@ -78,7 +80,7 @@ export function ExamplePostListPage() {
       announce(t('site.example-post.public.noSuchPage'));
       return;
     }
-    // 같은 페이지 안의 변화(쪽 이동, 검색)를 화면 낭독기에 알린다. 초점은 그대로 둔다
+    // 같은 페이지 안의 변화(쪽 이동, 검색)를 화면 낭독기에 알린다
     announce(
       q.trim() === ''
         ? t('site.example-post.public.summary', { count: total, page: shownPage })
@@ -142,7 +144,7 @@ export function ExamplePostListPage() {
           {t('site.example-post.public.searchSubmit')}
         </button>
       </form>
-      <p className="text-text-muted mb-4">
+      <p id={listId} className="text-text-muted mb-4">
         {q.trim() === ''
           ? t('site.example-post.public.total', { count: totalItems })
           : t('site.example-post.public.searchTotal', { q: q.trim(), count: totalItems })}
@@ -183,7 +185,12 @@ export function ExamplePostListPage() {
           ))}
         </ul>
       )}
-      <PageNav page={page} pageCount={totalPages} hrefOf={(target) => hrefOf(target)} />
+      <PageNav
+        page={page}
+        pageCount={totalPages}
+        hrefOf={(target) => hrefOf(target)}
+        listId={listId}
+      />
       <p className="mt-8">
         <Link to={to(EXAMPLE_POST_TAGS_PATH)} className={standaloneLinkClass}>
           {t('site.example-post.tags.all')}

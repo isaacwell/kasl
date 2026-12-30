@@ -36,7 +36,7 @@ export function kaslRecording() {
 }
 
 /**
- * `KASL_E2E_STACK` 파일(사이트의 `./kasl test e2e`·`./kasl start`, KASL 저장소의 `./kasl-repo test e2e demo`·`./kasl-repo demo start`가 쓴다)을 읽어 환경 변수로 옮긴다.
+ * `KASL_E2E_STACK` 파일(사이트의 `./kasl test e2e`, KASL 저장소의 `./kasl-repo test e2e demo`가 작성한다. `start`로 실행한 서버에는 이 파일이 없다)을 읽어 환경 변수로 옮긴다.
  *
  * @returns {Record<string, string>}
  */

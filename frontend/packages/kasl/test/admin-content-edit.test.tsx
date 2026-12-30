@@ -614,7 +614,7 @@ describe('저장 실패 잇기', () => {
 
     expect(
       await within(screen.getByRole('group', { name: /본문/ })).findByText(
-        /^설명이 필요한 이미지가 1개 있어 공개할 수 없습니다\. 공개 중인 글에는 설명이 끝나지 않은 이미지를 넣을 수 없습니다\./,
+        /^설명이 필요한 이미지가 1개 있어 공개할 수 없습니다\. 공개 중인 글에는 설명이 끝나지 않은 이미지를 추가할 수 없습니다\./,
       ),
     ).toBeDefined();
     expect(editor.goToIssue).toHaveBeenCalledExactlyOnceWith(requested);
@@ -632,7 +632,7 @@ describe('저장 실패 잇기', () => {
 
     expect(
       await within(screen.getByRole('group', { name: /본문/ })).findByText(
-        /^공개 중인 글에는 설명을 요청한 이미지\(2개\)를 넣을 수 없어 저장하지 못했습니다\./,
+        /^공개 중인 글에는 설명을 요청한 이미지\(2개\)를 추가할 수 없어 저장하지 못했습니다\./,
       ),
     ).toBeDefined();
     expect(editor.goToIssue).toHaveBeenCalledExactlyOnceWith(requested);
@@ -943,7 +943,7 @@ describe('순서 저장', () => {
 
     expect(
       within(await screen.findByRole('alertdialog')).getByText(
-        /목록이 다릅니다\. 목록을 다시 불러왔으니 확인한 뒤 다시 옮겨 주세요\./,
+        /목록이 다릅니다\. 목록을 다시 불러왔으니 확인한 뒤 다시 이동해 주세요\./,
       ),
     ).toBeDefined();
     expect(backend.bodyOf('PUT /api/admin/items/order')).toEqual({ ids: [1, 3, 2] });
@@ -1027,7 +1027,7 @@ describe('미리 보기 틀', () => {
     expect(banner.getByText('임시 저장')).toBeDefined();
     expect(
       banner.getByText(
-        '방문자에게 보일 모습입니다. 이 화면은 관리자에게만 보입니다. 지금은 임시 저장 상태라 방문자에게 보이지 않습니다.',
+        '방문자에게 표시될 모습입니다. 이 화면은 관리자에게만 표시됩니다. 지금은 임시 저장 상태라 방문자에게 표시되지 않습니다.',
       ),
     ).toBeDefined();
     expect(banner.getByText(/임시 주소입니다\(약 10분\)/)).toBeDefined();
@@ -1150,17 +1150,17 @@ describe('첨부 파일과 이미지 자리', () => {
     expect(await screen.findByText(/권장 크기: 가로 800px 이상\./)).toBeDefined();
   });
 
-  it('휴지통으로 옮기기 전에 공개가 내려가는 것과 되살릴 수 있다는 것을 알린다(보관 일수는 적지 않는다)', async () => {
+  it('휴지통으로 이동 전에 공개가 내려가는 것과 되살릴 수 있다는 것을 알린다(보관 일수는 적지 않는다)', async () => {
     mount('/files', { [SLOTS]: () => json(200, slots()) });
     await heading('파일');
     fireEvent.click(screen.getByRole('button', { name: '삭제' }));
 
-    const dialog = within(screen.getByRole('alertdialog', { name: '휴지통으로 옮기기' }));
-    const text = dialog.getByText(/"겨울 행사 안내"를 휴지통으로 옮깁니다\./).textContent;
+    const dialog = within(screen.getByRole('alertdialog', { name: '휴지통으로 이동' }));
+    const text = dialog.getByText(/"겨울 행사 안내"를 휴지통으로 이동합니다\./).textContent;
     expect(text).toContain('공개가 내려갑니다');
     expect(text).toContain('보관 기간이 지나면 영구 삭제됩니다');
     expect(text).not.toMatch(/\d+일/);
-    fireEvent.click(dialog.getByRole('button', { name: '휴지통으로 옮기기' }));
+    fireEvent.click(dialog.getByRole('button', { name: '휴지통으로 이동' }));
 
     expect(stage.submitted).toBe(1);
     expect(screen.queryByRole('alertdialog')).toBeNull();

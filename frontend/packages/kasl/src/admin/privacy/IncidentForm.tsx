@@ -14,7 +14,6 @@ import {
 } from '../AdminForm.tsx';
 import { kstLocal, kstLocalInstant } from '../content/kst.ts';
 import { DateTimeField } from '../DateTimeField.tsx';
-import { LEGAL_NOTICES_URL, useSiteApi } from '../site/site-api.ts';
 import {
   INCIDENT_ANSWERS,
   INCIDENT_GROUPS,
@@ -37,6 +36,9 @@ import {
 } from './incidents-api.ts';
 import { type FieldValues, useFieldErrors } from './field-errors.ts';
 import { useLawBasis } from '../legal-basis.ts';
+import { LinkedIntrusionNotice } from './IncidentIntrusionLink.tsx';
+import { ProviderConflictNotice } from './ProviderConflictNotice.tsx';
+import { type ProviderFacts, useSiteLegalFacts } from './provider-facts.ts';
 import { ReportPlace } from './ReportPlace.tsx';
 import { HelpParagraph } from '../../ui/form.tsx';
 
@@ -162,31 +164,20 @@ export const asksConfirmedAt = (
   original !== null &&
   (original.kind === 'POSSIBILITY' || original.breachConfirmedAt !== null);
 
-/** 이 사이트의 법적 성격과 입력 확인에 쓰는 법정 값. 민감정보를 다루는 기관인지는 신고 기준을, 영리인지는 침해사고 신고의 의무를 정한다. 불러오지 못하면 엄격한 쪽으로 본다 */
-export interface LegalFacts {
+/** 이 사이트의 법적 성격과 입력 확인에 사용하는 법정 값. 민감정보를 다루는 사이트인지는 신고 기준을, 정보통신서비스 제공자인지는 침해사고 신고의 의무를 정한다 */
+export interface LegalFacts extends ProviderFacts {
   sensitive: boolean;
-  commercial: boolean;
   rules: IncidentRules;
 }
 
 export function useLegalFacts(): LegalFacts | null {
-  const api = useSiteApi();
   const incidents = usePrivacyIncidentsApi();
-  const notices = useQuery({
-    queryKey: apiKey(LEGAL_NOTICES_URL),
-    queryFn: ({ signal }) => api.legalNotices(signal),
-    retry: false,
-  });
+  const site = useSiteLegalFacts();
   const rules = useQuery({
     queryKey: apiKey(PRIVACY_INCIDENT_PROFILE_URL),
     queryFn: ({ signal }) => incidents.profile(signal),
   });
-  if (notices.isPending || rules.data === undefined) return null;
-  return {
-    sensitive: notices.data?.sensitive ?? true,
-    commercial: notices.data?.commercial ?? true,
-    rules: rules.data,
-  };
+  return site === null || rules.data === undefined ? null : { ...site, rules: rules.data };
 }
 
 const HOUR = 3_600_000;
@@ -199,6 +190,7 @@ function lateReports(
   values: IncidentValues,
   rules: IncidentRules,
   original: PrivacyIncident | null,
+  linked: boolean,
 ): Extract<LateDuty, 'report' | 'intrusion'>[] {
   const known = kstLocalInstant(values.knownAt);
   if (known === null) return [];
@@ -216,6 +208,7 @@ function lateReports(
     values.reportStatus === 'REPORTED' &&
     at(values.reportedAt, leakKnown, rules.reportDeadlineHours);
   const intrusion =
+    !linked &&
     values.externalIntrusion !== 'NO' &&
     values.intrusionReportStatus === 'REPORTED' &&
     at(values.intrusionReportedAt, known, rules.intrusionReportDeadlineHours);
@@ -232,6 +225,10 @@ const subjectsOf = (values: IncidentValues, original: PrivacyIncident | null) =>
   return entered !== null && entered >= least ? entered : (original?.tally.mostSubjects ?? 0);
 };
 
+/** 침해사고 기록과 연결한 사고인지. 연결했으면 침해사고 신고 입력란을 묻지 않는다 */
+const isLinked = (original: PrivacyIncident | null): boolean =>
+  original !== null && original.intrusionIncidentId !== null;
+
 /**
  * 칸의 값을 확인해 요청으로 만든다(`version`은 부르는 쪽이 붙인다). 서버의 검사(`PrivacyIncidents.check`)와 같은 규칙이다.
  * 틀렸으면 오류를 돌려준다
@@ -245,9 +242,13 @@ export function readIncident(
     now: number;
     /** 고치기 전의 사고. 새로 기록하면 null */
     original: PrivacyIncident | null;
+    /** 새로 기록하면서 연결할 침해사고 기록. 연결하면 침해사고 신고는 그 기록에서만 관리한다 */
+    intrusionIncidentId?: number | null;
   },
 ): { request: Omit<IncidentRequest, 'version'> } | { errors: IncidentErrors } {
   const errors: IncidentErrors = {};
+  const linkTo = context.intrusionIncidentId ?? null;
+  const linked = linkTo !== null || isLinked(context.original);
   const title = values.title.trim();
   if (title === '') errors.title = t('kasl.privacyIncidents.error.title');
   if (values.kind === '') errors.kind = t('kasl.privacyIncidents.error.kind');
@@ -306,7 +307,8 @@ export function readIncident(
   } else if (values.reportStatus === 'MITIGATED' && reportNote === '') {
     errors.reportNote = t('kasl.privacyIncidents.error.reportMitigatedNote');
   }
-  const intrusionExpected = values.externalIntrusion !== '' && values.externalIntrusion !== 'NO';
+  const intrusionExpected =
+    !linked && values.externalIntrusion !== '' && values.externalIntrusion !== 'NO';
   const intrusionNote = values.intrusionReportNote.trim();
   let intrusionReportedAt: string | null = null;
   if (intrusionExpected) {
@@ -322,7 +324,10 @@ export function readIncident(
     }
   }
   const lateReason = values.lateReason.trim();
-  if (lateReports(values, context.rules, context.original).length > 0 && lateReason === '') {
+  if (
+    lateReports(values, context.rules, context.original, linked).length > 0 &&
+    lateReason === ''
+  ) {
     errors.lateReason = t('kasl.privacyIncidents.error.lateReason');
   }
   if (Object.keys(errors).length > 0 || values.kind === '' || knownAt === null) return { errors };
@@ -351,6 +356,7 @@ export function readIncident(
       intrusionReportedAt,
       intrusionReportNote: intrusionExpected ? optional(intrusionNote) : null,
       lateReason: optional(lateReason),
+      intrusionIncidentId: linkTo,
     },
   };
 }
@@ -456,7 +462,8 @@ export function IncidentFields({
   };
   const { refFor } = refs;
   const showReport = parts.report || REPORT_FIELDS.some((field) => errors[field] !== undefined);
-  const late = lateReports(values, facts.rules, original);
+  const linked = isLinked(original);
+  const late = lateReports(values, facts.rules, original, linked);
   const required = reportRequired(
     {
       kind: values.kind,
@@ -476,7 +483,8 @@ export function IncidentFields({
       status === 'PENDING' ||
       status === values.reportStatus,
   );
-  const intrusionExpected = values.externalIntrusion !== '' && values.externalIntrusion !== 'NO';
+  const intrusionExpected =
+    !linked && values.externalIntrusion !== '' && values.externalIntrusion !== 'NO';
   const answerOptions = INCIDENT_ANSWERS.map((answer) => ({
     value: answer,
     label: t(`kasl.privacyIncidents.answer.${answer}`),
@@ -786,6 +794,9 @@ export function IncidentFields({
               />
             )}
           </fieldset>
+          {original !== null && original.intrusionIncidentId !== null && (
+            <LinkedIntrusionNotice intrusionIncidentId={original.intrusionIncidentId} />
+          )}
           {intrusionExpected && (
             <fieldset
               className="border-line rounded-card flex flex-col gap-4 border p-4"
@@ -794,6 +805,7 @@ export function IncidentFields({
               <legend className="px-1 font-bold">
                 {t('kasl.privacyIncidents.intrusion.legend')}
               </legend>
+              <ProviderConflictNotice conflict={facts.providerConflict} />
               <HelpParagraph
                 subject={t('kasl.privacyIncidents.intrusion.legend')}
                 basis={lawBasis(
@@ -803,7 +815,7 @@ export function IncidentFields({
                 )}
               >
                 {t(
-                  facts.commercial
+                  facts.provider
                     ? 'kasl.privacyIncidents.intrusion.duty'
                     : 'kasl.privacyIncidents.intrusion.voluntary',
                 )}
@@ -821,9 +833,26 @@ export function IncidentFields({
               >
                 <span data-kasl-incident-user-notice="">
                   {t(
-                    facts.commercial
+                    facts.provider
                       ? 'kasl.privacyIncidents.intrusion.userNotice'
                       : 'kasl.privacyIncidents.intrusion.userNotice.voluntary',
+                  )}
+                </span>
+              </HelpParagraph>
+              {/* 신고한 뒤의 제출(정보통신망법 제48조의10 ②, 시행령 제60조의16): 신고만 하고 잊지 않게 신고 칸 옆에 둔다 */}
+              <HelpParagraph
+                subject={t('kasl.privacyIncidents.intrusion.relief.subject')}
+                basis={lawBasis(
+                  'networkActDecree',
+                  t('kasl.privacyIncidents.intrusion.relief.basis.article'),
+                  t('kasl.privacyIncidents.intrusion.relief.basis.summary'),
+                )}
+              >
+                <span data-kasl-incident-relief="">
+                  {t(
+                    facts.provider
+                      ? 'kasl.privacyIncidents.intrusion.relief'
+                      : 'kasl.privacyIncidents.intrusion.relief.voluntary',
                   )}
                 </span>
               </HelpParagraph>

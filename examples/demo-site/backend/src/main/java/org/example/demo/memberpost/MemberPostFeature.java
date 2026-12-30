@@ -3,6 +3,7 @@ package org.example.demo.memberpost;
 import dev.isaacwell.kasl.files.FileOwnerType;
 import dev.isaacwell.kasl.files.StoredFiles;
 import dev.isaacwell.kasl.member.MemberBodies;
+import dev.isaacwell.kasl.member.MemberLookup;
 import dev.isaacwell.kasl.member.MemberOnlyPages;
 import dev.isaacwell.kasl.policy.MemberNickname;
 import dev.isaacwell.kasl.policy.PersonalDataProcessing;
@@ -70,13 +71,15 @@ public class MemberPostFeature {
 
     /**
      * 자동 삭제 보류를 회원 글 하나에 직접 걸 수 있게 한다. 댓글의 보류는 원글을 붙잡지 않으므로 영장·요청서가 원글도 덮으면 이 종류로 건다. 회원에 건 보류는 등록하지 않아도 그 회원이 쓴 글을
-     * 덮는다. 보류 등록 화면에서 회원 글을 제목·작성자 이름으로 찾는다: 종류는 찾기 없이 만들 수 없다.
+     * 덮는다. 보류 등록 화면에서 회원 글을 제목으로 찾고 결과에 글쓴이의 지금 닉네임을 함께 보인다: 종류는 찾기 없이 만들 수 없다. 글쓴이로 찾으려면 회원을 찾아 회원에 건다.
      */
     @Bean
-    RetentionHoldType memberPostRetentionType(JdbcClient jdbcClient, StoredFiles files, MemberBodies bodies) {
+    RetentionHoldType memberPostRetentionType(JdbcClient jdbcClient, MemberPostRepository repository,
+            MemberLookup members, StoredFiles files, MemberBodies bodies) {
         // 영장·법령 근거의 보류는 등록하는 순간 글과 이미지의 사본을 뜬다: 사본을 내주는 쪽 없이는 종류를 만들 수 없다
         return RetentionHoldType.of(TYPE, NAME_KEY, HoldTargetReauth.NOT_REQUIRED,
-                RetentionHoldTargetSearch.sql(jdbcClient, MemberPostRepository.HOLD_SEARCH_SQL),
+                new MemberPostHoldTargetSearch(RetentionHoldTargetSearch.sql(jdbcClient,
+                        MemberPostRepository.HOLD_SEARCH_SQL), repository, members),
                 new MemberPostHoldSnapshots(jdbcClient, files, bodies));
     }
 
@@ -89,6 +92,12 @@ public class MemberPostFeature {
         return RetentionTables.heldBy(memberPostRetentionType, TABLE);
     }
 
+    /** 새 글 알림 설정의 보관 성격. */
+    @Bean
+    RetentionTables memberPostNoticeRetentionTables() {
+        return RetentionTables.notHeld("회원의 새 글 알림 설정: 설정 값이다", MemberPostNotices.TABLE);
+    }
+
     /**
      * 처리방침에 적을 처리 내용: 회원이 쓴 글의 저장과 게시. 목록과 상세가 글쓴이의 닉네임을 다른 회원에게 보인다. 글은 {@code messages/site/member-post.properties}의
      * {@code site.member-post.policy.*}에 있고, 저장하는 열이나 삭제 규칙을 고치면 함께 고친다.
@@ -98,7 +107,8 @@ public class MemberPostFeature {
         return PersonalDataProcessing
                 .of(TYPE, ProcessingBasis.CONTRACT, ProcessingSubjects.SITE_USERS, MemberNickname.SHOWN_TO_OTHERS,
                         "site.member-post.policy")
-                .withTables(TABLE);
+                .withTables(TABLE, MemberPostNotices.TABLE)
+                .withEmails();
     }
 
     /**

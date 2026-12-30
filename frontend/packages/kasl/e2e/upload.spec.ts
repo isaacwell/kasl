@@ -108,7 +108,7 @@ test.describe('이미지 올리기', () => {
     await expect
       .poll(announced)
       .toMatch(
-        /banner\.png: 파일을 확인하는 중입니다\.\n(.*\n)*banner\.png: 업로드하는 중입니다\.\n(.*\n)*banner\.png를 업로드했습니다\. 가로 200px, 세로 100px\. .*흐리게 보일 수 있습니다/,
+        /banner\.png: 파일을 확인하는 중입니다\.\n(.*\n)*banner\.png: 업로드하는 중입니다\.\n(.*\n)*banner\.png를 업로드했습니다\. 가로 200px, 세로 100px\. .*흐리게 표시될 수 있습니다/,
       );
     await expect(field.getByText('비공개')).toBeVisible();
     await expect(field.getByText('다른 글에서도 사용 중')).toBeVisible();
@@ -309,7 +309,7 @@ test.describe('문서 첨부', () => {
 
     await expect(items.nth(1)).toContainText('2026년 사업 계획서.pdf');
     await expect(down).toBeFocused();
-    await expect(liveRegion(page)).toHaveText(/3개 중 2번째로 옮겼습니다/);
+    await expect(liveRegion(page)).toHaveText(/3개 중 2번째로 이동했습니다/);
 
     await list.getByRole('button', { name: '2026년 사업 계획서.pdf 제거' }).focus();
     await page.keyboard.press('Enter');

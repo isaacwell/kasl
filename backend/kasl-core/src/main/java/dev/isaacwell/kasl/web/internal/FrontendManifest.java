@@ -102,7 +102,7 @@ public record FrontendManifest(boolean present, @Nullable String defaultLocale, 
         if (!runtimeDefaultLocale.equals(defaultLocale) || !runtimeLocales.equals(locales)) {
             throw new IllegalStateException("프론트를 빌드할 때의 언어 설정(기본 " + defaultLocale + ", 목록 " + locales
                     + ")이 실행 설정(기본 " + runtimeDefaultLocale + ", 목록 " + runtimeLocales
-                    + ")과 다릅니다. kasl.i18n.*는 환경별 설정으로 바꿀 수 없습니다");
+                    + ")과 다릅니다. kasl.i18n.*는 환경별 설정으로 변경할 수 없습니다");
         }
     }
 
@@ -123,7 +123,7 @@ public record FrontendManifest(boolean present, @Nullable String defaultLocale, 
         if (!built.equals(runtimeThemeDark)) {
             throw new IllegalStateException(
                     "프론트를 빌드할 때의 공개 다크 모드(" + built + ")가 실행 설정(kasl.theme.dark=" + runtimeThemeDark
-                            + ")과 다릅니다. kasl.theme.dark는 환경별 설정으로 바꿀 수 없습니다");
+                            + ")과 다릅니다. kasl.theme.dark는 환경별 설정으로 변경할 수 없습니다");
         }
     }
 
@@ -143,7 +143,7 @@ public record FrontendManifest(boolean present, @Nullable String defaultLocale, 
         }
         throw new IllegalStateException(
                 "물건이나 유료 서비스를 파는 사이트로 설정했는데(kasl.legal.sales.kinds) 프론트는 팔지 않는 사이트로 빌드했습니다. 공개 화면에 "
-                        + "사업자 정보가 표시되지 않습니다. kasl.legal.sales.kinds를 application.yaml에 적고 다시 빌드하세요. 환경별 설정으로 바꿀 수 없습니다");
+                        + "사업자 정보가 표시되지 않습니다. kasl.legal.sales.kinds를 application.yaml에 지정하고 다시 빌드하세요. 환경별 설정으로 변경할 수 없습니다");
     }
 
     /**
@@ -163,7 +163,7 @@ public record FrontendManifest(boolean present, @Nullable String defaultLocale, 
         String expected = canonicalSlots(runtimeSlots);
         String actual = canonicalSlots(built);
         if (!expected.equals(actual)) {
-            throw new IllegalStateException("프론트를 빌드할 때의 이미지 슬롯 설정이 실행 설정과 다릅니다. kasl.image-slots.*는 환경별 설정으로 바꿀 "
+            throw new IllegalStateException("프론트를 빌드할 때의 이미지 슬롯 설정이 실행 설정과 다릅니다. kasl.image-slots.*는 환경별 설정으로 변경할 "
                     + "수 없습니다. 빌드: " + actual + ", 실행: " + expected);
         }
     }
@@ -187,7 +187,7 @@ public record FrontendManifest(boolean present, @Nullable String defaultLocale, 
         Object built = site.get(name);
         if (!runtimeValue.equals(built)) {
             throw new IllegalStateException("프론트를 빌드할 때의 설정(" + settingName + ")이 실행 설정과 다릅니다. " + settingName
-                    + "는 환경별 설정으로 바꿀 수 없습니다. 빌드: " + built + ", 실행: " + runtimeValue);
+                    + "는 환경별 설정으로 변경할 수 없습니다. 빌드: " + built + ", 실행: " + runtimeValue);
         }
     }
 

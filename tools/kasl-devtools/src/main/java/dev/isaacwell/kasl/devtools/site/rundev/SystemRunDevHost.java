@@ -10,16 +10,17 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
 
 import dev.isaacwell.kasl.devtools.core.Context;
 import dev.isaacwell.kasl.devtools.core.DevToolException;
 import dev.isaacwell.kasl.devtools.core.HostLocks;
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
 import dev.isaacwell.kasl.devtools.core.Ports;
 import dev.isaacwell.kasl.devtools.core.Proc;
-import dev.isaacwell.kasl.devtools.core.ProcResult;
 import dev.isaacwell.kasl.devtools.core.RunningProc;
 import dev.isaacwell.kasl.devtools.core.Signals;
 import dev.isaacwell.kasl.devtools.core.Sink;
@@ -62,11 +63,8 @@ final class SystemRunDevHost implements RunDevHost {
     }
 
     @Override
-    public @Nullable String capture(List<String> command, Path dir, Map<String, String> env, Path errLog) {
-        ProcResult result = proc(command, dir, env).capture()
-                .stderr(Sink.file(errLog))
-                .run();
-        return result.ok() ? result.stdout() : null;
+    public List<String> issueLinks(List<String> command, Path dir, Map<String, String> env, Pattern link, Path log) {
+        return LinkIssue.run(proc(command, dir, env), link, log);
     }
 
     @Override

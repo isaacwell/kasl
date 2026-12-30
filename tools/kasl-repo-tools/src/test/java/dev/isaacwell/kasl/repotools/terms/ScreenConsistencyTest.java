@@ -167,15 +167,15 @@ class ScreenConsistencyTest {
         void duplicates_sameName_groupsKeys() {
             // Given
             Map<String, String> labels = new LinkedHashMap<>();
-            labels.put("kasl.review.alert.a.label", "기관의 법적 성격");
-            labels.put("kasl.review.alert.b.label", "기관의 법적 성격");
+            labels.put("kasl.review.alert.a.label", "운영 주체의 법적 성격");
+            labels.put("kasl.review.alert.b.label", "운영 주체의 법적 성격");
             labels.put("kasl.review.alert.c.label", "정기 권한 점검");
 
             // When
             List<String> found = duplicates(labels);
 
             // Then
-            assertThat(found).containsExactly("기관의 법적 성격: kasl.review.alert.a.label, kasl.review.alert.b.label");
+            assertThat(found).containsExactly("운영 주체의 법적 성격: kasl.review.alert.a.label, kasl.review.alert.b.label");
         }
     }
 

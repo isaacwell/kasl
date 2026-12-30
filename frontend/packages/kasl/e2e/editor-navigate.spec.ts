@@ -84,7 +84,7 @@ test.describe('구조 단위 이동 (ATAG A.3.4.1)', () => {
 
     // 첫 제목 안의 커서는 지나온 자리가 아니다: 다음은 둘째 제목
     await page.keyboard.press('Alt+PageDown');
-    await expect(liveRegion(page)).toHaveText('소제목: 일정으로 옮겼습니다.');
+    await expect(liveRegion(page)).toHaveText('소제목: 일정으로 이동했습니다.');
     await expect(editorArea(page)).toBeFocused();
     await expect(navMark(page)).toHaveText('일정');
     await expect(navMark(page)).toHaveJSProperty('tagName', 'H4');
@@ -93,7 +93,7 @@ test.describe('구조 단위 이동 (ATAG A.3.4.1)', () => {
     await expect(liveRegion(page)).toHaveText('다음 제목이 없습니다.');
 
     await page.keyboard.press('Alt+PageUp');
-    await expect(liveRegion(page)).toHaveText('대제목: 개요로 옮겼습니다.');
+    await expect(liveRegion(page)).toHaveText('대제목: 개요로 이동했습니다.');
     await expect(navMark(page)).toHaveText('개요');
     // 커서는 그 제목 안에 있고 이어 쓸 수 있다. 커서를 옮기면 칠한 표시는 사라진다
     await page.keyboard.press('End');
@@ -113,7 +113,7 @@ test.describe('구조 단위 이동 (ATAG A.3.4.1)', () => {
     await expect(moveTarget(page)).toContainText('표');
     await expect(toolbar(page).getByRole('button', { name: '다음 표로' })).toBeVisible();
     await page.keyboard.press('Alt+PageDown');
-    await expect(liveRegion(page)).toHaveText('표: 행사 일정표로 옮겼습니다.');
+    await expect(liveRegion(page)).toHaveText('표: 행사 일정표로 이동했습니다.');
     await expect(navMark(page)).toHaveJSProperty('tagName', 'TABLE');
     expect((await selection(page)).node).toBeNull();
 
@@ -123,14 +123,14 @@ test.describe('구조 단위 이동 (ATAG A.3.4.1)', () => {
     await page.keyboard.press('Alt+PageDown');
     await expect(liveRegion(page)).toHaveText('다음 이미지가 없습니다.');
     await page.keyboard.press('Alt+PageUp');
-    await expect(liveRegion(page)).toHaveText('이미지로 옮겼습니다. 설명: 강당 전경');
+    await expect(liveRegion(page)).toHaveText('이미지로 이동했습니다. 설명: 강당 전경');
     expect((await selection(page)).node).toBe('kaslImage');
 
     await page.keyboard.press('Alt+Shift+PageDown');
     await expect(liveRegion(page)).toContainText('이동 대상: 검사 문제.');
     await page.keyboard.press('Alt+PageDown');
     await expect(liveRegion(page)).toHaveText(
-      '검사 문제로 옮겼습니다. 경고: 제목 단계를 건너뛰었습니다: 대제목 다음에 소제목 ("일정")',
+      '검사 문제로 이동했습니다. 경고: 제목 단계를 건너뛰었습니다: 대제목 다음에 소제목 ("일정")',
     );
     await page.keyboard.press('Alt+PageDown');
     await expect(liveRegion(page)).toHaveText('다음 검사 문제가 없습니다.');
@@ -167,7 +167,7 @@ test.describe('구조 단위 이동 (ATAG A.3.4.1)', () => {
     await expect(next).toHaveAttribute('aria-keyshortcuts', 'Alt+PageDown');
     await expect(page.getByRole('tooltip', { name: '다음 표로 (Alt+PageDown)' })).toBeVisible();
     await page.keyboard.press('Enter');
-    await expect(liveRegion(page)).toHaveText('표: 행사 일정표로 옮겼습니다.');
+    await expect(liveRegion(page)).toHaveText('표: 행사 일정표로 이동했습니다.');
     // 도구 모음에 남아 이어 누를 수 있고, 칠한 표시로 어디인지 보인다
     expect(await activeTool(page)).toBe('moveNext');
     await expect(navMark(page)).toBeVisible();

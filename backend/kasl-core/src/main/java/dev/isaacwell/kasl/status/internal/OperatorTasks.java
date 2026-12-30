@@ -29,8 +29,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * <li>문제 있음: 마지막 결과가 {@code failed}(점검에서 이상을 찾았거나 복원 연습이 실패했다).
  * <li>기록 없음: 결과 파일이 처음 없던 때({@code kasl.host_job_missing}, 서버 작업의 "결과 없음"과 같은 자리)부터 작업의 주기가 지나도록 없다. 처음 연 사이트가 바로 알림을
  * 받지 않게 한 주기를 기다린다.
- * <li>기관 것으로 바꾼 역할: 복원 연습은 {@code backup} 역할에 딸린다. 그 역할이 기관 것이면 파일이 없는 것이 정상이라 보이지도 알리지도 않는다(기관 도구가 쓰면 같은 규칙). 서버 접속기록
- * 점검은 역할 스위치가 없어 늘 본다(서버 접속기록 내보내기와 같다).
+ * <li>자체 구성으로 바꾼 역할: 복원 연습은 {@code backup} 역할에 딸린다. 그 역할이 자체 구성이면 파일이 없는 것이 정상이라 보이지도 알리지도 않는다(자체 도구가 쓰면 같은 규칙). 서버
+ * 접속기록 점검은 역할 스위치가 없어 늘 본다(서버 접속기록 내보내기와 같다).
  * </ul>
  *
  * <p>
@@ -65,7 +65,7 @@ public class OperatorTasks {
      * @param statusConfigured
      *            결과 파일 폴더({@code kasl.status.dir})를 설정했는지
      * @param externalRoles
-     *            기관 것으로 바꾼 역할({@code kasl.status.external-roles})
+     *            자체 구성으로 바꾼 역할({@code kasl.status.external-roles})
      * @param jdbcClient
      *            결과 없음의 기준 시각을 두는 DB
      * @param clock
@@ -99,7 +99,7 @@ public class OperatorTasks {
     }
 
     /**
-     * 대시보드에 보일 작업마다의 지금 상태. 결과 파일 폴더가 없으면 빈 목록이고, 기관 것으로 바꾼 역할의 작업은 파일이 없으면 빠진다.
+     * 대시보드에 보일 작업마다의 지금 상태. 결과 파일 폴더가 없으면 빈 목록이고, 자체 구성으로 바꾼 역할의 작업은 파일이 없으면 빠진다.
      */
     public List<OperatorTaskStatus> current() {
         if (!statusConfigured) {

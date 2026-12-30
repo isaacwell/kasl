@@ -37,14 +37,14 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 번, 풀리지 않으면 24시간마다 한 번 다시, 풀리면(결과가 {@code ok}이고 지연이 아님) 한 번 알린다.
  * <li><b>{@code clamd-recover}</b>: 실패가 있을 때만 도는 작업이다. 끝난 결과(복구함, 복구 실패)마다 한 번 알린다. 26시간보다 오래된 결과는 알리지 않는다(이 기능을 처음 켠 날
  * 옛 결과가 나가지 않게). 파일이 없는 것이 정상이다.
- * <li><b>기관 것으로 바꾼 역할</b>({@code kasl.status.external-roles}의 {@code backup}, {@code audit-upload}): 결과 파일이 없는 것이 정상이라
- * "결과 없음"을 알리지 않는다. 기관 도구가 파일을 쓰면 같은 규칙으로 본다.
+ * <li><b>자체 구성으로 바꾼 역할</b>({@code kasl.status.external-roles}의 {@code backup}, {@code audit-upload}): 결과 파일이 없는 것이 정상이라
+ * "결과 없음"을 알리지 않는다. 자체 도구가 파일을 쓰면 같은 규칙으로 본다.
  * </ul>
  *
  * <p>
  * "이미 알렸는가"는 감사 로그의 발송 기록({@code status.host-job.alert}, 대상 {@code host-job})으로 판단한다. 앱이 다시 떠도 같은 알림이 두 번 나가지 않는다. 결과
  * 없음의 기준 시각(처음 없음을 본 때)은 DB({@code kasl.host_job_missing})에 두어 앱이 다시 떠도 26시간을 이어서 센다. 예약 작업({@link #check()})만 적고 지우며,
- * 점검 알림({@link #issues()})은 읽기만 한다. 결과 파일이 다시 생기거나 역할을 기관 것으로 바꾸면 지운다.
+ * 점검 알림({@link #issues()})은 읽기만 한다. 결과 파일이 다시 생기거나 역할을 자체 구성으로 바꾸면 지운다.
  */
 public class HostJobAlerts {
 
@@ -99,7 +99,7 @@ public class HostJobAlerts {
      * @param statusConfigured
      *            결과 파일 폴더({@code kasl.status.dir})를 설정했는지. 설정하지 않은 개발 환경에서는 아무것도 알리지 않는다
      * @param externalRoles
-     *            기관 것으로 바꾼 역할({@code kasl.status.external-roles})
+     *            자체 구성으로 바꾼 역할({@code kasl.status.external-roles})
      * @param opsAlerts
      *            운영 알림 메일
      * @param auditLog
@@ -125,7 +125,7 @@ public class HostJobAlerts {
      * @param statusConfigured
      *            결과 파일 폴더({@code kasl.status.dir})를 설정했는지. 설정하지 않은 개발 환경에서는 아무것도 알리지 않는다
      * @param externalRoles
-     *            기관 것으로 바꾼 역할({@code kasl.status.external-roles})
+     *            자체 구성으로 바꾼 역할({@code kasl.status.external-roles})
      * @param logPreserve
      *            접속 로그 보전 작업({@code log-preserve})도 지켜볼지. 요청 파일({@code kasl.retention.access-log-request-file})을 정한
      *            사이트만 그 작업이 돈다
@@ -234,7 +234,7 @@ public class HostJobAlerts {
         Optional<HostJobStatus> found = statusReader.read(watched.job());
         if (found.isEmpty()) {
             if (watched.role() != null && externalRoles.contains(watched.role())) {
-                // 기관 것으로 바꾼 역할은 결과 파일이 없는 것이 정상이다
+                // 자체 구성으로 바꾼 역할은 결과 파일이 없는 것이 정상이다
                 if (record) {
                     missingStore.clear(watched.job());
                 }
@@ -405,7 +405,7 @@ public class HostJobAlerts {
     }
 
     /**
-     * 작업 하나를 본 결과. 문제가 있으면 {@code problem}, 문제가 풀린 것으로 볼 수 있으면 {@code healthy}, 둘 다 아니면(실행 중, 결과 없음을 기다리는 중, 기관 것으로 바꾼
+     * 작업 하나를 본 결과. 문제가 있으면 {@code problem}, 문제가 풀린 것으로 볼 수 있으면 {@code healthy}, 둘 다 아니면(실행 중, 결과 없음을 기다리는 중, 자체 구성으로 바꾼
      * 역할) 아무것도 알리지 않는다.
      */
     private record Observation(@Nullable HostJobProblem problem, boolean healthy, @Nullable HostJobStatus status) {

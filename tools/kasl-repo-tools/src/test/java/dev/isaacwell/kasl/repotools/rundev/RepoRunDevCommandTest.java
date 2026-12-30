@@ -20,6 +20,7 @@ import dev.isaacwell.kasl.devtools.core.Cleanups;
 import dev.isaacwell.kasl.devtools.core.Context;
 import dev.isaacwell.kasl.devtools.core.DevToolException;
 import dev.isaacwell.kasl.devtools.core.Exit;
+import dev.isaacwell.kasl.devtools.core.InstalledModules;
 import dev.isaacwell.kasl.devtools.core.Workspace;
 import dev.isaacwell.kasl.devtools.site.rundev.RunDevSettings;
 
@@ -44,7 +45,8 @@ class RepoRunDevCommandTest {
         @DisplayName("frontend/node_modules가 없으면 npm ci부터 하고, 데모 링크·코어 프론트 빌드·데모 jar 차례로 준비한다")
         void settings_notInstalled_npmCiFirst() {
             // When
-            RunDevSettings settings = RepoRunDevCommand.settings(root, root.resolve("gradlew"), "npm", false);
+            RunDevSettings settings = RepoRunDevCommand.settings(root, root.resolve("gradlew"), "npm",
+                    InstalledModules.State.MISSING);
 
             // Then
             assertThat(commands(settings)).containsExactly("npm ci --ignore-scripts",
@@ -57,7 +59,8 @@ class RepoRunDevCommandTest {
         @DisplayName("frontend/node_modules가 있으면 npm ci를 하지 않는다")
         void settings_installed_noNpmCi() {
             // When
-            RunDevSettings settings = RepoRunDevCommand.settings(root, root.resolve("gradlew"), "npm", true);
+            RunDevSettings settings = RepoRunDevCommand.settings(root, root.resolve("gradlew"), "npm",
+                    InstalledModules.State.CURRENT);
 
             // Then
             assertThat(commands(settings)).doesNotContain("npm ci --ignore-scripts");
@@ -67,7 +70,8 @@ class RepoRunDevCommandTest {
         @DisplayName("Vite는 데모 프론트에서 KASL_DEMO_PORT·KASL_DEMO_BACKEND로 5350부터 실행하고, 상태는 build/run-dev에 둔다")
         void settings_demoValues() {
             // When
-            RunDevSettings settings = RepoRunDevCommand.settings(root, root.resolve("gradlew"), "npm", true);
+            RunDevSettings settings = RepoRunDevCommand.settings(root, root.resolve("gradlew"), "npm",
+                    InstalledModules.State.CURRENT);
 
             // Then
             assertThat(List.of(settings.frontendDir(), settings.stateDir(), settings.portEnv(), settings.backendEnv(),
@@ -86,7 +90,7 @@ class RepoRunDevCommandTest {
 
             // When
             RunDevSettings settings = RepoRunDevCommand.settings(repository, repository.resolve("gradlew"), "npm",
-                    true);
+                    InstalledModules.State.CURRENT);
 
             // Then
             Path sample = repository.resolve("tools/kasl-repo-tools/src/main/demo/kr-ip-ranges");

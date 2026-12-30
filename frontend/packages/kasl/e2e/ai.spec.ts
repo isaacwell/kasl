@@ -96,7 +96,7 @@ test.describe('AI를 쓸 수 없을 때는 AI 버튼이 하나도 없다', () =>
   test('꺼진 사이트: 사용량 메뉴도 없고 사용량 화면은 꺼져 있다고 알린다', async ({ page }) => {
     await openLoggedIn(page, '/ai/usage');
 
-    await expect(main(page).getByText('AI 기능이 꺼져 있습니다')).toBeVisible();
+    await expect(main(page).getByText('AI 기능이 비활성화되어 있습니다')).toBeVisible();
     await expect(
       nav(page).getByRole('link', { name: 'AI 사용량', includeHidden: true }),
     ).toHaveCount(0);
@@ -136,7 +136,7 @@ test.describe('AI를 쓸 수 없을 때는 AI 버튼이 하나도 없다', () =>
 
     await (await menuLink(page, 'AI 사용량')).click();
     await expect(h1(page, 'AI 사용량')).toBeFocused();
-    await expect(main(page).getByText('AI 기능이 멈춰 있습니다')).toBeVisible();
+    await expect(main(page).getByText('AI 기능이 중지되어 있습니다')).toBeVisible();
     await main(page).getByRole('link', { name: '사이트 설정으로' }).click();
     await expect(h1(page, '사이트 설정')).toBeVisible();
     await expect(page).toHaveURL(/\/site-settings\?tab=ai$/);
@@ -204,7 +204,7 @@ test.describe('작성 보조', () => {
 
     await assist(page).getByRole('button', { name: '요약' }).click();
     await expect(suggestion(page)).toContainText('요약: 다음 달부터 여는 시간이 바뀝니다.');
-    await suggestion(page).getByRole('button', { name: '본문 맨 앞에 넣기' }).click();
+    await suggestion(page).getByRole('button', { name: '본문 맨 앞에 추가' }).click();
 
     await expect(liveRegion(page)).toHaveText('제안을 본문에 적용했습니다. 저장해야 반영됩니다.');
     await expect(assist(page).getByRole('heading', { level: 2 })).toBeFocused();
@@ -334,7 +334,7 @@ test.describe('작성 보조', () => {
 
     await assist(page).getByRole('button', { name: '요약' }).click();
     await expect(assist(page)).toContainText(
-      '본문이 비어 있습니다. 본문을 쓴 뒤 다시 시도해 주세요.',
+      '본문이 비어 있습니다. 본문을 작성한 뒤 다시 시도해 주세요.',
     );
   });
 
@@ -372,7 +372,7 @@ test.describe('작성 보조', () => {
     [
       '사용할 수 없는 답(502)',
       { aiFailure: 'invalid-output' },
-      'AI가 사용할 수 없는 답을 냈습니다(중간에 잘렸거나 형식이 맞지 않습니다). 다시 시도해 주세요.',
+      'AI가 사용할 수 없는 답변을 생성했습니다(중간에 잘렸거나 형식이 맞지 않습니다). 다시 시도해 주세요.',
     ],
     [
       '공급자 장애(503)',
@@ -404,7 +404,7 @@ test.describe('작성 보조', () => {
     await world(page, { ai: 'paused' });
 
     await assist(page).getByRole('button', { name: '다듬기' }).click();
-    await expect(assist(page)).toContainText('AI 기능이 멈춰 있습니다.');
+    await expect(assist(page)).toContainText('AI 기능이 중지되어 있습니다.');
   });
 });
 
@@ -453,7 +453,7 @@ test.describe('대체 텍스트 제안', () => {
     // 아직 칸은 비어 있다
     await expect(field(page).getByRole('textbox', { name: /^대체 텍스트/ })).toHaveValue('');
 
-    await suggestion(page).getByRole('button', { name: '설명 입력란에 넣기' }).click();
+    await suggestion(page).getByRole('button', { name: '설명 입력란에 입력' }).click();
     await expect(field(page).getByRole('radio', { name: /^대체 텍스트 입력/ })).toBeChecked();
     await expect(field(page).getByRole('textbox', { name: /^대체 텍스트/ })).toHaveValue(
       '회색 바탕에 놓인 안내판 사진',
@@ -466,7 +466,7 @@ test.describe('대체 텍스트 제안', () => {
       field(page).getByRole('textbox', { name: /^이미지 내용을 글로 입력/ }),
     ).toHaveValue('어서 오세요\n\n안내판 가운데에 글자가 한 줄 있습니다.');
     await expect(liveRegion(page)).toHaveText(
-      '제안을 설명 입력란에 넣었습니다. 내용을 확인하고 수정해 주세요.',
+      '제안을 설명 입력란에 입력했습니다. 내용을 확인하고 수정해 주세요.',
     );
     await expect(field(page).getByRole('button', { name: 'AI로 설명 제안받기' })).toBeFocused();
   });
@@ -517,7 +517,7 @@ test.describe('대체 텍스트 제안', () => {
 test.describe('AI 번역 초안', () => {
   const draft = (page: Page) => page.getByRole('region', { name: 'AI 번역 초안' });
 
-  test('초안은 [폼에 넣기]를 눌러야 들어가고, 저장한 글은 "AI 번역"으로 기록되어 목록에 표시된다', async ({
+  test('초안은 [폼에 입력]을 눌러야 들어가고, 저장한 글은 "AI 번역"으로 기록되어 목록에 표시된다', async ({
     page,
   }) => {
     await openLoggedIn(page, '/translations/board-post/3/new?locale=en', ON);
@@ -538,7 +538,7 @@ test.describe('AI 번역 초안', () => {
     // 아직 폼은 원문 그대로다
     await expect(page.getByRole('textbox', { name: /^제목/ })).toHaveValue('시설 이용 시간 변경');
 
-    await suggestion(page).getByRole('button', { name: '폼에 넣기' }).click();
+    await suggestion(page).getByRole('button', { name: '폼에 입력' }).click();
     await expect(page.getByRole('textbox', { name: /^제목/ })).toHaveValue(
       '[en] 시설 이용 시간 변경',
     );
@@ -857,7 +857,7 @@ test.describe('관리자 챗봇', () => {
 
   test('넓은 화면에서는 분리선으로 폭을 바꾸고 이 브라우저에 기억한다', async ({ page }) => {
     await openAssistant(page);
-    const resizer = page.getByRole('separator', { name: 'AI 도우미 폭 조절' });
+    const resizer = page.getByRole('separator', { name: 'AI 도우미 너비 조절' });
     await expect(resizer).toHaveAttribute('aria-valuenow', '400');
     await resizer.focus();
     await page.keyboard.press('ArrowLeft');
@@ -867,7 +867,7 @@ test.describe('관리자 챗봇', () => {
     await expect(resizer).toHaveAttribute('aria-valuenow', '320');
 
     await page.reload();
-    await expect(page.getByRole('separator', { name: 'AI 도우미 폭 조절' })).toHaveAttribute(
+    await expect(page.getByRole('separator', { name: 'AI 도우미 너비 조절' })).toHaveAttribute(
       'aria-valuenow',
       '320',
     );

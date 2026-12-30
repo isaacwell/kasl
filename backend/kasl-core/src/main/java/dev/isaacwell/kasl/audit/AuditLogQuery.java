@@ -126,10 +126,10 @@ public record AuditLogQuery(@Nullable Instant from, @Nullable Instant to, @Nulla
     private static final int MINUTES_PER_DAY = 24 * 60;
 
     /**
-     * 근무 시간 외의 조건. 기록의 시각(한국 시간)에 적용되던 기관 근무 시간으로 판정한다.
+     * 근무 시간 외의 조건. 기록의 시각(한국 시간)에 적용되던 근무 시간으로 판정한다.
      *
      * <p>
-     * 그 요일의 근무 시간 밖이거나 쉬는 요일이면 근무 시간 외다. 휴일을 근무 시간 외로 보는 기준이면 휴일 표의 날도 그렇다. 기관 전체의 판정을 끈 기간의 기록과, 그때 판정에서 뺀 계정의 기록은 근무
+     * 그 요일의 근무 시간 밖이거나 쉬는 요일이면 근무 시간 외다. 휴일을 근무 시간 외로 보는 기준이면 휴일 표의 날도 그렇다. 모든 계정의 판정을 끈 기간의 기록과, 그때 판정에서 뺀 계정의 기록은 근무
      * 시간 외가 아니다.
      *
      * <p>
@@ -284,7 +284,7 @@ public record AuditLogQuery(@Nullable Instant from, @Nullable Instant to, @Nulla
      * @param from
      *            적용 시작
      * @param enabled
-     *            판정을 하는지. 거짓이면 이 기준이 적용되는 동안 근무 시간 외인 기록이 없다(기관 전체 끄기)
+     *            판정을 하는지. 거짓이면 이 기준이 적용되는 동안 근무 시간 외인 기록이 없다(모든 계정의 판정 끄기)
      * @param holidaysOff
      *            휴일 표의 날을 종일 근무 시간 외로 보는지
      * @param days

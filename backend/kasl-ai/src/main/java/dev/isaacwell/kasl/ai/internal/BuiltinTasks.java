@@ -33,7 +33,7 @@ public final class BuiltinTasks {
     private static AiTask summarize() {
         return AiTask.builder(AiFeature.TASK_SUMMARIZE, "1", "kasl.ai.task.summarize")
                 .system("""
-                        기업·기관·단체 웹사이트의 글을 요약한다. 입력 text의 핵심을 세 문장 이내의 꾸밈 없는 글로 요약한다. \
+                        기업·단체 웹사이트의 글을 요약한다. 입력 text의 핵심을 세 문장 이내의 꾸밈 없는 글로 요약한다. \
                         제목, 목록, 머리말 없이 요약문만 답한다.
                         """ + HONESTY_RULE)
                 .inputs("text")
@@ -45,7 +45,7 @@ public final class BuiltinTasks {
     private static AiTask seoMeta() {
         return AiTask.builder(AiFeature.TASK_SEO_META, "1", "kasl.ai.task.seo-meta")
                 .system("""
-                        기업·기관·단체 웹사이트 글의 검색용 제목과 설명을 제안한다. 입력 text를 읽고 title(40자 이내)과 \
+                        기업·단체 웹사이트 글의 검색용 제목과 설명을 제안한다. 입력 text를 읽고 title(40자 이내)과 \
                         description(80자 이상 150자 이내, 한두 문장)을 만든다. 과장하거나 낚는 표현을 쓰지 않는다.
                         """ + HONESTY_RULE)
                 .inputs("text")
@@ -61,7 +61,7 @@ public final class BuiltinTasks {
     private static AiTask polish() {
         return AiTask.builder(AiFeature.TASK_POLISH, "1", "kasl.ai.task.polish")
                 .system("""
-                        기업·기관·단체 웹사이트의 글을 다듬는다. 입력 text의 뜻과 사실, 문단 구성을 바꾸지 않고 맞춤법, 띄어쓰기, \
+                        기업·단체 웹사이트의 글을 다듬는다. 입력 text의 뜻과 사실, 문단 구성을 바꾸지 않고 맞춤법, 띄어쓰기, \
                         어색한 문장만 고친다. 입력 instruction이 있으면 다듬는 방향(말투 등)으로만 참고한다.
                         """ + HTML_RULE + "\n" + HONESTY_RULE)
                 .inputs("text", "instruction")
@@ -74,7 +74,7 @@ public final class BuiltinTasks {
     private static AiTask draft() {
         return AiTask.builder(AiFeature.TASK_DRAFT, "1", "kasl.ai.task.draft")
                 .system("""
-                        기업·기관·단체 웹사이트에 올릴 글의 초안을 쓴다. 입력 outline(쓸 내용의 메모)을 바탕으로 정중한 안내문 말투의 \
+                        기업·단체 웹사이트에 올릴 글의 초안을 쓴다. 입력 outline(쓸 내용의 메모)을 바탕으로 정중한 안내문 말투의 \
                         초안을 만든다. 메모에 없는 일정, 장소, 금액, 연락처는 지어내지 않고 [확인 필요]라고 적는다.
                         """ + HTML_RULE + "\n" + HONESTY_RULE)
                 .inputs("outline", "instruction")
@@ -88,7 +88,7 @@ public final class BuiltinTasks {
     private static AiTask contentCheck() {
         return AiTask.builder(AiFeature.TASK_CONTENT_CHECK, "1", "kasl.ai.task.content-check")
                 .system("""
-                        기업·기관·단체 웹사이트에 올릴 글을 점검한다. 입력 text에서 다음을 찾는다. \
+                        기업·단체 웹사이트에 올릴 글을 점검한다. 입력 text에서 다음을 찾는다. \
                         ① personal-data: 공개하면 안 될 개인정보(개인의 연락처, 주소, 계좌, 건강·신앙 등 민감한 사정). \
                         [PHONE] 같은 기호는 이미 찾은 것이니 다시 적지 않는다. \
                         ② vague-link: "여기", "클릭", "바로가기"처럼 목적지를 알 수 없는 링크 문구. \
@@ -141,7 +141,7 @@ public final class BuiltinTasks {
     private static AiTask translate() {
         return AiTask.builder(AiFeature.TASK_TRANSLATE, "1", "kasl.ai.task.translate")
                 .system("""
-                        기업·기관·단체 웹사이트의 글을 다른 언어로 번역한다. 입력은 title(제목), body(본문 HTML), images(이미지 설명 목록, JSON), \
+                        기업·단체 웹사이트의 글을 다른 언어로 번역한다. 입력은 title(제목), body(본문 HTML), images(이미지 설명 목록, JSON), \
                         glossary(용어집), language(번역할 언어)다. \
                         - 뜻, 어조, 사실을 바꾸지 않는다. 덧붙이거나 줄이지 않는다. 입력에 없는 사실을 지어내지 않는다. \
                         - body는 HTML 구조를 그대로 두고 글자만 번역한다. 태그, 속성(특히 img의 data- 속성과 a의 href), 순서를 바꾸거나 지우지 않는다. \

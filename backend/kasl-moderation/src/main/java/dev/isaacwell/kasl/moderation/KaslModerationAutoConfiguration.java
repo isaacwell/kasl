@@ -349,7 +349,7 @@ public class KaslModerationAutoConfiguration {
             ObjectProvider<RetentionHoldOperations> retentionHolds, RestoredHoldGrace holdGrace, JdbcClient jdbcClient,
             PlatformTransactionManager transactionManager, Clock clock, ObjectProvider<RetentionChoices> retention) {
         RetentionChoices choices = retention.getIfAvailable();
-        // 처리 경과는 처리 기록의 기간, 연락처·서류는 따로 고른 달 수다. 기관의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 처리 경과는
+        // 처리 경과는 처리 기록의 기간, 연락처·서류는 따로 고른 달 수다. 운영 주체의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 처리 경과는
         // 권장값이고 연락처·서류는 지우지 않는다
         Period records = choices == null
                 ? Period.ofYears(RetentionChoices.RECOMMENDED_RECORD_YEARS)
@@ -530,7 +530,7 @@ public class KaslModerationAutoConfiguration {
     }
 
     /**
-     * 처리가 끝난 신고의 보관 기간: 사이트가 고른 처리 기록의 기간. 기관의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 권장값이다.
+     * 처리가 끝난 신고의 보관 기간: 사이트가 고른 처리 기록의 기간. 운영 주체의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 권장값이다.
      */
     private static Period reportRecordRetention(ObjectProvider<RetentionChoices> retention) {
         RetentionChoices choices = retention.getIfAvailable();

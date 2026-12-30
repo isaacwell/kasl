@@ -144,7 +144,7 @@ public class KaslFilesAutoConfiguration {
         Path socket = clamd.socket();
         String host = clamd.host();
         if (socket != null && host != null && !host.isBlank()) {
-            throw new IllegalStateException("kasl.files.clamd.socket과 kasl.files.clamd.host는 하나만 적으세요");
+            throw new IllegalStateException("kasl.files.clamd.socket과 kasl.files.clamd.host는 하나만 지정하세요");
         }
         if (socket != null) {
             return new ClamdScanner(ClamdScanner.Endpoint.unix(socket), clamd.timeout());
@@ -154,7 +154,7 @@ public class KaslFilesAutoConfiguration {
         }
         if (properties.environment() == KaslEnvironment.PRODUCTION) {
             throw new IllegalStateException("업로드 검사기가 없습니다. 운영 환경에서는 업로드를 악성프로그램 검사기로 검사해야 합니다: clamd 접속 설정"
-                    + "(kasl.files.clamd.socket 또는 kasl.files.clamd.host)을 적거나 MalwareScanner 빈을 두세요 "
+                    + "(kasl.files.clamd.socket 또는 kasl.files.clamd.host)을 지정하거나 MalwareScanner 빈을 두세요 "
                     + "(" + ENVIRONMENT_DOC + ")");
         }
         log.warn("clamd 설정이 없어 EICAR 테스트 문자열만 잡는 테스트용 검사기를 씁니다. 실제 악성프로그램은 잡지 못합니다(개발 환경 전용)");
@@ -206,7 +206,7 @@ public class KaslFilesAutoConfiguration {
         if (baseUrl == null) {
             if (production) {
                 throw new IllegalStateException("kasl.imaging.base-url이 없습니다. 운영 환경에서는 이미지를 앱 밖의 격리된 이미지 처리기로 "
-                        + "처리해야 합니다: imgproxy 주소를 적거나 ImageProcessor 빈을 두세요 (" + ENVIRONMENT_DOC + ")");
+                        + "처리해야 합니다: imgproxy 주소를 지정하거나 ImageProcessor 빈을 두세요 (" + ENVIRONMENT_DOC + ")");
             }
             log.warn("kasl.imaging.base-url이 없어 이미지 업로드를 받지 않습니다(개발 환경). 개발용 imgproxy를 실행하고 그 주소를 적으세요");
             return new UnavailableImageProcessor();
@@ -298,11 +298,11 @@ public class KaslFilesAutoConfiguration {
         String token = cloudflare.apiToken();
         if (zoneId == null || zoneId.isBlank()) {
             throw new IllegalStateException(
-                    "kasl.cache-purge.cloudflare.zone-id가 없습니다. 삭제하거나 비공개로 바꾼 파일을 엣지 캐시에서 지울 수 없습니다. "
+                    "kasl.cache-purge.cloudflare.zone-id가 없습니다. 삭제하거나 비공개로 변경한 파일을 엣지 캐시에서 삭제할 수 없습니다. "
                             + "앞단에 캐시가 없으면 kasl.cache-purge.provider=none으로 두세요");
         }
         if (settings.mediaBaseUrl() == null) {
-            throw new IllegalStateException("Cloudflare 캐시 퍼지를 쓰려면 kasl.media.base-url이 있어야 합니다(지울 주소를 만들 수 없습니다)");
+            throw new IllegalStateException("Cloudflare 캐시 퍼지를 사용하려면 kasl.media.base-url이 있어야 합니다(삭제할 주소를 만들 수 없습니다)");
         }
         if (token == null || token.isBlank()) {
             throw new IllegalStateException(CLOUDFLARE_TOKEN_PROPERTY + "이 없습니다(비밀 값 보관소, 캐시 퍼지 권한만 가진 API 토큰)");
@@ -319,7 +319,7 @@ public class KaslFilesAutoConfiguration {
         }
         if (properties.environment() == KaslEnvironment.PRODUCTION) {
             throw new IllegalStateException(CACHE_PURGE_PROVIDER_PROPERTY
-                    + "가 없습니다. 운영 환경에서는 앞단(CDN) 캐시를 비우는 방법을 적어야 합니다: "
+                    + "가 없습니다. 운영 환경에서는 앞단(CDN) 캐시를 비우는 방법을 지정해야 합니다: "
                     + "cloudflare 또는 앞단에 캐시가 없으면 none(다른 CDN은 CachePurger 빈을 두세요) (" + ENVIRONMENT_DOC + ")");
         }
         return KaslProperties.CachePurgeProvider.NONE;

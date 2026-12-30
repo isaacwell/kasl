@@ -61,10 +61,13 @@ const superAdmin = (): AdminMe =>
     superAdminFeatures: [{ key: 'privacy-incidents', label: '개인정보 유출 사고' }],
   });
 
-const legal = (overrides: { sensitive?: boolean; commercial?: boolean } = {}) =>
+const legal = (
+  overrides: { sensitive?: boolean; provider?: boolean; conflict?: 'TELECOM' | 'COMMERCIAL' } = {},
+) =>
   json(200, {
     childProtectionReporter: false,
-    commercial: overrides.commercial ?? true,
+    provider: overrides.provider ?? true,
+    providerAnswersConflict: overrides.conflict ?? null,
     communicationsSecrecyBasis: false,
     sensitive: overrides.sensitive ?? false,
   });
@@ -88,6 +91,7 @@ const incident = (overrides: Partial<PrivacyIncident> = {}): PrivacyIncident => 
   intrusionReportStatus: 'PENDING',
   intrusionReportedAt: null,
   intrusionReportNote: null,
+  intrusionIncidentId: null,
   mitigation: null,
   lateReason: null,
   status: 'OPEN',
@@ -279,6 +283,7 @@ describe('사고 열기', () => {
       intrusionReportStatus: 'PENDING',
       intrusionReportedAt: null,
       intrusionReportNote: null,
+      intrusionIncidentId: null,
       lateReason: null,
       version: 0,
     });
@@ -286,12 +291,66 @@ describe('사고 열기', () => {
 });
 
 describe('사고 상세', () => {
-  it('기한 시계 셋을 보이고, 영리가 아니면 침해사고 신고가 의무가 아닐 수 있다고 알린다', async () => {
+  it.each([
+    { name: '제공자', legal: {}, duty: /^해킹 등 침해사고는/, conflict: null },
+    {
+      name: '제공자 아님',
+      legal: { provider: false },
+      duty: /^침해사고 신고는 이 사이트 운영 주체의 법적 의무가 아닐 수 있지만/,
+      conflict: null,
+    },
+    {
+      name: '영리인데 제공자가 아니라고 답함',
+      legal: { conflict: 'COMMERCIAL' as const },
+      duty: /^해킹 등 침해사고는/,
+      conflict: /제공자가 아님을 확인했으면 "해당 없음"을 선택/,
+    },
+    {
+      name: '부가통신사업자인데 제공자가 아니라고 답함',
+      legal: { conflict: 'TELECOM' as const },
+      duty: /^해킹 등 침해사고는/,
+      conflict: /사이트 개발자에게 설정 확인을 요청/,
+    },
+  ])(
+    '침해사고 신고 칸은 제공자인지에 따라 의무나 자율로 안내하고 어긋난 답을 알린다: $name',
+    async ({ legal: overrides, duty, conflict }) => {
+      const backend = createBackend({
+        [PROFILE]: () => json(200, rules),
+        [ME]: () => json(200, superAdmin()),
+        [LEGAL]: () => legal(overrides),
+        [DETAIL]: () => json(200, incident()),
+        [CHANNELS]: () => json(200, channels),
+        ...noDraft(),
+      });
+
+      mountApp(backend.client, '/privacy-incidents/7');
+      await heading('문의 첨부파일 공개 설정 오류');
+      fireEvent.click(screen.getByRole('button', { name: '신고 기록 수정' }));
+
+      const fields = document.querySelector<HTMLElement>('[data-kasl-incident-intrusion]')!;
+      expect(within(fields).getByText(duty)).toBeDefined();
+      const relief = fields.querySelector('[data-kasl-incident-relief]')?.textContent;
+      expect(relief).toContain('침해사고를 신고한 날부터 14일 안에');
+      const notice = fields.querySelector('[data-kasl-provider-conflict]');
+      if (conflict === null) {
+        expect(notice).toBeNull();
+      } else {
+        expect(notice?.textContent).toMatch(conflict);
+        expect(
+          within(fields)
+            .getByRole('link', { name: '운영 주체의 법적 성격 보기' })
+            .getAttribute('href'),
+        ).toMatch(/\/legal-profile$/);
+      }
+    },
+  );
+
+  it('기한 시계 셋을 보이고, 정보통신서비스 제공자가 아니면 침해사고 신고가 의무가 아닐 수 있다고 알린다', async () => {
     const drafts = written();
     const backend = createBackend({
       [PROFILE]: () => json(200, rules),
       [ME]: () => json(200, superAdmin()),
-      [LEGAL]: () => legal({ commercial: false }),
+      [LEGAL]: () => legal({ provider: false }),
       [DETAIL]: () => json(200, incident()),
       [CHANNELS]: () => json(200, channels),
       ...drafts.routes,
@@ -315,7 +374,7 @@ describe('사고 상세', () => {
     ).toBeDefined();
     expect(
       within(clock('intrusion')!).getByText(
-        '이 기관에는 법적 의무가 아닐 수 있지만 같은 절차를 따릅니다.',
+        '이 사이트의 운영 주체에게는 법적 의무가 아닐 수 있지만 같은 절차를 따릅니다.',
       ),
     ).toBeDefined();
     // 메일 경로마다 링크가 있고, 유출 대상에게 보내는 경로에 표시를 붙인다

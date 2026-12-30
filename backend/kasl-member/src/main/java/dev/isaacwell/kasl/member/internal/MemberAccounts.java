@@ -1471,7 +1471,7 @@ public class MemberAccounts {
      */
     public MemberMe withdrawConsent(MemberPrincipal principal, String item) {
         if (consents.withdrawalRequiresLeaving(item)) {
-            // 회원이라는 사실 자체가 민감정보인 기관: 동의를 거두면 회원으로 남을 근거가 없어 탈퇴로 안내한다
+            // 회원이라는 사실 자체가 민감정보인 사이트: 동의를 거두면 회원으로 남을 근거가 없어 탈퇴로 안내한다
             throw new ConflictException("kasl.member.error.sensitive-membership-withdraw");
         }
         transaction.executeWithoutResult(status -> {
@@ -1506,7 +1506,7 @@ public class MemberAccounts {
      * @throws InvalidInputException
      *             값이 검증을 통과하지 못하거나 동의 없는 민감정보일 때
      * @throws ConflictException
-     *             화면이 읽은 뒤에 다른 탭이나 기기에서 먼저 바꿨거나 버전을 보내지 않았을 때
+     *             화면이 읽은 뒤에 다른 탭이나 기기에서 먼저 바꿨거나 버전을 보내지 않았을 때, 저장된 값을 읽지 못해 덮어쓸 수 없을 때
      */
     public MemberMe updateExtension(MemberPrincipal principal, String key, JsonNode body, @Nullable Long version) {
         MemberRow member = require(principal);
@@ -1518,6 +1518,7 @@ public class MemberAccounts {
             }
             // 동의는 회원 행을 잠근 지금 다시 확인한다: 위에서 확인한 뒤에 철회했으면 민감정보를 저장하지 않는다
             Record value = extensions.parseOne(key, body, item -> consents.agreedToCurrent(member.id(), item));
+            extensions.requireReadable(member.id(), key);
             extensions.store(member.id(), Map.of(key, value));
             auditLog.record(AuditEntry.builder(MemberAuditAction.PROFILE_UPDATE)
                     .actor(actor(member.id()))
@@ -1859,9 +1860,10 @@ public class MemberAccounts {
     private MemberMe toMe(MemberRow member, MemberPrincipal session) {
         Locale locale = mails.locale(member.locale());
         String current = policyVersions.current();
+        MemberExtensions.Stored extra = extensions.read(member.id());
         return new MemberMe(member.id(), member.email(), member.nickname(), member.locale(), member.status(),
-                member.createdAt(), member.lastLoginAt(), consents.states(member.id(), locale), extensions.read(member
-                        .id()),
+                member.createdAt(), member.lastLoginAt(), consents.states(member.id(), locale), extra.values(),
+                extra.unreadable(),
                 new MemberPolicyState(member.policyVersion(), current, policyVersions
                         .reconsentRequired(member.policyVersion())),
                 termsState(member),

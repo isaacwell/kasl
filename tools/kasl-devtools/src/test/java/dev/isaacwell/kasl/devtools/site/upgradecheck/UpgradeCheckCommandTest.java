@@ -135,7 +135,7 @@ class UpgradeCheckCommandTest {
             // Then
             assertThat(code).isZero();
             assertThat(out.toString(StandardCharsets.UTF_8)).contains(
-                    "layout (copy, KASL 1.0.0에서 꺼냄) frontend/src/ui/SiteLayout.tsx", "--- src/Layout.tsx (KASL 1.0.0)",
+                    "layout (copy, KASL 1.0.0에서 추출) frontend/src/ui/SiteLayout.tsx", "--- src/Layout.tsx (KASL 1.0.0)",
                     "+++ src/Layout.tsx (KASL 2.0.0)", "    -b", "    +b2");
         }
     }

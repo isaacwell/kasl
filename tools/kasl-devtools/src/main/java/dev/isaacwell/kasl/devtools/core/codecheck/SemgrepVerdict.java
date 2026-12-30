@@ -257,13 +257,13 @@ public final class SemgrepVerdict {
         for (Annotation annotation : annotations) {
             if (!usedAnnotations.contains(annotation)) {
                 problems.add(annotation.path() + ":" + annotation.line() + ": 낡은 예외 주석입니다(" + annotation.ruleId()
-                        + "의 결과가 이 줄과 다음 줄에 없습니다). 주석을 지우세요");
+                        + "의 결과가 이 줄과 다음 줄에 없습니다). 주석을 삭제하세요");
             }
         }
         for (PathException exception : exceptions) {
             if (!usedExceptions.contains(exception)) {
                 problems.add("낡은 경로 예외입니다(" + exception.ruleId() + ", " + exception.pathPrefix()
-                        + "에 결과가 없습니다). 예외 목록에서 지우세요");
+                        + "에 결과가 없습니다). 예외 목록에서 삭제하세요");
             }
         }
         return new Verdict(left, problems, excused);
@@ -295,7 +295,7 @@ public final class SemgrepVerdict {
                 Matcher form = WELL_FORMED.matcher(rest);
                 String where = file + ":" + (i + 1) + ": ";
                 if (!form.matches()) {
-                    problems.add(where + "예외 주석은 'nosemgrep: <규칙 id> -- <까닭>' 형식으로 적습니다");
+                    problems.add(where + "예외 주석은 'nosemgrep: <규칙 id> -- <이유>' 형식으로 작성합니다");
                     continue;
                 }
                 if (!ruleIds.contains(form.group(1))) {

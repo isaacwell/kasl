@@ -90,7 +90,7 @@ test.describe('근무 시간 외 판정의 휴일', () => {
     await expect(opener).toBeFocused();
     const table = page.getByRole('table', { name: `${year}년 휴일` });
     await expect(table).toContainText('창립기념일');
-    await expect(table).toContainText('기관 휴무일');
+    await expect(table).toContainText('자체 휴무일');
 
     await table.getByRole('button', { name: /창립기념일 관리/ }).click();
     await page.getByRole('menuitem', { name: '삭제' }).click();

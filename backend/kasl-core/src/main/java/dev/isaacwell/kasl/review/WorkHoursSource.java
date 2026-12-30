@@ -3,7 +3,7 @@ package dev.isaacwell.kasl.review;
 import dev.isaacwell.kasl.core.ModuleApi;
 
 /**
- * 기관 근무 시간 기준을 넣은 곳.
+ * 근무 시간 기준을 넣은 곳.
  */
 @ModuleApi
 public enum WorkHoursSource {

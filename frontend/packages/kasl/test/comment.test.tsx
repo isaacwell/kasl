@@ -213,7 +213,7 @@ describe('Comments', () => {
 
     // Then
     await screen.findByText(
-      '관리자가 이 글에 댓글을 쓸 수 없도록 설정했습니다. 이미 달린 댓글은 그대로 볼 수 있습니다.',
+      '관리자가 이 글에 댓글을 작성할 수 없도록 설정했습니다. 이미 달린 댓글은 그대로 볼 수 있습니다.',
     );
     expect(container.querySelector('section[data-kasl-comments] > ol')?.textContent).toContain(
       '댓글 1',
@@ -252,7 +252,7 @@ describe('Comments', () => {
       await screen.findByText(/지금은 비회원 댓글을 받지 않습니다/);
 
       // Then
-      expect(screen.queryByText('로그인하면 댓글을 쓸 수 있습니다.') !== null).toBe(shown);
+      expect(screen.queryByText('로그인하면 댓글을 작성할 수 있습니다.') !== null).toBe(shown);
       expect(screen.queryByRole('link', { name: '로그인' }) !== null).toBe(shown);
       unmount();
     }
@@ -352,7 +352,7 @@ describe('Comments', () => {
     expect(link.getAttribute('href')).toBe('/terms');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.closest('p')?.textContent).toContain(
-      '비회원이 쓴 댓글에도 이용약관의 신고·조치 절차가 적용됩니다.',
+      '비회원이 작성한 댓글에도 이용약관의 신고·조치 절차가 적용됩니다.',
     );
     const privacy = within(dialog).getByRole('link', { name: '개인정보 처리방침 (새 창)' });
     expect(privacy.getAttribute('href')).toBe('/privacy');
@@ -375,7 +375,9 @@ describe('Comments', () => {
     const { container } = renderComments(fakeClient(get as never));
 
     // Then
-    await screen.findByText('관리자가 이 글의 댓글을 숨기고, 댓글을 쓸 수 없도록 설정했습니다.');
+    await screen.findByText(
+      '관리자가 이 글의 댓글을 숨기고, 댓글을 작성할 수 없도록 설정했습니다.',
+    );
     const section = container.querySelector('section[data-kasl-comments="hidden"]');
     expect(section?.querySelector('ol')).toBeNull();
     expect(container.querySelector('form')).toBeNull();
@@ -561,7 +563,9 @@ describe('Comments', () => {
       const { container } = renderComments(fakeClient(get as never));
 
       // Then
-      await screen.findByText('관리자가 이 글의 댓글을 숨기고, 댓글을 쓸 수 없도록 설정했습니다.');
+      await screen.findByText(
+        '관리자가 이 글의 댓글을 숨기고, 댓글을 작성할 수 없도록 설정했습니다.',
+      );
       const section = container.querySelector<HTMLElement>('section[data-kasl-comments="hidden"]');
       expect(section?.style.minHeight).toBe('180px');
     });
@@ -871,7 +875,7 @@ describe('Comments', () => {
     fireEvent.click(reply.getByRole('button', { name: '취소' }));
     fireEvent.click(replyForm.getByRole('button', { name: '취소' }));
     // 쓴 답글이 있으므로 먼저 묻는다
-    fireEvent.click(screen.getByRole('button', { name: '지우고 닫기' }));
+    fireEvent.click(screen.getByRole('button', { name: '삭제하고 닫기' }));
 
     const form = within(await openGuestDialog());
     fireEvent.click(form.getByRole('button', { name: '이메일로 연락받기' }));
@@ -916,7 +920,7 @@ describe('Comments', () => {
     expect(password.getAttribute('autocomplete')).toBe('new-password');
     expect(
       screen.getByText(
-        '15~128자. 띄어쓰기를 넣은 짧은 문장이나 여러 단어를 이어 써도 됩니다. 이 댓글을 수정하거나 삭제할 때 사용합니다.',
+        '15~128자. 띄어쓰기가 있는 짧은 문장이나 여러 단어를 이어서 입력해도 됩니다. 이 댓글을 수정하거나 삭제할 때 사용합니다.',
       ),
     ).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/^닉네임/), { target: { value: '손님' } });
@@ -1016,7 +1020,7 @@ describe('Comments', () => {
     // When: 비밀번호를 잊었다
     fireEvent.click(
       within(section).getByRole('button', {
-        name: '비밀번호를 잊으셨나요? 댓글을 쓸 때 이메일을 남겼다면 삭제 확인 링크를 받을 수 있습니다',
+        name: '비밀번호를 잊으셨나요? 댓글을 작성할 때 이메일을 남겼다면 삭제 확인 링크를 받을 수 있습니다',
       }),
     );
 
@@ -1304,9 +1308,9 @@ describe('비회원 이메일의 인증 코드', () => {
   });
 
   it.each([
-    ['다시 받기', 'comment-audience', /이 글에는 회원만 댓글을 쓸 수 있습니다/],
-    ['인증', 'comment-audience', /이 글에는 회원만 댓글을 쓸 수 있습니다/],
-    ['인증', 'comments-closed', /관리자가 이 글에 댓글을 쓸 수 없도록/],
+    ['다시 받기', 'comment-audience', /이 글에는 회원만 댓글을 작성할 수 있습니다/],
+    ['인증', 'comment-audience', /이 글에는 회원만 댓글을 작성할 수 있습니다/],
+    ['인증', 'comments-closed', /관리자가 이 글에 댓글을 작성할 수 없도록/],
   ])(
     '코드 단계의 %s에서 비회원이 쓸 수 없는 글이 되어 거절되면(%s) 닫고 쓰기 폼이 까닭을 알린다',
     async (step, code, reason) => {
@@ -1702,8 +1706,8 @@ function renderMyComments(client: ApiClient) {
   );
 }
 
-describe('MyComments (내가 쓴 댓글)', () => {
-  it('볼 수 있는 글은 제목 링크로, 볼 수 없는 글은 링크 없이 "볼 수 없는 글에 쓴 댓글"로 그리고 둘 다 지우기 버튼이 있다', async () => {
+describe('MyComments (내가 작성한 댓글)', () => {
+  it('볼 수 있는 글은 제목 링크로, 볼 수 없는 글은 링크 없이 "볼 수 없는 글에 작성한 댓글"로 그리고 둘 다 지우기 버튼이 있다', async () => {
     // Given
     const mine: MyCommentPage = {
       total: 2,
@@ -1726,7 +1730,7 @@ describe('MyComments (내가 쓴 댓글)', () => {
     const hidden = items[0] as HTMLElement;
     const visible = items[1] as HTMLElement;
     expect(within(hidden).queryByRole('link')).toBeNull();
-    expect(hidden.textContent).toContain('볼 수 없는 글에 쓴 댓글');
+    expect(hidden.textContent).toContain('볼 수 없는 글에 작성한 댓글');
     expect(hidden.textContent).toContain('사이트 운영자가 확인하는 동안 숨김 처리');
     expect(hidden.textContent).not.toContain('기관 요청 등으로 숨김 처리');
     expect(hidden.textContent).toContain('내 댓글 2');
@@ -1737,13 +1741,13 @@ describe('MyComments (내가 쓴 댓글)', () => {
     expect(within(visible).getByRole('button').textContent).toContain('댓글 삭제');
   });
 
-  it('볼 수 없는 글에 쓴 댓글은 "공개"로 표시하지 않는다', async () => {
+  it('볼 수 없는 글에 작성한 댓글은 "공개"로 표시하지 않는다', async () => {
     const items = [myComment(2, { target: null }), myComment(1)];
     const get = vi.fn(() =>
       Promise.resolve({ total: 2, page: 1, pageCount: 1, items, maxLength: 1000 }),
     );
     const { container } = renderMyComments(fakeClient(get as never));
-    await screen.findByText('볼 수 없는 글에 쓴 댓글');
+    await screen.findByText('볼 수 없는 글에 작성한 댓글');
     const text = (id: number) =>
       container.querySelector(`[data-kasl-comment-mine-item="${id}"] header`)?.textContent;
     expect(text(2)).not.toContain('공개');
@@ -1781,7 +1785,7 @@ describe('MyComments (내가 쓴 댓글)', () => {
 
     // Then
     await waitFor(() => {
-      expect(container.textContent).toContain('쓴 댓글이 없습니다.');
+      expect(container.textContent).toContain('작성한 댓글이 없습니다.');
     });
     expect(remove).toHaveBeenCalledWith('/api/member/comments/7');
   });
@@ -1836,7 +1840,7 @@ describe('확인 중인 내 댓글: 쓴 탭의 승인 대기 비회원 댓글', 
     });
     expect(mine.textContent).toContain('확인을 기다리는 글');
     expect(mine.textContent).toContain('확인 중인 내 댓글');
-    expect(mine.textContent).toContain('이 댓글은 지금 브라우저 탭에서만 보입니다.');
+    expect(mine.textContent).toContain('이 댓글은 지금 브라우저 탭에서만 표시됩니다.');
     // 창을 닫은 뒤의 삭제는 비회원 요구 창구로 잇는다
     expect(
       within(mine).getByRole('link', { name: '개인정보 열람·삭제 요구하기' }).getAttribute('href'),
@@ -1998,7 +2002,7 @@ describe('확인 중인 내 댓글: 쓴 탭의 승인 대기 비회원 댓글', 
 
     fireEvent.click(within(edit).getByRole('button', { name: '취소' }));
     // 고친 글이 있으므로 먼저 묻는다
-    fireEvent.click(screen.getByRole('button', { name: '지우고 닫기' }));
+    fireEvent.click(screen.getByRole('button', { name: '삭제하고 닫기' }));
     await waitFor(() => {
       expect(document.getElementById('comment-50')).toBeNull();
     });
@@ -2118,7 +2122,7 @@ describe('확인 중인 내 댓글: 쓴 탭의 승인 대기 비회원 댓글', 
     expect(mine.textContent).toContain('쓴 글');
     expect(mine.textContent).not.toContain('확인 중인 내 댓글');
     expect(mine.textContent).toContain(
-      '관리자가 이 댓글을 확인하고 숨겼습니다. 다른 사람에게는 보이지 않으며 수정할 수 없습니다.',
+      '관리자가 이 댓글을 확인하고 숨겼습니다. 다른 사람에게는 표시되지 않으며 수정할 수 없습니다.',
     );
     expect(within(mine).queryByRole('button', { name: '손님의 댓글 수정' })).toBeNull();
     expect(within(mine).queryByRole('button', { name: '손님의 댓글 신고' })).toBeNull();
@@ -2178,7 +2182,7 @@ describe('확인 중인 내 댓글: 쓴 탭의 승인 대기 비회원 댓글', 
     );
     fireEvent.click(within(edit).getByRole('button', { name: '취소' }));
     // 고친 글이 있으므로 먼저 묻는다
-    fireEvent.click(screen.getByRole('button', { name: '지우고 닫기' }));
+    fireEvent.click(screen.getByRole('button', { name: '삭제하고 닫기' }));
     await waitFor(() => {
       expect(document.activeElement?.id).toBe('comment-50');
     });
@@ -2306,7 +2310,7 @@ describe('결과를 화면에도 보인다', () => {
     expect(document.activeElement?.id).toBe('comment-2');
   });
 
-  it('내가 쓴 댓글을 지우지 못하면 대화상자를 그대로 두고 까닭을 그 안에 보인다', async () => {
+  it('내가 작성한 댓글을 지우지 못하면 대화상자를 그대로 두고 까닭을 그 안에 보인다', async () => {
     // Given
     const get = vi.fn(() =>
       Promise.resolve({ total: 1, page: 1, pageCount: 1, items: [myComment(7)], maxLength: 1000 }),
@@ -2398,7 +2402,7 @@ describe('개인정보 노출로 가린 댓글의 작성자 수정', () => {
     });
     const { container } = renderComments(fakeClient(get as never, post as never));
     fireEvent.click(
-      await screen.findByRole('button', { name: '내가 쓴 댓글이면 비밀번호로 열기' }),
+      await screen.findByRole('button', { name: '내가 작성한 댓글이면 비밀번호로 열기' }),
     );
 
     // When
@@ -2420,8 +2424,10 @@ describe('개인정보 노출로 가린 댓글의 작성자 수정', () => {
 
     // Then
     expect(note.textContent).toContain('주민등록번호 1건');
-    expect(note.textContent).toContain('고친 댓글은 관리자가 확인한 뒤 다시 보입니다.');
-    await screen.findByText('댓글을 수정했습니다. 고친 댓글은 관리자가 확인한 뒤 다시 보입니다.');
+    expect(note.textContent).toContain('수정한 댓글은 관리자가 확인한 뒤 다시 표시됩니다.');
+    await screen.findByText(
+      '댓글을 수정했습니다. 수정한 댓글은 관리자가 확인한 뒤 다시 표시됩니다.',
+    );
     expect(post).toHaveBeenCalledWith('/api/public/comments/5/own', {
       password: '가나다라마바사아자차1234567',
     });
@@ -2452,7 +2458,7 @@ describe('개인정보 노출로 가린 댓글의 작성자 수정', () => {
     );
     const { container } = renderComments(fakeClient(get as never, post as never));
     const opener = await screen.findByRole('button', {
-      name: '내가 쓴 댓글이면 비밀번호로 열기',
+      name: '내가 작성한 댓글이면 비밀번호로 열기',
     });
     const hidden = within(
       container.querySelector('[data-kasl-comment-guest-hidden]') as HTMLElement,
@@ -2476,7 +2482,7 @@ describe('개인정보 노출로 가린 댓글의 작성자 수정', () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  it('회원의 "내가 쓴 댓글"은 가린 댓글에 이유와 [수정]을 보이고, 고치면 관리자가 확인한 뒤 다시 보인다고 알린다', async () => {
+  it('회원의 "내가 작성한 댓글"은 가린 댓글에 이유와 [수정]을 보이고, 고치면 관리자가 확인한 뒤 다시 보인다고 알린다', async () => {
     // Given
     const comments = [myComment(9, { state: 'HIDDEN', exposureHidden: notice, version: 2 })];
     const get = vi.fn(() =>
@@ -2494,7 +2500,7 @@ describe('개인정보 노출로 가린 댓글의 작성자 수정', () => {
     });
 
     // When
-    fireEvent.click(within(item).getByRole('button', { name: /에 쓴 댓글 수정$/ }));
+    fireEvent.click(within(item).getByRole('button', { name: /에 작성한 댓글 수정$/ }));
     fireEvent.change(within(item).getByRole('textbox'), { target: { value: '고친 댓글' } });
     fireEvent.submit(item.querySelector('[data-kasl-comment-edit]') as HTMLElement);
 
@@ -2502,7 +2508,9 @@ describe('개인정보 노출로 가린 댓글의 작성자 수정', () => {
     expect(item.querySelector('[data-kasl-comment-exposure-hidden]')?.textContent).toContain(
       '주민등록번호 1건',
     );
-    await screen.findByText('댓글을 수정했습니다. 고친 댓글은 관리자가 확인한 뒤 다시 보입니다.');
+    await screen.findByText(
+      '댓글을 수정했습니다. 수정한 댓글은 관리자가 확인한 뒤 다시 표시됩니다.',
+    );
     expect(put).toHaveBeenCalledWith(
       '/api/member/comments/9',
       expect.objectContaining({ body: '고친 댓글' }),
@@ -2604,13 +2612,13 @@ describe('회원 댓글 삭제의 확인 대화상자', () => {
     expect(remove).toHaveBeenCalledTimes(2);
   });
 
-  it('내가 쓴 댓글: 삭제하는 동안에는 두 번 눌러도 요청이 한 번이고 닫히지 않으며, 취소하면 연 버튼으로 돌아간다', async () => {
+  it('내가 작성한 댓글: 삭제하는 동안에는 두 번 눌러도 요청이 한 번이고 닫히지 않으며, 취소하면 연 버튼으로 돌아간다', async () => {
     const get = vi.fn(() =>
       Promise.resolve({ total: 1, page: 1, pageCount: 1, items: [myComment(7)], maxLength: 1000 }),
     );
     const { remove, settle } = heldDelete();
     renderMyComments({ ...fakeClient(get as never), delete: remove });
-    const opener = await screen.findByRole('button', { name: /에 쓴 댓글 삭제$/ });
+    const opener = await screen.findByRole('button', { name: /에 작성한 댓글 삭제$/ });
     opener.focus();
     fireEvent.click(opener);
     const dialog = await screen.findByRole('alertdialog', { name: '댓글을 삭제할까요?' });
@@ -2653,7 +2661,7 @@ describe('펼치는 폼의 초점', () => {
     expect(document.activeElement).toBe(opener);
   });
 
-  it('내가 쓴 댓글의 [수정]을 취소하거나 저장하면 그 댓글의 [수정]으로 초점이 돌아간다', async () => {
+  it('내가 작성한 댓글의 [수정]을 취소하거나 저장하면 그 댓글의 [수정]으로 초점이 돌아간다', async () => {
     const exposureHidden = { found: [], authorEditedAt: null };
     const items = [myComment(9, { state: 'HIDDEN', exposureHidden, version: 2 }), myComment(8)];
     const get = vi.fn(() =>
@@ -2663,7 +2671,7 @@ describe('펼치는 폼의 초점', () => {
       Promise.resolve({ id: 9, status: 'HIDDEN', comment: null, version: 3 }),
     );
     renderMyComments({ ...fakeClient(get as never), put: put as never });
-    const editButton = () => screen.findByRole('button', { name: /에 쓴 댓글 수정$/ });
+    const editButton = () => screen.findByRole('button', { name: /에 작성한 댓글 수정$/ });
 
     fireEvent.click(await editButton());
     expect(document.activeElement).toBe(await screen.findByRole('textbox'));
@@ -2673,7 +2681,9 @@ describe('펼치는 폼의 초점', () => {
     fireEvent.click(await editButton());
     fireEvent.change(await screen.findByRole('textbox'), { target: { value: '고친 댓글' } });
     fireEvent.click(screen.getByRole('button', { name: '수정 내용 저장' }));
-    await screen.findByText('댓글을 수정했습니다. 고친 댓글은 관리자가 확인한 뒤 다시 보입니다.');
+    await screen.findByText(
+      '댓글을 수정했습니다. 수정한 댓글은 관리자가 확인한 뒤 다시 표시됩니다.',
+    );
     expect(document.activeElement).toBe(await editButton());
   });
 });
@@ -2781,7 +2791,7 @@ describe('다른 곳에서 먼저 고친 댓글 (409 conflict)', () => {
     expect(field().value).toBe('이 탭에서 고친 글');
   });
 
-  it('내가 쓴 댓글에서도 읽은 버전을 보내고, 409면 쓴 글을 남긴다', async () => {
+  it('내가 작성한 댓글에서도 읽은 버전을 보내고, 409면 쓴 글을 남긴다', async () => {
     const exposureHidden = { found: [], authorEditedAt: null };
     let current = myComment(9, { state: 'HIDDEN', exposureHidden, version: 2 });
     const get = vi.fn(() =>
@@ -2789,7 +2799,7 @@ describe('다른 곳에서 먼저 고친 댓글 (409 conflict)', () => {
     );
     const put = vi.fn(conflict);
     renderMyComments({ ...fakeClient(get as never), put: put });
-    fireEvent.click(await screen.findByRole('button', { name: /에 쓴 댓글 수정$/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /에 작성한 댓글 수정$/ }));
     current = { ...current, body: '다른 탭에서 고친 글', version: 4 };
     fireEvent.change(await screen.findByRole('textbox'), { target: { value: '쓴 글' } });
     fireEvent.click(screen.getByRole('button', { name: '수정 내용 저장' }));
@@ -2843,7 +2853,7 @@ describe('다른 곳에서 먼저 고친 댓글 (409 conflict)', () => {
 
     fireEvent.click(within(form).getByRole('button', { name: '취소' }));
     // 고친 글이 있으므로 먼저 묻는다
-    fireEvent.click(screen.getByRole('button', { name: '지우고 닫기' }));
+    fireEvent.click(screen.getByRole('button', { name: '삭제하고 닫기' }));
     expect(document.getElementById('comment-1')).toBeNull();
     expect(container.querySelector('[data-kasl-comment-result]')?.textContent).toContain(
       '이 탭에서는 수정하거나 삭제할 수 없습니다',
@@ -2879,7 +2889,7 @@ describe('다른 곳에서 먼저 고친 댓글 (409 conflict)', () => {
     }
   });
 
-  it('내가 쓴 댓글이 다른 창에서 지워져 목록에서 빠져도 폼과 쓴 글이 남는다', async () => {
+  it('내가 작성한 댓글이 다른 창에서 지워져 목록에서 빠져도 폼과 쓴 글이 남는다', async () => {
     let items = [
       myComment(9, { state: 'HIDDEN', exposureHidden: { found: [], authorEditedAt: null } }),
     ];
@@ -2887,7 +2897,7 @@ describe('다른 곳에서 먼저 고친 댓글 (409 conflict)', () => {
       Promise.resolve({ total: 1, page: 1, pageCount: 1, items, maxLength: 1000 }),
     );
     renderMyComments({ ...fakeClient(get as never), put: vi.fn(conflict) });
-    fireEvent.click(await screen.findByRole('button', { name: /에 쓴 댓글 수정$/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /에 작성한 댓글 수정$/ }));
     fireEvent.change(await screen.findByRole('textbox'), { target: { value: '쓴 글' } });
     fireEvent.click(screen.getByRole('button', { name: '수정 내용 저장' }));
     const reload = await screen.findByRole('button', { name: RELOAD });
@@ -3131,7 +3141,7 @@ describe('회원의 댓글 알림 끄고 켜기', () => {
     const { container } = renderAsMember({ all: true, post: true }, [], put as never);
     const button = await screen.findByRole('button', { name: '이 글의 댓글 알림 끄기' });
     const line = () => container.querySelector('[data-kasl-comment-post-notice]')?.textContent;
-    expect(line()).toMatch(/^내가 쓴 글입니다\. 새 댓글이 등록되면/);
+    expect(line()).toMatch(/^내가 작성한 글입니다\. 새 댓글이 등록되면/);
     fireEvent.click(button);
 
     await screen.findByRole('button', { name: '이 글의 댓글 알림 켜기' });
@@ -3172,9 +3182,9 @@ describe('회원의 댓글 알림 끄고 켜기', () => {
 
 describe('쓰던 댓글을 두고 떠날 때', () => {
   const WRITE =
-    '아직 등록하지 않은 댓글이 있습니다. 이 화면에서 나가면 댓글 입력란에 작성한 내용이 지워집니다.';
+    '아직 등록하지 않은 댓글이 있습니다. 이 화면에서 나가면 댓글 입력란에 작성한 내용이 삭제됩니다.';
   const EDIT =
-    '아직 저장하지 않은 댓글 수정이 있습니다. 이 화면에서 나가면 수정한 내용이 지워지고, 댓글은 수정하기 전 그대로 남습니다.';
+    '아직 저장하지 않은 댓글 수정이 있습니다. 이 화면에서 나가면 수정한 내용이 삭제되고, 댓글은 수정하기 전 그대로 남습니다.';
   const member = { audience: 'BOTH', membersAvailable: true } as const;
 
   /** 앞 화면에서 댓글이 있는 글로 들어온 상태로 그린다 */
@@ -3329,7 +3339,7 @@ describe('쓰던 댓글을 두고 떠날 때', () => {
         </>
       );
     });
-    fireEvent.click(await screen.findByRole('button', { name: /에 쓴 댓글 수정$/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /에 작성한 댓글 수정$/ }));
     expect(screen.getByText('없음')).toBeDefined();
     fireEvent.change(await screen.findByRole('textbox'), { target: { value: '고친 글' } });
     expect(screen.getByText('저장하지 않은 입력 있음')).toBeDefined();
@@ -3348,7 +3358,7 @@ describe('새 댓글을 쓰는 사이 등록할 수 없게 될 때', () => {
   const RESUME_GUEST =
     '작성한 댓글은 댓글 입력란에 그대로 있습니다. 회원이면 새 창에서 로그인한 뒤 이 화면으로 돌아와 [댓글 등록]을 눌러 주세요. 회원으로 로그인할 수 없으면 필요한 내용을 복사해 주세요.';
   const RESUME_TERMS =
-    '작성한 댓글은 댓글 입력란에 그대로 있습니다. 새 창에서 바뀐 이용약관에 동의한 뒤 이 화면으로 돌아와 [댓글 등록]을 눌러 주세요.';
+    '작성한 댓글은 댓글 입력란에 그대로 있습니다. 새 창에서 변경된 이용약관에 동의한 뒤 이 화면으로 돌아와 [댓글 등록]을 눌러 주세요.';
   const CLOSED = { closed: true, closedMode: 'NEW_ONLY' } as const;
   const NOT_FOUND = new ApiError('not-found', 404, {});
   const UNAUTHORIZED = new ApiError('unauthorized', 401, {});
@@ -3416,7 +3426,7 @@ describe('새 댓글을 쓰는 사이 등록할 수 없게 될 때', () => {
   const both = { audience: 'BOTH', membersAvailable: true } as const;
 
   it.each<[string, CommentPage | ApiError, RegExp, string?]>([
-    ['새 댓글을 막음', page([view(1)], CLOSED), /관리자가 이 글에 댓글을 쓸 수 없도록/],
+    ['새 댓글을 막음', page([view(1)], CLOSED), /관리자가 이 글에 댓글을 작성할 수 없도록/],
     [
       '댓글을 숨김',
       page([], { closed: true, closedMode: 'HIDE_ALL' }),
@@ -3433,7 +3443,7 @@ describe('새 댓글을 쓰는 사이 등록할 수 없게 될 때', () => {
     [
       '회원만 쓰게 바꿈',
       page([view(1)], { ...both, audience: 'MEMBERS' }),
-      /이 글에는 회원만 댓글을 쓸 수 있습니다\. 회원으로 로그인하면/,
+      /이 글에는 회원만 댓글을 작성할 수 있습니다\. 회원으로 로그인하면/,
       RESUME_GUEST,
     ],
     [
@@ -3508,7 +3518,7 @@ describe('새 댓글을 쓰는 사이 등록할 수 없게 될 때', () => {
     answers.member = UNAUTHORIZED;
     await written.refetch();
 
-    await expectKept(written, /다시 로그인하면 댓글을 쓸 수 있습니다/, RESUME);
+    await expectKept(written, /다시 로그인하면 댓글을 작성할 수 있습니다/, RESUME);
     const link = within(blocked() as HTMLElement).getByRole('link', { name: /^로그인/ });
     expect(link.getAttribute('target')).toBe('_blank');
 
@@ -3532,7 +3542,7 @@ describe('새 댓글을 쓰는 사이 등록할 수 없게 될 때', () => {
     const written = await writing(answers);
     answers.member = UNAUTHORIZED;
     await written.refetch();
-    await expectKept(written, /관리자가 이 글에 댓글을 쓸 수 없도록/);
+    await expectKept(written, /관리자가 이 글에 댓글을 작성할 수 없도록/);
   });
 
   it('답글을 쓰는 사이 로그인이 끝나도 남아 있는 답글을 로그인한 뒤 등록하라고 한다', async () => {
@@ -3585,7 +3595,7 @@ describe('새 댓글을 쓰는 사이 등록할 수 없게 될 때', () => {
 
   it.each<[string, ApiError, boolean, RegExp, string]>([
     ['서버 오류', BROKEN, false, /댓글 목록을 불러와야/, KEPT],
-    ['바뀐 약관 동의', TERMS, true, /바뀐 이용약관에 동의하면/, RESUME_TERMS],
+    ['바뀐 약관 동의', TERMS, true, /변경된 이용약관에 동의하면/, RESUME_TERMS],
   ])('다른 쪽의 목록을 받지 못해도(%s) 쓴 글이 남는다', async (...given) => {
     const [, error, membersOnly, reason, how] = given;
     if (membersOnly) setMemberHint(true);
@@ -3659,7 +3669,7 @@ describe('새 댓글을 쓰는 사이 등록할 수 없게 될 때', () => {
       });
       const alert = blocked() as HTMLElement;
       expect(form.contains(alert)).toBe(true);
-      expect(alert.textContent).toContain('이 글에는 회원만 댓글을 쓸 수 있습니다.');
+      expect(alert.textContent).toContain('이 글에는 회원만 댓글을 작성할 수 있습니다.');
       expect(alert.textContent).toContain(
         kind === 'new'
           ? RESUME_GUEST
@@ -3692,8 +3702,13 @@ describe('새 댓글을 쓰는 사이 등록할 수 없게 될 때', () => {
   );
 
   it.each<['new' | 'reply', string, CommentPage | ApiError, RegExp]>([
-    ['new', '새 댓글을 막음', page([view(1)], CLOSED), /관리자가 이 글에 댓글을 쓸 수 없도록/],
-    ['reply', '새 댓글을 막음', page([view(1)], CLOSED), /관리자가 이 글에 댓글을 쓸 수 없도록/],
+    ['new', '새 댓글을 막음', page([view(1)], CLOSED), /관리자가 이 글에 댓글을 작성할 수 없도록/],
+    [
+      'reply',
+      '새 댓글을 막음',
+      page([view(1)], CLOSED),
+      /관리자가 이 글에 댓글을 작성할 수 없도록/,
+    ],
     [
       'new',
       '댓글을 숨김',
@@ -3718,7 +3733,7 @@ describe('새 댓글을 쓰는 사이 등록할 수 없게 될 때', () => {
   it('거절된 뒤 댓글 정책을 다시 받지 못해도 거절된 까닭과 새 창의 로그인을 알린다', async () => {
     const { body, form } = await refusedAsGuest('new', BROKEN);
     const alert = within(form).getByRole('alert');
-    expect(alert.textContent).toContain('이 글에는 회원만 댓글을 쓸 수 있습니다.');
+    expect(alert.textContent).toContain('이 글에는 회원만 댓글을 작성할 수 있습니다.');
     expect(alert.textContent).toContain(RESUME_GUEST);
     expect(within(alert).getByRole('link', { name: /^로그인/ })).toBeDefined();
     expect(body.value).toBe('쓰던 글');
@@ -3728,7 +3743,7 @@ describe('새 댓글을 쓰는 사이 등록할 수 없게 될 때', () => {
 describe('회원이 쓰는 사이 로그인이 끝날 때', () => {
   const UNAUTHORIZED = new ApiError('unauthorized', 401, { detail: '로그인이 필요합니다.' });
   const CHANGED =
-    '다른 회원이 로그인하여, 앞서 로그인한 회원이 이 화면에서 작성하던 내용을 지웠습니다.';
+    '다른 회원이 로그인하여, 앞서 로그인한 회원이 이 화면에서 작성하던 내용을 삭제했습니다.';
   // 알림 영역에도 같은 글이 있고, 앞 테스트의 것이 남아 있을 수도 있다
   const changed = () => screen.findByText(CHANGED, { selector: '[data-kasl-comment-result]' });
   const both = { audience: 'BOTH', membersAvailable: true } as const;
@@ -4158,7 +4173,7 @@ describe('회원이 쓰는 사이 로그인이 끝날 때', () => {
     submit();
     await waitFor(() => {
       expect(document.querySelector('[data-kasl-comment-blocked]')?.textContent).toContain(
-        '로그인이 끝났습니다. 다시 로그인하면 댓글을 쓸 수 있습니다.',
+        '로그인이 끝났습니다. 다시 로그인하면 댓글을 작성할 수 있습니다.',
       );
     });
     expect(body.value).toBe('앞 회원이 쓰던 글');
@@ -4180,9 +4195,9 @@ describe('회원이 쓰는 사이 로그인이 끝날 때', () => {
 
 describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
   const REPLY =
-    '아직 등록하지 않은 답글이 있습니다. 답글 쓰기를 닫으면 답글 입력란에 작성한 내용이 지워집니다.';
+    '아직 등록하지 않은 답글이 있습니다. 답글 작성을 닫으면 답글 입력란에 작성한 내용이 삭제됩니다.';
   const EDIT =
-    '아직 저장하지 않은 댓글 수정이 있습니다. 댓글 수정을 닫으면 수정한 내용이 지워지고, 댓글은 수정하기 전 그대로 남습니다.';
+    '아직 저장하지 않은 댓글 수정이 있습니다. 댓글 수정을 닫으면 수정한 내용이 삭제되고, 댓글은 수정하기 전 그대로 남습니다.';
   const two = [view(1), view(2)];
   const member = { audience: 'BOTH', membersAvailable: true } as const;
 
@@ -4239,7 +4254,7 @@ describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
       expect(document.activeElement).toBe(reply);
 
       fireEvent.keyDown(reply, { key: 'Escape' });
-      answer('지우고 닫기');
+      answer('삭제하고 닫기');
       expect(asked()).toBeNull();
       expect(form('reply')).toBeNull();
       expect(document.activeElement).toBe(button('방문자1의 댓글에 답글'));
@@ -4273,7 +4288,7 @@ describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
     expect(button(other).getAttribute('aria-expanded')).toBe('false');
 
     fireEvent.click(button(other));
-    answer('지우고 닫기');
+    answer('삭제하고 닫기');
     expect(button(other).getAttribute('aria-expanded')).toBe('true');
     expect(body(form('reply')).value).toBe('');
     expect(document.activeElement).toBe(body(form('reply')));
@@ -4294,7 +4309,7 @@ describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
     fireEvent.click(second());
     expect(asked()?.textContent).toContain(REPLY);
     expect(get.mock.calls.length).toBe(before);
-    answer('지우고 닫기');
+    answer('삭제하고 닫기');
     await waitFor(() => {
       expect(get.mock.calls.length).toBeGreaterThan(before);
     });
@@ -4367,7 +4382,7 @@ describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
     expect(body(edit).value).toBe('고친 글');
 
     fireEvent.keyDown(body(edit), { key: 'Escape' });
-    answer('지우고 닫기');
+    answer('삭제하고 닫기');
     expect(document.querySelector('[data-kasl-comment-edit]')).toBeNull();
     expect(document.activeElement).toBe(button('방문자1의 댓글 수정'));
     expect(document.getElementById('comment-1')?.textContent).toContain('댓글 1');
@@ -4396,7 +4411,7 @@ describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
       });
 
       const gone = await screen.findByText(
-        /^답글을 작성하던 댓글이 지금은 목록에 보이지 않습니다/,
+        /^답글을 작성하던 댓글이 지금은 목록에 표시되지 않습니다/,
         {
           selector: 'p',
         },
@@ -4408,7 +4423,7 @@ describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
       expect(document.activeElement).toBe(reply);
 
       fireEvent.keyDown(reply, { key: 'Escape' });
-      answer('지우고 닫기');
+      answer('삭제하고 닫기');
       expect(form('reply')).toBeNull();
       expect(document.querySelector('[data-kasl-comment-parent-gone]')).toBeNull();
       expect(document.activeElement?.textContent).toMatch(/^댓글/);
@@ -4460,14 +4475,14 @@ describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
     expect(document.activeElement).toBe(reply);
 
     fireEvent.click(link);
-    answer('지우고 닫기');
+    answer('삭제하고 닫기');
     await waitFor(() => {
       expect(document.activeElement?.id).toBe('comment-50');
     });
     expect(form('reply')).toBeNull();
   });
 
-  it('내 정보의 "내가 쓴 댓글": 고치던 댓글을 삭제하면 수정 폼도 닫힌다', async () => {
+  it('내 정보의 "내가 작성한 댓글": 고치던 댓글을 삭제하면 수정 폼도 닫힌다', async () => {
     const exposureHidden = { found: [], authorEditedAt: null };
     let items = [myComment(9, { state: 'HIDDEN', exposureHidden, version: 2 })];
     const get = vi.fn(() =>
@@ -4478,10 +4493,10 @@ describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
       return Promise.resolve(undefined);
     });
     renderMyComments({ ...fakeClient(get as never), delete: remove as never });
-    fireEvent.click(await screen.findByRole('button', { name: /에 쓴 댓글 수정$/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /에 작성한 댓글 수정$/ }));
     fireEvent.change(await screen.findByRole('textbox'), { target: { value: '고친 글' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /에 쓴 댓글 삭제$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /에 작성한 댓글 삭제$/ }));
     answer('삭제');
 
     await waitFor(() => {
@@ -4491,7 +4506,7 @@ describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
     expect(asked()).toBeNull();
   });
 
-  it('내 정보의 "내가 쓴 댓글": 고친 글이 있으면 [취소]가 묻는다', async () => {
+  it('내 정보의 "내가 작성한 댓글": 고친 글이 있으면 [취소]가 묻는다', async () => {
     const exposureHidden = { found: [], authorEditedAt: null };
     const items = [myComment(9, { state: 'HIDDEN', exposureHidden, version: 2 })];
     renderMyComments(
@@ -4501,7 +4516,7 @@ describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
         ) as never,
       ),
     );
-    const edit = () => screen.findByRole('button', { name: /에 쓴 댓글 수정$/ });
+    const edit = () => screen.findByRole('button', { name: /에 작성한 댓글 수정$/ });
     fireEvent.click(await edit());
     const text = await screen.findByRole('textbox');
     fireEvent.change(text, { target: { value: '고친 글' } });
@@ -4511,7 +4526,7 @@ describe('쓰던 답글이나 고치던 댓글의 폼을 닫을 때', () => {
     answer('계속 작성');
     expect(document.activeElement).toBe(text);
     fireEvent.click(button('취소'));
-    answer('지우고 닫기');
+    answer('삭제하고 닫기');
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(document.activeElement).toBe(await edit());
   });
@@ -4754,7 +4769,9 @@ describe('답글이나 수정을 쓰는 사이 목록이 보이지 않게 될 �
       const boxes: HTMLTextAreaElement[] = [];
       for (const id of ids) {
         const place = within(document.getElementById(`comment-${id}`) as HTMLElement);
-        fireEvent.click(place.getByRole('button', { name: '내가 쓴 댓글이면 비밀번호로 열기' }));
+        fireEvent.click(
+          place.getByRole('button', { name: '내가 작성한 댓글이면 비밀번호로 열기' }),
+        );
         fireEvent.change(place.getByLabelText(/비밀번호/), { target: { value: 'password-1234' } });
         fireEvent.click(place.getByRole('button', { name: '열기' }));
         const box = await place.findByRole<HTMLTextAreaElement>('textbox');
@@ -4809,14 +4826,14 @@ describe('답글이나 수정을 쓰는 사이 목록이 보이지 않게 될 �
         expect.objectContaining({ password: 'password-1234', body: '쓰던 글' }),
       );
       expect(document.querySelector('[data-kasl-comment-result]')?.textContent).toContain(
-        '고친 댓글은 관리자가 확인한 뒤 다시 보입니다.',
+        '수정한 댓글은 관리자가 확인한 뒤 다시 표시됩니다.',
       );
       expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
       expect(boxes[1]?.isConnected).toBe(true);
 
       fireEvent.click(within(edit(7) as HTMLElement).getByRole('button', { name: '취소' }));
       expect(edit(7)).not.toBeNull();
-      fireEvent.click(await screen.findByRole('button', { name: '지우고 닫기' }));
+      fireEvent.click(await screen.findByRole('button', { name: '삭제하고 닫기' }));
       await waitFor(() => {
         expect(edit(7)).toBeNull();
       });

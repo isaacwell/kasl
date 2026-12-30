@@ -18,7 +18,7 @@ dependencies {
     api("org.jspecify:jspecify")
     // JSON(package.json, 작업 결과 파일, 배포 기록) 읽고 쓰기
     api("tools.jackson.core:jackson-databind")
-    // 새 사이트 생성기: init(비밀 값 채우기)과 sync(관리 사본)가 같은 원본과 코드를 쓴다. 실행 의존성이 없는 모듈이다
+    // 새 사이트 생성기: init(비밀 값 채우기)과 sync(KASL이 관리하는 파일)가 같은 원본과 코드를 쓴다. 실행 의존성이 없는 모듈이다
     implementation(project(":kasl-new-site"))
 
     testImplementation("org.junit.jupiter:junit-jupiter")
@@ -52,7 +52,7 @@ val upgradeNotesIndex =
 
 // 견본 기능: 데모 사이트의 소스를 kasl/samples/samples.zip으로 묶어 넣는다. 사이트의 ./kasl extract samples가 build/kasl-samples/에 꺼내고,
 // ./kasl new feature가 유형의 견본을 복사해 이름을 바꾼다. 도구와 같은 jar라 견본이 사이트의 KASL 버전과 맞는다.
-// 빌드 산출물, 잠금 파일, 생성한 API 타입(크고 사이트에서 다시 만든다), 스킬 사본(사이트에는 관리 사본이 있다)은 넣지 않는다.
+// 빌드 산출물, 잠금 파일, 생성한 API 타입(크고 사이트에서 다시 만든다), 스킬 사본(사이트에는 KASL이 관리하는 파일이 있다)은 넣지 않는다.
 // 항목은 이름 순, 시각은 고정이라 같은 원본이면 같은 바이트가 나온다.
 abstract class PackSamples : DefaultTask() {
     @get:Internal

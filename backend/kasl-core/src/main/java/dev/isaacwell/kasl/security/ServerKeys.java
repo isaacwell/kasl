@@ -93,7 +93,7 @@ public final class ServerKeys {
     private static String add(Map<String, byte[]> byId, String master) {
         String id = keyIdOf(master);
         if (byId.putIfAbsent(id, master.getBytes(StandardCharsets.UTF_8)) != null) {
-            throw new IllegalArgumentException("같은 마스터 키를 두 번 넣었습니다: 지문 " + id);
+            throw new IllegalArgumentException("같은 마스터 키를 두 번 지정했습니다: 지문 " + id);
         }
         return id;
     }

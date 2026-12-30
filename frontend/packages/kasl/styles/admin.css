@@ -20,14 +20,19 @@
 }
 
 /*
- * 넓은 화면에서 창 위쪽에 붙는 큰 상자(메뉴·곁 패널)의 높이: 레이아웃의 위아래 여백(0.75rem씩)을 뺀 창 높이
+ * 넓은 화면에서 창 위쪽에 붙는 큰 상자(메뉴·곁 패널)의 자리와 높이. 머리글을 고정했으면 그 아래에, 아니면 레이아웃의 여백(0.75rem)만큼
+ * 띄워 붙고, 높이는 거기부터 창 아래 여백(0.75rem)까지다. `--kasl-pinned-top`은 `admin/pinned-header.ts`가 재어 넣는다
  */
+@utility admin-panel-top {
+  top: max(0.75rem, var(--kasl-pinned-top, 0px));
+}
+
 @utility admin-panel-max-h {
-  max-height: calc(100dvh - 1.5rem);
+  max-height: calc(100dvh - max(0.75rem, var(--kasl-pinned-top, 0px)) - 0.75rem);
 }
 
 @utility admin-panel-h {
-  height: calc(100dvh - 1.5rem);
+  height: calc(100dvh - max(0.75rem, var(--kasl-pinned-top, 0px)) - 0.75rem);
 }
 
 /*

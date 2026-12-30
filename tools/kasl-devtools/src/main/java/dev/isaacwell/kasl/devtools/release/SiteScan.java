@@ -41,12 +41,12 @@ public final class SiteScan implements CommandAction {
 
     static final String CODE_USAGE = """
             사용법: ./kasl check code [--strict]
-              정적 분석(semgrep, shellcheck, hadolint, actionlint, zizmor, squawk)을 실행합니다. 도구는 고정 버전을 씁니다(이 PC에 같은 버전이 없으면
-              고정 이미지나 uv로 받습니다). 준비하지 못한 도구는 건너뛴 검사로 적고, --strict와 CI(CI=true)에서는 실패합니다""";
+              정적 분석(semgrep, shellcheck, hadolint, actionlint, zizmor, squawk)을 실행합니다. 도구는 고정 버전을 사용합니다(이 PC에 같은 버전이 없으면
+              고정 이미지나 uv로 받습니다). 준비하지 못한 도구는 건너뛴 검사로 기록하고, --strict와 CI(CI=true)에서는 실패합니다""";
 
     static final String LEAKS_USAGE = """
             사용법: ./kasl check leaks [--strict]
-              git 기록 전체에서 비밀 값 유출을 찾습니다(gitleaks, 고정 버전). 도구를 준비하지 못하면 건너뛴 검사로 적고, --strict와 CI(CI=true)에서는
+              git 기록 전체에서 비밀 값 유출을 찾습니다(gitleaks, 고정 버전). 도구를 준비하지 못하면 건너뛴 검사로 기록하고, --strict와 CI(CI=true)에서는
               실패합니다""";
 
     /** 점검 모드로 적용하겠다고 선언한 스키마 변경 파일의 첫 줄. squawk가 보지 않는다. */

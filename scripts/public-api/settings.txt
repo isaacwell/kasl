@@ -192,6 +192,8 @@ kasl-core kasl.security.secure-cookies java.lang.Boolean
 kasl-core kasl.seo.ai-crawlers AiCrawlerPolicy
 kasl-core kasl.seo.ai-crawlers-edge-sync java.lang.Boolean
 kasl-core kasl.seo.indexing java.lang.Boolean
+kasl-core kasl.seo.share-image.alt java.util.Map<java.lang.String,java.lang.String>
+kasl-core kasl.seo.share-image.path java.lang.String
 kasl-core kasl.seo.sitemap-cache-ttl java.time.Duration
 kasl-core kasl.settings.cache-ttl java.time.Duration
 kasl-core kasl.site.base-url java.net.URI

@@ -37,7 +37,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 기관의 법적 성격의 자동 구성: 설정 파일의 답, 시작할 때의 적용 기록, 처리방침 사실, 점검 알림, 보기 API.
+ * 운영 주체의 법적 성격의 자동 구성: 설정 파일의 답, 시작할 때의 적용 기록, 처리방침 사실, 점검 알림, 보기 API.
  *
  * <p>
  * 서비스는 DB가 있는 모든 모드에서 만든다: 선택 모듈(댓글·회원·신고)이 판단을 주입받는다. API는 웹 서버가 뜨는 앱 모드에서만 등록한다.
@@ -136,7 +136,7 @@ class KaslLegalAutoConfiguration {
             Clock clock) {
         JdbcClient client = jdbcClient.getIfAvailable();
         if (client == null) {
-            throw new IllegalStateException("보관 기간 설정을 적을 DB 연결(JdbcClient)이 없습니다");
+            throw new IllegalStateException("보관 기간 설정을 기록할 DB 연결(JdbcClient)이 없습니다");
         }
         return new RetentionSettingRecorder(() -> sources.orderedStream()
                 .toList(), client, auditLog, new TransactionTemplate(transactionManager), clock);
@@ -152,7 +152,7 @@ class KaslLegalAutoConfiguration {
             AuditLog auditLog, PlatformTransactionManager transactionManager, Clock clock) {
         JdbcClient client = jdbcClient.getIfAvailable();
         if (client == null) {
-            throw new IllegalStateException("기관의 법적 성격을 적을 DB 연결(JdbcClient)이 없습니다");
+            throw new IllegalStateException("운영 주체의 법적 성격을 기록할 DB 연결(JdbcClient)이 없습니다");
         }
         return new LegalProfileRecorder(properties.profile(), client, auditLog,
                 new TransactionTemplate(transactionManager), clock);

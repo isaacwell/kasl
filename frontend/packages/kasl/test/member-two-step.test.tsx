@@ -291,7 +291,9 @@ describe('로그인의 두 번째 확인', () => {
     await enterCode('123456', '확인하고 로그인');
 
     expect(await screen.findByText(/^이용이 정지된 계정입니다\./)).toBeDefined();
-    expect(screen.getByRole('button', { name: '내가 쓴 글·댓글 삭제, 회원 탈퇴' })).toBeDefined();
+    expect(
+      screen.getByRole('button', { name: '내가 작성한 글·댓글 삭제, 회원 탈퇴' }),
+    ).toBeDefined();
   });
 
   it('[처음부터 다시 로그인]은 서버의 표를 지우고 비밀번호를 비운 양식으로 돌아간다', async () => {
@@ -361,13 +363,15 @@ describe('내 정보의 2단계 로그인', () => {
   it('소셜 로그인을 켠 사이트에서만 소셜 계정으로 로그인하는 경우를 말한다', async () => {
     const PROVIDERS = 'GET /api/member/auth/social/providers';
     renderSection({ [PROVIDERS]: () => [], 'GET /api/member/me/passkeys': () => [] });
-    expect(await screen.findByText(/2단계 로그인을 켜면 비밀번호로 로그인하는 경우/)).toBeDefined();
+    expect(
+      await screen.findByText(/2단계 로그인을 활성화하면 비밀번호로 로그인하는 경우/),
+    ).toBeDefined();
     expect(screen.queryByText(/소셜/)).toBeNull();
     cleanup();
 
     renderSection({ [PROVIDERS]: () => ['google'], 'GET /api/member/me/passkeys': () => [] });
     expect(
-      await screen.findByText(/2단계 로그인을 켜면 비밀번호나 소셜 계정으로 로그인하는 경우/),
+      await screen.findByText(/2단계 로그인을 활성화하면 비밀번호나 소셜 계정으로 로그인하는 경우/),
     ).toBeDefined();
   });
 
@@ -379,15 +383,15 @@ describe('내 정보의 2단계 로그인', () => {
     });
 
     expect(screen.getByText('상태: 사용 안 함')).toBeDefined();
-    expect(screen.getByText(/막지 못하는 경우가 있습니다/)).toBeDefined();
+    expect(screen.getByText(/차단하지 못하는 경우가 있습니다/)).toBeDefined();
     expect(screen.getByText(/모든 기기에서 로그아웃되고/)).toBeDefined();
-    requestCode('2단계 로그인 켜기');
-    await enterCode('123456', '2단계 로그인 켜기');
+    requestCode('2단계 로그인 활성화');
+    await enterCode('123456', '2단계 로그인 활성화');
 
     await waitFor(() => {
       expect(saved).toHaveBeenCalledWith(
         updated,
-        '2단계 로그인을 켰습니다. 다른 기기는 모두 로그아웃되었습니다.',
+        '2단계 로그인을 활성화했습니다. 다른 기기는 모두 로그아웃되었습니다.',
       );
     });
     expect(calls.filter((call) => call.key.startsWith('POST'))).toEqual([
@@ -427,8 +431,8 @@ describe('내 정보의 2단계 로그인', () => {
     );
 
     expect(screen.getByText(/^상태: 사용 중\(.*2026.*부터\)$/)).toBeDefined();
-    requestCode('2단계 로그인 끄기');
-    await enterCode('123456', '2단계 로그인 끄기');
+    requestCode('2단계 로그인 비활성화');
+    await enterCode('123456', '2단계 로그인 비활성화');
 
     await waitFor(() => {
       expect(calls.at(-1)?.body).toEqual({ code: '123456', enabled: false });
@@ -437,7 +441,7 @@ describe('내 정보의 2단계 로그인', () => {
 
   it('코드를 다시 받으려면 비밀번호 단계로 돌아가 비밀번호부터 다시 입력한다', async () => {
     renderSection({ 'POST /api/member/me/two-step/code': () => undefined });
-    requestCode('2단계 로그인 켜기');
+    requestCode('2단계 로그인 활성화');
     fireEvent.click(await screen.findByRole('button', { name: '코드 다시 받기' }));
 
     const password = await screen.findByLabelText<HTMLInputElement>(/^현재 비밀번호/);
@@ -508,7 +512,7 @@ describe('2단계 로그인을 켠 회원이 로그인 수단을 바꾸기 전�
       (context) => <TwoStepSection {...context} me={me(ON)} saved={saved} />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '2단계 로그인 끄기' }));
+    fireEvent.click(screen.getByRole('button', { name: '2단계 로그인 비활성화' }));
     fireEvent.change(screen.getByLabelText(/^현재 비밀번호/), { target: { value: 'my-password' } });
     expect(await screen.findByRole('button', { name: '이메일로 인증 코드 받기' })).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: '패스키로 확인' }));
@@ -543,7 +547,9 @@ describe('2단계 로그인을 켠 회원이 로그인 수단을 바꾸기 전�
     );
 
     // 이메일도 패스키도 없는 회원이 할 일을 펼치지 않아도 보인다
-    expect(screen.getByText(/운영자가 회원 본인인지 확인하고 2단계 로그인을 끄면/)).toBeDefined();
+    expect(
+      screen.getByText(/운영자가 회원 본인인지 확인하고 2단계 로그인을 비활성화하면/),
+    ).toBeDefined();
     fireEvent.click(await screen.findByRole('button', { name: '패스키 추가' }));
     fireEvent.change(screen.getByLabelText(/^패스키 이름/), { target: { value: '집 노트북' } });
     fireEvent.change(screen.getByLabelText(/^현재 비밀번호/), { target: { value: 'my-password' } });

@@ -19,7 +19,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -35,6 +34,7 @@ import dev.isaacwell.kasl.devtools.core.Exit;
 import dev.isaacwell.kasl.devtools.core.FileOps;
 import dev.isaacwell.kasl.devtools.core.FrontendModules;
 import dev.isaacwell.kasl.devtools.core.HostLocks;
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.LogLeaks;
 import dev.isaacwell.kasl.devtools.core.Os;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
@@ -42,12 +42,11 @@ import dev.isaacwell.kasl.devtools.core.Podman;
 import dev.isaacwell.kasl.devtools.core.Ports;
 import dev.isaacwell.kasl.devtools.core.SiteCode;
 import dev.isaacwell.kasl.devtools.core.Proc;
-import dev.isaacwell.kasl.devtools.core.ProcResult;
 import dev.isaacwell.kasl.devtools.core.RunningProc;
 import dev.isaacwell.kasl.devtools.core.SetupLinkNotice;
 import dev.isaacwell.kasl.devtools.core.Sink;
 import dev.isaacwell.kasl.devtools.core.Tools;
-import dev.isaacwell.kasl.devtools.site.rundev.RunDev;
+import dev.isaacwell.kasl.devtools.core.WorkTreeId;
 import dev.isaacwell.kasl.devtools.site.rundev.RunDevCommand;
 import dev.isaacwell.kasl.devtools.site.services.ServicesCommand;
 import dev.isaacwell.kasl.devtools.site.services.ServicesSettings;
@@ -76,7 +75,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * <li>인증을 우회하지 않는다. 첫 관리자는 설정 링크와 Playwright의 가상 인증기로 패스키를 등록해 로그인한다.
  * <li>메일은 밖으로 나가지 않는다. 앱이 SMTP로 보낸 것을 개발용 컨테이너의 mailpit이 받고 테스트가 {@code KASL_E2E_MAIL_URL}로 꺼낸다. IP별 횟수 제한은 끈다(모든 테스트가
  * 한 IP에서 로그인한다).
- * <li>이 명령이 만든 것만 지운다: 개발용 컨테이너 코드가 만든 {@code <코드>e2e-dev-*} 컨테이너와 볼륨, {@code build/e2e-real/}, 띄운 앱 프로세스.
+ * <li>이 명령이 만든 것만 지운다: 개발용 컨테이너 코드가 만든 {@code <코드>e2e-<작업 트리 id>-dev-*} 컨테이너와 볼륨, {@code build/e2e-real/}, 띄운 앱 프로세스.
  * <li>포트는 고정하지 않는다. 비어 있는 것(18600부터)을 골라 {@code build/e2e-real/stack.env}에 적는다.
  * <li>중단(Ctrl+C)되어도 내린다.
  * <li>브라우저는 이 PC에 받지 않는다. OS와 관계없이 Playwright 공식 컨테이너 이미지의 브라우저로 돈다({@link BrowserContainer}): Playwright 테스트 러너는 이
@@ -170,7 +169,7 @@ public final class SiteE2eReal {
 
     int runAll(List<String> args) throws InterruptedException {
         // 같은 작업 트리에서 두 번 겹치면 앞 실행의 앱과 데이터를 지우게 되므로 늦게 시작한 쪽이 멈춘다(다른 작업 트리와는 이름이 달라 막지 않는다)
-        if (!HostLocks.holdUntilExit(LOCK_PREFIX + RunDev.checkoutHash(root))) {
+        if (!HostLocks.holdUntilExit(LOCK_PREFIX + WorkTreeId.of(root))) {
             throw DevToolException.fail(BUSY);
         }
         List<String> playwrightArgs = !args.isEmpty() && args.getFirst()
@@ -180,7 +179,7 @@ public final class SiteE2eReal {
                 .register("E2E 정리", this::down);
         // 앞선 실행이 강제로 끝나 남긴 앱·컨테이너·데이터와 브라우저 컨테이너를 먼저 치운다(그 실행의 정리가 돌지 못했다)
         if (hasLeftovers()) {
-            out.println("앞선 실행이 남긴 E2E 앱과 데이터를 지웁니다.");
+            out.println("앞선 실행이 남긴 E2E 앱과 데이터를 삭제합니다.");
             down();
         }
         BrowserContainer.removeOrphans(context);
@@ -244,7 +243,7 @@ public final class SiteE2eReal {
                 .mergeStderr()
                 .run()
                 .ok()) {
-            throw DevToolException.fail("부트스트랩 SQL을 꺼내지 못했습니다: " + bootstrapLog);
+            throw DevToolException.fail("부트스트랩 SQL을 추출하지 못했습니다: " + bootstrapLog);
         }
         Path servicesLog = stateDir.resolve("dev-services.log");
         if (!services(servicesLog, "up")) {
@@ -289,12 +288,11 @@ public final class SiteE2eReal {
                 .getOrDefault("KASL_DEV_MAIL_UI", "")));
         deleteJsonFiles(authDir);
         Path issueLog = stateDir.resolve("issue-reset-link.log");
-        ProcResult issued = runJar(List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + baseUrl,
-                "--username=" + BOOTSTRAP_USERNAME, "--reason=E2E 첫 관리자 설정")).capture()
-                .stderr(Sink.file(issueLog))
-                .run();
-        List<String> links = setupLinks(issued.stdout(), baseUrl);
-        if (!issued.ok() || links.isEmpty()) {
+        List<String> links = LinkIssue.run(
+                runJar(List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + baseUrl,
+                        "--username=" + BOOTSTRAP_USERNAME, "--reason=E2E 첫 관리자 설정")),
+                LinkIssue.setupLink(baseUrl), issueLog);
+        if (links.isEmpty()) {
             throw DevToolException.fail("설정 링크를 발급하지 못했습니다: " + issueLog);
         }
         FileOps.writePrivate(linkFile, String.join("\n", links) + "\n");
@@ -315,28 +313,13 @@ public final class SiteE2eReal {
     /** up이 끝날 때의 안내. 설정 링크의 위치는 사이트 루트 기준({@code ./kasl}을 실행하는 곳)이다. */
     String upNotice(String baseUrl, boolean windows) {
         GuideText guide = new GuideText().blank()
-                .line("E2E용 사이트를 실행했습니다. 테스트가 끝나면 멈추고 지웁니다.")
+                .line("E2E용 사이트를 실행했습니다. 테스트가 끝나면 중지하고 삭제합니다.")
                 .blank()
                 .item("사이트", baseUrl + "/")
                 .item("관리자 화면", baseUrl + ADMIN_PATH);
         SetupLinkNotice.addTo(guide, root.relativize(linkFile), windows);
         return guide.blank()
                 .toString();
-    }
-
-    /**
-     * {@code issue-reset-link}의 출력에서 줄 첫머리에 있는 설정 링크({@code <주소>/…#…}, 빈칸 앞까지).
-     */
-    static List<String> setupLinks(String output, String baseUrl) {
-        Pattern link = Pattern.compile("^" + Pattern.quote(baseUrl) + "/\\S*#\\S*");
-        List<String> found = new ArrayList<>();
-        for (String line : output.split("\n", -1)) {
-            Matcher matcher = link.matcher(line);
-            if (matcher.find()) {
-                found.add(matcher.group());
-            }
-        }
-        return found;
     }
 
     /**
@@ -427,7 +410,7 @@ public final class SiteE2eReal {
         FileOps.deleteRecursively(authDir);
         FileOps.deleteRecursively(stateDir.resolve("uploads"));
         services(null, "down", "--purge");
-        out.println("사이트를 중지하고 E2E 데이터를 지웠습니다: " + site);
+        out.println("사이트를 중지하고 E2E 데이터를 삭제했습니다: " + site);
     }
 
     private void build() {

@@ -9,10 +9,12 @@ import dev.isaacwell.kasl.test.KaslIntegrationTest;
 import dev.isaacwell.kasl.test.KaslPostgres;
 import dev.isaacwell.kasl.test.MutableClock;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.example.demo.DemoApplication;
+import org.example.demo.DemoFirstHtml;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -146,6 +148,31 @@ class DemoBoardTest {
 
             // Then
             assertThat(html).contains("<h1>설명회 안내</h1>", "<p>본문입니다.</p>");
+        }
+
+        @Test
+        @DisplayName("첫 화면의 초기 데이터에 공지사항의 최근 글이 공개 API의 응답과 같게 들어간다")
+        void page_home_carriesRecentNoticesAsInitialData() throws Exception {
+            // Given
+            createPublishedPost("press", "새 교육 과정 개설");
+            for (int number = 1; number <= 6; number++) {
+                createPublishedPost("notice", "공지 " + number);
+                clock.advance(Duration.ofMinutes(1));
+            }
+            String url = "/api/public/board-posts?board=notice&page=1&size=5";
+            AdminBrowser visitor = admins.newBrowser();
+
+            // When
+            JsonNode initial = DemoFirstHtml.initialData(html(visitor, "/"), url);
+
+            // Then
+            assertThat(initial).isNotNull()
+                    .isEqualTo(visitor.json(visitor.get(url)));
+            assertThat(initial.get("items")
+                    .valueStream()
+                    .map(post -> post.get("title")
+                            .asString()))
+                    .containsExactly("공지 6", "공지 5", "공지 4", "공지 3", "공지 2");
         }
 
         @Test

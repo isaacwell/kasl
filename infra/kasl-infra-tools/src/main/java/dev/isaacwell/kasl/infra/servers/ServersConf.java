@@ -29,7 +29,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * {@code ops install server-tools}가 {@code server-setup}의 인자로 넘기고, 서버가 {@code /etc/kasl/setup.conf}에 스스로 남긴다.
  *
  * <p>
- * 원본 규칙: 설치 때 넘기는 값(규모, 클라우드, WireGuard, 기관 장비, 바깥 연결)은 이 파일이 원본이고, 그 밖에는 서버의 기록이 원본이다. 다른 운영자가 서버를 바꿨으면
+ * 원본 규칙: 설치 때 넘기는 값(규모, 클라우드, WireGuard, 자체 장비, 바깥 연결)은 이 파일이 원본이고, 그 밖에는 서버의 기록이 원본이다. 다른 운영자가 서버를 바꿨으면
  * {@code ops add server --from-server}로 서버의 기록을 받는다. {@code ops install server-tools}는 둘이 다르면 방향을 고르게 한다.
  *
  * <p>
@@ -94,9 +94,9 @@ public final class ServersConf {
      * @param wgPort
      *            WireGuard 포트
      * @param edgeListen
-     *            기관 장비가 닿을 이 서버의 주소:포트({@code site.conf}의 {@code EDGE=external}·{@code PROXY=external}일 때만, 아니면 빈 글자)
+     *            자체 장비가 닿을 이 서버의 주소:포트({@code site.conf}의 {@code EDGE=external}·{@code PROXY=external}일 때만, 아니면 빈 글자)
      * @param edgeTrusted
-     *            기관 장비의 주소 목록(같은 조건)
+     *            자체 장비의 주소 목록(같은 조건)
      * @param egressPorts
      *            바깥으로 더 열 포트
      * @param tunnelAddr
@@ -169,7 +169,7 @@ public final class ServersConf {
      * 서버 파일의 글을 읽고 본다.
      *
      * @param site
-     *            {@code site.conf}의 값(기관 장비 값이 필요한지 본다)
+     *            {@code site.conf}의 값(자체 장비 값이 필요한지 본다)
      */
     public static Checked check(String alias, String text, Map<String, String> site) {
         List<String> problems = new ArrayList<>();
@@ -195,7 +195,7 @@ public final class ServersConf {
         for (String key : values.keySet()) {
             if (!KEYS.contains(key)) {
                 problems.add("알 수 없는 이름입니다: " + key + (key.equals("SECRETS_GROUP")
-                        ? " (비밀 값의 그룹은 <사이트>/<별칭>이고, 다르게 쓰려면 ./kasl ops push secrets의 --group을 씁니다)"
+                        ? " (비밀 값의 그룹은 <사이트>/<별칭>이고, 다르게 지정하려면 ./kasl ops push secrets의 --group을 사용합니다)"
                         : ""));
             }
         }
@@ -226,19 +226,19 @@ public final class ServersConf {
         port(values, "WG_PORT", problems);
         for (String egress : words(get(values, "EGRESS_PORTS"))) {
             if (!validPort(egress)) {
-                problems.add("EGRESS_PORTS에는 1~65535의 포트 번호를 공백으로 나눠 적습니다: " + egress);
+                problems.add("EGRESS_PORTS에는 1~65535의 포트 번호를 공백으로 나눠 기재합니다: " + egress);
             }
         }
         String tunnel = get(values, "TUNNEL_ADDR");
         if (!tunnel.isEmpty() && !TUNNEL_ADDR.matcher(tunnel)
                 .matches()) {
-            problems.add("TUNNEL_ADDR에는 IPv4·IPv6 주소, 대역(CIDR)이나 범위를 쉼표로 나눠 적습니다(공백 없이): " + tunnel);
+            problems.add("TUNNEL_ADDR에는 IPv4·IPv6 주소, 대역(CIDR)이나 범위를 쉼표로 나눠 기재합니다(공백 없이): " + tunnel);
         }
         checkEdge(values, site, problems, notices);
         return new Checked(values, List.copyOf(problems), List.copyOf(notices));
     }
 
-    /** {@code site.conf}의 외부 진입 스위치에 맞는지: 기관 장비를 쓸 때만 {@code EDGE_LISTEN}·{@code EDGE_TRUSTED}가 있어야 한다. */
+    /** {@code site.conf}의 외부 진입 스위치에 맞는지: 자체 장비를 쓸 때만 {@code EDGE_LISTEN}·{@code EDGE_TRUSTED}가 있어야 한다. */
     private static void checkEdge(Map<String, String> values, Map<String, String> site, List<String> problems,
             List<String> notices) {
         String listen = get(values, "EDGE_LISTEN");
@@ -247,7 +247,7 @@ public final class ServersConf {
         if (device == null) {
             if (!listen.isEmpty() || !trusted.isEmpty()) {
                 problems.add("site.conf의 EDGE가 external이 아니라(" + shown(get(site, "EDGE"))
-                        + ") EDGE_LISTEN·EDGE_TRUSTED를 두지 않습니다. 기관 장비를 쓰지 않으면 두 줄을 비우세요");
+                        + ") EDGE_LISTEN·EDGE_TRUSTED를 두지 않습니다. 자체 장비를 사용하지 않으면 두 줄을 비우세요");
             }
             return;
         }
@@ -259,7 +259,7 @@ public final class ServersConf {
         }
         if (trusted.isEmpty()) {
             problems.add("site.conf가 " + device + "=external이라 EDGE_TRUSTED(" + deviceName(device)
-                    + "의 주소나 대역, 쉼표로 나눔. 그 밖의 출발지는 방화벽이 막습니다)가 필요합니다: 없음");
+                    + "의 주소나 대역, 쉼표로 나눔. 그 밖의 출발지는 방화벽이 차단합니다)가 필요합니다: 없음");
             return;
         }
         String problem = EdgeTrusted.problem(trusted);
@@ -275,7 +275,7 @@ public final class ServersConf {
     }
 
     /**
-     * 기관 장비의 값이 필요한 스위치({@code EDGE} 또는 {@code PROXY}). 필요 없으면 null. {@code PROXY=external}이면 서버의 {@code server.conf}에는
+     * 자체 장비의 값이 필요한 스위치({@code EDGE} 또는 {@code PROXY}). 필요 없으면 null. {@code PROXY=external}이면 서버의 {@code server.conf}에는
      * {@code PROXY_LISTEN}·{@code PROXY_TRUSTED}로 적는 값이다(server-setup에는 같은 {@code --edge-*} 인자로 넘긴다).
      */
     public static @Nullable String needsEdge(Map<String, String> site) {
@@ -289,7 +289,7 @@ public final class ServersConf {
     }
 
     private static String deviceName(String device) {
-        return device.equals(Role.PROXY.key()) ? "기관 프록시" : "기관의 외부 접속 장비";
+        return device.equals(Role.PROXY.key()) ? "자체 프록시" : "자체 외부 접속 장비";
     }
 
     /**
@@ -339,7 +339,7 @@ public final class ServersConf {
         if (!checked.problems()
                 .isEmpty()) {
             throw DevToolException.fail("오류: " + display(alias) + "에 문제가 있습니다:\n  [문제] "
-                    + String.join("\n  [문제] ", checked.problems()) + "\n  고친 뒤 ./kasl ops check site-conf로 확인하세요.");
+                    + String.join("\n  [문제] ", checked.problems()) + "\n  수정한 뒤 ./kasl ops check site-conf로 확인하세요.");
         }
         return server(alias, checked.values());
     }
@@ -352,7 +352,7 @@ public final class ServersConf {
     /** 등록된 서버가 하나도 없을 때의 안내. */
     public static String noServers() {
         return new GuideText().line("오류: 등록된 서버가 없습니다(" + DIR + "/).")
-                .text("서버 정보는 저장소에 넣지 않고 각자의 PC에 둡니다(.gitignore).")
+                .text("서버 정보는 저장소에 추가하지 않고 각자의 PC에 둡니다(.gitignore).")
                 .blank()
                 .text("다음 가운데 하나로 만드세요. 별칭은 prod처럼 정합니다.")
                 .item("이미 설치된 서버", "./kasl ops add server --from-server <자기 계정>@<서버 주소>")
@@ -456,13 +456,13 @@ public final class ServersConf {
     public static String render(String alias, Map<String, String> values) {
         StringBuilder text = new StringBuilder();
         List<String> header = List.of(
-                "# 서버 \"<별칭>\"의 접속 정보와 서버별 설정. ./kasl ops add server가 만들었다. 고친 뒤 ./kasl ops check site-conf로 본다.",
-                "# 비밀번호·키는 적지 않는다: 비밀 값은 KeePassXC, SSH 키는 각자의 ~/.ssh에 둔다.",
-                "# 설치 때 서버에 넘기는 값(규모, 클라우드, WireGuard, 기관 장비, 바깥 연결)은 이 파일이 원본이다.",
-                "#   고친 뒤 ./kasl ops install server-tools <별칭>로 서버에 적용한다. 다른 사람이 서버를 바꿨으면 서버의 기록을 받는다:",
+                "# 서버 \"<별칭>\"의 접속 정보와 서버별 설정. ./kasl ops add server가 만들었다. 수정한 뒤 ./kasl ops check site-conf로 본다.",
+                "# 비밀번호·키는 기재하지 않는다: 비밀 값은 KeePassXC, SSH 키는 각자의 ~/.ssh에 둔다.",
+                "# 설치 때 서버에 넘기는 값(규모, 클라우드, WireGuard, 자체 장비, 바깥 연결)은 이 파일이 원본이다.",
+                "#   수정한 뒤 ./kasl ops install server-tools <별칭>로 서버에 적용한다. 다른 사람이 서버를 변경했으면 서버의 기록을 받는다:",
                 "#   ./kasl ops add server --from-server <자기 계정>@<주소>",
-                "# 이 폴더(deploy/servers/)는 .gitignore에 있다. 저장소에 넣으려면 .gitignore에서 deploy/servers/ 줄을 지운다(기관 장비의 주소가 저장소에 남는다).",
-                "# 형식: 한 줄에 이름=값. 따옴표와 셸 문법을 쓰지 않는다. 모르는 이름은 거부한다.");
+                "# 이 폴더(deploy/servers/)는 .gitignore에 있다. 저장소에 추가하려면 .gitignore에서 deploy/servers/ 줄을 삭제한다(자체 장비의 주소가 저장소에 남는다).",
+                "# 형식: 한 줄에 이름=값. 따옴표와 셸 문법을 사용하지 않는다. 모르는 이름은 거부한다.");
         for (String line : header) {
             text.append(line.replace("<별칭>", alias))
                     .append('\n');
@@ -487,21 +487,22 @@ public final class ServersConf {
                     "# 서버도 이 값을 기록하고, 명령이 서버에 닿을 때마다 둘을 대조한다");
             case "SSH_HOST" -> List.of("# SSH 접속. 비우면 WG_ADDRESS(처음 설정을 마치면 22번을 닫으므로 WireGuard 주소로만 닿는다)",
                     "# ~/.ssh/config의 Host 별칭도 된다");
-            case "SSH_USER" -> List.of("# 이 서버에서 쓰는 자기 계정. 운영자마다 다르므로 다른 사람의 파일을 그대로 쓰지 않는다",
+            case "SSH_USER" -> List.of("# 이 서버에서 사용하는 자기 계정. 운영자마다 다르므로 다른 사람의 파일을 그대로 사용하지 않는다",
                     "# 계정은 root 작업 운영자가 서버에서 추가한다: sudo server-operators add <계정>");
             case "SSH_PORT" -> List.of("# 비우면 22");
             case "SIZE" -> List.of("# 서버 규모: standard(4GB) | large(8GB 이상). 앱·DB의 메모리 상한과 ClamAV 설정이 이 값을 따른다");
-            case "PROVIDER" -> List.of("# 클라우드: lightsail | ec2. ec2면 SSM 에이전트의 sudo 규칙을 끈다");
+            case "PROVIDER" -> List.of("# 클라우드: lightsail | ec2. ec2면 SSM 에이전트의 sudo 규칙을 비활성화한다");
             case "WG_ADDRESS" ->
-                List.of("# WireGuard: 서버 주소는 10.88.<서버 번호>.1(서버를 만들 때 user-data.sh의 SERVER_NUMBER와 같다)",
+                List.of("# WireGuard: 서버 주소는 10.88.<서버 번호>.1(서버를 만들 때 입력한 시작 스크립트의 SERVER_NUMBER와 같다)",
                         "# 이 PC가 여러 서버에 함께 연결하므로 서버마다 번호가 달라야 한다");
             case "WG_PORT" -> List.of("# 비우면 51820");
-            case "EDGE_LISTEN" -> List.of("# (site.conf의 EDGE=external 또는 PROXY=external일 때만) 기관 장비가 닿을 이 서버의 주소:포트",
-                    "# 서버의 server.conf에 적는 EDGE_LISTEN(PROXY=external이면 PROXY_LISTEN)과 같은 값");
+            case "EDGE_LISTEN" -> List.of("# (site.conf의 EDGE=external 또는 PROXY=external일 때만) 자체 장비가 닿을 이 서버의 주소:포트",
+                    "# 서버의 server.conf에 기재하는 EDGE_LISTEN(PROXY=external이면 PROXY_LISTEN)과 같은 값");
             case "EDGE_TRUSTED" ->
-                List.of("# (같은 때만) 기관 장비의 주소나 대역(쉼표로 나눔). server.conf의 EDGE_TRUSTED(PROXY_TRUSTED)와 같은 값");
-            case "EGRESS_PORTS" -> List.of("# 바깥으로 더 열 포트(공백으로 나눔. 443과 표준 포트는 늘 열려 있다). 외부 DB·메일 서버가 다른 포트를 쓸 때만");
-            case "TUNNEL_ADDR" -> List.of("# Cloudflare 터널이 닿는 주소를 바꿀 때만(쉼표로 나눔). 비우면 기본 목록");
+                List.of("# (같은 때만) 자체 장비의 주소나 대역(쉼표로 나눔). server.conf의 EDGE_TRUSTED(PROXY_TRUSTED)와 같은 값");
+            case "EGRESS_PORTS" ->
+                List.of("# 바깥으로 더 열 포트(공백으로 나눔. 443과 표준 포트는 늘 열려 있다). 외부 DB·메일 서버가 다른 포트를 사용하는 경우에만");
+            case "TUNNEL_ADDR" -> List.of("# Cloudflare 터널이 닿는 주소를 변경하는 경우에만(쉼표로 나눔). 비우면 기본 목록");
             default -> List.of();
         };
     }
@@ -530,7 +531,7 @@ public final class ServersConf {
         return switch (key) {
             case "PRODUCTION" -> "운영 서버인가: yes 또는 no";
             case "SIZE" -> "서버 규모: standard 또는 large";
-            case "SSH_USER" -> "이 서버에서 쓰는 자기 계정";
+            case "SSH_USER" -> "이 서버에서 사용하는 자기 계정";
             case "PROVIDER" -> "클라우드: lightsail 또는 ec2";
             case "WG_ADDRESS" -> "서버의 WireGuard 주소 10.88.<서버 번호>.1";
             default -> key;
@@ -540,7 +541,7 @@ public final class ServersConf {
     private static void oneOf(Map<String, String> values, String key, List<String> allowed, List<String> problems) {
         String value = get(values, key);
         if (!value.isEmpty() && !allowed.contains(value)) {
-            problems.add(key + "에는 " + String.join(" 또는 ", allowed) + "만 쓸 수 있습니다: " + value);
+            problems.add(key + "에는 " + String.join(" 또는 ", allowed) + "만 사용할 수 있습니다: " + value);
         }
     }
 

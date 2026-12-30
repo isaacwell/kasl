@@ -680,7 +680,7 @@ describe('ImageUploadField', () => {
     await waitFor(() => {
       expect(fieldValue().image).not.toBeNull();
     });
-    expect(screen.queryByText(/흐리게 보일 수 있습니다/)).toBeNull();
+    expect(screen.queryByText(/흐리게 표시될 수 있습니다/)).toBeNull();
   });
 
   it('권장 폭보다 좁으면 올리되 흐리게 보일 수 있다고 알린다', async () => {
@@ -689,7 +689,7 @@ describe('ImageUploadField', () => {
 
     pickFile(fileOf(jpegBytes(800, 400), '작은.jpg'));
 
-    await screen.findByText('가로가 권장 크기(2560px)보다 작아 흐리게 보일 수 있습니다.');
+    await screen.findByText('가로가 권장 크기(2560px)보다 작아 흐리게 표시될 수 있습니다.');
     expect(upload).toHaveBeenCalledOnce();
   });
 
@@ -1007,7 +1007,7 @@ describe('AttachmentList', () => {
       ['계획서', '예산표', '신청서'].find((name) => text.includes(name)),
     );
     expect(order).toEqual(['계획서', '예산표', '신청서']);
-    expect(liveText()).toContain('예산표.xlsx: 3개 중 2번째로 옮겼습니다.');
+    expect(liveText()).toContain('예산표.xlsx: 3개 중 2번째로 이동했습니다.');
   });
 
   it('빼면 알리고, 초점이 그 자리에 온 항목의 제거 버튼으로 간다', () => {

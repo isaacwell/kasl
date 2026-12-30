@@ -3,16 +3,18 @@ import { board } from '@isaacwell/kasl/board/site';
 import { comment } from '@isaacwell/kasl/comment/site';
 import { member } from '@isaacwell/kasl/member/site';
 import { moderation } from '@isaacwell/kasl/moderation/site';
-import { defineSite } from '@isaacwell/kasl/site';
+import { defineSite, lazyPage } from '@isaacwell/kasl/site';
+import { Loading } from '@isaacwell/kasl/site-ui';
+import clubGrade from './features/club-grade/index.ts';
+import estimateSheet from './features/estimate-sheet/index.ts';
 import examplePage from './features/example-page/index.ts';
 import exampleOrdered from './features/example-ordered/index.ts';
 import examplePost from './features/example-post/index.ts';
 import memberPost from './features/member-post/index.ts';
 import { i18n } from './i18n.ts';
 import { DEV_IDENTITY_PROVIDER, devVerifyIdentity } from './member/dev-identity.tsx';
-import { AboutPage } from './pages/about/AboutPage.tsx';
+import { DemoAboutPage } from './pages/about/DemoAboutPage.tsx';
 import { AssistantPage } from './pages/assistant/AssistantPage.tsx';
-import { ContactPage } from './pages/contact/ContactPage.tsx';
 import { HistoryPage } from './pages/history/HistoryPage.tsx';
 import { HomePage } from './pages/home/HomePage.tsx';
 
@@ -58,8 +60,10 @@ export default defineSite({
     comment(),
     ai(),
   ],
+  // 견적 요청서 만들기는 비회원이 보낸 답으로 파일을 만들어 돌려주는 화면의 견본이다(주 메뉴에 없고 사이트 소개에서 연결한다)
   // 회원 글은 회원만 보는 콘텐츠의 견본이다: 서버는 내용 없는 HTML 템플릿만 내주고 화면이 회원 영역의 API로 내용을 받는다
-  features: [examplePost, exampleOrdered, examplePage, memberPost],
+  // 동호회 등급은 관리자 회원 상세에 더하는 구역의 견본이다
+  features: [examplePost, exampleOrdered, examplePage, memberPost, estimateSheet, clubGrade],
   routes: [
     {
       path: '/',
@@ -70,7 +74,7 @@ export default defineSite({
     },
     {
       path: '/about',
-      page: AboutPage,
+      page: DemoAboutPage,
       render: 'prerender',
       title: i18n.text('site.about.title'),
       description: i18n.text('site.about.description'),
@@ -86,10 +90,24 @@ export default defineSite({
     },
     {
       path: '/contact',
-      page: ContactPage,
+      // 폼의 코드는 이 화면을 열 때 받는다
+      page: lazyPage(
+        async () => (await import('./pages/contact/ContactPage.tsx')).ContactPage,
+        Loading,
+      ),
       render: 'prerender',
       title: i18n.text('site.contact.title'),
       description: i18n.text('site.contact.description'),
+    },
+    {
+      path: '/seminar',
+      page: lazyPage(
+        async () => (await import('./pages/seminar/SeminarPage.tsx')).SeminarPage,
+        Loading,
+      ),
+      render: 'prerender',
+      title: i18n.text('site.seminar.title'),
+      description: i18n.text('site.seminar.description'),
     },
     // 방문자 AI의 견본(선택 모듈 `kasl-ai`). 사이트가 방문자 AI를 켰을 때만 대화 창이 보인다
     {

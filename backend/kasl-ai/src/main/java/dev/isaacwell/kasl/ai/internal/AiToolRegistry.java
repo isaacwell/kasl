@@ -39,7 +39,7 @@ public final class AiToolRegistry {
             }
             if (tool.permission()
                     .editTarget()) {
-                throw new IllegalStateException("AI 도구에는 편집 화면의 권한(AiTaskPermission.editing)을 쓰지 않습니다: " + tool
+                throw new IllegalStateException("AI 도구에는 편집 화면의 권한(AiTaskPermission.editing)을 사용하지 않습니다: " + tool
                         .name());
             }
             if (tool.audience() == AiToolAudience.VISITOR && tool.risk() != AiToolRisk.READ) {

@@ -2186,8 +2186,10 @@ export interface components {
             externalIntrusion: "YES" | "NO" | "UNKNOWN";
             /** Format: int64 */
             id: number;
+            /** Format: int64 */
+            intrusionIncidentId: number | null;
             /** Format: date-time */
-            intrusionReportDeadline: string;
+            intrusionReportDeadline: null | string;
             intrusionReportNote: null | string;
             /** @enum {null|string} */
             intrusionReportStatus: "REPORTED" | "PENDING" | "COVERED" | "NOT_APPLICABLE" | null;

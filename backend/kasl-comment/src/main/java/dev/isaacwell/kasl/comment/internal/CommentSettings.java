@@ -68,7 +68,7 @@ public class CommentSettings {
             }
             if (!membersAvailable && target.membersOnly()) {
                 throw new IllegalStateException("댓글 대상 " + target.type()
-                        + "은(는) 회원만 보는 콘텐츠인데 회원 모듈(kasl-member)이 없습니다. 회원 모듈을 의존성에 넣거나 이 대상을 빼세요");
+                        + "은(는) 회원만 보는 콘텐츠인데 회원 모듈(kasl-member)이 없습니다. 회원 모듈을 의존성에 추가하거나 이 대상을 제외하세요");
             }
             if (!membersAvailable && target.defaultAudience()
                     .members()) {

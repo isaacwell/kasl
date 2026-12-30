@@ -1,7 +1,7 @@
 # @SITE@-tunnel.container — Cloudflare 터널 (cloudflared)
 # docs/manual/operator/01-overview.md "Cloudflare Tunnel". caddy에만 닿는다. app과 같은 네트워크에 두지 않는다
 # 터널의 대상은 Cloudflare 쪽 설정에서 http://@SITE@-caddy:8080 으로 둔다.
-# 외부 진입을 기관 장비가 맡으면(EDGE=external) 이 유닛을 만들지 않는다
+# 외부 진입을 자체 장비가 맡으면(EDGE=external) 이 유닛을 만들지 않는다
 # kasl-render-if: EDGE=recommended
 [Unit]
 Description=KASL @SITE@ 터널 (cloudflared)

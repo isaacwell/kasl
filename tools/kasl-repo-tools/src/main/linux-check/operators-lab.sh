@@ -259,7 +259,7 @@ expect_code "거부: 서비스 작업 운영자의 비밀번호는 정하지 않
 same "거부한 명령은 계정·WireGuard·기록을 바꾸지 않았다" "$(cat /etc/passwd /etc/group "$WG_CONF" "$HISTORY" | sha256sum)" "$before"
 
 # --- 터미널에서 묻기 --------------------------------------------------------------
-drive "$OUT/ask.log" "SUDO_USER=rescue SUDO_UID=$(id -u rescue) $OPERATORS add choi" '실행하는 사람의 이름.*(\n|.)*> ' 홍길동 '쓸 사람의 이름(\n|.)*> ' 최질문 \
+drive "$OUT/ask.log" "SUDO_USER=rescue SUDO_UID=$(id -u rescue) $OPERATORS add choi" '실행하는 사람의 이름.*(\n|.)*> ' 홍길동 '사용할 사람의 이름(\n|.)*> ' 최질문 \
     '권한을 입력(\n|.)*> ' admin '다시|입력하세요(\n|.)*> ' service 'SSH 공개 키(\n|.)*> ' "$(sk_key choi)" 'WireGuard 공개 키(\n|.)*> ' "$(wg_key)" \
     '사유를 입력(\n|.)*> ' "야간 담당" '승인한 사람(\n|.)*> ' ""
 same "묻기: 빠진 값을 차례로 물어 추가한다" "$?" 0
@@ -322,7 +322,7 @@ cp -R /lab/conf "/home/kasl/.config/kasl/$SITE"
 chown -R kasl:kasl "/srv/$SITE" /home/kasl/.config
 gpasswd --delete ubuntu sudo >/dev/null 2>&1
 gpasswd --delete ubuntu admin >/dev/null 2>&1
-section_of() { timeout 120 /opt/kasl/server/server-check "$SITE" 2>&1 | sed -n '/^== 운영자 계정/,/^== 쓰지 않는 접속/p' >"$OUT/$1.log"; }
+section_of() { timeout 120 /opt/kasl/server/server-check "$SITE" 2>&1 | sed -n '/^== 운영자 계정/,/^== 사용하지 않는 접속/p' >"$OUT/$1.log"; }
 section_of check-clean
 same "점검: 기준대로면 문제가 없다" "$(grep '^\[문제\]' "$OUT/check-clean.log")" ""
 check "점검: 요약 줄이 나온다" grep -q '^\[확인\] 운영자 4명' "$OUT/check-clean.log"
@@ -427,7 +427,7 @@ same "제외: DB 역할을 kasl의 권한으로 없앤다" "$(dropped park)" 1
 check "제외: 역할보다 먼저 로그인을 막고 세션을 끊는다" grep -qzP 'NOLOGIN\n.*pg_terminate_backend.*\n(.*\n)*.*DROP ROLE' /tmp/lab-podman.log
 touch /run/lab-db-down
 expect_code "제외: 계정을 지우지 못하면 1로 끝난다" 1 remove-park
-check "제외: 끝내지 못한 일을 알린다" grep -q "계정 지우기(userdel)" "$OUT/remove-park.log"
+check "제외: 끝내지 못한 일을 알린다" grep -q "계정 삭제(userdel)" "$OUT/remove-park.log"
 rm -f /usr/local/sbin/userdel
 refuse "제외: 열어 둔 root 셸이 끝난다" pgrep -f '^lab-root-shell'
 wait "$root_shell"
@@ -473,9 +473,9 @@ same "변경: 서비스 작업으로 줄이면 DB 역할도 없앤다" "$(droppe
 same "변경: 그 운영자가 바로 접속된다" "$(login flip id -un 2>&1)" flip
 chage --lastday 0 flip
 as kim list-blocked list
-check "목록: 비밀번호 변경 표시로 SSH가 막힌 운영자" grep -q '접속 *막혀 있습니다' "$OUT/list-blocked.log"
+check "목록: 비밀번호 변경 표시로 SSH가 막힌 운영자" grep -q '접속 *차단되어 있습니다' "$OUT/list-blocked.log"
 section_of check-blocked
-check "점검: 비밀번호 변경 표시로 SSH가 막힌 운영자" grep -q '^\[문제\].*flip의 SSH가 막혀 있습니다' "$OUT/check-blocked.log"
+check "점검: 비밀번호 변경 표시로 SSH가 막힌 운영자" grep -q '^\[문제\].*flip의 SSH 접속이 차단되어 있습니다' "$OUT/check-blocked.log"
 as kim flip-again change flip --access service --reason 점검
 same "변경: 안내한 명령으로 풀린다" "$code $(login flip id -un 2>&1)" "0 flip"
 flip_uid="$(id -u flip)"

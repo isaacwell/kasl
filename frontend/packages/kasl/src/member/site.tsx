@@ -25,10 +25,10 @@ import { toggleButtonClass } from '../ui/ToggleButton.tsx';
 import { MEMBER_LOGIN_PATH, MEMBER_ME_PATH, MEMBER_SIGNUP_PATH } from './api.ts';
 import type { MemberOptions } from './auth-pages.tsx';
 import { createMemberRoutes } from './index.ts';
-import { useMemberT } from './messages/index.ts';
+import { useMemberShellT } from './messages/shell.ts';
 import { MemberSession, memberCountdown, useMemberHint } from './MemberSession.tsx';
 import type { MemberClassNames } from './parts.tsx';
-import { MemberTermsBanner } from './TermsReagree.tsx';
+import { MemberTermsBanner } from './TermsBanner.tsx';
 
 /*
  * `@isaacwell/kasl/member/site`: 회원(선택 모듈 `kasl-member`)의 사이트 묶음.
@@ -80,15 +80,21 @@ export const memberClassNames: MemberClassNames = {
   },
 };
 
+export interface MemberLinkProps {
+  signupLink?: boolean;
+}
+
 /**
  * 머리글의 회원 링크: 이 브라우저에서 로그인한 적이 있으면 "내 정보", 아니면 "로그인"과 "회원 가입"(첫 HTML에서는 언제나 둘).
  * 처음 온 방문자가 가입 입구를 찾게 둘을 함께 둔다. 방문자의 가입을 받지 않는 사이트(가입 방식 닫힘·초대만)에서는
  * "회원 가입"을 보이지 않는다: 서버가 첫 HTML에 적은 것을 읽으므로 화면마다 묻지 않는다(`useSignupEntry`).
  * 로그인해 있으면 옆에 "자동 로그아웃까지 N분 [연장]"을 보인다. 남은 분은 알림 영역이 아니라 보통 글이다
  * (화면 낭독기가 계속 읽지 않게. 읽어 주는 것은 2분 전 예고와 1분 전 경고 대화상자다).
+ *
+ * @param signupLink "회원 가입"을 보일지. 기본 참. 끄면 가입 입구는 로그인 화면의 링크뿐이다
  */
-export function MemberLink() {
-  const t = useMemberT();
+export function MemberLink({ signupLink = true }: MemberLinkProps) {
+  const t = useMemberShellT();
   const to = useLocalePath();
   const member = useMemberHint();
   const signup = useSignupEntry();
@@ -116,7 +122,7 @@ export function MemberLink() {
       >
         {t(member ? 'kasl.member.me.title' : 'kasl.member.login.title')}
       </Link>
-      {!member && signup && (
+      {!member && signup && signupLink && (
         <Link
           to={to(MEMBER_SIGNUP_PATH)}
           className="rounded-control inline-flex min-h-10 items-center px-3 underline-offset-4 hover:underline"
@@ -140,11 +146,19 @@ function MemberTermsNotice() {
   return <MemberTermsBanner classNames={memberClassNames} />;
 }
 
-/** `member()`의 옵션: 회원 화면의 옵션(`createMemberRoutes`)을 바꾼다 */
-export type MemberSiteOptions = Partial<MemberOptions>;
+/** `member()`의 옵션: 회원 화면의 옵션(`createMemberRoutes`)과 머리글의 회원 링크를 바꾼다 */
+export interface MemberSiteOptions extends Partial<MemberOptions> {
+  /** 머리글에 "회원 가입"을 보일지. 기본 참. 끄면 머리글에는 "로그인"만 남고, 방문자는 로그인 화면의 가입 링크로 간다 */
+  headerSignup?: boolean;
+}
+
+/** 머리글에서 "회원 가입"을 뺀 회원 링크 */
+function MemberLinkWithoutSignup() {
+  return <MemberLink signupLink={false} />;
+}
 
 /** 회원 모듈의 사이트 묶음 */
-export function member(options: MemberSiteOptions = {}): SiteModule {
+export function member({ headerSignup = true, ...options }: MemberSiteOptions = {}): SiteModule {
   return {
     id: 'member',
     routes: createMemberRoutes({
@@ -153,6 +167,10 @@ export function member(options: MemberSiteOptions = {}): SiteModule {
       failed: options.failed ?? LoadFailed,
       classNames: options.classNames ?? memberClassNames,
     }),
-    layout: { headerEnd: MemberLink, notices: MemberTermsNotice, end: MemberSessionNotice },
+    layout: {
+      headerEnd: headerSignup ? MemberLink : MemberLinkWithoutSignup,
+      notices: MemberTermsNotice,
+      end: MemberSessionNotice,
+    },
   };
 }

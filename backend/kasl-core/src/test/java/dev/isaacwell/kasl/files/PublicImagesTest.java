@@ -434,7 +434,7 @@ class PublicImagesTest {
             Optional<OgImage> og = files.ogImage(POST);
 
             // Then
-            assertThat(og).contains(new OgImage(directory + "/og-500-500.jpg", 1200, 630, true));
+            assertThat(og).contains(new OgImage(directory + "/og-500-500.jpg", 1200, 630, true, "행사장 전경"));
         }
 
         @Test

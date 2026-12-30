@@ -1,12 +1,12 @@
-# @SITE@-gate.socket — 기관 프록시가 닿는 호스트 포트 (PROXY=external일 때만. 실제 서버 확인 전)
+# @SITE@-gate.socket — 자체 프록시가 닿는 호스트 포트 (PROXY=external일 때만. 실제 서버 확인 전)
 # docs/environment/roles/proxy.md
 # server.conf의 PROXY_LISTEN을 systemd가 열어 @SITE@-gate.service(게이트 컨테이너)에 fd 3으로 넘긴다(소켓 활성화, EDGE=external의 caddy.socket과 같은 방식).
 # PublishPort로 열지 않는 까닭: 루트 없는 Podman의 포트 넘김을 거치면 출발지가 네트워크의 게이트웨이로 보여 PROXY_TRUSTED로
-# 기관 프록시를 가를 수 없다. 넘겨받은 소켓에서는 TCP 연결의 실제 주소가 보인다.
+# 자체 프록시를 가를 수 없다. 넘겨받은 소켓에서는 TCP 연결의 실제 주소가 보인다.
 # 이 포트는 서버의 nftables도 PROXY_TRUSTED에서 온 것만 받게 한다(server-setup --edge-listen·--edge-trusted에 같은 두 값을 준다).
 # kasl-render-if: PROXY=external
 [Unit]
-Description=KASL @SITE@ 기관 프록시가 닿는 호스트 포트
+Description=KASL @SITE@ 자체 프록시가 닿는 호스트 포트
 
 [Socket]
 ListenStream=@PROXY_LISTEN@

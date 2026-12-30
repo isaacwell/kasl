@@ -38,7 +38,7 @@ public record MemberConsentItem(String key, String nameKey, String labelKey, @Nu
     public MemberConsentItem {
         if (!KEY.matcher(key)
                 .matches()) {
-            throw new IllegalArgumentException("동의 항목의 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 쓸 수 있습니다: " + key);
+            throw new IllegalArgumentException("동의 항목의 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 사용할 수 있습니다: " + key);
         }
         if (version.isBlank() || version.length() > 30) {
             throw new IllegalArgumentException("동의 문구의 버전은 1~30자여야 합니다: " + key);

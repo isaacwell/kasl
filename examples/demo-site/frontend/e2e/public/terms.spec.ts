@@ -108,7 +108,7 @@ test('이전 버전과의 비교: 조가 하나 끼어 뒤의 번호가 밀려�
   await expect(renumbered).toContainText('제2조(이용 제한)');
   await expect(renumbered).toContainText('제3조(이용 제한)');
   await expect(rows.filter({ hasText: '제2조(용어)' })).toContainText('추가됨');
-  await expect(main(page).getByText(/글은 같고 번호만 바뀐 곳이 1곳 있습니다\./)).toBeVisible();
+  await expect(main(page).getByText(/글은 같고 번호만 변경된 곳이 1곳 있습니다\./)).toBeVisible();
   await expect(main(page).getByRole('link', { name: '버전 3 전체 보기' })).toHaveAttribute(
     'href',
     '/terms/3',

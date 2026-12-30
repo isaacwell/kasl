@@ -3,7 +3,7 @@ package dev.isaacwell.kasl.review;
 import dev.isaacwell.kasl.core.ModuleApi;
 
 /**
- * 규모에 따른 의무 가운데 이행했는지를 이 사이트에 적는 것. 기관의 법적 성격 질문 5·6의 답이 대상일 때만 묻는다.
+ * 규모에 따른 의무 가운데 이행했는지를 이 사이트에 적는 것. 운영 주체의 법적 성격 질문 5·6의 답이 대상일 때만 묻는다.
  */
 @ModuleApi
 public enum ScaleDuty {

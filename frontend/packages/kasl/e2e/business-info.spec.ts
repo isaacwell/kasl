@@ -36,7 +36,7 @@ async function noSideScroll(page: Page): Promise<void> {
 test.describe('사업자 정보', () => {
   test('팔지 않는 사이트에는 메뉴가 없고 주소로 열어도 화면이 없다', async ({ page }) => {
     await openLoggedIn(page, '/');
-    await menuLink(page, '기관의 법적 성격');
+    await menuLink(page, '운영 주체의 법적 성격');
     await expect(page.getByRole('link', { name: '사업자 정보' })).toHaveCount(0);
     await expect(page.getByText('거래 기록')).toHaveCount(0);
 

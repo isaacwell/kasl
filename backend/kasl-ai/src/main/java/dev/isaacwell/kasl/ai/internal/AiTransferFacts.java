@@ -122,8 +122,8 @@ public final class AiTransferFacts {
         if (missing.isEmpty()) {
             return;
         }
-        String message = "AI를 켰는데 처리방침에 적을 AI 공급자의 위탁·국외 이전 사실이 비어 있습니다: " + String.join(", ", missing)
-                + ". 공급자와 맺은 계약(약관의 계약 당사자, 데이터 처리 조건, 데이터 보존 안내, 하위 처리자 목록)을 보고 사이트 설정에 적으세요."
+        String message = "AI를 활성화했는데 처리방침에 기재할 AI 공급자의 위탁·국외 이전 사실이 비어 있습니다: " + String.join(", ", missing)
+                + ". 공급자와 맺은 계약(약관의 계약 당사자, 데이터 처리 조건, 데이터 보존 안내, 하위 처리자 목록)을 보고 사이트 설정에 기재하세요."
                 + " 국가·보유 기간·학습 사용은 계약에 달려 있어 KASL이 기본값을 두지 않습니다"
                 + " (docs/recipes/modules.md \"AI\")";
         if (environment == KaslEnvironment.PRODUCTION) {

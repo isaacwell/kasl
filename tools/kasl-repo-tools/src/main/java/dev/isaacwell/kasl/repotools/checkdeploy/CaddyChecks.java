@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -37,11 +38,11 @@ import dev.isaacwell.kasl.devtools.core.Sink;
  *
  * <ul>
  * <li>⑥ Caddy 설정: validate, 업로드 경로와 한도
- * <li>⑥-2 점검 모드와 확인 링크, 앱에 닿는 출발지: Caddy를 두 네트워크에 실제로 띄워 본다
+ * <li>⑥-2 점검 모드와 확인 링크, 앱에 닿는 출발지, 정적 파일의 압축: Caddy를 두 네트워크에 실제로 띄워 본다
  * <li>⑥-3 호스트 방화벽(nftables)의 문법
- * <li>⑥-4 기관 장비의 출발지: EDGE=external의 Caddyfile을 띄워 믿는 출발지와 그 밖의 출발지로 요청해 본다
+ * <li>⑥-4 자체 장비의 출발지: EDGE=external의 Caddyfile을 띄워 믿는 출발지와 그 밖의 출발지로 요청해 본다
  * <li>⑥-5 앞단 장비 없이: EDGE=direct의 Caddyfile을 소켓 둘로 띄워 80번의 넘기기, 방문자 IP 덮어쓰기, 점검 모드, 본문 한도를 본다
- * <li>⑥-6 기관 프록시의 출발지: PROXY=external의 게이트 컨테이너를 띄워 믿는 출발지와 그 밖의 출발지로 요청해 본다
+ * <li>⑥-6 자체 프록시의 출발지: PROXY=external의 게이트 컨테이너를 띄워 믿는 출발지와 그 밖의 출발지로 요청해 본다
  * <li>⑥-7 비상 설정: 소켓 둘로 띄워 80번의 넘기기와 방문자 IP가 TCP 연결의 주소인지 본다
  * <li>⑥-8 아웃바운드 프록시({@link OutboundLab})
  * </ul>
@@ -120,6 +121,18 @@ final class CaddyChecks {
     private static final Pattern CADDY_DIGEST = Pattern.compile("^IMAGE_CADDY=.*@(sha256:[0-9a-f]*)$");
     private static final Pattern MULTIPART = Pattern.compile("MULTIPART_FORM_DATA_VALUE|multipart/form-data");
 
+    /** 압축되는 정적 파일의 견본: 경로와 응답의 종류. 앱을 대신하는 Caddy가 이 종류로 답한다. */
+    private static final Map<String, String> COMPRESSED = Map.of("/assets/lab.js", "text/javascript;charset=UTF-8",
+            "/assets/lab.css", "text/css;charset=UTF-8", "/lab.svg", "image/svg+xml", "/assets/lab.txt",
+            "text/plain;charset=UTF-8");
+    /**
+     * 압축하면 안 되는 응답의 견본: 화면(HTML), API의 응답(정적 파일처럼 보이는 주소 포함), 정적 파일의 주소로 나가는 HTML과 JSON, 이미 압축된 글꼴. 로그인한 사람의 응답을 압축하면
+     * 응답의 크기로 비밀 값을 알아낼 수 있다(BREACH).
+     */
+    private static final Map<String, String> NOT_COMPRESSED = Map.of("/lab-page", "text/html;charset=UTF-8",
+            "/lab-page.js", "text/html;charset=UTF-8", "/lab-data.js", "application/json", "/api/member/me",
+            "application/json", "/api/member/lab.txt", "text/plain;charset=UTF-8", "/assets/lab.woff2", "font/woff2");
+
     /** 앱을 대신하는 Caddy의 설정. 신뢰 프록시(검사용 대역의 Caddy 주소)가 아닌 출발지는 403이고, /app-rejects는 앱이 확인 쿠키를 거절한 응답이다. */
     private static final String LAB_APP_CADDYFILE = """
             {
@@ -135,8 +148,25 @@ final class CaddyChecks {
             		header X-Kasl-State maintenance
             		respond "app maintenance" 503
             	}
+            %s
             	respond "app ok from={remote_host}" 200
             }
+            """
+            .formatted(sampleResponses());
+
+    /** 전역 로그의 검사({@link #globalLogChecks})에서 주소의 쿼리와 방문자 IP로 보내는 값. 로그에 남으면 안 된다. */
+    private static final String LOG_QUERY = "lab-visitor-query";
+    private static final String LOG_VISITOR_IP = "203.0.113.9";
+    /** Caddy가 응답을 넘기는 도중 앱과의 연결이 끊겼을 때 남기는 경고. */
+    private static final String INCOMPLETE = "aborting with incomplete response";
+    /** 응답하는 도중 연결을 끊는 앱: 본문 길이를 크게 알리고 일부만 보낸 뒤 닫는다. 요청을 다 읽고 닫아야 Caddy가 응답의 앞부분을 확실히 받는다. */
+    private static final String BREAKING_APP = """
+            if [ "$1" = answer ]; then
+            	while IFS= read -r line && [ "${#line}" -gt 1 ]; do :; done
+            	printf 'HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\nContent-Length: 100000\\r\\n\\r\\npartial'
+            else
+            	exec nc -lk -p 8080 -e sh "$0" answer
+            fi
             """;
 
     private final Checker c;
@@ -144,6 +174,23 @@ final class CaddyChecks {
     private final BoxPath work;
     private final BoxPath caddyDir;
     private @Nullable String caddyImage;
+
+    /** 압축을 보는 견본 응답들. 본문은 Caddy가 압축하는 최소 크기(512바이트)보다 크게 둔다. */
+    private static String sampleResponses() {
+        StringBuilder text = new StringBuilder();
+        Stream.of(COMPRESSED, NOT_COMPRESSED)
+                .flatMap(samples -> samples.entrySet()
+                        .stream())
+                .sorted(Map.Entry.comparingByKey())
+                .forEach(sample -> text.append("""
+                        	handle %s {
+                        		header Content-Type "%s"
+                        		respond "%s" 200
+                        	}
+                        """.formatted(sample.getKey(), sample.getValue(), "app sample ".repeat(200))));
+        return text.toString()
+                .stripTrailing();
+    }
 
     CaddyChecks(Checker checker) {
         this.c = checker;
@@ -176,12 +223,13 @@ final class CaddyChecks {
         if (c.linux()) {
             validate();
             uploadMatchers();
+            compressRules();
         }
         uploadControllers();
         if (c.linux()) {
             uploadLimits();
         }
-        c.step("⑥-2 점검 모드와 확인 링크, 앱에 닿는 출발지");
+        c.step("⑥-2 점검 모드와 확인 링크, 앱에 닿는 출발지, 정적 파일의 압축");
         if (c.linux()) {
             maintenanceStatic();
         }
@@ -192,12 +240,12 @@ final class CaddyChecks {
             maintenanceLab();
         }
         nftables();
-        c.step("⑥-4 기관 장비의 출발지 (EDGE=external): 믿는 출발지만 앱에 닿습니다");
+        c.step("⑥-4 자체 장비의 출발지 (EDGE=external): 믿는 출발지만 앱에 닿습니다");
         if (c.linux()) {
-            sourceLab("기관 장비의 출발지 검사를 Caddy로 실행해 보기", "Caddyfile", "EDGE_TRUSTED", RoleChecks.EDGE_LOOPBACK_OUT,
+            sourceLab("자체 장비의 출발지 검사를 Caddy로 실행해 보기", "Caddyfile", "EDGE_TRUSTED", RoleChecks.EDGE_LOOPBACK_OUT,
                     String.valueOf(RoleChecks.SINGLE_OUTS.get("EDGE")));
         } else {
-            c.skipLinuxOnly("기관 장비의 출발지 검사를 Caddy로 실행해 보기");
+            c.skipLinuxOnly("자체 장비의 출발지 검사를 Caddy로 실행해 보기");
         }
         c.step("⑥-5 앞단 장비 없이 (EDGE=direct): 80번은 넘기기만, 방문자 IP는 TCP 연결의 주소, 그 밖은 기본 구성과 같게");
         if (c.linux()) {
@@ -205,12 +253,12 @@ final class CaddyChecks {
         } else {
             c.skipLinuxOnly("앞단 장비 없는 구성을 Caddy로 실행해 보기");
         }
-        c.step("⑥-6 기관 프록시의 출발지 (PROXY=external): 게이트 컨테이너가 믿는 출발지만 앱에 넘깁니다");
+        c.step("⑥-6 자체 프록시의 출발지 (PROXY=external): 게이트 컨테이너가 믿는 출발지만 앱에 넘깁니다");
         if (c.linux()) {
-            sourceLab("기관 프록시의 출발지 검사를 게이트 컨테이너로 실행해 보기", "Caddyfile.gate", "PROXY_TRUSTED",
+            sourceLab("자체 프록시의 출발지 검사를 게이트 컨테이너로 실행해 보기", "Caddyfile.gate", "PROXY_TRUSTED",
                     RoleChecks.PROXY_LOOPBACK_OUT, String.valueOf(RoleChecks.SINGLE_OUTS.get("PROXY")));
         } else {
-            c.skipLinuxOnly("기관 프록시의 출발지 검사를 게이트 컨테이너로 실행해 보기");
+            c.skipLinuxOnly("자체 프록시의 출발지 검사를 게이트 컨테이너로 실행해 보기");
         }
         c.step("⑥-7 비상 설정: 80·443을 소켓으로 넘겨받고 방문자 IP는 TCP 연결의 주소");
         if (c.linux()) {
@@ -290,6 +338,90 @@ final class CaddyChecks {
         return true;
     }
 
+    /**
+     * Caddy 전역 로그(journald로 간다)에 방문자의 개인정보가 남지 않는지. journald의 기록에는 접속 로그의 보관 기간({@code ACCESS_LOG_KEEP_DAYS})이 적용되지
+     * 않으므로, 접속 로그처럼 주소의 쿼리·IP·헤더를 남기지 않아야 한다. 요청의 내용이 전역 로그로 갈 수 있는 두 경우를 만든다:
+     *
+     * <ul>
+     * <li>앱이 응답하는 도중 연결이 끊김: 어느 구성이든 reverse_proxy가 요청과 함께 경고를 남긴다. 원인을 찾을 {@code upstream}은 남아야 한다
+     * <li>앱이 멈춤: 지금은 모든 구성에 {@code handle_errors}가 있어 502가 남지 않지만, 그 블록이 없어지면 Caddy가 502를 요청과 함께 남긴다
+     * </ul>
+     *
+     * 앱을 대신하는 컨테이너를 바꾸고 지우므로 그 실험의 마지막에 부른다.
+     *
+     * @param lab
+     *            실험 폴더({@code app}이 앱을 대신하는 컨테이너에 붙는다)
+     * @param name
+     *            실험 이름. 컨테이너는 {@code <이름>-app}·{@code <이름>-caddy}, 네트워크는 {@code <이름>-proxy}다
+     * @param label
+     *            결과에 적는 구성의 이름
+     * @param request
+     *            경로를 받아 Caddy에 요청 하나를 보낸다. 방문자 IP 헤더는 {@link #LOG_VISITOR_IP}로 보낸다
+     */
+    private void globalLogChecks(BoxPath lab, String name, String label, Consumer<String> request) {
+        String app = name + "-app";
+        String path = "/lab-log?q=" + LOG_QUERY;
+        c.write(lab.resolve("app/breaking-app.sh"), BREAKING_APP);
+        c.podman("rm", "--force", "--ignore", "--time", "0", app)
+                .quiet()
+                .run();
+        Path podmanErr = hostLog(lab, "podman.err");
+        if (!labRun(podmanErr, "--name", app, "--network", name + "-proxy:alias=" + SITE + "-app",
+                mount(lab.resolve("app"), "/etc/caddy", true), String.valueOf(caddyImage), "sh",
+                "/etc/caddy/breaking-app.sh")) {
+            c.catLocal(podmanErr);
+            c.fail(label + ": 응답하는 도중 연결을 끊는 앱을 실행하지 못했습니다");
+            return;
+        }
+        String log = "";
+        for (int tries = 0; tries < 20 && !log.contains(INCOMPLETE); tries++) {
+            if (tries > 0) {
+                sleep(Duration.ofMillis(500));
+            }
+            request.accept(path);
+            log = containerLog(name + "-caddy");
+        }
+        c.podman("rm", "--force", "--ignore", "--time", "0", app)
+                .quiet()
+                .run();
+        request.accept(path);
+        log = containerLog(name + "-caddy");
+        String problem = globalLogProblem(log);
+        if (problem == null) {
+            c.say(label + "의 전역 로그: 앱의 응답이 끊기거나 앱이 멈춰도 주소의 쿼리, 방문자 IP, 헤더가 남지 않습니다");
+        } else {
+            c.fail(label + "의 전역 로그: " + problem);
+        }
+    }
+
+    /** 전역 로그에 잘못된 것이 있으면 그 설명, 없으면 null. */
+    static @Nullable String globalLogProblem(String log) {
+        List<String> requests = log.lines()
+                .filter(line -> line.contains("\"request\":"))
+                .toList();
+        if (requests.stream()
+                .noneMatch(line -> line.contains(INCOMPLETE) && line.contains("\"upstream\":"))) {
+            return "앱의 응답이 끊긴 경고가 없거나 원인을 찾을 upstream이 없습니다";
+        }
+        for (String forbidden : List.of(LOG_QUERY, LOG_VISITOR_IP, "\"remote_ip\"", "\"remote_port\"", "\"client_ip\"",
+                "\"headers\"", "\"tls\"")) {
+            for (String line : requests) {
+                if (line.contains(forbidden)) {
+                    return "남기면 안 되는 것(" + forbidden + ")이 있습니다: " + line;
+                }
+            }
+        }
+        return null;
+    }
+
+    private String containerLog(String container) {
+        return c.podman("logs", container)
+                .capture()
+                .mergeStderr()
+                .run()
+                .stdout();
+    }
+
     /** EDGE=direct로 채운 Caddyfile을 소켓 둘로 띄워 본다 ({@link #socketPairLab}). */
     private void directLab() {
         BoxPath lab = work.resolve("direct-lab");
@@ -299,6 +431,10 @@ final class CaddyChecks {
         }
         try {
             directChecks(lab, DIRECT_LAB + "-caddy", LAB_HTTP, LAB_HTTPS);
+            c.delete(lab.resolve("maint/on"));
+            globalLogChecks(lab, DIRECT_LAB, "EDGE=direct",
+                    path -> directHttps(DIRECT_LAB + "-caddy", siteConf().getOrDefault("SITE_DOMAIN", ""), LAB_HTTPS,
+                            path, "--header", RoleChecks.DIRECT_CLIENT_IP_HEADER + ": " + LOG_VISITOR_IP));
         } finally {
             saveLog(DIRECT_LAB + "-caddy", hostLog(lab, "caddy.err"));
             socketPairLabDown(DIRECT_LAB);
@@ -318,6 +454,9 @@ final class CaddyChecks {
         }
         try {
             emergencyChecks(EMERGENCY_LAB + "-caddy", LAB_HTTP, LAB_HTTPS);
+            globalLogChecks(lab, EMERGENCY_LAB, "비상 설정",
+                    path -> directHttps(EMERGENCY_LAB + "-caddy", siteConf().getOrDefault("SITE_DOMAIN", ""), LAB_HTTPS,
+                            path, "--header", "CF-Connecting-IP: " + LOG_VISITOR_IP));
         } finally {
             saveLog(EMERGENCY_LAB + "-caddy", hostLog(lab, "caddy.err"));
             socketPairLabDown(EMERGENCY_LAB);
@@ -488,7 +627,7 @@ final class CaddyChecks {
      * 넘긴다({@link #startSocketCaddy}. 운영에서는 {@code <사이트>-caddy.socket}·{@code <사이트>-gate.socket}).
      *
      * <p>
-     * 요청은 둘 다 그 컨테이너의 루프백에서 보내고, 믿는 출발지의 설정만 바꾼다. 루프백을 믿는 구성은 방문자 IP 헤더가 앱에 닿는다. 기관 장비만 믿는 구성은 루프백이 그 밖의 출발지이므로 403이고
+     * 요청은 둘 다 그 컨테이너의 루프백에서 보내고, 믿는 출발지의 설정만 바꾼다. 루프백을 믿는 구성은 방문자 IP 헤더가 앱에 닿는다. 자체 장비만 믿는 구성은 루프백이 그 밖의 출발지이므로 403이고
      * 앱에 닿지 않는다. PublishPort로 열면 컨테이너가 보는 출발지가 네트워크의 게이트웨이라 이 둘을 구분할 수 없다.
      *
      * @param check
@@ -500,7 +639,7 @@ final class CaddyChecks {
      * @param trustedOut
      *            루프백을 믿게 채운 결과 폴더
      * @param untrustedOut
-     *            기관 장비만 믿게 채운 결과 폴더
+     *            자체 장비만 믿게 채운 결과 폴더
      */
     private void sourceLab(String check, String config, String key, String trustedOut, String untrustedOut) {
         String missing = caddyMissing();
@@ -548,7 +687,24 @@ final class CaddyChecks {
         } else {
             c.fail(key + " 밖의 출발지가 403으로 막히지 않았습니다: " + (untrusted.isEmpty() ? "응답 없음" : untrusted));
         }
+        sourceLogChecks(lab, trustedOut, config, key);
         edgeLabDown();
+    }
+
+    /** 믿는 출발지의 설정을 다시 띄워 전역 로그를 본다. */
+    private void sourceLogChecks(BoxPath lab, String out, String config, String key) {
+        String box = EDGE_LAB + "-caddy";
+        Path errors = hostLog(lab, out + "." + config + ".log.err");
+        if (!startSocketCaddy(errors, box, EDGE_LAB + "-proxy", work.resolve(out + "/caddy"), lab.resolve("maint"), lab,
+                config, LAB_HTTP)) {
+            c.catLocal(errors);
+            c.fail(config + "의 전역 로그를 볼 Caddy를 실행하지 못했습니다");
+            return;
+        }
+        globalLogChecks(lab, EDGE_LAB, key + "(" + config + ")",
+                path -> directGet(box, "--header", "Host: " + siteConf().getOrDefault("SITE_DOMAIN", ""), "--header",
+                        "X-Real-IP: " + LOG_VISITOR_IP, "http://127.0.0.1:" + LAB_HTTP + path));
+        saveLog(box, errors);
     }
 
     /** {@code out}의 설정 파일을 소켓 활성화로 띄우고, 루프백에서 방문자 IP 헤더를 지어 넣은 요청 하나의 응답을 한 줄로 받는다. */
@@ -666,7 +822,7 @@ final class CaddyChecks {
         validate(caddyDir, CONFIGS, "");
         // 앞단 장비 없이(EDGE=direct) 채운 Caddyfile도 본다
         validate(work.resolve(RoleChecks.EDGE_DIRECT_OUT + "/caddy"), List.of("Caddyfile"), "EDGE=direct의 ");
-        // 기관 프록시의 연결을 받는 게이트 컨테이너(PROXY=external)의 설정
+        // 자체 프록시의 연결을 받는 게이트 컨테이너(PROXY=external)의 설정
         validate(work.resolve(RoleChecks.SINGLE_OUTS.get("PROXY") + "/caddy"), List.of("Caddyfile.gate"),
                 "PROXY=external의 ");
     }
@@ -706,6 +862,26 @@ final class CaddyChecks {
             if (!c.hasLine(file, "\t@not_upload not path " + UPLOAD_PATHS)) {
                 c.fail(config + ": @not_upload 매처가 '" + UPLOAD_PATHS + "'가 아닙니다");
             }
+        }
+    }
+
+    /** 비상 설정의 압축 규칙이 평소 구성과 같은지. 비상 설정은 정적 파일의 응답을 따로 띄워 보지 않는다. */
+    private void compressRules() {
+        List<String> blocks = CONFIGS.stream()
+                .map(config -> {
+                    String text = c.read(caddyDir.resolve(config));
+                    int start = text.indexOf("\n(compress_static) {");
+                    int end = text.indexOf("\n}\n", start);
+                    boolean used = text.contains("\t\timport compress_static\n");
+                    return start < 0 || end < 0 || !used
+                            ? ""
+                            : text.substring(start, end);
+                })
+                .distinct()
+                .toList();
+        if (blocks.size() != 1 || blocks.getFirst()
+                .isEmpty()) {
+            c.fail("정적 파일의 압축(compress_static)이 " + String.join("·", CONFIGS) + "에 같은 내용으로 있지 않거나 쓰이지 않습니다");
         }
     }
 
@@ -995,6 +1171,7 @@ final class CaddyChecks {
         } else {
             c.fail("평소 요청이 앱에 닿지 않거나 출발지가 Caddy의 고정 주소가 아닙니다: " + (normal.isEmpty() ? "응답 없음" : normal));
         }
+        compressChecks(domain);
         // 터널을 대신하는 컨테이너 → 앱 8080. 이 PC의 Podman에서 닿는다면 출발지가 신뢰 프록시가 아니라 403이어야 한다
         String appAddress = c.podman("inspect", LAB_PREFIX + "-app", "--format",
                 "{{(index .NetworkSettings.Networks `" + LAB_PREFIX + "-proxy`).IPAddress}}")
@@ -1060,6 +1237,40 @@ final class CaddyChecks {
             c.fail("점검이 아닐 때 앱이 멈추면 장애 안내(down.html)가 아닙니다: " + downNormal);
         }
         c.say("앱이 멈춤: 점검 중(확인 쿠키 있음) → 점검 안내(502가 아닙니다), 점검이 아닐 때 → 장애 안내(점검과 다른 문구)");
+        globalLogChecks(lab, LAB_PREFIX, "기본 구성",
+                path -> siteGet(domain, path, "--header", "CF-Connecting-IP: " + LOG_VISITOR_IP, "--header",
+                        "X-Forwarded-For: " + LOG_VISITOR_IP));
+    }
+
+    /** 정적 파일만 압축하고, 화면과 API의 응답은 확인 쿠키나 로그인과 관계없이 압축하지 않는지. */
+    private void compressChecks(String domain) {
+        boolean ok = true;
+        for (String encoding : List.of("zstd", "gzip")) {
+            for (String path : COMPRESSED.keySet()) {
+                String headers = compressGet(domain, path, encoding);
+                if (!headers.contains("http/1.1 200") || !headers.contains("content-encoding: " + encoding)
+                        || !headers.contains("vary: accept-encoding")) {
+                    ok = false;
+                    c.fail("정적 파일을 " + encoding + "으로 압축하지 않거나 Vary: Accept-Encoding이 없습니다(" + path + "): " + headers);
+                }
+            }
+            for (String path : NOT_COMPRESSED.keySet()) {
+                String headers = compressGet(domain, path, encoding);
+                if (!headers.contains("http/1.1 200") || headers.contains("content-encoding:")) {
+                    ok = false;
+                    c.fail("압축하면 안 되는 응답을 압축했거나 앱에 닿지 않았습니다(" + path + "): " + headers);
+                }
+            }
+        }
+        if (ok) {
+            c.say("압축: 정적 파일(js, css, svg, txt)만 zstd·gzip으로 압축하고, 화면(HTML)·API·글꼴은 그대로 넘깁니다");
+        }
+    }
+
+    /** 압축을 받는 브라우저처럼 요청하고 헤더만 소문자로 받는다(압축한 본문은 글자가 아니다). */
+    private String compressGet(String domain, String path, String encoding) {
+        return siteGet(domain, path, "--header", "Accept-Encoding: " + encoding, "--dump-header", "-", "--output",
+                "/dev/null").toLowerCase(Locale.ROOT);
     }
 
     private Map<String, String> siteConf() {

@@ -68,26 +68,6 @@ class SiteE2eRealTest {
     }
 
     @Nested
-    @DisplayName("setupLinks 테스트")
-    class SetupLinksTest {
-
-        @Test
-        @DisplayName("줄 첫머리의 <주소>/…#… 만 뽑는다")
-        void setupLinks_output_picksLinksAtLineStart() {
-            // Given
-            String base = "http://localhost:18600";
-            String output = "설정 링크:\n" + base + "/e2e-admin/reset#token=abc 만료 30분\n  " + base + "/x#y\n"
-                    + base + "/nohash\nhttp://localhost:186000/a#b\n";
-
-            // When
-            List<String> links = SiteE2eReal.setupLinks(output, base);
-
-            // Then
-            assertThat(links).containsExactly(base + "/e2e-admin/reset#token=abc");
-        }
-    }
-
-    @Nested
     @DisplayName("upNotice 테스트")
     class UpNoticeTest {
 

@@ -57,7 +57,7 @@ public final class CommentDtos {
      * @param edited
      *            고쳤는지
      * @param mine
-     *            내가 쓴 댓글인지(회원 API로 부를 때만, 공개 API는 {@code null})
+     *            내가 작성한 댓글인지(회원 API로 부를 때만, 공개 API는 {@code null})
      * @param replies
      *            답글(원 댓글만, 오래된 순)
      * @param blockBasis
@@ -124,7 +124,7 @@ public final class CommentDtos {
     }
 
     /**
-     * 회원의 "내가 쓴 댓글" 한 쪽. 최근에 쓴 것부터다.
+     * 회원의 "내가 작성한 댓글" 한 쪽. 최근에 쓴 것부터다.
      *
      * @param total
      *            내 댓글의 수(지운 것 제외)
@@ -148,7 +148,7 @@ public final class CommentDtos {
     }
 
     /**
-     * 내가 쓴 댓글 하나. 남의 댓글과 남의 이름은 없다.
+     * 내가 작성한 댓글 하나. 남의 댓글과 남의 이름은 없다.
      *
      * @param id
      *            댓글 id

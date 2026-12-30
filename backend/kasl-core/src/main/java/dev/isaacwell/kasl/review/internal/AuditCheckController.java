@@ -121,7 +121,7 @@ public class AuditCheckController {
     }
 
     /**
-     * 휴일(기관 휴무일, 임시공휴일, 선거일)을 더한다.
+     * 휴일(자체 휴무일, 임시공휴일, 선거일)을 더한다.
      */
     @PostMapping(HOLIDAYS)
     @SuperAdminOnly

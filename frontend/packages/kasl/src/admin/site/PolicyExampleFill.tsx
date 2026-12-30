@@ -366,6 +366,7 @@ function ExampleDialog({
                   {...(item === open[0] ? { inputRef: firstRef } : {})}
                   error={groupError}
                   errorAt={errorId}
+                  announceError={item === open[0]}
                   onChange={(checked) => {
                     choose();
                     setGroupError(undefined);

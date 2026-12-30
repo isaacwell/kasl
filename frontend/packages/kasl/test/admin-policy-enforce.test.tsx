@@ -285,7 +285,7 @@ describe('초안을 시행하는 화면', () => {
     it('이전이 없으면 안내와 동의가 나오지 않는다고 알리고, 확인을 더 받지 않는다', async () => {
       await open(view());
       const shown = within(screen.getByRole('region', { name: TITLE }));
-      expect(shown.getByText(/국외 이전 안내와 동의가 나오지 않습니다/)).toBeDefined();
+      expect(shown.getByText(/국외 이전 안내와 동의가 표시되지 않습니다/)).toBeDefined();
       expect(shown.queryByRole('table')).toBeNull();
       expect(shown.queryByRole('checkbox')).toBeNull();
     });
@@ -318,7 +318,9 @@ describe('초안을 시행하는 화면', () => {
       const asked = within(box('overseas-match'));
       expect(asked.queryByRole('table')).toBeNull();
       expect(
-        asked.getByRole('checkbox', { name: /본문의 국외 이전 항목이 위에 적힌 답과 같습니다/ }),
+        asked.getByRole('checkbox', {
+          name: /본문의 국외 이전 항목이 위에 기재된 답변과 같습니다/,
+        }),
       ).toBeDefined();
     });
   });
@@ -397,7 +399,7 @@ describe('초안을 시행하는 화면', () => {
     expect(box('section:제2조(정의)').textContent).toContain('새로 필요해진 항목인데');
     expect(
       within(box('stale'))
-        .getByRole('link', { name: /바뀌는 항목만 선택해 넣기$/ })
+        .getByRole('link', { name: /변경되는 항목만 선택해 반영$/ })
         .getAttribute('href'),
     ).toBe('/manage-7f3a/policy-documents/9/sections');
     const agency = within(box('agency-mismatch'));
@@ -459,7 +461,7 @@ describe('초안을 시행하는 화면', () => {
     fireEvent.change(screen.getByLabelText(/^승인자 직위/), { target: { value: '대표' } });
     press('시행 예약');
 
-    const alert = await screen.findByText(/^확인하는 사이에 다른 관리자가 본문을 고쳤거나/);
+    const alert = await screen.findByText(/^확인하는 사이에 다른 관리자가 본문을 수정했거나/);
     await waitFor(() => {
       expect(alert.closest('[role="alert"]')).toBe(document.activeElement);
     });
@@ -621,7 +623,7 @@ describe('이용약관을 시행하는 화면', () => {
 
     fireEvent.change(date, { target: { value: day(6) } });
     press('시행 예약');
-    const reason = screen.getByLabelText(/^약관을 바꾸는 이유/);
+    const reason = screen.getByLabelText(/^약관을 변경하는 이유/);
     await waitFor(() => {
       expect(document.activeElement).toBe(reason);
     });
@@ -799,7 +801,7 @@ describe('이용약관을 시행하는 화면', () => {
     ).toBeDefined();
     fireEvent.click(within(asked).getByRole('radio', { name: /^예/ }));
     expect(screen.getByLabelText<HTMLInputElement>(/^시행일/).value).toBe(day(30));
-    expect(result()).toMatch(/그날 0시부터 게시물을 올리는 방문자에게 적용합니다/);
+    expect(result()).toMatch(/그날 0시부터 게시물을 등록하는 방문자에게 적용합니다/);
   });
 
   it('회원도 게시물도 없이 파는 사이트는 구매자에게 불리한 변경인지 묻고, 신고 모듈이 없어도 이용약관 메뉴가 있다', async () => {

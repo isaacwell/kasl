@@ -32,7 +32,7 @@ import dev.isaacwell.kasl.repotools.linuxcheck.LocalBoxFs;
  * <li>②-2 선택 모듈의 비밀 값: 모듈을 켜지 않은 사이트와 켠 사이트(회원 모듈, AI 모듈)의 앱 유닛을 모두 채워 Secret= 줄을 확인
  * <li>②-3 외부 PostgreSQL(DB_MODE=external): DB 유닛 없음, TLS 주소와 CA, DB_DUMP=dba, 틀린 값의 거부, 사이트의 deploy/에 있는 배포 템플릿은 읽지 않음
  * <li>②-4 역할별 스위치: 기본, 하나씩 external, 모두 external(유닛·타이머가 빠지고 바뀜, 알림), 앞단 장비 없이(EDGE=direct), 잘못된 조합의 거부. 결과 폴더는 ④에
- * 들어간다. EDGE=external의 기관 장비 주소(EDGE_TRUSTED): 필수·거부·경고의 값, 서버와 운영자 PC의 판정 일치, PublishPort 대신 소켓 유닛
+ * 들어간다. EDGE=external의 자체 장비 주소(EDGE_TRUSTED): 필수·거부·경고의 값, 서버와 운영자 PC의 판정 일치, PublishPort 대신 소켓 유닛
  * <li>②-5 앞단의 업로드 한도(UPLOAD_MAX_MIB): 두 Caddyfile의 @upload max_size, 없으면 기본 27, 1~100 밖의 거부, ops check
  * site-conf·common.sh·코어의 기본값 일치
  * <li>②-6 방문자 접속 로그의 보관 기간(ACCESS_LOG_KEEP_DAYS): 두 Caddyfile과 앱 유닛이 같은 날수를 받는지, 없거나 범위 밖이면 거부

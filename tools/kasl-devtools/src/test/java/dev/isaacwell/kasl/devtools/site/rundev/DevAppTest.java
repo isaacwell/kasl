@@ -266,7 +266,7 @@ class DevAppTest {
             assertThat(verdict.exit()).isEqualTo(Exit.FAIL);
             assertThat(verdict.message()).isEqualTo(
                     """
-                            실행 중이라 데이터를 지울 수 없습니다.
+                            실행 중이라 데이터를 삭제할 수 없습니다.
 
                               앱(백엔드)        실행 중 (pid 7)
                               개발용 컨테이너   3개 실행 중
@@ -317,7 +317,7 @@ class DevAppTest {
                     "  사이트        http://localhost:8080/",
                     "  관리자 화면   http://localhost:8080/admin",
                     "  이메일 보기   http://localhost:18025/",
-                    "  멈추기                  ./kasl stop")
+                    "  중지                    ./kasl stop")
                     .allSatisfy(line -> assertThat(GuideText.columns(line)).isLessThanOrEqualTo(GuideText.WIDTH));
             assertThat(guide).doesNotContain("token123", "--setup-link");
         }

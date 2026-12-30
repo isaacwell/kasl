@@ -57,8 +57,8 @@ describe('목록 요약 문장', () => {
   it('형식을 알아본다', () => {
     expect(LIST_SUMMARY.test('모두 {total}건. 최근에 접수한 순서입니다.')).toBe(true);
     expect(LIST_SUMMARY.test('모두 {total}명.')).toBe(true);
-    expect(LIST_SUMMARY.test('최근에 만든 글부터 보입니다. 모두 {total}건입니다.')).toBe(false);
-    expect(LIST_SUMMARY.test('모두 {total}개. 최근 버전부터 보입니다.')).toBe(false);
+    expect(LIST_SUMMARY.test('최근에 만든 글부터 표시됩니다. 모두 {total}건입니다.')).toBe(false);
+    expect(LIST_SUMMARY.test('모두 {total}개. 최근 버전부터 표시됩니다.')).toBe(false);
     expect(LIST_SUMMARY.test('모두 {total}건')).toBe(false);
   });
 });

@@ -23,8 +23,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 기관의 법적 성격: 답은 설정 파일에만 있고 관리 API는 보기만 한다. 테스트의 설정 파일은 의무가 있는 쪽으로 답한 영리 기관이다. 앱이 시작할 때 마지막으로 적용한 답과 비교해 바뀐 것을 감사 로그에
- * 남긴다.
+ * 운영 주체의 법적 성격: 답은 설정 파일에만 있고 관리 API는 보기만 한다. 테스트의 설정 파일은 의무가 있는 쪽으로 답한 영리 목적의 운영 주체이다. 앱이 시작할 때 마지막으로 적용한 답과 비교해 바뀐 것을
+ * 감사 로그에 남긴다.
  */
 @KaslIntegrationTest(classes = TestApplication.class)
 class LegalProfileApiTest {

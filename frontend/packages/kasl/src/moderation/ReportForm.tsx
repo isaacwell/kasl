@@ -3,7 +3,7 @@ import { FieldErrorIcon } from '../ui/form.tsx';
 import { usePublicCount } from '../ui/public-count.tsx';
 import { type ReactNode, useEffect, useId, useLayoutEffect, useState } from 'react';
 import type { ApiClient } from '../api/client.ts';
-import { useField, useForm } from '../headless/form.ts';
+import { groupedErrorProps, useField, useForm } from '../headless/form.ts';
 import { SelectCombobox } from '../headless/SelectCombobox.tsx';
 import { fieldErrorsFromApi } from '../api/form-errors.ts';
 import { formatDate } from '../i18n/format.ts';
@@ -452,10 +452,7 @@ function KindsRow({
   const helpId = `${id}-help`;
   const errorId = `${id}-error`;
   return (
-    <fieldset
-      className={classNames.fieldset}
-      aria-describedby={error === undefined ? helpId : `${errorId} ${helpId}`}
-    >
+    <fieldset className={classNames.fieldset} aria-describedby={helpId}>
       <legend className={classNames.legend}>
         {legend}
         <span className={classNames.required}>{` (${t('kasl.a11y.required')})`}</span>
@@ -469,8 +466,7 @@ function KindsRow({
             name={name}
             value={kind}
             checked={value.includes(kind)}
-            aria-invalid={error === undefined ? undefined : true}
-            aria-describedby={error === undefined ? undefined : errorId}
+            {...groupedErrorProps(error === undefined ? undefined : errorId, index === 0)}
             className={classNames.checkbox}
             onChange={(event) => {
               onChange(

@@ -46,7 +46,7 @@ test.describe('정보주체 찾기 부품', () => {
     const dialog = page.getByRole('dialog', { name: '정보주체 찾기' });
     await expect(searchBox(dialog)).toBeFocused();
     await expect(statusOf(dialog)).toHaveText(
-      '검색어를 입력하고 [검색]을 누르면 결과가 표로 나옵니다.',
+      '검색어를 입력하고 [검색]을 누르면 결과가 표로 표시됩니다.',
     );
     // 이미 고른 사람이 선택된 채로 보인다
     await expect(dialog.getByRole('checkbox', { name: '김회원 선택' })).toBeChecked();

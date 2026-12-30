@@ -150,13 +150,14 @@ record DeployArgs(String alias, String site, String image, boolean maintenance, 
                 && !info.siteConfSha256()
                         .equals(localSiteConfSha256)) {
             guide.blank()
-                    .line("경고: 서버의 site.conf가 이 저장소의 deploy/site.conf와 다릅니다. 고친 것을 서버에 복사하지 않았다면 deploy/ 폴더를 서버에 복사하고"
-                            + " kasl-install-site를 다시 실행하세요(운영자 설명서 2장).");
+                    .line("경고: 서버의 site.conf가 이 저장소의 deploy/site.conf와 다릅니다. 수정한 것을 서버에 복사하지 않았다면 deploy/ 폴더를 서버에 복사하고"
+                            + " kasl-install-site를 다시 실행하세요(운영자 설명서 \"서버 준비\").");
         }
         return guide.blank()
                 .line("확인할 것")
                 .text("- 이 이미지는 릴리스 빌드 VM에서 태그한 커밋으로 다시 빌드한 것입니다(CI가 만든 것이 아닙니다).")
-                .text("- 같은 커밋의 CI(통합·E2E 포함)가 통과했습니다.")
+                .text("- 같은 커밋의 CI(CI가 없는 사이트는 ./kasl check all)가 통과했습니다.")
+                .text("- 화면을 변경했다면 실제 서버 E2E(./kasl test e2e)도 통과했습니다. CI는 이 E2E를 실행하지 않습니다.")
                 .text("- 이 릴리스의 취약점 검사(./kasl release scan)가 통과했습니다.")
                 .toString()
                 .lines()

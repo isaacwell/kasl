@@ -83,7 +83,7 @@ class BoardApiTest {
         return request;
     }
 
-    /** 지우는 분류의 글을 옮길 곳. {@code moveTo}가 {@code null}이면 분류 없음이다. */
+    /** 지우는 분류의 글을 이동할 곳. {@code moveTo}가 {@code null}이면 분류 없음이다. */
     private static Map<String, Object> createRemoval(long id, @Nullable Long moveTo) {
         Map<String, Object> removal = new LinkedHashMap<>();
         removal.put("id", id);

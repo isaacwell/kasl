@@ -86,7 +86,7 @@ test.describe('번역 만들기', () => {
   });
 });
 
-test.describe('AI를 켠 사이트', () => {
+test.describe('AI를 활성화한 사이트', () => {
   test('AI 번역 초안을 폼에 넣어 저장한 글은 편집 화면과 목록에 "AI 번역"으로 보인다', async ({
     page,
   }) => {
@@ -96,7 +96,7 @@ test.describe('AI를 켠 사이트', () => {
     await page.getByRole('button', { name: '영어 번역 초안 만들기' }).click();
     await expect(liveRegion(page)).toHaveText('영어 번역 초안이 준비되었습니다.');
     await expect(suggestion(page)).toContainText('AI가 만든 내용');
-    await suggestion(page).getByRole('button', { name: '폼에 넣기' }).click();
+    await suggestion(page).getByRole('button', { name: '폼에 입력' }).click();
     await expect(titleField(page)).toHaveValue('[en] 2026년 사업 설명회');
 
     const sent = page.waitForRequest((request) => request.url().endsWith('/drafts'));

@@ -1466,7 +1466,7 @@ describe('법적 보류', () => {
 
     expect(screen.queryByRole('button', { name: '보류 등록' })).toBeNull();
     expect(
-      screen.queryByRole('region', { name: '개인정보 열람 요구에 답변할 때 넣는 안내 문구' }),
+      screen.queryByRole('region', { name: '개인정보 열람 요구에 답변할 때 추가하는 안내 문구' }),
     ).toBeNull();
     fireEvent.click(screen.getByRole('link', { name: '보류 등록' }));
     await heading('보류 등록');
@@ -1651,7 +1651,9 @@ describe('보류 사본', () => {
     expect(preview.getByText('회원 1건')).toBeDefined();
     expect(preview.getByText('댓글 3건')).toBeDefined();
     expect(preview.getByText('함께 보관할 파일 2개(2 KB)')).toBeDefined();
-    expect(preview.getByText(/등록한 뒤에 고치거나 새로 쓴 것은 보관하지 않으니/)).toBeDefined();
+    expect(
+      preview.getByText(/등록한 뒤에 수정하거나 새로 작성한 것은 보관하지 않으니/),
+    ).toBeDefined();
     expect(backend.bodyOf(PREVIEW)).toMatchObject({ targetType: 'member', targetId: 41 });
     expect(backend.count(ADD)).toBe(0);
 
@@ -1698,7 +1700,7 @@ describe('보류 사본', () => {
 
     const table = within(await part.findByRole('table', { name: /^보관한 사본/ }));
     expect(table.getByRole('rowheader', { name: '회원 41번' })).toBeDefined();
-    expect(table.getByText('보류한 회원이 쓴 것')).toBeDefined();
+    expect(table.getByText('보류한 회원이 작성한 것')).toBeDefined();
     expect(table.getByText('열람 제한: 사유 필요')).toBeDefined();
     expect(table.getByText('사유 없이 열람')).toBeDefined();
     expect(part.getByText(/가지고 있거나 보는 것만으로도 죄가 될 수 있습니다/)).toBeDefined();
@@ -1772,7 +1774,7 @@ describe('보류 사본', () => {
     const image = await part.findByRole('img', { name: '보관한 파일 photo.png' });
     expect(backend.count(SNAPSHOT_FILE)).toBe(1);
     expect(image.getAttribute('data-blurred')).toBe('true');
-    expect(part.getByText(/흐리게 보이고 있습니다/)).toBeDefined();
+    expect(part.getByText(/흐리게 표시하고 있습니다/)).toBeDefined();
     fireEvent.click(part.getByRole('button', { name: '원본 보기' }));
     expect(image.getAttribute('data-blurred')).toBeNull();
   });

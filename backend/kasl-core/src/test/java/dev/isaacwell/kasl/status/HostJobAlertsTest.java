@@ -32,7 +32,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 
 /**
- * 서버 작업 결과의 운영 알림과 점검 알림: 실패·지연·결과 없음·복구의 발송 조건, 중복 억제, 기관 것으로 바꾼 역할에서 조용함, 앱이 다시 떠도 이어지는 결과 없음의 기준 시각
+ * 서버 작업 결과의 운영 알림과 점검 알림: 실패·지연·결과 없음·복구의 발송 조건, 중복 억제, 자체 구성으로 바꾼 역할에서 조용함, 앱이 다시 떠도 이어지는 결과 없음의 기준 시각
  * ({@code docs/manual/operator/08-alerts-incidents.md} "운영 알림 이메일 (앱)").
  */
 @KaslIntegrationTest(classes = TestApplication.class)
@@ -349,7 +349,7 @@ class HostJobAlertsTest {
         }
 
         @Test
-        @DisplayName("백업을 기관 것으로 바꿨으면(BACKUP=external) 결과 파일이 없어도 알리지 않는다")
+        @DisplayName("백업을 자체 구성으로 바꿨으면(BACKUP=external) 결과 파일이 없어도 알리지 않는다")
         void check_externalBackupMissing_sendsNothing() {
             // Given
             HostJobAlerts alerts = createAlerts(List.of("backup", "audit-upload"));
@@ -364,7 +364,7 @@ class HostJobAlertsTest {
         }
 
         @Test
-        @DisplayName("감사 반출을 기관 것으로 바꿨으면(AUDIT_UPLOAD=external) 결과 파일이 없어도 알리지 않는다")
+        @DisplayName("감사 반출을 자체 구성으로 바꿨으면(AUDIT_UPLOAD=external) 결과 파일이 없어도 알리지 않는다")
         void check_externalAuditUploadMissing_sendsNothing() {
             // Given
             HostJobAlerts alerts = createAlerts(List.of("audit-upload"));
@@ -379,7 +379,7 @@ class HostJobAlertsTest {
         }
 
         @Test
-        @DisplayName("기관 것으로 바꾼 역할도 기관 도구가 결과 파일을 쓰면 같은 규칙으로 실패를 알린다")
+        @DisplayName("자체 구성으로 바꾼 역할도 자체 도구가 결과 파일을 쓰면 같은 규칙으로 실패를 알린다")
         void check_externalBackupFailed_sendsFailure() {
             // Given
             createBackup("failed");
@@ -485,7 +485,7 @@ class HostJobAlertsTest {
         }
 
         @Test
-        @DisplayName("기관 것으로 바꾼 역할의 결과 파일이 없으면 점검 알림에도 나오지 않는다")
+        @DisplayName("자체 구성으로 바꾼 역할의 결과 파일이 없으면 점검 알림에도 나오지 않는다")
         void issues_externalRolesMissing_returnsNothingForThem() {
             // Given
             HostJobAlerts alerts = createAlerts(List.of("backup", "audit-upload"));

@@ -49,7 +49,7 @@ class SyncCommandTest {
         }
 
         @Test
-        @DisplayName("관리 사본이 다르거나 없거나 npm 버전이 다르면 --check가 1과 upgrade 안내를 내고, upgrade가 고친 뒤에는 통과한다")
+        @DisplayName("KASL이 관리하는 파일이 다르거나 없거나 npm 버전이 다르면 --check가 1과 upgrade 안내를 내고, upgrade가 고친 뒤에는 통과한다")
         void run_drift_checkFailsThenSyncFixes(@TempDir Path dir) throws Exception {
             // Given
             Path root = SiteFixture.createSite(dir);
@@ -105,7 +105,7 @@ class SyncCommandTest {
                     ".claude/kasl/docs/recipes/removed.md (이 버전의 원본에 없는 파일)");
             assertThat(sync).isZero();
             assertThat(syncOut.toString(StandardCharsets.UTF_8)).contains(
-                    "이 버전의 원본에 없는 관리 사본을 지웠습니다: .claude/kasl/docs/recipes/removed.md");
+                    "이 버전의 원본에 없는 KASL 문서의 사본을 삭제했습니다: .claude/kasl/docs/recipes/removed.md");
             assertThat(again).as(againOut.toString(StandardCharsets.UTF_8))
                     .isZero();
             assertThat(stale).doesNotExist();
@@ -153,8 +153,8 @@ class SyncCommandTest {
             // Then
             assertThat(code).isZero();
             assertThat(out.toString(StandardCharsets.UTF_8)
-                    .replace(System.lineSeparator(), "\n")).contains("관리 사본을 덮어썼습니다: kasl\n",
-                            "관리 사본을 덮어썼습니다: kasl.cmd\n");
+                    .replace(System.lineSeparator(), "\n")).contains("KASL이 관리하는 파일을 덮어썼습니다: kasl\n",
+                            "KASL이 관리하는 파일을 덮어썼습니다: kasl.cmd\n");
             assertThat(Files.readString(root.resolve("kasl"))).contains("exec \"$root/build/kasl-dev/bin/kasl-dev\"");
             String cmd = Files.readString(root.resolve("kasl.cmd"));
             assertThat(cmd).contains(
@@ -174,7 +174,7 @@ class SyncCommandTest {
         }
 
         @Test
-        @DisplayName("CRLF로 받은 관리 사본도 같게 본다")
+        @DisplayName("CRLF로 받은 KASL이 관리하는 파일도 같게 본다")
         void run_crlfCopy_same(@TempDir Path dir) throws Exception {
             // Given
             Path root = SiteFixture.createSite(dir);
@@ -234,10 +234,10 @@ class SyncCommandTest {
             assertThat(check).isEqualTo(1);
             assertThat(checkOut.toString(StandardCharsets.UTF_8)).contains(".forgejo/workflows/ci.yml",
                     ".forgejo/actionlint.yaml",
-                    ".github/workflows/ci.yml (kaslCi=forgejo과 맞지 않는 CI 관리 사본)", "./kasl upgrade");
+                    ".github/workflows/ci.yml (kaslCi=forgejo과 맞지 않는 KASL CI 파일)", "./kasl upgrade");
             assertThat(sync).isZero();
             assertThat(syncOut.toString(StandardCharsets.UTF_8)).contains(
-                    "kaslCi=forgejo과 맞지 않는 CI 관리 사본을 지웠습니다: .github/workflows/ci.yml");
+                    "kaslCi=forgejo과 맞지 않는 KASL CI 파일을 삭제했습니다: .github/workflows/ci.yml");
             assertThat(again).as(againOut.toString(StandardCharsets.UTF_8))
                     .isZero();
             assertThat(root.resolve(".github")).doesNotExist();

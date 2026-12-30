@@ -52,6 +52,7 @@ const incident = (overrides: Partial<PrivacyIncident> = {}): PrivacyIncident => 
   intrusionReportStatus: null,
   intrusionReportedAt: null,
   intrusionReportNote: null,
+  intrusionIncidentId: null,
   mitigation: null,
   lateReason: null,
   status: 'OPEN',
@@ -94,7 +95,7 @@ function open(
         [LEGAL]: () =>
           json(200, {
             childProtectionReporter: false,
-            commercial: true,
+            provider: true,
             communicationsSecrecyBasis: false,
             sensitive: false,
           }),
@@ -239,7 +240,7 @@ describe('사고의 유형과 사고 기록의 글', () => {
     // 두 번 눌러도 겹쳐 넣지 않는다
     fireEvent.click(take);
     expect(answer.value).toBe(`3월 1일에 유출됐습니다.\n${note}`);
-    expect(record.getByText('사고 기록의 글이 이미 답에 들어 있습니다.')).toBeDefined();
+    expect(record.getByText('사고 기록의 글이 이미 답변에 들어 있습니다.')).toBeDefined();
   });
 });
 
@@ -326,7 +327,7 @@ describe('다음 통지문', () => {
   });
 });
 
-describe('빠진 법정 항목의 이름', () => {
+describe('누락된 법정 항목의 이름', () => {
   it('영어 통지문에 빠진 항목도 관리자 화면의 언어로, 어느 언어의 통지문인지 함께 적는다', async () => {
     const { start, drafts } = open('/privacy-incidents/7');
     const backend = start((given) => {
@@ -367,7 +368,7 @@ describe('홈페이지 게시문', () => {
 });
 
 describe('통지문의 글', () => {
-  it('빠진 법정 항목의 이름을 누르면 그 칸으로 간다. 채우면 저장하기 전에도 알려 준다', async () => {
+  it('누락된 법정 항목의 이름을 누르면 그 칸으로 간다. 채우면 저장하기 전에도 알려 준다', async () => {
     const { start } = open(`${PATH}?step=text`);
     start((drafts) => {
       drafts.write({ incidentType: 'LEAK', leakedItems: {}, measures: [] });
@@ -380,7 +381,7 @@ describe('통지문의 글', () => {
     expect(within(missing).getByText(/입력했습니다. 저장하면 반영됩니다/)).toBeDefined();
   });
 
-  it('고친 칸을 저장하면 직접 수정한 칸으로 표시하고, 답에 맞춰 다시 작성하기 전에 확인한다', async () => {
+  it('고친 칸을 저장하면 직접 수정한 칸으로 표시하고, 답변에 맞춰 다시 작성하기 전에 확인한다', async () => {
     const { start, drafts } = open(`${PATH}?step=text`);
     const backend = start((given) => {
       given.write();
@@ -397,10 +398,10 @@ describe('통지문의 글', () => {
       version: 2,
     });
 
-    fireEvent.click(block('closing').getByRole('button', { name: /답에 맞춰 다시 작성$/ }));
+    fireEvent.click(block('closing').getByRole('button', { name: /답변에 맞춰 다시 작성$/ }));
     const confirm = within(await screen.findByRole('alertdialog'));
     expect(backend.count(drafts.keys.REGENERATE)).toBe(0);
-    fireEvent.click(confirm.getByRole('button', { name: '답에 맞춰 다시 작성' }));
+    fireEvent.click(confirm.getByRole('button', { name: '답변에 맞춰 다시 작성' }));
     await waitFor(() => {
       expect(field('closing').value).toBe(before);
     });
@@ -673,7 +674,7 @@ describe('사고와 어긋난 통지문', () => {
     };
     await confirmed(2);
     expect(
-      await screen.findByText(/받는 사람의 수가 바뀌어 이메일이 전송되지 않았습니다/),
+      await screen.findByText(/받는 사람의 수가 변경되어 이메일이 전송되지 않았습니다/),
     ).toBeDefined();
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.getByText(/^받는 사람은 3명입니다/)).toBeDefined();

@@ -162,7 +162,7 @@ class NewFeatureTest {
 
                 // Then
                 assertThat(plan.notes()).as(type.option())
-                        .noneMatch(note -> note.contains("견본의 이름이 남았습니다"));
+                        .noneMatch(note -> note.contains("샘플의 이름이 남았습니다"));
                 assertThat(plan.files()
                         .values()).as(type.option())
                         .noneMatch(text -> text.contains("견본") || text.contains("# Sample "));
@@ -194,7 +194,7 @@ class NewFeatureTest {
         }
 
         @Test
-        @DisplayName("게시물형은 견본에만 있는 항목(행사 날짜와 장소)을 함께 복사했다고 알리고, 다른 유형은 알리지 않는다")
+        @DisplayName("게시물형은 샘플에만 있는 항목(행사 날짜와 장소)을 함께 복사했다고 알리고, 다른 유형은 알리지 않는다")
         void plan_sampleFields_notedForPost() {
             for (FeatureType type : FeatureType.values()) {
                 // When
@@ -203,7 +203,7 @@ class NewFeatureTest {
 
                 // Then
                 assertThat(plan.notes()).as(type.option())
-                        .filteredOn(note -> note.startsWith("견본에만 있는 항목"))
+                        .filteredOn(note -> note.startsWith("샘플에만 있는 항목"))
                         .hasSize(type == FeatureType.POST ? 1 : 0)
                         .allSatisfy(note -> assertThat(note).contains("startsOn, endsOn, venue", "recipes/post.md"));
             }
@@ -219,7 +219,7 @@ class NewFeatureTest {
 
                 // Then
                 assertThat(plan.notes()).as(type.option())
-                        .filteredOn(note -> note.startsWith("견본의 글이 남았습니다"))
+                        .filteredOn(note -> note.startsWith("샘플의 글이 남았습니다"))
                         .singleElement()
                         .asString()
                         .contains(type.sampleTexts()
@@ -239,7 +239,7 @@ class NewFeatureTest {
                     createSite(false, false, List.of("ko")), false);
 
             // Then
-            assertThat(plan.notes()).filteredOn(note -> note.startsWith("견본의 글이 남았습니다"))
+            assertThat(plan.notes()).filteredOn(note -> note.startsWith("샘플의 글이 남았습니다"))
                     .singleElement()
                     .asString()
                     .contains("frontend/src/features/greeting/messages.ts")
@@ -345,7 +345,7 @@ class NewFeatureTest {
             // Then
             assertThat(code).as(out.toString(StandardCharsets.UTF_8))
                     .isZero();
-            assertThat(out.toString(StandardCharsets.UTF_8)).doesNotContain("견본의 이름이 남았습니다");
+            assertThat(out.toString(StandardCharsets.UTF_8)).doesNotContain("샘플의 이름이 남았습니다");
             assertThat(root.resolve("backend/src/main/java/kr/_2026expo/notice/NoticeService.java")).content()
                     .startsWith("package kr._2026expo.notice;");
         }
@@ -370,8 +370,8 @@ class NewFeatureTest {
                     .isZero();
             assertThat(out.toString(StandardCharsets.UTF_8)).contains("새 기능 notice을(를) 만들었습니다",
                     "import notice from './features/notice/index.ts'", "import { koNotice } from",
-                    "'/notices', '/notices/:id'", "댓글 모듈(kasl-comment)을 켜지 않아")
-                    .doesNotContain("견본의 이름이 남았습니다");
+                    "'/notices', '/notices/:id'", "댓글 모듈(kasl-comment)을 사용하지 않아")
+                    .doesNotContain("샘플의 이름이 남았습니다");
             assertThat(root.resolve("backend/src/main/resources/db/site/V1__notice.sql")).exists();
             assertThat(root.resolve("backend/src/main/java/kr/or/church/notice/NoticeService.java")).exists();
             assertThat(root.resolve(NewFeature.FIXTURES)).exists();

@@ -22,8 +22,8 @@ import java.util.function.Predicate;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 규모에 따른 의무의 이행 기록: 손해배상책임 보장(개인정보 보호법 제39조의7)과 정보보호 최고책임자의 지정·신고(정보통신망법 제45조의3). 기관의 법적 성격 질문 5·6의 답이 대상일 때만 "기관의 법적
- * 성격" 화면에서 묻고 알린다. 기록({@code kasl_audit.scale_duty_check})은 덧붙이기만 한다.
+ * 규모에 따른 의무의 이행 기록: 손해배상책임 보장(개인정보 보호법 제39조의7)과 정보보호 최고책임자의 지정·신고(정보통신망법 제45조의3). 운영 주체의 법적 성격 질문 5·6의 답이 대상일 때만 "운영
+ * 주체의 법적 성격" 화면에서 묻고 알린다. 기록({@code kasl_audit.scale_duty_check})은 덧붙이기만 한다.
  *
  * <p>
  * 답한 적이 없거나 마지막 답이 "아직 하지 않음"이면 알린다. 손해배상책임 보장은 "했음"으로 답한 뒤
@@ -45,7 +45,7 @@ public class ScaleDuties {
      * @param auditLog
      *            감사 로그
      * @param subject
-     *            그 의무의 대상인지(기관의 법적 성격 질문 5·6)
+     *            그 의무의 대상인지(운영 주체의 법적 성격 질문 5·6)
      * @param clock
      *            현재 시각의 출처
      */
@@ -73,7 +73,7 @@ public class ScaleDuties {
      * @throws InvalidInputException
      *             의무나 답을 고르지 않았을 때
      * @throws ConflictException
-     *             기관의 법적 성격에서 그 의무의 대상이 아닐 때
+     *             운영 주체의 법적 성격에서 그 의무의 대상이 아닐 때
      */
     @Transactional
     public ScaleDutyRecord save(AdminPrincipal admin, ScaleDutyRequest request) {

@@ -119,7 +119,7 @@ final class RenderChecks {
         Map<String, String> sudo = Map.of("SUDO_USER", "operator", "SUDO_UID", "20000");
         for (List<String> option : List.of(toOut, List.of("--deploy-dir", conf.resolve("deploy")
                 .toString()), List.of("--server-conf", serverConf.toString()))) {
-            expectCallerRejected(base, "sudo로 부른 " + option.getFirst(), "sudo로 실행할 때 쓸 수 없습니다", sudo, option);
+            expectCallerRejected(base, "sudo로 부른 " + option.getFirst(), "sudo로 실행할 때 사용할 수 없습니다", sudo, option);
         }
         // 사이트 이름만 준 호출(사이트 설치와 배포의 안쪽 호출)은 sudo 아래에서도 된다
         if (callerRender(base, sudo, List.of()) != 0 || !c.exists(base.resolve("xdg/containers/systemd/" + SITE
@@ -137,7 +137,7 @@ final class RenderChecks {
         for (String value : List.of("x EXTRA=1", "x\tEXTRA=1", "x\"", "x'", "x\\", "x%n", "$x", "`x`", "x@SITE@")) {
             reset.run();
             c.setConfValue(serverConf, "R2_AUDIT_BUCKET", value);
-            expectCallerRejected(base, "server.conf의 값 " + value, "R2_AUDIT_BUCKET에 쓸 수 없는 글자", Map.of(), toOut);
+            expectCallerRejected(base, "server.conf의 값 " + value, "R2_AUDIT_BUCKET에 사용할 수 없는 글자", Map.of(), toOut);
         }
         reset.run();
         if (callerRender(base, Map.of(), toOut) != 0) {
@@ -849,7 +849,7 @@ final class RenderChecks {
     static final String REPLAY_KEEP_ENV = "Environment=KASL_REPLAY_KEEPDAYS=";
 
     /**
-     * 외부 PostgreSQL의 백업 날수. 앱 유닛은 DBA의 날수와 파일 백업의 날수 가운데 큰 값을 받고, 파일 백업도 기관이 맡으면(그 날수를 모르므로) 받지 않는다. 컨테이너 DB의 앱 유닛에는
+     * 외부 PostgreSQL의 백업 날수. 앱 유닛은 DBA의 날수와 파일 백업의 날수 가운데 큰 값을 받고, 파일 백업도 운영 주체가 맡으면(그 날수를 모르므로) 받지 않는다. 컨테이너 DB의 앱 유닛에는
      * 없다. 외부 DB인데 값이 없거나 범위 밖이면 거부한다. {@code site.conf}가 외부 DB이고 {@code DB_BACKUP_KEEP_DAYS} 줄이 있을 때 부른다.
      */
     private void externalDbBackupDays() {
@@ -863,7 +863,7 @@ final class RenderChecks {
         if (!renderQuietOut("out-unknown")) {
             c.fail("kasl-render (DB_MODE=external BACKUP=external)");
         }
-        // 파일 백업을 기관이 맡아도 DB를 되돌릴 수 있는 기간은 DBA의 날수다
+        // 파일 백업을 운영 주체가 맡아도 DB를 되돌릴 수 있는 기간은 DBA의 날수다
         expectLines(work.resolve("out-unknown/" + APP_UNIT), REPLAY_KEEP_ENV + "90");
         if (c.grep(work.resolve("out/" + APP_UNIT), "^" + REPLAY_KEEP_ENV)) {
             c.fail("컨테이너 DB인데 앱 유닛에 다시 적용 기록의 날수가 있습니다(앱의 기본값을 씁니다)");

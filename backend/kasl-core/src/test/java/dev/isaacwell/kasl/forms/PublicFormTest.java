@@ -7,9 +7,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.isaacwell.kasl.compliance.ComplianceCheck;
 import dev.isaacwell.kasl.compliance.internal.ComplianceValidator;
 import dev.isaacwell.kasl.forms.internal.PublicForms;
+import java.time.LocalDate;
 import java.time.Period;
 import java.util.List;
 import java.util.Locale;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -491,6 +493,51 @@ class PublicFormTest {
 
             // When & Then
             assertThatCode(() -> forms.requireMessages(messages, Locale.KOREAN)).doesNotThrowAnyException();
+        }
+    }
+
+    @Nested
+    @DisplayName("날짜·수 항목의 범위 테스트")
+    class RangeTest {
+
+        @Test
+        @DisplayName("범위의 값은 제출 값과 같은 모양의 글로 두고, 다른 설정을 이어서 더해도 남는다")
+        void range_isKeptByLaterSettings() {
+            // Given & When
+            FormField date = FormField.date("day", "site.form.day")
+                    .withMin(LocalDate.of(2027, 3, 1))
+                    .asRequired()
+                    .asPersonalData();
+            FormField number = FormField.number("people", "site.form.people")
+                    .withMin(1)
+                    .withMax(20)
+                    .asListColumn()
+                    .withHelp("site.form.people.help");
+
+            // Then
+            assertThat(date.min() + " " + date.max() + " " + number.min() + " " + number.max())
+                    .isEqualTo("2027-03-01 null 1 20");
+        }
+
+        @Test
+        @DisplayName("종류와 맞지 않는 범위, 받을 수 있는 값이 없는 범위, 15자리를 넘는 범위, 글자 수 상한은 만들 때 거절한다")
+        void range_invalid_isRejected() {
+            // Given
+            FormField text = FormField.text("name", "site.form.name");
+            FormField date = FormField.date("day", "site.form.day");
+            FormField number = FormField.number("people", "site.form.people");
+
+            // When & Then
+            for (ThrowingCallable invalid : List.<ThrowingCallable>of(() -> text.withMin(1), () -> date.withMin(1),
+                    () -> number.withMin(LocalDate.of(2027, 3, 1)), () -> number.withMax(-1),
+                    () -> number.withMin(5)
+                            .withMax(4),
+                    () -> date.withMin(LocalDate.of(2027, 3, 2))
+                            .withMax(LocalDate.of(2027, 3, 1)),
+                    () -> number.withMax(1_000_000_000_000_000L), () -> number.withMin(Long.MIN_VALUE),
+                    () -> date.withMaxLength(8), () -> number.withMaxLength(3))) {
+                assertThatThrownBy(invalid).isInstanceOf(IllegalArgumentException.class);
+            }
         }
     }
 }

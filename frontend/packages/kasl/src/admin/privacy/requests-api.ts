@@ -196,7 +196,7 @@ const withSignal = (signal?: AbortSignal): RequestOptions =>
  * 정보주체 요구 API (`PrivacyRequestController`). 메뉴 `privacy-requests`의 권한으로 쓴다:
  * 조회 VIEW, 접수 CREATE, 고치기·연기·결정·통지 UPDATE. 자동 삭제 보류에 이어진 요구(`superAdminRequired`)는
  * 결정·연기·통지를 최고관리자만 하고(다른 사람은 409), 보류 번호(`holdId`)는 최고관리자에게만 온다.
- * 통지를 적으면 종결하고, 민간 기관은 요구한 사람의 이름·연락처 원문을 지운다.
+ * 통지를 적으면 종결하고, 민간 운영 주체은 요구한 사람의 이름·연락처 원문을 지운다.
  */
 export function createPrivacyRequestsApi(client: ApiClient) {
   return {

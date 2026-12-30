@@ -82,7 +82,7 @@ async function answer(page: Page, yes: Partial<Record<Question, Recipient>>): Pr
     await expect(block(page, id).getByRole('rowheader', { name: recipient.name })).toBeVisible();
   }
   await page.getByRole('button', { name: '임시 저장' }).click();
-  await expect(main(page)).toContainText('답을 저장했습니다');
+  await expect(main(page)).toContainText('답변을 저장했습니다');
 }
 
 /**
@@ -113,6 +113,7 @@ async function fillInquiry(visitor: Page, name: string): Promise<void> {
   await chooseOption(form.getByRole('combobox', { name: /^문의 종류/ }), 'partnership');
   await form.getByLabel(/^제목( \(필수\))?$/).fill('강의실 대여 문의');
   await form.getByLabel(/^문의 내용/).fill('강의실을 빌릴 수 있는지 궁금합니다.');
+  await form.getByLabel(/^만 14세 이상입니다/).check();
 }
 
 const BACKUP: Recipient = {
@@ -200,7 +201,7 @@ test('국외 이전의 답: 시행한 처리방침이 문의 양식의 안내와
   await test.step('접속기록만 해외에 보관하면 양식에는 안내하지 않는다', async () => {
     await answer(page, { 'overseas-backup': { ...BACKUP, group: 1, retentionEn: undefined } });
     await enforceCopy(page, async (overseas) => {
-      await expect(overseas).toContainText('양식에는 안내가 나오지 않습니다.');
+      await expect(overseas).toContainText('양식에는 안내가 표시되지 않습니다.');
     });
     await visitor.goto('/contact');
     await expect(form.getByRole('button', { name: '보내기' })).toBeVisible();

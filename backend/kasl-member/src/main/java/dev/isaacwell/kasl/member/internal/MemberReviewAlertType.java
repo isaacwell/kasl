@@ -36,7 +36,7 @@ public enum MemberReviewAlertType implements ReviewAlertType {
     SUSPENDED_DORMANT("member-suspended-dormant"),
 
     /**
-     * 회원 사실이 민감정보인 기관인데 별도 동의가 없는 회원이 있다. 기관의 법적 성격이 "예"로 바뀌기 전에 가입한 회원이다. 동의를 다시 받을지, 그 회원의 정보를 어떻게 처리할지 정한다.
+     * 회원 사실이 민감정보인 사이트인데 별도 동의가 없는 회원이 있다. 운영 주체의 법적 성격이 "예"로 바뀌기 전에 가입한 회원이다. 동의를 다시 받을지, 그 회원의 정보를 어떻게 처리할지 정한다.
      */
     SENSITIVE_CONSENT_MISSING("member-sensitive-consent-missing");
 

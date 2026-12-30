@@ -453,7 +453,7 @@ class OpsRoleTest {
                     .toList()).containsExactly(
                             "[확인] 스키마 kasl, kasl_audit, site, kasl_retained: migrator 소유 4/4",
                             "[확인] ops: 보존 스키마(kasl_retained)를 읽지 못합니다",
-                            "[확인] ops: 데이터를 고칠 수 없습니다(읽기만)",
+                            "[확인] ops: 데이터를 수정할 수 없습니다(읽기만)",
                             "[확인] migrator: 네 스키마(kasl, kasl_audit, site, kasl_retained)에 객체를 만들 수 있습니다 4/4");
         }
     }

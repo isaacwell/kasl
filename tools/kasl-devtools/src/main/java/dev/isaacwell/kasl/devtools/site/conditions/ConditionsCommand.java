@@ -49,7 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class ConditionsCommand implements Command {
 
-    static final String USAGE = "사용법: ./kasl site conditions [--no-build]   (--no-build: 실행 jar를 다시 만들지 않고 이미 만든 것을 씁니다)";
+    static final String USAGE = "사용법: ./kasl site conditions [--no-build]   (--no-build: 실행 jar를 다시 만들지 않고 이미 만든 것을 사용합니다)";
 
     static final String FRONTEND_REPORT = "frontend/build/kasl-conditions.json";
 
@@ -64,7 +64,7 @@ public final class ConditionsCommand implements Command {
 
     @Override
     public String summary() {
-        return "켜진 모듈, 덮어쓴 빈·부품, 설정의 출처를 보여 줍니다(백엔드는 개발용 DB로 앱을 실행해서, 프론트는 빌드 보고에서)";
+        return "활성화된 모듈, 덮어쓴 빈·부품, 설정의 출처를 표시합니다(백엔드는 개발용 DB로 앱을 실행해서, 프론트는 빌드 보고에서)";
     }
 
     @Override

@@ -192,7 +192,7 @@ public class PolicyContacts implements PolicyFactProvider {
      * @param configuredProcessorName
      *            설정 파일의 처리자 이름({@link #configuredProcessorName(String, boolean)}로 확인한 값)
      * @param organizationType
-     *            기관의 종류. 화면이 칸 이름(상호, 법인·단체 이름, 기관 이름)을 고른다
+     *            운영 주체의 종류. 화면이 칸 이름(상호, 법인·단체 이름)을 고른다
      * @param auditLog
      *            감사 로그(처리자 이름을 바꾼 까닭을 남긴다)
      * @param inEffectOrScheduled
@@ -229,16 +229,16 @@ public class PolicyContacts implements PolicyFactProvider {
         String name = value == null || value.isBlank() ? null : value.strip();
         if (name == null) {
             if (production) {
-                throw new IllegalStateException("kasl.legal.processor-name이 없습니다. 개인정보 처리방침에 개인정보처리자로 적히는 이름(법인이면 "
-                        + "등기된 이름, 영리면 상호)을 적으세요. 새 사이트 생성기의 질문 legal_processor_name과 같은 값입니다. 운영 중에는 최고관리자가 사이트 "
-                        + "설정에서 바꿀 수 있습니다");
+                throw new IllegalStateException("kasl.legal.processor-name이 없습니다. 개인정보 처리방침에 개인정보처리자로 기재되는 이름(법인이면 "
+                        + "등기된 이름, 영리면 상호)을 지정하세요. 새 사이트 생성기의 질문 legal_processor_name과 같은 값입니다. 운영 중에는 최고관리자가 사이트 "
+                        + "설정에서 변경할 수 있습니다");
             }
             return null;
         }
         if (name.length() > MAX_NAME || FORBIDDEN.matcher(name)
                 .find()) {
             throw new IllegalStateException("kasl.legal.processor-name은 " + MAX_NAME
-                    + "자까지이고 제어 문자와 [ ] < >를 쓸 수 없습니다: " + name);
+                    + "자까지이고 제어 문자와 [ ] < >를 사용할 수 없습니다: " + name);
         }
         return name;
     }

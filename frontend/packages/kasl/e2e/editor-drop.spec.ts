@@ -89,7 +89,7 @@ test('이미지 파일을 끌어 놓으면 붙여넣기처럼 업로드 대화�
   await expect(dialog.getByText('poster-2026.png, 가로 640px, 세로 360px')).toBeVisible();
   await dialog.getByLabel('대체 텍스트 입력').check();
   await dialog.getByRole('textbox', { name: /^대체 텍스트/ }).fill('정기총회 포스터');
-  await dialog.getByRole('button', { name: '넣기' }).click();
+  await dialog.getByRole('button', { name: '추가' }).click();
   await expect(dialog).toHaveCount(0);
   const saved = await savedHtml(page);
   expect(saved.indexOf('<img')).toBeGreaterThan(-1);
@@ -104,7 +104,7 @@ test('이미지가 아닌 파일은 열지도 넣지도 않고, 까닭을 화면
   expect(await dropFiles(paragraph(page, '쓰던 글'), [PDF])).toEqual(BLOCKED);
 
   const reason =
-    '이미지가 아닌 파일 1개는 넣지 않았습니다. 본문에는 이미지 파일만 끌어 놓을 수 있습니다.';
+    '이미지가 아닌 파일 1개는 추가하지 않았습니다. 본문에는 이미지 파일만 끌어 놓을 수 있습니다.';
   await expect(liveRegion(page)).toHaveText(reason);
   await expect(report(page)).toContainText(reason);
   await expect(
@@ -123,7 +123,7 @@ test('이미지와 다른 파일을 함께 놓으면 이미지는 업로드하�
   expect(await dropFiles(editorArea(page), [PDF, CAPTURE])).toEqual(BLOCKED);
 
   await expect(page.getByRole('dialog').getByText(/^poster-2026\.png, 가로/)).toBeVisible();
-  await expect(report(page)).toContainText('이미지가 아닌 파일 1개는 넣지 않았습니다.');
+  await expect(report(page)).toContainText('이미지가 아닌 파일 1개는 추가하지 않았습니다.');
 });
 
 test('이미지를 받지 않는 본문에 문서 파일을 놓으면 파일을 넣을 수 없다고 알린다', async ({
@@ -134,7 +134,7 @@ test('이미지를 받지 않는 본문에 문서 파일을 놓으면 파일을 
   expect(await dropFiles(editorArea(page), [PDF])).toEqual(BLOCKED);
 
   await expect(liveRegion(page)).toHaveText(
-    '파일 1개는 넣지 않았습니다. 이 본문에는 파일을 넣을 수 없습니다.',
+    '파일 1개는 추가하지 않았습니다. 이 본문에는 파일을 포함할 수 없습니다.',
   );
   expect(await savedHtml(page)).toBe('');
 });
@@ -185,7 +185,7 @@ test('실제로 끌어 온 파일도 새 탭이나 보던 화면에 열리지 �
   }
 
   // 편집 영역에 놓은 파일의 까닭이 보이면 놓기가 처리된 것이다
-  await expect(report(page)).toContainText('이미지가 아닌 파일 1개는 넣지 않았습니다.');
+  await expect(report(page)).toContainText('이미지가 아닌 파일 1개는 추가하지 않았습니다.');
   // 막지 않으면 탭이 곧바로 생긴다. 뒤이은 화면 왕복으로 그 틈을 준다
   await openEditor(page);
   expect(page.context().pages()).toHaveLength(1);

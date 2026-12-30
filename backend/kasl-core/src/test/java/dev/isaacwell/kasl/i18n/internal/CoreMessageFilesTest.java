@@ -39,7 +39,7 @@ class CoreMessageFilesTest {
             Map.entry("mail", List.of("mail")),
             Map.entry("ops", List.of("ops", "host-job", "operator-task", "rekey")),
             Map.entry("policy", List.of("policy")),
-            Map.entry("privacy", List.of("privacy", "exposure")),
+            Map.entry("privacy", List.of("privacy", "exposure", "intrusion")),
             Map.entry("retention", List.of("retention", "records")),
             Map.entry("review", List.of("review")),
             Map.entry("sales", List.of("sales")),

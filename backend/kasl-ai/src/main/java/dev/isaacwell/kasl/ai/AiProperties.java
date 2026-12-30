@@ -99,7 +99,7 @@ public record AiProperties(@DefaultValue("false") boolean enabled,
      * @param glossary
      *            용어집: 원문의 말과 언어별 번역. 번역할 글에 나오는 말만 보낸다
      * @param keep
-     *            번역하지 않고 그대로 둘 말(기관 이름, 사람 이름 등). 가명 기호로 바꿔 보내고 돌려받아 되돌린다
+     *            번역하지 않고 그대로 둘 말(회사·단체 이름, 사람 이름 등). 가명 기호로 바꿔 보내고 돌려받아 되돌린다
      */
     public record Translation(@Nullable @Valid List<GlossaryTerm> glossary, @Nullable List<String> keep) {
 

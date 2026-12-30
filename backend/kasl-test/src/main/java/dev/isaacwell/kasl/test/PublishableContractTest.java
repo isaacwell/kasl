@@ -566,7 +566,7 @@ public abstract class PublishableContractTest {
                 .asString()
                 .endsWith(".html")), error.path("message")
                         .asString()))
-                .containsExactly("400", "true", "표의 셀 안에는 동영상을 넣을 수 없습니다.");
+                .containsExactly("400", "true", "표의 셀 안에는 동영상을 추가할 수 없습니다.");
     }
 
     // ---- 동시 수정, 감사 기록 ----

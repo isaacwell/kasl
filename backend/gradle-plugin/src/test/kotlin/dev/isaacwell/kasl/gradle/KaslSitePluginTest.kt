@@ -135,7 +135,7 @@ class KaslSitePluginTest {
         )
     }
 
-    /** 테스트용 kasl-devtools의 `main` 본문. 기본은 관리 사본이 원본과 같은 것(0)이다. */
+    /** 테스트용 kasl-devtools의 `main` 본문. 기본은 KASL이 관리하는 파일이 원본과 같은 것(0)이다. */
     private var devtoolsMain = "System.exit(0);"
 
     /** [devtoolsMain]을 본문으로 하는 흉내 `KaslDevtools`를 컴파일한다. 받은 인자와 KASL_DEV_ROOT를 작업 폴더의 args.txt에 적는다. */
@@ -597,6 +597,43 @@ class KaslSitePluginTest {
 
             // Then
             assertThat(outcome(result, ":backend:frontendInstall")).isEqualTo(TaskOutcome.SKIPPED)
+        }
+
+        @Test
+        @DisplayName("잠금 파일이 바뀌면 다시 설치하고, 맞으면 건너뛴다")
+        fun frontendInstall_lockChanged_reinstallsOnce() {
+            // Given: 네트워크 없이 설치할 수 있게 폴더 의존성(link)을 쓴다
+            createSite()
+            for (name in listOf("a", "b")) {
+                File(dir, "frontend/local/$name/package.json").apply { parentFile.mkdirs() }.writeText("{\"name\":\"$name\",\"version\":\"1.0.0\"}")
+            }
+
+            fun writeLock(vararg names: String) {
+                val dependencies = names.joinToString(",", "{", "}") { "\"$it\":\"file:local/$it\"" }
+                val entries =
+                    names.joinToString("") {
+                        ",\"local/$it\":{\"version\":\"1.0.0\"},\"node_modules/$it\":{\"resolved\":\"local/$it\",\"link\":true}"
+                    }
+                File(dir, "frontend/package.json").writeText("{\"name\":\"site\",\"private\":true,\"dependencies\":$dependencies}")
+                File(dir, "frontend/package-lock.json").writeText(
+                    "{\"name\":\"site\",\"lockfileVersion\":3,\"requires\":true,\"packages\":{\"\":{\"name\":\"site\",\"dependencies\":$dependencies}$entries}}",
+                )
+            }
+            writeLock("a")
+            runner(":backend:frontendInstall").build()
+
+            // When
+            val unchanged = runner(":backend:frontendInstall").build()
+            writeLock("a", "b")
+            val changed = runner(":backend:frontendInstall").build()
+            val again = runner(":backend:frontendInstall").build()
+
+            // Then
+            assertThat(outcome(unchanged, ":backend:frontendInstall")).isEqualTo(TaskOutcome.SKIPPED)
+            assertThat(outcome(changed, ":backend:frontendInstall")).isEqualTo(TaskOutcome.SUCCESS)
+            assertThat(changed.output).contains("package-lock.json과 달라 npm ci로 다시 설치합니다")
+            assertThat(File(dir, "frontend/node_modules/b/package.json")).exists()
+            assertThat(outcome(again, ":backend:frontendInstall")).isEqualTo(TaskOutcome.SKIPPED)
         }
     }
 
@@ -1241,7 +1278,7 @@ class KaslSitePluginTest {
         }
 
         @Test
-        @DisplayName("관리 사본이 다르면(1) 실패하고 ./kasl upgrade를 알린다")
+        @DisplayName("KASL이 관리하는 파일이 다르면(1) 실패하고 ./kasl upgrade를 알린다")
         fun checkKaslManagedFiles_filesDiffer_fails() {
             // Given
             devtoolsMain = "System.err.println(\"다른 파일: renovate.json\"); System.exit(1);"
@@ -1291,7 +1328,7 @@ class KaslSitePluginTest {
     @DisplayName("check 테스트")
     inner class CheckTest {
         @Test
-        @DisplayName("check가 KASL 버전·모듈·Gradle 버전·관리 사본 검사를 함께 돌린다")
+        @DisplayName("check가 KASL 버전·모듈·Gradle 버전·KASL이 관리하는 파일 검사를 함께 돌린다")
         fun check_dryRun_includesKaslChecks() {
             // Given
             createSite()

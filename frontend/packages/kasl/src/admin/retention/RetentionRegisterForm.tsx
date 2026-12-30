@@ -490,7 +490,7 @@ export function RetentionRegisterForm({
         }}
         options={types.map((each) => ({ value: each.type, label: each.label }))}
       />
-      {/* 접속 로그 보전을 지키는 서버 작업이 없는 구성(기관 프록시 등)이면 종류가 없다: 어디에 요청할지 알린다 */}
+      {/* 접속 로그 보전을 지키는 서버 작업이 없는 구성(자체 프록시 등)이면 종류가 없다: 어디에 요청할지 알린다 */}
       {!types.some((each) => each.type === ACCESS_LOG_TYPE) && (
         <p className="text-text-muted">{t('kasl.retention.type.access-log.unavailable')}</p>
       )}

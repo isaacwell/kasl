@@ -258,7 +258,7 @@ class TermsQuestionsTest {
 
         @ParameterizedTest
         @CsvSource({"disallow, 사람이 직접 가입하고 이용합니다", "allow, 자동 프로그램"})
-        @DisplayName("AI·자동 프로그램 질문에서 고른 선택지의 조항을 초안에 넣기 전에 보인다")
+        @DisplayName("AI·자동 프로그램 질문에서 고른 선택지의 조항을 초안에 반영 전에 보인다")
         void preview_automatedSignup_showsChosenClause(String choice, String expected) {
             // Given
             facts.useSignupMode("open");
@@ -277,7 +277,7 @@ class TermsQuestionsTest {
 
         @ParameterizedTest
         @CsvSource({"statutory, , 7일 안에", "longer, 14, 14일 안에"})
-        @DisplayName("청약철회 기간의 답이 들어간 조항을 초안에 넣기 전에 보인다")
+        @DisplayName("청약철회 기간의 답이 들어간 조항을 초안에 반영 전에 보인다")
         void preview_withdrawal_showsPeriodInClause(String choice, @Nullable String days, String expected) {
             // Given
             useSales();

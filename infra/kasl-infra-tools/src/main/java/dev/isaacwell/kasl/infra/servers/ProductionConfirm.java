@@ -61,7 +61,7 @@ public final class ProductionConfirm {
             return;
         }
         if (yes) {
-            throw DevToolException.fail("오류: 운영 서버(" + alias + ")에는 --yes를 쓸 수 없습니다. 터미널에서 별칭을 입력해 확인하세요");
+            throw DevToolException.fail("오류: 운영 서버(" + alias + ")에는 --yes를 사용할 수 없습니다. 터미널에서 별칭을 입력해 확인하세요");
         }
         if (!terminal) {
             throw DevToolException.fail("오류: 운영 서버(" + alias + ")는 터미널에서 별칭을 입력해 확인해야 합니다(표준 입력이 터미널이 아닙니다)");

@@ -6,6 +6,7 @@ import dev.isaacwell.kasl.web.PublicPageProvider;
 import dev.isaacwell.kasl.web.PublicPageRequest;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 소셜 제공자가 돌려보내는 화면({@code /member/social/callback/:provider})의 첫 HTML.
@@ -50,6 +51,6 @@ public class MemberSocialCallbackPages implements PublicPageProvider {
             return Optional.empty();
         }
         return Optional.of(new PublicPage(PageMeta.ofRoute()
-                .withNoindex(), null, List.of()));
+                .withNoindex(), null, List.of(), Set.of()));
     }
 }

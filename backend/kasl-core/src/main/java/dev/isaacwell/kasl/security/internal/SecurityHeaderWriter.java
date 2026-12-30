@@ -19,7 +19,8 @@ import org.springframework.security.web.header.HeaderWriter;
  * <li>{@code Strict-Transport-Security}: 운영에서만. 앱은 Caddy 뒤에서 HTTP로 받으므로 요청이 HTTPS인지 보지 않고 붙인다. 고객 도메인의 다른 하위 도메인까지 묶지
  * 않도록 {@code includeSubDomains}는 넣지 않는다.
  * <li>{@code X-Robots-Tag: noindex}: API와 관리자 화면 주소.
- * <li>{@code Cache-Control: no-store}: 관리자·회원 API. 핸들러가 직접 정했으면 그대로 둔다.
+ * <li>{@code Cache-Control: no-store}: 관리자·회원 API. 핸들러가 직접 정했으면 그대로 둔다. 사이트의 비회원 쓰기 API는 방문자가 보낸 값으로 만든 응답이라 핸들러가 정했어도
+ * 바꾼다.
  * </ul>
  */
 public final class SecurityHeaderWriter implements HeaderWriter {
@@ -91,6 +92,9 @@ public final class SecurityHeaderWriter implements HeaderWriter {
         boolean privateApi = RequestPaths.isUnder(path, RequestPaths.ADMIN_API)
                 || RequestPaths.isUnder(path, RequestPaths.MEMBER_API);
         if ((privateApi || adminArea) && !response.containsHeader(HttpHeaders.CACHE_CONTROL)) {
+            response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        }
+        if ("POST".equals(request.getMethod()) && RequestPaths.isUnder(path, PublicWriteEndpoints.PREFIX)) {
             response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         }
     }

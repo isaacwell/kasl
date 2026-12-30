@@ -21,6 +21,7 @@ import dev.isaacwell.kasl.devtools.core.SiteCode;
 import dev.isaacwell.kasl.devtools.core.Tools;
 import dev.isaacwell.kasl.devtools.core.Workspace;
 import dev.isaacwell.kasl.devtools.core.YamlKeys;
+import dev.isaacwell.kasl.devtools.core.WorkTreeId;
 import dev.isaacwell.kasl.devtools.site.e2ereal.SiteE2eReal;
 import dev.isaacwell.kasl.devtools.site.services.ServicesSettings;
 
@@ -85,7 +86,7 @@ public final class RunDevCommand implements Command {
     /** 사이트 저장소의 설정. */
     static RunDevSettings settings(Path root, Path gradlew) {
         Path frontend = root.resolve("frontend");
-        return new RunDevSettings(root, root.resolve("build/run-dev"), "run-dev-" + RunDev.checkoutHash(root),
+        return new RunDevSettings(root, root.resolve("build/run-dev"), "run-dev-" + WorkTreeId.of(root),
                 ServicesSettings::forSite,
                 List.of(new RunDevSettings.Step(List.of(gradlew.toString(), "--quiet", "frontendInstall",
                         "generateBuildSettings", "extractBootstrapSql", "bootJar", "-x", "frontendBuild"), root)),

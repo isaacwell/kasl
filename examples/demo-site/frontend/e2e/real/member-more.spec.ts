@@ -429,7 +429,7 @@ test('신고 조치의 종류: 조치하지 않음 · 삭제 · 바로 차단된
 
   // 차단 해제: 바로 차단됐던 글이 다시 보인다
   await handle(page, restored.id, /^숨김 처리 해제/, 'E2E: 확인해 보니 해당하지 않습니다.');
-  await expect(actionStatus(page, '해제했습니다. 글이 다시 보입니다.')).toBeInViewport();
+  await expect(actionStatus(page, '해제했습니다. 글이 다시 표시됩니다.')).toBeInViewport();
   await reporter.goto(restored.path);
   await expect(main(reporter)).toContainText(body);
   await expect(reporter.locator('[data-site-member-post-measure]')).toHaveCount(0);
@@ -622,7 +622,7 @@ test('다시 공개한 글이 또 불법촬영물로 신고되면 바로 가리�
   await report(first, post.path, title, 'ILLEGAL_FILMING');
   await loginAsAdmin(page, signedIn);
   await handle(page, post.id, /^숨김 처리 해제/, 'E2E: 확인해 다시 공개함');
-  await expect(actionStatus(page, '해제했습니다. 글이 다시 보입니다.')).toBeInViewport();
+  await expect(actionStatus(page, '해제했습니다. 글이 다시 표시됩니다.')).toBeInViewport();
 
   // 사람이 판단한 글은 다시 신고돼도 바로 가리지 않는다: 관리자가 먼저 가려 두고 확인할 수 있다
   await report(second, post.path, title, 'ILLEGAL_FILMING');
@@ -783,7 +783,7 @@ test('제공 대장: 회원을 찾아 고른 목적 외 이용과 기록 밖의 
   await unlisted.getByRole('radio', { name: /^사이트 기록 밖의 사람/ }).check();
   await unlisted.getByRole('textbox', { name: /^누구인지/ }).fill(`행사 현장 참가자 ${stamp}`);
   await unlisted.getByRole('textbox', { name: /^원본 명단이 있는 곳/ }).fill('총무팀 문서함');
-  await form.getByRole('radio', { name: '보임' }).check();
+  await form.getByRole('radio', { name: '표시' }).check();
   await form.getByRole('textbox', { name: /선택한 사유/ }).fill('공중위생을 위한 이용');
   await form.getByRole('button', { name: '대장에 기록' }).click();
   await expect(notices(page)).toContainText('을 대장에 기록했습니다.');
@@ -899,7 +899,7 @@ test('제공받는 자 목록: 회원 동의 근거로 등록하면 회원이 �
     .getByRole('textbox', { name: /^제공 방식을 선택한 사유/ })
     .fill('행사마다 명단을 준다');
   await form.getByRole('radio', { name: /^국외로 제공하지 않음/ }).check();
-  await form.getByRole('radio', { name: /^보임/ }).check();
+  await form.getByRole('radio', { name: /^표시/ }).check();
   await form.getByLabel(/^제공 시작일/).fill(today);
   await form.getByRole('button', { name: '등록', exact: true }).click();
   await expect(notices(page)).toContainText('제공받는 자 목록에 등록했습니다.');

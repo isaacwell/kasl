@@ -11,6 +11,8 @@
 export {
   type ContentEndProps,
   type FeatureDefinition,
+  type MemberSection,
+  type MemberSectionProps,
   type SiteDefinition,
   type SiteDictionary,
   type SiteFooter,
@@ -70,6 +72,7 @@ export {
   type RouteAvailability,
   type UnavailableLocaleNotice,
 } from '../routing/RouterShell.tsx';
+export { type PageNavState, pageNavState } from '../routing/page-nav.ts';
 export {
   type DataTitle,
   type ManifestRoute,
@@ -96,6 +99,8 @@ export {
   defaultImageSlots,
   defaultSiteConfig,
 } from '../config/site-config.ts';
+// 화면의 코드를 그 화면을 열 때 받는다
+export { type LazyPage, lazyPage } from './lazy-page.tsx';
 export { type DataSectionProps, DataSection, useHydrated } from './DataSection.tsx';
 // 결과를 알리고 다른 화면으로 옮긴다: 낭독기 알림과 옮겨 간 화면의 안내 자리(`KaslNotices`)에 함께
 export { useNavigateWithNotice, useNavigationNotice } from './navigation-notice.tsx';
@@ -113,6 +118,7 @@ export {
   type TextAlternativeProps,
   TextAlternative,
 } from './TextAlternative.tsx';
+export type { ImageTextClassNames } from './ImageTextCard.tsx';
 export {
   type PopupZoneClassNames,
   type PopupZoneItem,
@@ -150,28 +156,29 @@ export {
   publicFormSubmitUrl,
   publicFormUrl,
 } from './PublicForm.tsx';
+// 로그인하지 않은 방문자가 부르는 사이트의 쓰기 API(백엔드의 `@PublicWrite`)
+export { type PublicWrite, usePublicWrite } from './public-write.ts';
 // 1:1 문의의 답변 보기(`/form-reply`): 코어가 공개 라우트에 늘 더한다. `InquiryDetails`는 회원의 "내 문의"도 쓴다
 export {
   type FormReplyClassNames,
   type FormReplyPageProps,
   type InquiryDetailsProps,
   FORM_REPLY_LINKS_URL,
-  FORM_REPLY_PATH,
   FORM_REPLY_VIEW_URL,
   FormReplyPage,
   InquiryDetails,
-  createFormReplyRoutes,
 } from './FormReply.tsx';
+export { FORM_REPLY_PATH, createFormReplyRoutes } from './form-reply-routes.tsx';
 // 개인정보 열람·정정·삭제·처리정지 요구(`/privacy-request`): 코어가 공개 라우트에 늘 더한다
 export {
   type PrivacyRequestClassNames,
   type PrivacyRequestPageProps,
-  PRIVACY_REQUEST_PATH,
   PRIVACY_REQUEST_PROFILE_URL,
   PRIVACY_REQUEST_SUBMIT_URL,
   PrivacyRequestPage,
-  createPrivacyRequestRoutes,
 } from './PrivacyRequest.tsx';
+export { createPrivacyRequestRoutes } from './privacy-request-routes.tsx';
+export { PRIVACY_REQUEST_PATH } from './policy-routes.tsx';
 // 처리방침의 공개 화면: 사이트가 공개 라우트 목록에 더한다
 export {
   type PrivacyPolicyClassNames,

@@ -118,7 +118,7 @@ class KaslExposureAutoConfiguration {
             if (!types.add(source.type()) || contentTypes.find(source.type())
                     .isPresent()) {
                 throw new IllegalStateException("같은 이름의 노출 점검 종류나 콘텐츠 종류가 이미 있습니다: " + source.type()
-                        + ". ExposureSource 빈마다 다른 이름을 쓰고, 콘텐츠 종류(ContentType)는 KASL이 스스로 점검하므로 따로 등록하지 마세요");
+                        + ". ExposureSource 빈마다 다른 이름을 사용하고, 콘텐츠 종류(ContentType)는 KASL이 스스로 점검하므로 따로 등록하지 마세요");
             }
         }
     }

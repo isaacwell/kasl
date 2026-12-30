@@ -60,7 +60,7 @@ public class RssFeeds {
                 throw new IllegalStateException("RssFeedProvider의 목록 패턴은 /로 시작하고 /로 끝나지 않아야 합니다: " + pattern);
             }
             if (byPattern.put(pattern, provider) != null) {
-                throw new IllegalStateException("같은 목록 패턴을 두 RssFeedProvider가 맡고 있습니다: " + pattern);
+                throw new IllegalStateException("같은 목록 패턴을 두 RssFeedProvider가 담당하고 있습니다: " + pattern);
             }
         }
         this.providers = byPattern;

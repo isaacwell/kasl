@@ -271,7 +271,7 @@ class RetentionSettingRecorderTest {
                     item.get("actionLabel")
                             .asString(),
                     item.toString()
-                            .contains("처리 기록(정보주체 요구·유출 통지·제공, 신고, 기관 요청 처리 경과)의 보관 기간(해)")
+                            .contains("처리 기록(정보주체 요구·유출 통지·제공, 침해사고, 신고, 기관 요청 처리 경과)의 보관 기간(해)")
                                     ? "setting"
                                     : item.toString()))
                     .containsExactly("시스템 설정(변경한 사람은 기록되지 않음)", "보관 기간 설정 변경 적용(시스템 설정, 변경한 사람은 기록되지 않음)", "setting");

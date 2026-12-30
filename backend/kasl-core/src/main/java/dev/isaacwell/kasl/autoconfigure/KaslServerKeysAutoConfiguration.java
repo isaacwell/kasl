@@ -65,7 +65,7 @@ class KaslServerKeysAutoConfiguration {
         if (properties.environment() == KaslEnvironment.PRODUCTION && (configured == null || configured.isBlank()
                 || configured.length() < MIN_MASTER_KEY_LENGTH)) {
             throw new IllegalStateException(MASTER_KEY_PROPERTY + "가 없거나 " + MIN_MASTER_KEY_LENGTH
-                    + "자보다 짧습니다. 암호화해 두는 값의 키가 모두 이 값에서 나옵니다(비밀 값 보관소)");
+                    + "자보다 짧습니다. 암호화해 두는 값의 키가 모두 이 값에서 만들어집니다(비밀 값 보관소)");
         }
         return configured == null || configured.isBlank() ? DEVELOPMENT_MASTER_KEY : configured;
     }
@@ -81,13 +81,13 @@ class KaslServerKeysAutoConfiguration {
             if (value.isBlank() || (environment == KaslEnvironment.PRODUCTION
                     && value.length() < MIN_MASTER_KEY_LENGTH)) {
                 throw new IllegalStateException(property + "가 비었거나 " + MIN_MASTER_KEY_LENGTH
-                        + "자보다 짧습니다. 변경하기 전에 " + MASTER_KEY_PROPERTY + "로 쓰던 값을 그대로 넣으세요");
+                        + "자보다 짧습니다. 변경하기 전에 " + MASTER_KEY_PROPERTY + "로 사용하던 값을 그대로 지정하세요");
             }
             String same = propertyByKeyId.putIfAbsent(ServerKeys.keyIdOf(value), property);
             if (same != null) {
                 throw new IllegalStateException(property + "와 " + same
                         + "에 같은 값이 들어 있습니다. 예전 키에는 변경하기 전의 값을, " + MASTER_KEY_PROPERTY
-                        + "에는 새로 만든 값을 넣으세요");
+                        + "에는 새로 만든 값을 지정하세요");
             }
         });
     }
@@ -97,7 +97,7 @@ class KaslServerKeysAutoConfiguration {
      */
     @Bean
     RequiredSecretProvider masterKeyRequiredSecrets() {
-        return () -> List.of(new RequiredSecret(MASTER_KEY_PROPERTY, "서버의 마스터 키(암호화해 두는 값의 키가 모두 여기서 나옵니다)"));
+        return () -> List.of(new RequiredSecret(MASTER_KEY_PROPERTY, "서버의 마스터 키(암호화해 두는 값의 키가 모두 여기서 만들어집니다)"));
     }
 
     /**

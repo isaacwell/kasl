@@ -1,6 +1,6 @@
 # @SITE@-outbound.container — 아웃바운드 프록시 (HAProxy)
 # 설정은 kasl-render가 채운 rendered/outbound/haproxy.cfg다(허용 목록은 site.conf·server.conf에서 계산한다).
-# 하는 일은 둘뿐이다: ① 443은 TLS를 풀지 않고 이름(SNI)이 허용 목록에 있을 때만 그 이름으로 잇는다 ② 고정 포트(SMTP·외부 DB·기관 clamd)는
+# 하는 일은 둘뿐이다: ① 443은 TLS를 풀지 않고 이름(SNI)이 허용 목록에 있을 때만 그 이름으로 잇는다 ② 고정 포트(SMTP·외부 DB·자체 clamd)는
 # 포트마다 정해진 목적지 하나로만 잇는다. 그 밖은 끊는다. 로그는 목적지 이름·바이트·끝난 까닭뿐이다(방문자 정보 없음).
 # 인터넷에 닿는 컨테이너는 이 아웃바운드 프록시와 터널(cloudflared) 둘뿐이다. 호스트 방화벽이 서비스 사용자의 포트를 한 번 더 막는다(server-setup)
 [Unit]

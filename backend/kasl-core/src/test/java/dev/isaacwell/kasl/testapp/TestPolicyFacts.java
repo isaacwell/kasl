@@ -28,6 +28,8 @@ public class TestPolicyFacts {
 
         private final Map<String, String> facts = new TreeMap<>();
 
+        private int collected;
+
         /** 만 14세 미만 가입을 법정대리인 동의로 켠 사이트의 사실(회원 모듈이 내는 값과 같다). */
         public void enableUnder14() {
             put("member.under-14", "guardian-consent");
@@ -66,8 +68,14 @@ public class TestPolicyFacts {
             facts.clear();
         }
 
+        /** 지금까지 사실을 모은 횟수. */
+        public synchronized int collected() {
+            return collected;
+        }
+
         @Override
         public synchronized List<PolicyFact> facts() {
+            collected++;
             return facts.entrySet()
                     .stream()
                     .map(entry -> PolicyFact.of(entry.getKey(), entry.getValue()))

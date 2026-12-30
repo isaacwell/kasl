@@ -116,7 +116,7 @@ async function answerOverseas(page: Page): Promise<void> {
     await expect(step).toHaveAttribute('data-kasl-policy-step', String(now + 1));
   }
   await page.getByRole('button', { name: '임시 저장' }).click();
-  await expect(main(page)).toContainText('답을 저장했습니다');
+  await expect(main(page)).toContainText('답변을 저장했습니다');
   await page.goto(enforcePage);
   await expect(h1(page, /^개인정보 처리방침 버전 \d+ 시행$/)).toBeVisible();
 }
@@ -163,9 +163,9 @@ async function finish(page: Page, step: Step): Promise<void> {
     case 'policy-contacts': {
       await officer.getByRole('textbox', { name: '성명' }).fill('김하늘');
       await officer.getByRole('textbox', { name: '전화번호' }).fill('02-0000-0000');
-      await page.getByRole('button', { name: '처리방침에 적는 정보 저장' }).click();
+      await page.getByRole('button', { name: '처리방침에 기재하는 정보 저장' }).click();
       // 연락처를 적은 뒤에는 안내 문구를 누구에게 안내할지가 남는다. 막대가 그 자리로 잇는다
-      const title = '개인정보 열람 요구에 답변할 때 넣는 안내 문구';
+      const title = '개인정보 열람 요구에 답변할 때 추가하는 안내 문구';
       await trail(page)
         .getByRole('link', { name: `남은 일: ${title}로 가기` })
         .click();
@@ -185,7 +185,7 @@ async function finish(page: Page, step: Step): Promise<void> {
     case 'policy-contacts-recommended':
       await officer.getByRole('textbox', { name: /^개인정보 보호 담당부서/ }).fill('사무국');
       await officer.getByRole('textbox', { name: '이메일' }).fill('privacy@example.org');
-      await page.getByRole('button', { name: '처리방침에 적는 정보 저장' }).click();
+      await page.getByRole('button', { name: '처리방침에 기재하는 정보 저장' }).click();
       return;
     case 'privacy-policy-draft':
       await draftPolicy(page);
@@ -302,7 +302,7 @@ test('새 사이트의 공개 준비를 마치고 첫 공지를 올리면 방문
 
   // 공지를 내리면 방문자에게서도 사라진다(뒤에 도는 엔진이 빈 첫 화면에서 시작한다)
   await page.getByRole('button', { name: `${notice} 휴지통으로` }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 옮기기' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 이동' }).click();
   await expect(main(page).getByRole('listitem').filter({ hasText: notice })).toHaveCount(0);
   // 첫 화면의 공지는 첫 HTML에 담겨 온다. 따로 불러오기를 기다리지 않는다
   await visitor.goto('/');

@@ -20,7 +20,7 @@ import {
 
 /*
  * 숨긴 글의 처리 기한을 실제 서버로 본다: 관리자가 경고를 보고도 그대로 올려 공개한 글을 노출 점검에서 숨기면 30일의 기한이 시작되고,
- * [처리 정하기]에서 "고친 뒤 공개"를 골라 그 글의 관리 화면에서 개인정보를 고치고 공개하면 점검 목록에서 바로 빠진다.
+ * [처리 정하기]에서 "수정한 뒤 공개"를 골라 그 글의 관리 화면에서 개인정보를 고치고 공개하면 점검 목록에서 바로 빠진다.
  * 만든 글은 끝에 휴지통으로 옮긴다. 기한이 다가오거나 지난 뒤의 동작은 시계를 옮길 수 있는 백엔드 테스트(`ExposuresTest`)가 본다.
  */
 
@@ -47,7 +47,7 @@ async function rowAction(page: Page, title: string, action: string): Promise<voi
   await page.getByRole('menuitem', { name: action, exact: true }).click();
 }
 
-test('숨긴 글은 30일의 처리 기한이 보이고, 고친 뒤 공개하면 점검 목록에서 바로 빠진다', async ({
+test('숨긴 글은 30일의 처리 기한이 보이고, 수정한 뒤 공개하면 점검 목록에서 바로 빠진다', async ({
   page,
   signedIn,
 }) => {
@@ -67,7 +67,7 @@ test('숨긴 글은 30일의 처리 기한이 보이고, 고친 뒤 공개하면
   await expect(h1(page, '행사 안내 편집')).toBeVisible();
   // 숨길 수 있는 것은 공개 중인 글이다
   await publishPanel(page).getByRole('button', { name: '공개', exact: true }).click();
-  await expect(notices(page)).toContainText('공개했습니다. 방문자에게 보입니다.');
+  await expect(notices(page)).toContainText('공개했습니다. 방문자에게 표시됩니다.');
   const editPath = new URL(page.url()).pathname;
 
   // 노출 점검에서 숨긴다: 숨길 때부터 기한이 있음을 알린다
@@ -86,11 +86,11 @@ test('숨긴 글은 30일의 처리 기한이 보이고, 고친 뒤 공개하면
     '남은 날 30일',
   );
 
-  // 고친 뒤 공개: 그 글의 관리 화면으로 간다
+  // 수정한 뒤 공개: 그 글의 관리 화면으로 간다
   await rowAction(page, title, '처리 정하기');
   const decide = page.getByRole('dialog', { name: '숨긴 글의 처리 정하기' });
   await expect(decide.getByRole('radio', { checked: true })).toHaveCount(0);
-  await decide.getByRole('radio', { name: '고친 뒤 공개' }).check();
+  await decide.getByRole('radio', { name: '수정한 뒤 공개' }).check();
   await decide.getByRole('button', { name: '선택한 대로 진행' }).click();
   await expect(page).toHaveURL(new RegExp(`${editPath}$`));
   await expect(editorArea(page)).toContainText(RESIDENT);
@@ -112,8 +112,8 @@ test('숨긴 글은 30일의 처리 기한이 보이고, 고친 뒤 공개하면
   // 만든 글을 휴지통으로 옮긴다
   await page.getByRole('button', { name: '휴지통으로' }).click();
   await page
-    .getByRole('alertdialog', { name: '휴지통으로 옮기기' })
-    .getByRole('button', { name: '휴지통으로 옮기기' })
+    .getByRole('alertdialog', { name: '휴지통으로 이동' })
+    .getByRole('button', { name: '휴지통으로 이동' })
     .click();
   await expect(notices(page)).toContainText('휴지통으로 옮겼습니다.');
 });

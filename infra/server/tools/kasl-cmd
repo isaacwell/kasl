@@ -54,10 +54,10 @@ for arg in "$@"; do
         --dry-run) dry_run=1 ;;
         # 값 없는 인자는 한 가지 모양만 받는다. 앱(OpsRunner)도 같은 규칙으로 거부한다:
         # --dry-run --dry-run=false처럼 이 스크립트와 앱이 다르게 읽는 모양이 없어야 한다
-        --dry-run=*) kasl_usage "--dry-run에는 값을 붙일 수 없습니다(--dry-run만 쓰세요)" ;;
+        --dry-run=*) kasl_usage "--dry-run에는 값을 붙일 수 없습니다(--dry-run만 사용하세요)" ;;
         *)
             [[ "$arg" =~ ^--[a-z][a-z0-9-]*(=.*)?$ ]] ||
-                kasl_usage "서버 명령의 인자가 아닙니다(--이름 또는 --이름=값, 이름은 소문자·숫자·붙임표): $(printf '%s' "${arg%%=*}" | tr -d '\000-\037\177'). 앱의 설정은 여기서 바꿀 수 없습니다. 명령과 인자는 kasl-cmd $site list-commands로 확인하세요"
+                kasl_usage "서버 명령의 인자가 아닙니다(--이름 또는 --이름=값, 이름은 소문자·숫자·붙임표): $(printf '%s' "${arg%%=*}" | tr -d '\000-\037\177'). 앱의 설정은 여기서 변경할 수 없습니다. 명령과 인자는 kasl-cmd $site list-commands로 확인하세요"
             ;;
     esac
 done
@@ -85,9 +85,9 @@ fi
 container="$site-cmd-$$"
 if [[ "$command" == "regenerate-images" ]]; then
     app_state="$(systemctl --user --no-pager show --property=ActiveState --value -- "$site-app.service")" && [[ -n "$app_state" ]] ||
-        kasl_die "앱이 멈춰 있는지 확인하지 못해 regenerate-images를 실행하지 않습니다(kasl-svc status $site $site-app.service로 확인하세요)"
+        kasl_die "앱이 중지되어 있는지 확인하지 못해 regenerate-images를 실행하지 않습니다(kasl-svc status $site $site-app.service로 확인하세요)"
     if [[ "$app_state" != inactive && "$app_state" != failed ]]; then
-        kasl_die "regenerate-images는 앱을 멈춘 뒤에만 실행할 수 있습니다. 실행하는 동안 관리자와 회원의 이미지 업로드가 밀려 실패하기 때문입니다. 점검 모드를 켜고(maint on $site) 앱을 멈춘 뒤(kasl-svc stop $site $site-app.service) 다시 실행하세요"
+        kasl_die "regenerate-images는 앱을 중지한 뒤에만 실행할 수 있습니다. 실행하는 동안 관리자와 회원의 이미지 업로드가 밀려 실패하기 때문입니다. 점검 모드를 활성화하고(maint on $site) 앱을 중지한 뒤(kasl-svc stop $site $site-app.service) 다시 실행하세요"
     fi
     container="$site-cmd-images"
     # 이름이 하나라 두 번 겹쳐 실행할 수 없다. 서버가 갑자기 꺼져 남은(멈춘) 컨테이너는 지우고, 실행 중인 것은 podman rm이 거부한다

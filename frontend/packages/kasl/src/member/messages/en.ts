@@ -1,7 +1,9 @@
 import type { Dictionary } from '../../i18n/dictionary.ts';
 import type { koMember } from './ko.ts';
+import { enMemberShell } from './en.shell.ts';
 
 export const enMember: Dictionary<typeof koMember> = {
+  ...enMemberShell,
   'kasl.member.field.email': 'Email',
   'kasl.member.field.newEmail': 'New email',
   'kasl.member.field.password': 'Password',
@@ -37,6 +39,7 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.error.ageRequired': 'Choose whether you are 14 or older.',
   'kasl.member.error.under14': 'People under 14 cannot sign up.',
   'kasl.member.error.fieldRequired': 'Enter {label}.',
+  'kasl.member.error.fieldChoiceRequired': 'Select {label}.',
   'kasl.member.error.sensitiveConsent':
     'This consent is needed to enter sensitive information. Agree, or leave those fields empty.',
   'kasl.member.error.contentChoice': 'Choose whether to keep or delete what you wrote.',
@@ -48,8 +51,6 @@ export const enMember: Dictionary<typeof koMember> = {
     'Something went wrong. Try again in a little while. If it keeps happening, contact the site and give this number: {traceId}',
   'kasl.member.link.unusable':
     'This link cannot be used. It has expired or was already used. Request a new email.',
-  'kasl.member.login.title': 'Sign in',
-  'kasl.member.login.description': 'Member sign-in.',
   'kasl.member.login.already': 'You are already signed in.',
   'kasl.member.login.submit': 'Sign in',
   'kasl.member.login.newHere': 'New here?',
@@ -93,8 +94,6 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.suspended.leave': 'Leave',
   'kasl.member.suspended.left': 'You left the suspended account screen.',
   'kasl.member.suspended.ended': 'Your time is up. Please sign in again.',
-  'kasl.member.signup.title': 'Sign up',
-  'kasl.member.signup.description': 'Member sign-up.',
   'kasl.member.signup.alreadyMember': 'Already a member?',
   'kasl.member.signup.submit': 'Sign up',
   'kasl.member.signup.approvalLead':
@@ -111,6 +110,8 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.signup.extension.required': 'More about you',
   'kasl.member.signup.extension.optional': 'More about you',
   'kasl.member.signup.extension.sensitiveField': '{label} (sensitive)',
+  'kasl.member.extension.noChoice': 'Not selected',
+  'kasl.member.extension.unknownChoice': '{value} (no longer available)',
   'kasl.member.signup.sensitiveHelp':
     'We collect sensitive information only with this consent. You can sign up without it and withdraw it any time in My account.',
   'kasl.member.signup.consents.legend': 'Optional consents',
@@ -173,8 +174,6 @@ export const enMember: Dictionary<typeof koMember> = {
     'We received your sign-up. We will email you once an administrator approves it.',
   'kasl.member.signup.verificationExpired':
     'The time to finish signing up after verifying your email has passed. Please verify it again.',
-  'kasl.member.reset.title': 'Reset password',
-  'kasl.member.reset.description': 'Reset your password.',
   'kasl.member.reset.requestLead':
     'Enter the email you signed up with and we will send a link to reset your password.',
   'kasl.member.reset.requestSubmit': 'Send reset email',
@@ -190,25 +189,12 @@ export const enMember: Dictionary<typeof koMember> = {
     'Resetting your password from the email link removes every passkey on this account. To use them again, sign in and register them in My account.',
   'kasl.member.reset.unlinkNotice':
     'Resetting your password from the email link unlinks every social account and removes every passkey on this account. To use them again, sign in and link or register them in My account.',
-  'kasl.member.invite.title': 'Accept invitation',
-  'kasl.member.invite.description': 'Sign up with an invitation.',
   'kasl.member.invite.lead': 'The invitation is valid until {until}.',
   'kasl.member.invite.leaveConfirm':
     'You have not finished signing up. If you leave this page, what you entered is erased, and you will need to open the link in your invitation email again. Leave?',
   'kasl.member.invite.email': 'Invited email: {email}',
   'kasl.member.invite.submit': 'Sign up',
   'kasl.member.invite.done': 'You are signed up. You can sign in now.',
-  'kasl.member.session.warningBody':
-    'You will be signed out in {minutes} minute(s) because of inactivity. Press the button to stay signed in.',
-  'kasl.member.session.continue': 'Stay signed in',
-  'kasl.member.session.expiredBody': 'You were signed out because of inactivity. Sign in again.',
-  'kasl.member.session.maxWarningBody':
-    'You signed in a long time ago and will be signed out in {minutes} minute(s). This cannot be extended, so save your work.',
-  'kasl.member.session.maxOk': 'OK',
-  'kasl.member.session.maxExpiredBody':
-    'You were signed out because the maximum sign-in time has passed. Sign in again.',
-  'kasl.member.me.title': 'My account',
-  'kasl.member.me.description': 'View and change your account.',
   'kasl.member.me.lead': 'Account of {nickname}.',
   'kasl.member.me.leaveConfirm':
     'You have entries that are not saved or not finished. If you leave this page, what you entered is erased. Leave?',
@@ -241,10 +227,6 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.terms.upcomingAdverse':
     'New Terms of Use (version {version}) take effect on {date}. They include changes unfavorable to members, so we will ask you to agree again once they take effect.',
   'kasl.member.me.terms.upcomingLink': 'See the upcoming terms',
-  'kasl.member.terms.reagree.region': 'Changed terms of use',
-  'kasl.member.terms.reagree.banner':
-    'The terms of use have changed. You cannot use member features until you agree to the new terms.',
-  'kasl.member.terms.reagree.bannerLink': 'Review and agree to the new terms',
   'kasl.member.terms.reagree.title': 'The terms of use have changed',
   'kasl.member.terms.reagree.body':
     'New terms of use (version {version}) took effect on {date}. They include a change that may be unfavorable to members, so we ask for your agreement again.',
@@ -276,6 +258,10 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.extension.title': 'More about you',
   'kasl.member.me.extension.needConsent':
     'Sensitive fields appear after you agree in Consents above.',
+  'kasl.member.me.section.failed':
+    'This part could not be shown. If it still does not appear after you refresh the page, let the site operator know.',
+  'kasl.member.me.extension.unreadable':
+    'We could not load your saved information, so you cannot view or change it now. Nothing was deleted. If this continues, contact the site.',
   'kasl.member.me.extension.save': 'Save',
   'kasl.member.me.email.title': 'Change email',
   'kasl.member.me.email.help':
@@ -446,9 +432,6 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.usageNotice.accept': 'Turn the notice back on',
   'kasl.member.usageNotice.refusedDone': 'We will no longer send you the notice.',
   'kasl.member.usageNotice.accepted': 'You will receive the notice again.',
-  'kasl.member.usageNoticeLink.title': 'Notice of use and provision of personal information',
-  'kasl.member.usageNoticeLink.description':
-    'Choose from the link in the notice email whether to receive the notice of use and provision of personal information.',
   'kasl.member.usageNoticeLink.lead':
     'Choose whether this email address receives the notice of use and provision of personal information. Nothing changes until you press the button below.',
   'kasl.member.usageNoticeLink.receiving': 'This email address receives the notice.',
@@ -537,7 +520,6 @@ export const enMember: Dictionary<typeof koMember> = {
     'You will no longer be able to sign in with your {provider} account. To use it again, enter your current password and link it again.',
   'kasl.member.social.passwordHelp':
     'To link a social account, enter your current password again to confirm it is you. You get an email when an account is linked or unlinked.',
-  'kasl.member.socialCallback.title': 'Social sign-in',
   'kasl.member.socialCallback.linked':
     'Social account linked. You can sign in with it from now on.',
   'kasl.member.socialCallback.notLinked':

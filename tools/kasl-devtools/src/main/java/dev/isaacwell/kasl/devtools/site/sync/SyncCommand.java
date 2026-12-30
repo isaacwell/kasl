@@ -15,15 +15,15 @@ import dev.isaacwell.kasl.newsite.SiteTemplate;
 import dev.isaacwell.kasl.newsite.text.GuideText;
 
 /**
- * {@code upgrade}의 앞 단계 — 관리 사본과 KASL이 관리하는 npm 버전을 {@code kaslVersion}의 원본으로 맞춘다.
+ * {@code upgrade}의 앞 단계 — KASL이 관리하는 파일과 KASL이 관리하는 npm 버전을 {@code kaslVersion}의 원본으로 맞춘다.
  *
  * <pre>
- *   ./kasl upgrade            # 덮어쓴다. 합칠 일이 없다(관리 사본은 사이트가 고치지 않는다)
+ *   ./kasl upgrade            # 덮어쓴다. 합칠 일이 없다(KASL이 관리하는 파일은 사이트가 고치지 않는다)
  *   ./kasl upgrade --check    # 비교하기만 한다. 같으면 0, 다르면 1과 "./kasl upgrade" 안내 (Gradle 작업 checkKaslManagedFiles가 부른다)
  * </pre>
  *
- * 관리 사본: 개발용 명령의 실행 스크립트({@code kasl}, {@code kasl.cmd}), {@code gradle.properties}의 {@code kaslCi}가 고른 CI
- * 워크플로({@link SiteCi}. 고르지 않은 CI의 관리 사본은 첫 줄에 표시가 있을 때만 지운다. {@code kaslCi}가 없거나 모르는 값이면 사용법 오류 2로 멈춘다),
+ * KASL이 관리하는 파일: 개발용 명령의 실행 스크립트({@code kasl}, {@code kasl.cmd}), {@code gradle.properties}의 {@code kaslCi}가 고른 CI
+ * 워크플로({@link SiteCi}. 고르지 않은 CI의 KASL 파일은 첫 줄에 표시가 있을 때만 지운다. {@code kaslCi}가 없거나 모르는 값이면 사용법 오류 2로 멈춘다),
  * {@code renovate.json}, {@code .claude/skills/}의 KASL 스킬, {@code .claude/kasl/KASL.md}, KASL 문서의 사본
  * {@code .claude/kasl/docs/}(레시피와 사이트 안내. 원본에 없는 파일은 지운다), Gradle wrapper 4개,
  * {@code gradle/gradle-daemon-jvm.properties}(Gradle 데몬 JVM), {@code frontend/src/kasl-env.d.ts}. 원본과 목록은
@@ -34,7 +34,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  */
 public final class SyncCommand implements CommandAction {
 
-    static final String HINT = "관리 사본을 맞추려면 ./kasl upgrade를 실행하세요";
+    static final String HINT = "KASL이 관리하는 파일을 맞추려면 ./kasl upgrade를 실행하세요";
 
     static final String USAGE = UpgradeCommand.USAGE;
 
@@ -53,12 +53,12 @@ public final class SyncCommand implements CommandAction {
         SiteSync.Plan plan = SiteSync.plan(context.root(), version, SiteTemplate.bundled(), ci);
         if (plan.clean()) {
             context.out()
-                    .println("관리 사본과 KASL 관리 npm 버전이 KASL " + version + "의 원본과 같습니다");
+                    .println("KASL이 관리하는 파일과 KASL 관리 npm 버전이 KASL " + version + "의 원본과 같습니다");
             return Exit.OK;
         }
         if (check) {
             context.err()
-                    .println("관리 사본이 KASL " + version + "의 원본과 다릅니다:");
+                    .println("KASL이 관리하는 파일이 KASL " + version + "의 원본과 다릅니다:");
             for (SiteFile file : plan.files()) {
                 context.err()
                         .println("  " + file.path());
@@ -73,7 +73,7 @@ public final class SyncCommand implements CommandAction {
             }
             for (String path : plan.otherCi()) {
                 context.err()
-                        .println("  " + path + " (" + SiteCi.PROPERTY + "=" + ci.value() + "과 맞지 않는 CI 관리 사본)");
+                        .println("  " + path + " (" + SiteCi.PROPERTY + "=" + ci.value() + "과 맞지 않는 KASL CI 파일)");
             }
             context.err()
                     .println(HINT);
@@ -82,15 +82,15 @@ public final class SyncCommand implements CommandAction {
         SiteSync.apply(context.root(), plan);
         for (SiteFile file : plan.files()) {
             context.out()
-                    .println("관리 사본을 덮어썼습니다: " + file.path());
+                    .println("KASL이 관리하는 파일을 덮어썼습니다: " + file.path());
         }
         for (String path : plan.removed()) {
             context.out()
-                    .println("이 버전의 원본에 없는 관리 사본을 지웠습니다: " + path);
+                    .println("이 버전의 원본에 없는 KASL 문서의 사본을 삭제했습니다: " + path);
         }
         for (String path : plan.otherCi()) {
             context.out()
-                    .println(SiteCi.PROPERTY + "=" + ci.value() + "과 맞지 않는 CI 관리 사본을 지웠습니다: " + path);
+                    .println(SiteCi.PROPERTY + "=" + ci.value() + "과 맞지 않는 KASL CI 파일을 삭제했습니다: " + path);
         }
         for (String change : plan.npmChanges()) {
             context.out()

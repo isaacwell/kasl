@@ -17,7 +17,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * 견본의 스키마 변경 등록({@link SampleMigrations}): 견본마다 이름과 이력 테이블이 따로 있고 버전은 {@code V1} 하나다.
+ * 견본의 스키마 변경 등록({@link SampleMigrations}): 견본마다 이름과 이력 테이블이 따로 있고 버전은 {@code V1}부터다.
  */
 @KaslIntegrationTest(classes = DemoApplication.class)
 class SampleMigrationsTest {
@@ -26,8 +26,8 @@ class SampleMigrationsTest {
     private PolicyFacts policyFacts;
 
     @Test
-    @DisplayName("견본 다섯 개는 KASL의 모듈이 모두 끝난 뒤 저마다의 이력 테이블로 V1만 적용한다")
-    void migrate_emptyDatabase_appliesEachSampleAsV1() {
+    @DisplayName("견본 열 개는 KASL의 모듈이 모두 끝난 뒤 저마다의 이력 테이블에 V1부터 적용한다")
+    void migrate_emptyDatabase_appliesEachSampleFromV1() {
         // Given
         KaslTestDatabase database = KaslPostgres.shared()
                 .createEmptyDatabase();
@@ -43,7 +43,12 @@ class SampleMigrationsTest {
                         tuple("example_ordered", "site.schema_history_example_ordered"),
                         tuple("example_page", "site.schema_history_example_page"),
                         tuple("member_post", "site.schema_history_member_post"),
-                        tuple("sample_order", "site.schema_history_sample_order"));
+                        tuple("sample_order", "site.schema_history_sample_order"),
+                        tuple("helpful_vote", "site.schema_history_helpful_vote"),
+                        tuple("seminar", "site.schema_history_seminar"),
+                        tuple("club_room", "site.schema_history_club_room"),
+                        tuple("club_profile", "site.schema_history_club_profile"),
+                        tuple("club_grade", "site.schema_history_club_grade"));
         List<String> scripts = JdbcClient.create(database.appDataSource())
                 .sql("""
                         SELECT script FROM site.schema_history_example_post WHERE version <> '0'
@@ -51,11 +56,20 @@ class SampleMigrationsTest {
                         UNION ALL SELECT script FROM site.schema_history_example_page WHERE version <> '0'
                         UNION ALL SELECT script FROM site.schema_history_member_post WHERE version <> '0'
                         UNION ALL SELECT script FROM site.schema_history_sample_order WHERE version <> '0'
+                        UNION ALL SELECT script FROM site.schema_history_helpful_vote WHERE version <> '0'
+                        UNION ALL SELECT script FROM site.schema_history_seminar WHERE version <> '0'
+                        UNION ALL SELECT script FROM site.schema_history_club_room WHERE version <> '0'
+                        UNION ALL SELECT script FROM site.schema_history_club_profile WHERE version <> '0'
+                        UNION ALL SELECT script FROM site.schema_history_club_grade WHERE version <> '0'
                         """)
                 .query((result, rowNumber) -> result.getString("script"))
                 .list();
         assertThat(scripts).containsExactlyInAnyOrder("V1__example_post.sql", "V1__example_ordered.sql",
-                "V1__example_page.sql", "V1__member_post.sql", "V1__sample_order.sql");
+                "V1__example_page.sql", "V1__member_post.sql", "V2__member_post_author_name.sql",
+                "V3__member_post_notice.sql",
+                "V1__sample_order.sql", "V1__helpful_vote.sql",
+                "V1__seminar.sql", "V1__club_room.sql",
+                "V1__club_profile.sql", "V1__club_grade.sql");
     }
 
     @Test

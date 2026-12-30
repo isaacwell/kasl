@@ -44,7 +44,8 @@ public class PrivacyIncidentRepository {
     private static final String COLUMNS = """
             id, title, kind, known_at, breach_confirmed_at, known_how, occurred_note, affected_groups,
             subject_estimate, sensitive_or_unique, external_intrusion, report_status, reported_at, report_note,
-            intrusion_report_status, intrusion_reported_at, intrusion_report_note, mitigation, late_reason, status,
+            intrusion_report_status, intrusion_reported_at, intrusion_report_note, intrusion_incident_id, mitigation,
+            late_reason, status,
             closed_at, created_by_name, created_at, updated_by_name, updated_at, version
             """;
 
@@ -126,17 +127,32 @@ public class PrivacyIncidentRepository {
 
     // ---- 적기 ----
 
-    /** 사고를 연다. */
-    public long insert(IncidentValues values, @Nullable Long createdBy, String createdByName, Instant now) {
+    /** 침해사고 기록이 열려 있는지. 열려 있으면 이 트랜잭션이 끝날 때까지 종결하지 못하게 잠근다. */
+    public boolean lockOpenIntrusion(long intrusionIncidentId) {
+        return jdbcClient.sql("SELECT id FROM kasl.intrusion_incident WHERE id = :id AND status = 'OPEN' FOR SHARE")
+                .param("id", intrusionIncidentId)
+                .query(Long.class)
+                .optional()
+                .isPresent();
+    }
+
+    /**
+     * 사고를 연다.
+     *
+     * @param intrusionIncidentId
+     *            연결할 침해사고 기록. 없으면 {@code null}
+     */
+    public long insert(IncidentValues values, @Nullable Long intrusionIncidentId, @Nullable Long createdBy,
+            String createdByName, Instant now) {
         return jdbcClient
                 .sql("""
                         INSERT INTO kasl.privacy_incident (title, kind, known_at, breach_confirmed_at, known_how,
                                 occurred_note, affected_groups, subject_estimate, sensitive_or_unique, external_intrusion, report_status, reported_at,
                                 report_note, intrusion_report_status, intrusion_reported_at, intrusion_report_note,
-                                late_reason, status, created_by, created_by_name, created_at)
+                                intrusion_incident_id, late_reason, status, created_by, created_by_name, created_at)
                         VALUES (:title, :kind, :knownAt, :confirmedAt, :knownHow, :occurred, CAST(:groups AS text[]), :estimate, :sensitive,
                                 :intrusion, :reportStatus, :reportedAt, :reportNote, :intrusionStatus, :intrusionAt,
-                                :intrusionNote, :late, 'OPEN', :by, :byName, :now)
+                                :intrusionNote, :intrusionIncident, :late, 'OPEN', :by, :byName, :now)
                         RETURNING id
                         """)
                 .param("title", values.title())
@@ -159,6 +175,7 @@ public class PrivacyIncidentRepository {
                 .param("intrusionStatus", intrusionStatus(values), Types.VARCHAR)
                 .param("intrusionAt", PrivacyRows.timestamp(values.intrusionReportedAt()), Types.TIMESTAMP)
                 .param("intrusionNote", values.intrusionNote(), Types.VARCHAR)
+                .param("intrusionIncident", intrusionIncidentId, Types.BIGINT)
                 .param("late", values.lateReason(), Types.VARCHAR)
                 .param("by", createdBy, Types.BIGINT)
                 .param("byName", createdByName)
@@ -385,6 +402,7 @@ public class PrivacyIncidentRepository {
         int estimate = result.getInt("subject_estimate");
         Integer subjectEstimate = result.wasNull() ? null : estimate;
         String intrusion = result.getString("intrusion_report_status");
+        Long intrusionIncident = PrivacyRows.id(result, "intrusion_incident_id");
         Instant knownAt = result.getTimestamp("known_at")
                 .toInstant();
         IncidentKind kind = IncidentKind.valueOf(result.getString("kind"));
@@ -409,7 +427,7 @@ public class PrivacyIncidentRepository {
                         : IntrusionReportStatus.valueOf(intrusion),
                 PrivacyRows.instant(result,
                         "intrusion_reported_at"),
-                result.getString("intrusion_report_note"), result.getString(
+                result.getString("intrusion_report_note"), intrusionIncident, result.getString(
                         "mitigation"),
                 result.getString("late_reason"), status,
                 PrivacyRows.instant(result, "closed_at"),
@@ -422,8 +440,9 @@ public class PrivacyIncidentRepository {
                 confirmedAt == null || !possibilityNoticed
                         ? null
                         : confirmedAt.plus(ComplianceDefaults.PERSONAL_DATA_BREACH_NOTICE_DEADLINE),
-                PrivacyIncident.reportDeadlineOf(kind, knownAt, confirmedAt), knownAt.plus(
-                        ComplianceDefaults.INCIDENT_REPORT_DEADLINE),
+                PrivacyIncident.reportDeadlineOf(kind, knownAt, confirmedAt), intrusionIncident == null
+                        ? knownAt.plus(ComplianceDefaults.INCIDENT_REPORT_DEADLINE)
+                        : null,
                 rule.required(kind, sensitive, external, tally.subjects()), tally, rule.untoldFailedMails(notices,
                         status));
     }

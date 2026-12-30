@@ -115,7 +115,7 @@ describe('근무 시간 외 판정의 휴일', () => {
     expect(table().queryByRole('button', { name: /지난 창립기념일/ })).toBeNull();
     expect(table().getByRole('button', { name: /종무식/ })).toBeDefined();
     // 삭제할 수 없는 이유를 표 위에서 알린다
-    expect(screen.getByText(/지난 기록의 근무 시간 외 판정이 바뀌지 않게/)).toBeDefined();
+    expect(screen.getByText(/지난 기록의 근무 시간 외 판정이 변경되지 않게/)).toBeDefined();
   });
 
   it('연도를 고르고 [적용]을 누르면 그 해의 휴일을 보인다', async () => {

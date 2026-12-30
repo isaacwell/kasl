@@ -132,7 +132,7 @@ test('내부 관리계획 이행 점검: 시행 중인 내부 관리계획이 �
   await expect(page.getByRole('link', { name: '이행 점검 시작' })).toHaveCount(0);
 });
 
-test('개인정보 이용·제공 내역 통지: 우리 기관이 대상인지 답하면 저장하고, 올해의 답을 보여 준다', async ({
+test('개인정보 이용·제공 내역 통지: 이 사이트의 운영 주체가 대상인지 답하면 저장하고, 올해의 답을 보여 준다', async ({
   page,
   signedIn,
 }) => {
@@ -141,8 +141,8 @@ test('개인정보 이용·제공 내역 통지: 우리 기관이 대상인지 �
   await expect(h1(page, '개인정보 이용·제공 내역 통지')).toBeVisible();
   await main(page).getByRole('radio', { name: '아닙니다' }).check();
   await main(page)
-    .getByRole('button', { name: /^\d{4}년의 답 저장$/ })
+    .getByRole('button', { name: /^\d{4}년의 답변 저장$/ })
     .click();
-  await expect(actionStatus(page, /\d{4}년의 답을 저장했습니다\./)).toBeVisible();
-  await expect(main(page)).toContainText(/\d{4}년의 답은 "아닙니다"입니다/);
+  await expect(actionStatus(page, /\d{4}년의 답변을 저장했습니다\./)).toBeVisible();
+  await expect(main(page)).toContainText(/\d{4}년의 답변은 "아닙니다"입니다/);
 });

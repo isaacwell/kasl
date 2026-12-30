@@ -98,7 +98,7 @@ public record PublicForm(String key, String labelKey, List<FormField> fields, St
     public PublicForm {
         if (!KEY.matcher(key)
                 .matches()) {
-            throw new IllegalArgumentException("폼 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 쓸 수 있습니다: " + key);
+            throw new IllegalArgumentException("폼 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 사용할 수 있습니다: " + key);
         }
         fields = List.copyOf(fields);
         notifyRecipients = List.copyOf(notifyRecipients);
@@ -115,7 +115,7 @@ public record PublicForm(String key, String labelKey, List<FormField> fields, St
                 .filter(FormField::listColumn)
                 .count() > MAX_LIST_COLUMNS) {
             throw new IllegalArgumentException(
-                    "폼 " + key + ": 접수 목록에 보일 항목(asListColumn)은 " + MAX_LIST_COLUMNS + "개까지입니다");
+                    "폼 " + key + ": 접수 목록에 표시할 항목(asListColumn)은 " + MAX_LIST_COLUMNS + "개까지입니다");
         }
         if (retention.isNegative() || retention.isZero()) {
             throw new IllegalArgumentException("폼 " + key + "의 보유 기간이 없습니다");
@@ -123,11 +123,11 @@ public record PublicForm(String key, String labelKey, List<FormField> fields, St
         if (transferBasis == TransferBasis.CONTRACT) {
             if (contractCategory == null || contractReason == null || contractReason.isBlank()) {
                 throw new IllegalArgumentException(
-                        "폼 " + key + ": 근거를 계약(contract)으로 두려면 분류와 사유를 적어야 합니다");
+                        "폼 " + key + ": 근거를 계약(contract)으로 두려면 분류와 사유를 작성해야 합니다");
             }
         } else {
             if (contractCategory != null || contractReason != null) {
-                throw new IllegalArgumentException("폼 " + key + ": 근거가 동의인 폼에는 계약 분류와 사유를 적지 않습니다");
+                throw new IllegalArgumentException("폼 " + key + ": 근거가 동의인 폼에는 계약 분류와 사유를 작성하지 않습니다");
             }
         }
         boolean personal = fields.stream()

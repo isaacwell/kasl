@@ -43,6 +43,7 @@ import dev.isaacwell.kasl.mail.MailOutbox;
 import dev.isaacwell.kasl.policy.PolicyDocuments;
 import dev.isaacwell.kasl.policy.PolicyFact;
 import dev.isaacwell.kasl.policy.PolicyFactProvider;
+import dev.isaacwell.kasl.policy.PolicyFacts;
 import dev.isaacwell.kasl.policy.internal.InternalPlanOmissions;
 import dev.isaacwell.kasl.policy.internal.PolicyContacts;
 import dev.isaacwell.kasl.policy.internal.PolicyImports;
@@ -243,7 +244,7 @@ public class KaslReviewAutoConfiguration {
     }
 
     /**
-     * 근무 시간 외 판정의 기관 근무 시간 이력과 계정별 제외.
+     * 근무 시간 외 판정에 쓰는 근무 시간 이력과 계정별 제외.
      */
     @Bean
     WorkHours workHours(ReviewSettings settings, WorkHoursRepository repository, AdminAccounts accounts,
@@ -376,7 +377,7 @@ public class KaslReviewAutoConfiguration {
     }
 
     /**
-     * 규모에 따른 의무(손해배상책임 보장, 정보보호 최고책임자)의 이행 기록. 대상인지는 기관의 법적 성격으로 정하고, 그 빈이 없으면 엄격한 쪽(대상)이다.
+     * 규모에 따른 의무(손해배상책임 보장, 정보보호 최고책임자)의 이행 기록. 대상인지는 운영 주체의 법적 성격으로 정하고, 그 빈이 없으면 엄격한 쪽(대상)이다.
      */
     @Bean
     ScaleDuties scaleDuties(ReviewRecordRepository repository, AuditLog auditLog,
@@ -446,7 +447,7 @@ public class KaslReviewAutoConfiguration {
     }
 
     /**
-     * 처리방침 사실: 지금 적용 중인 기관 근무 시간. 내부 관리계획 8호의 근무 시간에 미리 채우고, 기준이 바뀌면 시행 중인 계획에 "갱신 필요"가 뜬다.
+     * 처리방침 사실: 지금 적용 중인 근무 시간. 내부 관리계획 8호의 근무 시간에 미리 채우고, 기준이 바뀌면 시행 중인 계획에 "갱신 필요"가 뜬다.
      */
     @Bean
     PolicyFactProvider workHoursPolicyFacts(WorkHours workHours) {
@@ -483,7 +484,7 @@ public class KaslReviewAutoConfiguration {
     }
 
     /**
-     * 점검 기록의 보관과 파기: 사이트가 고른 점검 기록의 보관 기간. 기관의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 권장값(3년)이다.
+     * 점검 기록의 보관과 파기: 사이트가 고른 점검 기록의 보관 기간. 운영 주체의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 권장값(3년)이다.
      */
     @Bean
     ReviewRecords reviewRecords(ReviewRecordRepository repository, AuditLog auditLog,
@@ -744,11 +745,11 @@ public class KaslReviewAutoConfiguration {
         ReviewDashboardController reviewDashboardController(ReviewAlerts alerts, Publishing publishing,
                 ContentTypes contentTypes, ImageSlotChanges imageSlotChanges, MessageSource messages,
                 ObjectProvider<OperatorTasks> operatorTasks, ObjectProvider<WeeklyCountProvider> weeklyCounts,
-                LaunchChecklist launchChecklist, Clock clock) {
+                LaunchChecklist launchChecklist, PolicyFacts policyFacts, Clock clock) {
             return new ReviewDashboardController(alerts, publishing, contentTypes, imageSlotChanges, messages,
                     operatorTasks.getIfAvailable(), weeklyCounts.orderedStream()
                             .toList(),
-                    launchChecklist, clock);
+                    launchChecklist, policyFacts, clock);
         }
 
         /** 점검 알림의 종류가 겹치지 않는지, 문구와 메뉴가 있는지 시작할 때 본다. 알림이 나오는 날에야 드러나는 잘못이다. */
@@ -760,8 +761,9 @@ public class KaslReviewAutoConfiguration {
         }
 
         @Bean
-        LaunchChecklistController launchChecklistController(LaunchChecklist checklist, MessageSource messages) {
-            return new LaunchChecklistController(checklist, messages);
+        LaunchChecklistController launchChecklistController(LaunchChecklist checklist, PolicyFacts policyFacts,
+                MessageSource messages) {
+            return new LaunchChecklistController(checklist, policyFacts, messages);
         }
 
         @Bean
@@ -775,7 +777,7 @@ public class KaslReviewAutoConfiguration {
         }
 
         /**
-         * 앱이 뜬 뒤 기관 근무 시간의 처음 값(설정 파일)을 한 번 넣는다. 스키마 변경 등 웹 서버가 없는 모드에서는 하지 않는다.
+         * 앱이 뜬 뒤 근무 시간의 처음 값(설정 파일)을 한 번 넣는다. 스키마 변경 등 웹 서버가 없는 모드에서는 하지 않는다.
          */
         @Bean
         WorkHoursInitOnStart workHoursInitOnStart(WorkHours workHours) {

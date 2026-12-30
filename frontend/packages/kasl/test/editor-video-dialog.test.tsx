@@ -57,12 +57,12 @@ const PROVIDERS = [
 function renderDialog(close = vi.fn()) {
   const editor = createEditor();
   render(<VideoDialog editor={editor} close={close} providers={PROVIDERS} />);
-  return { dialog: screen.getByRole('dialog', { name: '동영상 넣기' }), close, editor };
+  return { dialog: screen.getByRole('dialog', { name: '동영상 추가' }), close, editor };
 }
 
 async function submit(dialog: HTMLElement) {
   await act(async () => {
-    fireEvent.click(within(dialog).getByRole('button', { name: '넣기' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: '추가' }));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
@@ -120,7 +120,7 @@ describe('동영상 대화상자: 제목·소리·화면 해설', () => {
     ).toBe('true');
     expect(described(title)).toContain('화면 낭독기는 이 이름으로 동영상을 찾습니다');
     const address = within(dialog).getByRole('textbox', { name: /^동영상 주소 또는 id/ });
-    expect(described(address)).toContain('진행 중인 실시간 방송은 넣을 수 없습니다');
+    expect(described(address)).toContain('진행 중인 실시간 방송은 추가할 수 없습니다');
   });
 
   it('소리는 세 가지의 필수 선택이고, 고르기 전에는 자막·화면 해설 칸이 없다', () => {
@@ -146,7 +146,7 @@ describe('동영상 대화상자: 제목·소리·화면 해설', () => {
     ).toBeDefined();
     const group = within(dialog).getByRole('radiogroup', { name: /^화면 해설/ });
     expect(group.getAttribute('aria-required')).toBe('true');
-    expect(described(group)).toContain('화면에만 나오는 정보를 알 수 있어야 합니다');
+    expect(described(group)).toContain('화면에만 표시되는 정보를 알 수 있어야 합니다');
     const radios = within(group).getAllByRole('radio');
     expect(radios.map((radio) => radio.getAttribute('value'))).toEqual([
       'none-needed',
@@ -197,7 +197,7 @@ describe('동영상 대화상자: 제목·소리·화면 해설', () => {
 
     type(dialog, /^대본/, '행사장 입구와 안내 데스크가 차례로 보인다.');
     await submit(dialog);
-    expect(close).toHaveBeenCalledWith(true, '동영상을 넣었습니다.');
+    expect(close).toHaveBeenCalledWith(true, '동영상을 추가했습니다.');
   });
 
   it('빠진 것을 화면 차례대로 알리고 그 칸으로 초점을 옮긴다: 제목 → 소리 → 자막 → 화면 해설', async () => {
@@ -227,7 +227,7 @@ describe('동영상 대화상자: 제목·소리·화면 해설', () => {
 
     pick(dialog, '해설이 소리에 들어 있음');
     await submit(dialog);
-    expect(close).toHaveBeenCalledWith(true, '동영상을 넣었습니다.');
+    expect(close).toHaveBeenCalledWith(true, '동영상을 추가했습니다.');
   });
 
   it('한 사람만 말함을 고르면 대본이 필수다', async () => {
@@ -263,7 +263,7 @@ describe('동영상 대화상자: 제목·소리·화면 해설', () => {
 
     type(dialog, /^화면 해설판 주소 또는 id/, 'https://youtu.be/describedV1');
     await submit(dialog);
-    expect(close).toHaveBeenCalledWith(true, '동영상을 넣었습니다.');
+    expect(close).toHaveBeenCalledWith(true, '동영상을 추가했습니다.');
     const html = editor.getHTML();
     expect(html).toContain(
       'data-description="separate" data-described-video="youtube" data-described-id="describedV1" data-described-captions="true"',

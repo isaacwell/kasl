@@ -1,6 +1,6 @@
 {
   "name": "@isaacwell/kasl-config",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "KASL 공유 설정: ESLint, Prettier, stylelint, tsconfig, Vitest, 실제 서버 E2E(Playwright), API 타입 생성",
   "license": "Apache-2.0",
   "repository": {

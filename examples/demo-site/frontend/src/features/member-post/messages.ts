@@ -106,6 +106,17 @@ export const koMemberPost = defineMessages({
     '삭제했습니다. 법령에 따라 보존해야 하는 정보는 따로 보관하고, 보존 기간이 끝나면 파기합니다.',
   'site.member-post.report.open': '이 글 신고',
   'site.member-post.report.title': '이 글 신고하기',
+  // 내 정보의 "동호회 게시판 알림" 구역
+  'site.member-post.notice.title': '동호회 게시판 알림',
+  'site.member-post.notice.label': '동호회 게시판에 새 글이 등록되면 이메일로 알려 주기',
+  'site.member-post.notice.help':
+    '선택하면 바로 저장됩니다. 글이 잇달아 등록되어도 한 시간에 한 통만 보내고, 회원님이 쓴 글은 알리지 않습니다.',
+  'site.member-post.notice.savedOn': '새 글이 등록되면 회원님의 이메일로 알려 드리겠습니다.',
+  'site.member-post.notice.savedOff': '동호회 게시판의 새 글을 이메일로 알리지 않습니다.',
+  'site.member-post.notice.failed':
+    '알림 설정을 저장하지 못했습니다. 잠시 뒤에 다시 선택해 주세요.',
+  'site.member-post.notice.loadFailed': '알림 설정을 불러오지 못했습니다.',
+  'site.member-post.notice.retry': '알림 설정 다시 불러오기',
 });
 
 export const enMemberPost: Dictionary<typeof koMemberPost> = {
@@ -195,4 +206,14 @@ export const enMemberPost: Dictionary<typeof koMemberPost> = {
     'Deleted. Information that the law requires us to keep is stored separately and destroyed when the retention period ends.',
   'site.member-post.report.open': 'Report this post',
   'site.member-post.report.title': 'Report this post',
+  'site.member-post.notice.title': 'Club board notifications',
+  'site.member-post.notice.label': 'Email me when there is a new post on the club board',
+  'site.member-post.notice.help':
+    'Your choice is saved right away. Even if several posts are added in a row, we send at most one email an hour, and never about your own posts.',
+  'site.member-post.notice.savedOn': 'We will email you when there is a new post.',
+  'site.member-post.notice.savedOff': 'We will not email you about new posts on the club board.',
+  'site.member-post.notice.failed':
+    'Your notification setting could not be saved. Try again in a moment.',
+  'site.member-post.notice.loadFailed': 'Your notification setting could not be loaded.',
+  'site.member-post.notice.retry': 'Load the notification setting again',
 };

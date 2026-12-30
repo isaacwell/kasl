@@ -681,6 +681,7 @@ function KindsField({
           {...(index === 0 ? { inputRef } : {})}
           error={error}
           errorAt={errorId}
+          announceError={index === 0}
           onChange={(checked) => {
             const next = new Set(value);
             if (checked) next.add(kind);
@@ -747,7 +748,7 @@ export function ReportDetailPage() {
 }
 
 /**
- * 기관의 법적 성격에 따른 안내: 아청법 제34조 ②의 신고의무 기관이면 성착취물 신고에 수사기관 신고 의무를,
+ * 운영 주체의 법적 성격에 따른 안내: 아청법 제34조 ②의 신고의무 기관이면 성착취물 신고에 수사기관 신고 의무를,
  * 권리침해 삭제요청이면 임시조치(정보통신망법 제44조의2)가 의무인지를 알린다. 판단을 못 불러오면 그리지 않는다.
  */
 function LegalDuties({ report }: { report: AdminReport }) {
@@ -792,7 +793,7 @@ function LegalDuties({ report }: { report: AdminReport }) {
             )}
           >
             {t(
-              notices.data.commercial
+              notices.data.provider
                 ? 'kasl.reports.legal.temporaryMeasure.duty'
                 : 'kasl.reports.legal.temporaryMeasure.voluntary',
             )}

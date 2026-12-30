@@ -143,7 +143,7 @@ class OperatorConfTest {
             List<String> problems = OperatorConf.permissionProblems(file, System.getProperty("user.name"));
 
             // Then
-            assertThat(problems).containsExactly(file + "를 그룹이나 다른 사용자가 쓸 수 있습니다(고치기: chmod go-w " + file + ")");
+            assertThat(problems).containsExactly(file + "를 그룹이나 다른 사용자가 수정할 수 있습니다(수정 방법: chmod go-w " + file + ")");
             assertThatThrownBy(() -> OperatorConf.load(file)).isInstanceOf(DevToolException.class)
                     .hasMessageContaining("chmod go-w " + file);
         }
@@ -160,7 +160,7 @@ class OperatorConfTest {
 
             // Then
             assertThat(problems).containsExactly(file + "의 소유자가 " + System.getProperty("user.name")
-                    + "입니다(고치기: sudo chown someone-else " + file + ")");
+                    + "입니다(수정 방법: sudo chown someone-else " + file + ")");
         }
     }
 }

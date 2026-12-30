@@ -52,7 +52,7 @@ public record OperatorConf(@Nullable Path keepassFile, @Nullable String yubikey,
 
     /** 파일이 없을 때 화면에 보이는 견본. */
     static final String SAMPLE = """
-            # 운영자 PC의 설정(사람마다 다릅니다). 비밀번호는 적지 않습니다.
+            # 운영자 PC의 설정(사람마다 다릅니다). 비밀번호는 기재하지 않습니다.
             # 비밀 값 보관소(KeePassXC) 파일
             KEEPASS_FILE=~/vaults/site.kdbx
             # 보관소를 YubiKey challenge-response로 잠갔을 때: 슬롯(1|2) 또는 슬롯:시리얼(키를 여러 개 꽂을 때)
@@ -102,7 +102,7 @@ public record OperatorConf(@Nullable Path keepassFile, @Nullable String yubikey,
             problems.addAll(permissionProblems(file, System.getProperty("user.name", "")));
             if (!problems.isEmpty()) {
                 throw DevToolException
-                        .fail("오류: 보관소를 여는 설정을 다른 사용자가 바꿀 수 있어 읽지 않습니다(keepassxc-cli의 자리를 바꿔치기할 수 있습니다):\n  "
+                        .fail("오류: 보관소를 여는 설정을 다른 사용자가 변경할 수 있어 읽지 않습니다(keepassxc-cli의 경로를 바꿔치기할 수 있습니다):\n  "
                                 + String.join("\n  ", problems));
             }
         }
@@ -163,12 +163,12 @@ public record OperatorConf(@Nullable Path keepassFile, @Nullable String yubikey,
             String owner = Files.getOwner(path, LinkOption.NOFOLLOW_LINKS)
                     .getName();
             if (!owner.equals(user)) {
-                problems.add(path + "의 소유자가 " + owner + "입니다(고치기: sudo chown " + user + " " + path + ")");
+                problems.add(path + "의 소유자가 " + owner + "입니다(수정 방법: sudo chown " + user + " " + path + ")");
             }
             Set<PosixFilePermission> permissions = Files.getPosixFilePermissions(path, LinkOption.NOFOLLOW_LINKS);
             if (permissions.contains(PosixFilePermission.GROUP_WRITE)
                     || permissions.contains(PosixFilePermission.OTHERS_WRITE)) {
-                problems.add(path + "를 그룹이나 다른 사용자가 쓸 수 있습니다(고치기: chmod go-w " + path + ")");
+                problems.add(path + "를 그룹이나 다른 사용자가 수정할 수 있습니다(수정 방법: chmod go-w " + path + ")");
             }
         } catch (IOException | UnsupportedOperationException e) {
             problems.add(path + "의 권한을 읽지 못했습니다");

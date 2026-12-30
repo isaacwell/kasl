@@ -466,7 +466,7 @@ function applyScopes(target: Row, raw: unknown, host: PrivacyHost) {
       throw new Problem(
         409,
         'group-count-changed',
-        `확인한 뒤에 명단이 바뀌었습니다(지금 ${String(refs.length)}명).`,
+        `확인한 뒤에 명단이 변경되었습니다(지금 ${String(refs.length)}명).`,
       );
     }
     const parts = Object.entries(condition).filter(([, value]) => value !== '');

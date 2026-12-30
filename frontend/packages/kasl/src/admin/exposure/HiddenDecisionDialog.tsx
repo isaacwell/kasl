@@ -11,13 +11,13 @@ import { useLawBasis } from '../legal-basis.ts';
 import { useKaslAdminT } from '../messages/index.ts';
 import type { ExposureFindingView } from './exposure-api.ts';
 
-/** 숨긴 글의 처리: 삭제(그 글의 관리 화면으로 가거나 이 목록에서 바로), 고친 뒤 공개, 숨김 해제 */
+/** 숨긴 글의 처리: 삭제(그 글의 관리 화면으로 가거나 이 목록에서 바로), 수정한 뒤 공개, 숨김 해제 */
 export type HiddenChoice = 'delete' | 'fix' | 'unhide';
 
 const CHOICES = ['delete', 'fix', 'unhide'] as const satisfies readonly HiddenChoice[];
 
 /**
- * "고친 뒤 공개"를 어디서 하는지.
+ * "수정한 뒤 공개"를 어디서 하는지.
  * - `screen`: 관리자가 그 글의 관리 화면에서 고치고 공개한다
  * - `authorEdited`: 작성자가 이미 고쳤고 다시 검사에서 찾은 것이 없다. 바로 공개한다
  * - `stillFound`: 작성자가 고쳤지만 찾은 것이 남아 있다(고를 수 없다)

@@ -2,6 +2,7 @@ import { type Locator, type Page, expect, test } from '@playwright/test';
 import {
   actionStatus,
   LOCALHOST,
+  SAVED_AT,
   closeFailure,
   expectNoViolations,
   failureDialog,
@@ -142,12 +143,32 @@ test.describe('회원 관리', () => {
     await expect(guide).toContainText('보호자(법정대리인)가 요청하거나 이의를 제기하면');
     await expect(guide).toContainText('받은 날부터 10일 안에 처리하고');
     await expect(guide).toContainText('먼저 요청한 사람이 이 회원의 보호자인지 확인합니다');
-    await expect(guide).toContainText('"회원 조치" 탭의 [이용 정지]로 바로 멈추고');
+    await expect(guide).toContainText('"회원 조치" 탭의 [이용 정지]로 바로 중지하고');
     await tabTo(page, main(page).getByRole('tab', { name: '회원 정보' }));
     await page.keyboard.press('End');
     await expect(main(page).getByRole('tab', { name: '회원 조치' })).toBeFocused();
     await tabTo(page, main(page).getByRole('button', { name: '이용 정지' }));
     await tabTo(page, main(page).getByRole('button', { name: '강제 탈퇴' }));
+  });
+
+  test('사이트가 더한 구역: 회원 정보 탭의 끝에 있고, 키보드로 저장하면 구역 안의 줄이 결과를 알리며 초점은 버튼에 남는다', async ({
+    page,
+  }) => {
+    await openLoggedIn(page, '/members/2', { reauthenticated: true });
+    const section = main(page).getByRole('region', { name: '후원 등급' });
+    await expect(section.getByRole('heading', { level: 2, name: '후원 등급' })).toBeVisible();
+    await expect(
+      main(page).getByRole('tabpanel').getByRole('heading', { level: 2 }).last(),
+    ).toHaveText('후원 등급');
+
+    await chooseOption(section.getByRole('combobox', { name: '후원 등급' }), { label: '후원' });
+    await expect(section.getByText('저장하지 않은 변경이 있습니다')).toBeVisible();
+    const save = section.getByRole('button', { name: '등급 저장' });
+    await save.focus();
+    await page.keyboard.press('Enter');
+    await expect(section.getByRole('status')).toHaveText(SAVED_AT);
+    await expect(section.getByRole('status')).toBeInViewport();
+    await expect(save).toBeFocused();
   });
 
   test('아동 가입이 아닌 회원의 상세에는 보호자 요청 안내가 없다', async ({ page }) => {
@@ -177,7 +198,7 @@ test.describe('회원 관리', () => {
     const memberNotice = dialog.getByRole('textbox', { name: /^회원에게 알릴 사유/ });
     await expect(memberNotice).toBeFocused();
     await expect(memberNotice).toHaveAccessibleDescription(
-      /회원의 이메일로 전달됩니다.*신고한 사람 등 다른 사람의 개인정보는 적지 않습니다/,
+      /회원의 이메일로 전달됩니다.*신고한 사람 등 다른 사람의 개인정보는 입력하지 않습니다/,
     );
     await page.keyboard.type('이용약관 제10조를 어겼습니다.');
     await dialog.getByRole('button', { name: '이용 정지' }).click();
@@ -255,7 +276,7 @@ test.describe('회원 관리', () => {
     await expect(note).toHaveAccessibleDescription(/주민등록번호 등 신분증이나 증명서의 번호/);
     await note.fill('신분증 900101-1234560 확인');
     await dialog.getByRole('button', { name: '받은 거부 기록' }).click();
-    await expect(dialog).toContainText('번호를 지우고 방법만 입력해 주세요.');
+    await expect(dialog).toContainText('번호를 삭제하고 방법만 입력해 주세요.');
     await expect(note).toBeFocused();
     await expect(note).toHaveAttribute('aria-invalid', 'true');
     await note.fill('');
@@ -264,15 +285,15 @@ test.describe('회원 관리', () => {
     await expect(methods.getByRole('radio', { name: '전화' })).toBeChecked();
     await dialog.getByRole('button', { name: '받은 거부 기록' }).click();
 
-    await expect(actionStatus(page, '통지 거부를 적었습니다.')).toBeInViewport();
-    await expect(section).toContainText('전화로 받아 관리자가 적음');
+    await expect(actionStatus(page, '통지 거부를 기록했습니다.')).toBeInViewport();
+    await expect(section).toContainText('전화로 받아 관리자가 기록함');
     await expect(section.getByRole('button', { name: '다시 받겠다는 뜻 기록' })).toBeFocused();
 
     await page.keyboard.press('Enter');
     const accept = page.getByRole('dialog', { name: '다시 받겠다는 뜻 기록' });
     await accept.getByRole('radio', { name: '서면' }).check();
     await accept.getByRole('button', { name: '다시 받겠다는 뜻 기록' }).click();
-    await expect(actionStatus(page, '다시 받겠다는 뜻을 적었습니다.')).toBeInViewport();
+    await expect(actionStatus(page, '다시 받겠다는 뜻을 기록했습니다.')).toBeInViewport();
     await expect(section).toContainText('받는 중');
   });
 
@@ -300,11 +321,11 @@ test.describe('회원 관리', () => {
     await dialog.getByRole('button', { name: '만 14세 미만 확인됨' }).click();
 
     await expect(
-      actionStatus(page, '김회원 님을 만 14세 미만으로 표시하고 이용을 멈췄습니다.'),
+      actionStatus(page, '김회원 님을 만 14세 미만으로 표시하고 이용을 중지했습니다.'),
     ).toBeInViewport();
     await expect(main(page)).toContainText('보호자 동의 필요');
     await expect(main(page)).toContainText(
-      '만 14세 미만 확인됨: 이용을 멈추고 보호자의 동의를 기다립니다',
+      '만 14세 미만 확인됨: 이용을 중지하고 보호자의 동의를 기다립니다',
     );
     await expect(main(page).getByRole('button', { name: '이용 정지' })).toHaveCount(0);
 
@@ -359,7 +380,7 @@ test.describe('회원 관리', () => {
     );
     await page.keyboard.type('신분증 900101-1234560 확인');
     await submit.click();
-    await expect(dialog).toContainText('번호를 지우고 방법만 입력해 주세요.');
+    await expect(dialog).toContainText('번호를 삭제하고 방법만 입력해 주세요.');
     await expect(verification).toBeFocused();
     await expect(verification).toHaveAttribute('aria-invalid', 'true');
     await verification.fill('');
@@ -410,26 +431,28 @@ test.describe('회원 관리', () => {
     await expect(previous).toHaveCount(0);
   });
 
-  test('2단계 로그인 끄기: 키보드로 본인을 확인한 방법과 사유를 넣어 끈다. 빈 칸과 신분증의 번호는 칸 옆에서 알린다', async ({
+  test('2단계 로그인 비활성화: 키보드로 본인을 확인한 방법과 사유를 넣어 끈다. 빈 칸과 신분증의 번호는 칸 옆에서 알린다', async ({
     page,
   }) => {
     await openLoggedIn(page, '/members/1?tab=actions', {
       reauthenticated: true,
       memberTwoStep: true,
     });
-    const button = main(page).getByRole('button', { name: '2단계 로그인 끄기', exact: true });
-    await expect(button).toHaveAccessibleDescription(/로그인하지 못하는 경우에만 관리자가 끕니다/);
+    const button = main(page).getByRole('button', { name: '2단계 로그인 비활성화', exact: true });
+    await expect(button).toHaveAccessibleDescription(
+      /로그인하지 못하는 경우에만 관리자가 비활성화합니다/,
+    );
     await tabTo(page, button);
     await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: '2단계 로그인 끄기' });
-    await expect(dialog).toHaveAccessibleDescription(/다른 사람의 요청을 받고 끄면/);
+    const dialog = page.getByRole('dialog', { name: '2단계 로그인 비활성화' });
+    await expect(dialog).toHaveAccessibleDescription(/다른 사람의 요청을 받고 비활성화하면/);
     const verification = dialog.getByRole('textbox', {
       name: /^관리자가 회원 본인을 확인한 방법/,
     });
-    const reason = dialog.getByRole('textbox', { name: /^끄는 사유/ });
+    const reason = dialog.getByRole('textbox', { name: /^비활성화하는 사유/ });
     await expect(verification).toBeFocused();
 
-    const submit = dialog.getByRole('button', { name: '2단계 로그인 끄기', exact: true });
+    const submit = dialog.getByRole('button', { name: '2단계 로그인 비활성화', exact: true });
     await submit.click();
     await expect(verification).toBeFocused();
     await expect(verification).toHaveAttribute('aria-invalid', 'true');
@@ -444,7 +467,10 @@ test.describe('회원 관리', () => {
     await page.keyboard.press('Enter');
 
     await expect(
-      actionStatus(page, '김회원 님의 2단계 로그인을 껐습니다. 회원에게 이메일로 알렸습니다.'),
+      actionStatus(
+        page,
+        '김회원 님의 2단계 로그인을 비활성화했습니다. 회원에게 이메일로 알렸습니다.',
+      ),
     ).toBeInViewport();
     await expect(button).toHaveCount(0);
     await expect(main(page).getByRole('heading', { name: '조치' })).toBeFocused();
@@ -507,7 +533,7 @@ test.describe('회원 관리', () => {
       .fill('요청하신 대로 탈퇴 처리했습니다.');
     await dialog.getByRole('button', { name: '강제 탈퇴' }).click();
     await expect(
-      dialog.getByText('이 회원이 쓴 글과 댓글을 남길지 삭제할지 선택해 주세요.'),
+      dialog.getByText('이 회원이 작성한 글과 댓글을 남길지 삭제할지 선택해 주세요.'),
     ).toBeVisible();
     await expect(dialog.getByRole('radio', { name: /남깁니다/ })).toBeFocused();
     await dialog.getByRole('radio', { name: /모두 삭제합니다/ }).check();
@@ -599,6 +625,8 @@ test.describe('회원 관리', () => {
     await expect(h1(page, '회원: 김회원')).toBeVisible();
 
     await expect(main(page).getByRole('tab')).toHaveText(['회원 정보', '동의 내역']);
+    // 사이트가 더한 구역은 그 구역의 메뉴를 조회할 권한이 없으면 그리지 않는다
+    await expect(main(page).getByRole('region', { name: '후원 등급' })).toHaveCount(0);
     await expect(main(page).getByRole('region', { name: '조치', includeHidden: true })).toHaveCount(
       0,
     );
@@ -1021,8 +1049,8 @@ test.describe('회원에게 이용·제공 내역 통지', () => {
       .getByRole('textbox', { name: /^개인정보를 제공받은 제3자/ })
       .fill('시험기관: 행사 운영, 이름');
     await main(page)
-      .getByRole('radiogroup', { name: /이메일에 내 정보 링크 넣기/ })
-      .getByRole('radio', { name: /^넣음/ })
+      .getByRole('radiogroup', { name: /이메일에 내 정보 링크 추가/ })
+      .getByRole('radio', { name: /^추가함/ })
       .check();
     const mail = main(page).getByRole('region', { name: '받는 사람이 보는 이메일' });
     await expect(mail).toContainText('시험기관: 행사 운영, 이름');
@@ -1052,8 +1080,8 @@ test.describe('회원에게 이용·제공 내역 통지', () => {
         .getByRole('textbox', { name: /^개인정보를 제공받은 제3자/ })
         .fill('제공하지 않았습니다.');
       await main(target)
-        .getByRole('radiogroup', { name: /이메일에 내 정보 링크 넣기/ })
-        .getByRole('radio', { name: /^넣지 않음/ })
+        .getByRole('radiogroup', { name: /이메일에 내 정보 링크 추가/ })
+        .getByRole('radio', { name: /^추가하지 않음/ })
         .check();
       await main(target).getByRole('button', { name: '통지 보내기' }).click();
     };
@@ -1155,7 +1183,7 @@ test.describe('axe 접근성 검사 (위반 0건): 회원 관리·신고·회원
       await expectNoViolations(page);
     });
 
-    test(`${theme} 테마: 회원 상세의 2단계 로그인 끄기 대화상자와 오류`, async ({ page }) => {
+    test(`${theme} 테마: 회원 상세의 2단계 로그인 비활성화 대화상자와 오류`, async ({ page }) => {
       await useTheme(page, theme);
       await openForAxe(page, '/members/1?tab=actions', {
         reauthenticated: true,

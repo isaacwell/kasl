@@ -87,7 +87,7 @@ test('작성 보조: 제안 → 적용 → 저장하면 요청에 aiAssist가 �
   await expect(suggestion(page)).toContainText(FAKE);
   // 제안일 뿐이다: 적용하기 전에는 본문이 그대로다
   await expect(editorArea(page)).not.toContainText(FAKE);
-  await suggestion(page).getByRole('button', { name: '본문 맨 앞에 넣기' }).click();
+  await suggestion(page).getByRole('button', { name: '본문 맨 앞에 추가' }).click();
   await expect(editorArea(page)).toContainText(FAKE);
 
   const saved = page.waitForRequest(
@@ -197,7 +197,7 @@ test('대체 텍스트 제안: 올린 이미지의 설명을 제안받아 칸에
   await expect(suggestion(page)).toContainText('AI가 만든 내용');
   await expect(suggestion(page).getByRole('definition').first()).toHaveText(FAKE);
   await expect(field.getByRole('textbox', { name: /^대체 텍스트/ })).toHaveValue('');
-  await suggestion(page).getByRole('button', { name: '설명 입력란에 넣기' }).click();
+  await suggestion(page).getByRole('button', { name: '설명 입력란에 입력' }).click();
   await expect(field.getByRole('radio', { name: /^대체 텍스트 입력/ })).toBeChecked();
   await expect(field.getByRole('textbox', { name: /^대체 텍스트/ })).toHaveValue(FAKE);
 });
@@ -224,7 +224,7 @@ test('번역 초안: 제안을 폼에 넣어 저장하면 "AI 번역"으로 기�
   await expect(suggestion(page)).toContainText('AI가 만든 내용');
   // 제안은 저장되지 않았다: 폼은 아직 원문이다
   await expect(titleField(page)).toHaveValue(title);
-  await suggestion(page).getByRole('button', { name: '폼에 넣기' }).click();
+  await suggestion(page).getByRole('button', { name: '폼에 입력' }).click();
   await expect(titleField(page)).toHaveValue(FAKE);
   await expect(editorArea(page)).toContainText(FAKE);
   await expect(main(page)).toContainText('저장한 글은 "AI 번역"으로 기록됩니다');

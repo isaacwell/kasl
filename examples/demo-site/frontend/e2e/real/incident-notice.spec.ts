@@ -362,7 +362,7 @@ test('유출 대상마다 항목이 다르면 통지문이 나뉘고, 게시문�
   // 만든 공지를 치운다(첫 화면은 다른 테스트도 본다)
   await page.goto(`${ADMIN}/popup-zone`);
   await page.getByRole('button', { name: `${popup} 휴지통으로` }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 옮기기' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 이동' }).click();
   await expect(main(page).getByRole('listitem').filter({ hasText: popup })).toHaveCount(0);
   await member.context().close();
 });
@@ -394,7 +394,7 @@ test('유출 가능성으로 작성한 통지문은 사고를 유출로 바꾸�
   const incident = page.url();
   await page.goto(`${incident}/member-notices`);
   await expect(h1(page, '회원에게 이메일 통지')).toBeVisible();
-  await expect(main(page)).toContainText('사고의 종류가 통지문을 작성한 뒤에 바뀌었습니다.');
+  await expect(main(page)).toContainText('사고의 종류가 통지문을 작성한 뒤에 변경되었습니다.');
   await expect(main(page).getByRole('button', { name: '통지 보내기' })).toHaveAttribute(
     'aria-disabled',
     'true',
@@ -593,7 +593,7 @@ test('두 언어: 언어를 정하지 않으면 보낼 수 없고, 영어 통지
     .getByRole('radio', { name: '영어' })
     .check();
   await expect(main(page)).toContainText(
-    '한국어로 쓴 글이 그대로 있습니다. 영어로 다시 입력해 주세요.',
+    '한국어로 작성한 글이 그대로 있습니다. 영어로 다시 입력해 주세요.',
   );
   const when = main(page).locator('[data-kasl-draft-variant] textarea').filter({
     hasText: '첨부 파일의 공개 설정이',

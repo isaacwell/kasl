@@ -220,6 +220,29 @@ class MemberPostTest {
         }
 
         @Test
+        @DisplayName("회원이 닉네임을 바꾸면 전에 쓴 글에도 바꾼 닉네임이 보인다")
+        void list_afterRename_showsCurrentNickname() {
+            // Given
+            AdminBrowser writer = createMember("old-name");
+            long id = createPost(writer, "이름을 바꾸기 전의 글").get("id")
+                    .asLong();
+            superuser().sql("UPDATE kasl.member SET nickname = '바꾼이름' WHERE nickname = '회원 old-name'")
+                    .update();
+            AdminBrowser reader = createMember("reader");
+
+            // When
+            String listed = reader.json(reader.get(BASE))
+                    .at("/items/0/authorName")
+                    .asString();
+            String shown = reader.json(reader.get(BASE + "/" + id))
+                    .get("authorName")
+                    .asString();
+
+            // Then
+            assertThat(List.of(listed, shown)).containsExactly("바꾼이름", "바꾼이름");
+        }
+
+        @Test
         @DisplayName("회원 글의 응답은 캐시되지 않는다(no-store)")
         void list_asMember_isNotCached() {
             // Given
@@ -382,8 +405,8 @@ class MemberPostTest {
             // 복원: 지운 글이 되살아났다
             superuser()
                     .sql("""
-                            INSERT INTO site.member_post (id, member_id, author_name, title, body, html_sanitizer_version, created_at)
-                            OVERRIDING SYSTEM VALUE VALUES (:id, NULL, NULL, '지울 글', '<p>되살아난 본문</p>', 1, now())
+                            INSERT INTO site.member_post (id, member_id, title, body, html_sanitizer_version, created_at)
+                            OVERRIDING SYSTEM VALUE VALUES (:id, NULL, '지울 글', '<p>되살아난 본문</p>', 1, now())
                             """)
                     .param("id", id)
                     .update();

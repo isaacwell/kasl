@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import dev.isaacwell.kasl.devtools.core.Exit;
+import dev.isaacwell.kasl.devtools.core.InstalledModules;
 import dev.isaacwell.kasl.devtools.site.rundev.DevApp;
 import dev.isaacwell.kasl.devtools.site.rundev.DevAppSettings;
 import dev.isaacwell.kasl.devtools.site.rundev.RunDevSettings;
@@ -38,7 +39,8 @@ class DemoCommandsTest {
         @DisplayName("frontend/node_modules가 없으면 npm ci부터 하고, 데모 링크 → 코어 프론트 → 데모 프론트 → 데모 jar 차례로 만든다(화면이 든 jar)")
         void settings_notInstalled_buildsFrontendIntoJar() {
             // When
-            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm", false);
+            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm",
+                    InstalledModules.State.MISSING);
 
             // Then
             assertThat(commands(settings)).containsExactly("npm ci --ignore-scripts",
@@ -52,7 +54,8 @@ class DemoCommandsTest {
         @DisplayName("frontend/node_modules가 있으면 npm ci를 하지 않는다")
         void settings_installed_noNpmCi() {
             // When
-            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm", true);
+            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm",
+                    InstalledModules.State.CURRENT);
 
             // Then
             assertThat(commands(settings)).doesNotContain("npm ci --ignore-scripts");
@@ -62,7 +65,8 @@ class DemoCommandsTest {
         @DisplayName("구성은 default(인자 없음)와 ai-invite(E2E의 둘째 구성과 같은 인자) 둘이고, dev와 같은 상태 폴더를 쓴다")
         void settings_configsAndState() {
             // When
-            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm", true);
+            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm",
+                    InstalledModules.State.CURRENT);
 
             // Then
             assertThat(settings.configs()).containsOnlyKeys(DevApp.DEFAULT_CONFIG, DemoCommands.AI_INVITE);
@@ -92,7 +96,8 @@ class DemoCommandsTest {
         @DisplayName("npm ci → 데모 링크 → 코어 프론트 → 데모 프론트 → 데모 jar의 차례로, 각 단계를 정한 폴더에서 모두 돌린다")
         void start_notInstalled_runsDemoBuildInOrder() {
             // Given
-            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm", false);
+            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm",
+                    InstalledModules.State.MISSING);
             List<String> ran = new ArrayList<>();
 
             // When
@@ -114,7 +119,8 @@ class DemoCommandsTest {
         @DisplayName("frontend/node_modules가 있으면 npm ci 없이 같은 차례로 돌린다")
         void start_installed_runsDemoBuildInOrderWithoutNpmCi() {
             // Given
-            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm", true);
+            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm",
+                    InstalledModules.State.CURRENT);
             List<String> ran = new ArrayList<>();
 
             // When
@@ -134,7 +140,8 @@ class DemoCommandsTest {
         @DisplayName("데모 프론트 빌드가 실패하면 데모 jar를 만들지 않는다(화면이 빠진 jar나 옛 화면이 든 jar로 띄우지 않게)")
         void start_demoFrontendFails_noBootJar() {
             // Given
-            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm", true);
+            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm",
+                    InstalledModules.State.CURRENT);
             List<String> ran = new ArrayList<>();
 
             // When

@@ -1,30 +1,30 @@
 # 사이트 CI (GitHub Actions) — 빌드·테스트, 정적 분석과 비밀 값 유출 검사, 이미지 취약점 검사를 한다. 배포하지 않는다
 #
 # 지키는 것:
-# - 비밀 값이 없다. 레지스트리 배포 토큰, 운영 서버 접근 수단, 운영 비밀 값을 두지 않는다(secrets 컨텍스트를 쓰지 않는다).
+# - 비밀 값이 없다. 레지스트리 배포 토큰, 운영 서버 접근 수단, 운영 비밀 값을 두지 않는다(secrets 컨텍스트를 사용하지 않는다).
 #   저장소·조직의 Actions 비밀 값을 이 워크플로에 연결하지 않는다.
-# - 배포하지 않는다. 운영에 쓰는 이미지는 릴리스 빌드 VM에서 다시 만들고 운영자가 직접 배포한다.
-# - 이미지를 레지스트리에 올리지 않는다.
+# - 배포하지 않는다. 운영에 사용하는 이미지는 릴리스 빌드 VM에서 다시 만들고 운영자가 직접 배포한다.
+# - 이미지를 레지스트리에 업로드하지 않는다.
 # - 컨테이너 소켓은 테스트가 도는 작업(build, image)에만 넘긴다. image 작업도 jar를 다시 빌드하며 테스트를
 #   돌린다. scan 작업에는 넘기지 않는다.
-# - Action은 GitHub이 만든 것만 커밋 SHA로 고정해 쓴다. 그 밖의 도구(uv)는 공식 릴리스를 받아 sha256을 대조한 뒤 쓴다.
+# - Action은 GitHub이 만든 것만 커밋 SHA로 고정해 사용한다. 그 밖의 도구(uv)는 공식 릴리스를 받아 sha256을 대조한 뒤 사용한다.
 #   컨테이너로 도는 도구는 image 작업의 trivy뿐이고 그 이미지는 다이제스트로 고정한다.
-# - 권한은 작업마다 contents: read만 준다. 캐시를 두지 않는다(PR이 채운 캐시를 다른 작업이 읽지 않게). 사이트가 더하는 다른 워크플로도
+# - 권한은 작업마다 contents: read만 준다. 캐시를 두지 않는다(PR이 채운 캐시를 다른 작업이 읽지 않게). 사이트가 추가하는 다른 워크플로도
 #   이 워크플로와 캐시를 나누지 않는다.
 #
-# GitHub이 주는 러너(ubuntu-24.04) 전용이다. 직접 둔 러너를 쓰려면 gradle.properties의 kaslCi=none으로 두고 워크플로를 직접 만든다
-# (이 파일과 다른 이름으로). GitHub이 주는 러너는 밖으로 나가는 네트워크를 막을 수 없다: 악성 의존성이 소스를 밖으로 보낼 수는 있지만,
+# GitHub이 제공하는 러너(ubuntu-24.04) 전용이다. 직접 운영하는 러너를 사용하려면 gradle.properties의 kaslCi=none으로 두고 워크플로를 직접 만든다
+# (이 파일과 다른 이름으로). GitHub이 제공하는 러너는 밖으로 나가는 네트워크를 차단할 수 없다: 악성 의존성이 소스를 밖으로 보낼 수는 있지만,
 # 비밀 값이 없고 읽기 권한뿐이며 러너는 작업마다 새로 만들어져 버려진다.
 #
 # 정적 분석 도구는 고정 버전이다(kasl-devtools의 kasl/check-images.env). PyPI에 있는 도구(semgrep, zizmor, squawk)는 uv로, 그 밖의 도구
-# (shellcheck, hadolint, actionlint, gitleaks)는 공식 릴리스를 받아 sha256을 대조한 뒤 쓴다. CI=true에서 도구를 준비하지 못하면 작업이 실패한다.
+# (shellcheck, hadolint, actionlint, gitleaks)는 공식 릴리스를 받아 sha256을 대조한 뒤 사용한다. CI=true에서 도구를 준비하지 못하면 작업이 실패한다.
 # 작업마다 개발용 명령 ./kasl check all --only <단계>를 부른다(kasl-devtools, 사이트의 kaslVersion과 같은 버전).
 #
-# 테스트(Testcontainers)는 루트 없는 Podman 소켓을 쓴다. DOCKER_HOST를 그 단계에만 명시한다: XDG_RUNTIME_DIR가 없으면 빌드가 소켓을
+# 테스트(Testcontainers)는 루트 없는 Podman 소켓을 사용한다. DOCKER_HOST를 그 단계에만 명시한다: XDG_RUNTIME_DIR가 없으면 빌드가 소켓을
 # 찾지 못하고, 그러면 Testcontainers가 러너의 Docker 소켓으로 말없이 넘어간다.
 #
 # main에 push하면 테스트가 두 번 돈다(build 작업과 image 작업). 비공개 저장소는 사용 시간에 요금이 든다.
-# 아직 실제 러너에서 돌려 보지 않았다(정적 검사 ./kasl check code만 통과).
+# 아직 실제 러너에서 실행해 보지 않았다(정적 검사 ./kasl check code만 통과).
 # 개발 PC에서 ./kasl check all을 실행하면 이 파일의 작업을 모두 같은 차례로 돌린다.
 name: ci
 
@@ -42,7 +42,7 @@ concurrency:
 
 jobs:
   # 포맷, 린트, 타입 검사, 단위·통합 테스트(계약 테스트, ArchUnit), 커밋된 생성 파일(API 타입, build-settings.ts) 비교. squawk는 scan 작업의 check code가 한다.
-  # ./gradlew build 하나가 프론트 빌드까지 한다. 통합 테스트가 PostgreSQL 18을 Testcontainers로 띄운다.
+  # ./gradlew build 하나가 프론트 빌드까지 한다. 통합 테스트가 PostgreSQL 18을 Testcontainers로 실행한다.
   build:
     name: 빌드와 테스트
     runs-on: ubuntu-24.04
@@ -95,7 +95,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      # PyPI에 있는 검사 도구를 고정 버전으로 받는 uv. 공식 릴리스의 파일을 받아 sha256을 대조한다(제3자 Action을 쓰지 않는다)
+      # PyPI에 있는 검사 도구를 고정 버전으로 받는 uv. 공식 릴리스의 파일을 받아 sha256을 대조한다(제3자 Action을 사용하지 않는다)
       - name: uv
         env:
           UV_VERSION: "0.14.0"
@@ -111,12 +111,12 @@ jobs:
           echo "$dir" >> "$GITHUB_PATH"
       - name: 정적 분석
         env:
-          # 컨테이너 없이 고정 버전의 도구를 쓰고, 준비하지 못하면 건너뛰지 않고 실패한다
+          # 컨테이너 없이 고정 버전의 도구를 사용하고, 준비하지 못하면 건너뛰지 않고 실패한다
           CI: "true"
         run: ./kasl check all --only leaks,code
 
-  # 이미지 빌드(레지스트리에 올리지 않음)와 취약점 검사. trivy는 소켓 없이 save로 만든 이미지 파일을 읽는다.
-  # 수정 가능한 HIGH 이상이면 실패한다. 이 이미지는 운영에 쓰지 않는다(운영 이미지는 릴리스 빌드 VM에서 다시 만든다).
+  # 이미지 빌드(레지스트리에 업로드하지 않음)와 취약점 검사. trivy는 소켓 없이 save로 만든 이미지 파일을 읽는다.
+  # 수정 가능한 HIGH 이상이면 실패한다. 이 이미지는 운영에 사용하지 않는다(운영 이미지는 릴리스 빌드 VM에서 다시 만든다).
   # 다른 러너라 jar를 다시 빌드한다(테스트 포함): 그래서 JDK·Node와 소켓이 필요하다.
   image:
     name: 이미지 빌드와 취약점 검사
@@ -147,5 +147,5 @@ jobs:
           systemctl --user start podman.socket
           DOCKER_HOST="unix://${XDG_RUNTIME_DIR}/podman/podman.sock" ./kasl check all --only image
 
-  # 실제 서버 E2E(./kasl test e2e: 주요 흐름과 화면의 axe 접근성 검사)는 이 파일에 없다. 화면을 바꿨거나 릴리스 태그를
+  # 실제 서버 E2E(./kasl test e2e: 주요 흐름과 화면의 axe 접근성 검사)는 이 파일에 없다. 화면을 변경했거나 릴리스 태그를
   # 붙이기 전에 직접 돌린다.

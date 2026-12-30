@@ -39,13 +39,13 @@ public final class SalesStartupCheck {
         if (!sales.sells()) {
             if (!sources.isEmpty()) {
                 problems.add("kasl.legal.sales.kinds가 [none](팔지 않음)인데 거래 기록(TradeRecordSource)이 등록되어 있습니다: " + keys
-                        + ". 물건이나 유료 서비스를 팔면 kinds에 파는 것을 적고, 팔지 않으면 그 빈을 지우세요");
+                        + ". 물건이나 유료 서비스를 팔면 kinds에 파는 것을 지정하고, 팔지 않으면 그 빈을 삭제하세요");
             }
             return problems;
         }
         if (!sales.guestBuyers() && !memberModule) {
-            problems.add("kasl.legal.sales.buyers가 members(회원만 주문)인데 회원 모듈이 없습니다. 의존성에 kasl-member를 더하거나, 가입하지 않은 "
-                    + "사람도 주문하면 anyone을 적으세요");
+            problems.add("kasl.legal.sales.buyers가 members(회원만 주문)인데 회원 모듈이 없습니다. 의존성에 kasl-member를 추가하거나, 가입하지 않은 "
+                    + "사람도 주문하면 anyone을 지정하세요");
         }
         Set<TradeRecordKind> covered = EnumSet.noneOf(TradeRecordKind.class);
         Set<String> seen = new HashSet<>();
@@ -53,18 +53,18 @@ public final class SalesStartupCheck {
             covered.addAll(source.kinds());
             if (!source.key()
                     .matches("[a-z][a-z0-9-]{0,49}")) {
-                problems.add("거래 기록의 이름은 소문자로 시작하고 소문자, 숫자, 하이픈만 50자까지 쓸 수 있습니다: " + source.key());
+                problems.add("거래 기록의 이름은 소문자로 시작하고 소문자, 숫자, 하이픈만 50자까지 사용할 수 있습니다: " + source.key());
             }
             if (!seen.add(source.key())) {
                 problems.add("거래 기록의 이름이 겹칩니다: " + source.key());
             }
             if (source.kinds()
                     .isEmpty()) {
-                problems.add("거래 기록 '" + source.key() + "'의 kinds()가 비었습니다. 담는 종류를 적으세요");
+                problems.add("거래 기록 '" + source.key() + "'의 kinds()가 비었습니다. 담는 종류를 지정하세요");
             }
             if (source.items()
                     .isEmpty()) {
-                problems.add("거래 기록 '" + source.key() + "'의 items()가 비었습니다. 기록에 든 개인정보 항목을 적으세요. 개인정보 처리방침에 적습니다");
+                problems.add("거래 기록 '" + source.key() + "'의 items()가 비었습니다. 기록에 든 개인정보 항목을 지정하세요. 개인정보 처리방침에 기재됩니다");
             }
         }
         Set<TradeRecordKind> missing = EnumSet.of(TradeRecordKind.CONTRACT, TradeRecordKind.PAYMENT_AND_SUPPLY);

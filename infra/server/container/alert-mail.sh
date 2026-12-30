@@ -23,9 +23,9 @@ case "$kind" in
     disk-ok) title="디스크 사용률 정상으로 돌아옴" ;;
     restart-loop-*) title="서비스 재시작 반복: ${kind#restart-loop-}" ;;
     restart-ok-*) title="서비스 재시작 반복 해소: ${kind#restart-ok-}" ;;
-    reboot-deferred) title="보안 업데이트 뒤 재부팅이 미뤄지고 있음" ;;
-    reboot-ok) title="미뤄지던 재부팅 해소" ;;
-    reboot-forced) title="미룬 횟수의 상한을 넘겨 재부팅함" ;;
+    reboot-deferred) title="보안 업데이트 뒤 재부팅이 연기되고 있음" ;;
+    reboot-ok) title="연기되던 재부팅 해소" ;;
+    reboot-forced) title="연기 횟수의 상한을 넘겨 재부팅함" ;;
     test) title="호스트 알림 테스트" ;;
     *) title="서비스 실패: $kind" ;;
 esac

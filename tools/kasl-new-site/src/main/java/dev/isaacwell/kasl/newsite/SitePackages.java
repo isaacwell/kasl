@@ -70,7 +70,7 @@ public final class SitePackages {
                 return notices;
             }
             List<String> lines = new ArrayList<>(notices);
-            lines.add(lines.removeLast() + ". 다른 패키지를 쓰려면 --set " + SiteQuestions.PACKAGE_NAME
+            lines.add(lines.removeLast() + ". 다른 패키지를 사용하려면 --set " + SiteQuestions.PACKAGE_NAME
                     + "=…(예: kr.or.example)으로 주세요");
             return lines;
         }
@@ -86,21 +86,21 @@ public final class SitePackages {
     public static @Nullable String packageError(String name, boolean singleSegment) {
         if (name.length() > MAX_LENGTH || !PACKAGE_PATTERN.matcher(name)
                 .matches() || (!singleSegment && name.indexOf('.') < 0)) {
-            return "패키지 이름 형식이 아닙니다: 소문자·숫자·_로 된 낱말(숫자로 시작하지 않음)을 점으로 잇습니다"
-                    + (singleSegment ? "" : "(낱말 둘 이상)") + " (예: kr.or.example. " + MAX_LENGTH + "자까지)";
+            return "패키지 이름 형식이 아닙니다: 소문자·숫자·_로 된 단어(숫자로 시작하지 않음)를 점으로 연결합니다"
+                    + (singleSegment ? "" : "(단어 둘 이상)") + " (예: kr.or.example. " + MAX_LENGTH + "자까지)";
         }
         for (String part : name.split("\\.", -1)) {
             if (JAVA_RESERVED_WORDS.contains(part)) {
-                return "패키지 이름의 낱말에 자바 예약어는 쓸 수 없습니다: " + part;
+                return "패키지 이름에는 Java에서 특별한 뜻으로 사용하는 단어(class, true, null 등)를 사용할 수 없습니다. 다른 이름을 입력하세요: " + part;
             }
             if (WINDOWS_DEVICE_NAMES.contains(part)) {
-                return "패키지 이름의 낱말에 Windows의 장치 이름(con, prn, aux, nul, com1~9, lpt1~9)은 쓸 수 없습니다(그 이름의 폴더를 만들 수 없습니다): "
+                return "패키지 이름에는 Windows의 장치 이름(con, prn, aux, nul, com1~9, lpt1~9)을 사용할 수 없습니다(그 이름의 폴더를 만들 수 없습니다): "
                         + part;
             }
         }
         for (String prefix : FORBIDDEN_PREFIXES) {
             if (name.equals(prefix) || name.startsWith(prefix + ".")) {
-                return prefix + "(으)로 시작하는 패키지는 쓸 수 없습니다 (" + String.join(", ", FORBIDDEN_PREFIXES)
+                return prefix + "(으)로 시작하는 패키지는 사용할 수 없습니다 (" + String.join(", ", FORBIDDEN_PREFIXES)
                         + ": 프레임워크와 Java 표준의 패키지)";
             }
         }
@@ -147,7 +147,7 @@ public final class SitePackages {
         List<String> notices = new ArrayList<>();
         notices.add("Java 패키지: " + packageName + " (도메인에서 만들었습니다)");
         if (isDevelopmentDomain(domain)) {
-            notices.add("주의: 개발용 도메인에서 패키지를 만들었습니다. 패키지는 나중에 바꾸기 어렵습니다(모든 Java 파일의 패키지와 폴더)."
+            notices.add("주의: 개발용 도메인에서 패키지를 만들었습니다. 패키지는 나중에 변경하기 어렵습니다(모든 Java 파일의 패키지와 폴더)."
                     + " 실제 도메인이 정해졌으면 그 도메인으로 다시 만드세요");
         } else if (Arrays.stream(domain.split("\\.", -1))
                 .anyMatch(part -> part.startsWith("xn--"))) {
@@ -173,7 +173,7 @@ public final class SitePackages {
         String error = packageError(packageName, false);
         return error == null
                 ? null
-                : "도메인(" + domain + ")에서 만든 Java 패키지(" + packageName + ")를 쓸 수 없습니다: " + error;
+                : "도메인(" + domain + ")에서 만든 Java 패키지(" + packageName + ")를 사용할 수 없습니다: " + error;
     }
 
     private static String derive(String domain, String siteCode) {

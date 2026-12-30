@@ -93,13 +93,13 @@ public final class SshTarget implements AutoCloseable {
     /** 연결 재사용 소켓의 자리. 쓰지 않으면 null(알림을 한 줄 찍는다). */
     static @Nullable Path controlPath(Os os, Path home, PrintStream err) {
         if (os == Os.WINDOWS) {
-            err.println("알림: 이 OS의 ssh는 연결을 다시 쓰지 못해 접속마다 보안 키를 터치합니다");
+            err.println("알림: 이 OS의 ssh는 연결을 재사용하지 못해 접속마다 보안 키를 터치합니다");
             return null;
         }
         if (home.toString()
                 .contains("%")) {
             // ssh가 ControlPath의 %를 토큰(%h, %p …)으로 풀어 다른 자리를 가리킨다
-            err.println(GuideText.fold("알림: 홈 폴더의 경로에 %가 있어 SSH 연결을 다시 쓰지 않습니다(접속마다 보안 키를 터치합니다)"));
+            err.println(GuideText.fold("알림: 홈 폴더의 경로에 %가 있어 SSH 연결을 재사용하지 않습니다(접속마다 보안 키를 터치합니다)"));
             return null;
         }
         Path run = home.resolve(".kasl")
@@ -113,7 +113,7 @@ public final class SshTarget implements AutoCloseable {
         Path socket = dir.resolve("s");
         if (socket.toString()
                 .getBytes(StandardCharsets.UTF_8).length > CONTROL_PATH_MAX) {
-            err.println(GuideText.fold("알림: 홈 폴더의 경로가 길어 SSH 연결을 다시 쓰지 않습니다(접속마다 보안 키를 터치합니다): " + socket));
+            err.println(GuideText.fold("알림: 홈 폴더의 경로가 길어 SSH 연결을 재사용하지 않습니다(접속마다 보안 키를 터치합니다): " + socket));
             return null;
         }
         try {
@@ -121,7 +121,7 @@ public final class SshTarget implements AutoCloseable {
             Files.createDirectory(dir,
                     PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
         } catch (IOException | UnsupportedOperationException e) {
-            err.println(GuideText.fold("알림: SSH 연결을 다시 쓸 폴더를 만들지 못했습니다(접속마다 보안 키를 터치합니다): " + dir));
+            err.println(GuideText.fold("알림: SSH 연결을 재사용할 폴더를 만들지 못했습니다(접속마다 보안 키를 터치합니다): " + dir));
             return null;
         }
         return socket;
@@ -204,7 +204,7 @@ public final class SshTarget implements AutoCloseable {
             }
         } catch (IOException e) {
             // 명령은 이미 끝났다: 실패로 바꾸지 않고 알린다(남은 빈 폴더는 다음 실행이 하루 뒤에 지운다)
-            err.println("알림: SSH 연결 재사용 폴더를 지우지 못했습니다: " + socket.getParent());
+            err.println("알림: SSH 연결 재사용 폴더를 삭제하지 못했습니다: " + socket.getParent());
         } finally {
             Cleanups.Registration registration = hook;
             if (registration != null) {

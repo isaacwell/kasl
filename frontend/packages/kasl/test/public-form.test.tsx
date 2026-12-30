@@ -43,6 +43,8 @@ const CONSENT_FORM: PublicFormView = {
       maxLength: 10,
       options: [],
       help: null,
+      min: null,
+      max: null,
     },
     {
       name: 'email',
@@ -52,6 +54,8 @@ const CONSENT_FORM: PublicFormView = {
       maxLength: 254,
       options: [],
       help: null,
+      min: null,
+      max: null,
     },
     {
       name: 'phone',
@@ -61,6 +65,8 @@ const CONSENT_FORM: PublicFormView = {
       maxLength: 20,
       options: [],
       help: null,
+      min: null,
+      max: null,
     },
     {
       name: 'topic',
@@ -73,6 +79,8 @@ const CONSENT_FORM: PublicFormView = {
         { value: 'etc', label: '그 밖' },
       ],
       help: null,
+      min: null,
+      max: null,
     },
     {
       name: 'message',
@@ -82,6 +90,8 @@ const CONSENT_FORM: PublicFormView = {
       maxLength: 2000,
       options: [],
       help: null,
+      min: null,
+      max: null,
     },
     {
       name: 'reply',
@@ -91,6 +101,8 @@ const CONSENT_FORM: PublicFormView = {
       maxLength: 5,
       options: [],
       help: null,
+      min: null,
+      max: null,
     },
   ],
   purpose: '문의 확인과 답변',
@@ -138,6 +150,8 @@ const PLAIN_FORM: PublicFormView = {
       maxLength: 100,
       options: [],
       help: null,
+      min: null,
+      max: null,
     },
   ],
   purpose: '홈페이지 개선',
@@ -217,6 +231,7 @@ function fillConsentForm(): void {
   type(/^이메일/, 'visitor@example.org');
   type(/^문의 종류/, 'etc');
   type(/^문의 내용/, '문의입니다 (테스트).');
+  fireEvent.click(field(/만 14세 이상입니다/));
   fireEvent.click(field(/수집·이용에 동의합니다/));
   fireEvent.click(field(/국외 이전에 동의합니다/));
 }
@@ -264,6 +279,79 @@ describe('주소', () => {
   });
 });
 
+describe('날짜·수 항목', () => {
+  const base = { required: false, maxLength: 16, options: [], help: null, min: null, max: null };
+  const RANGED_FORM: PublicFormView = {
+    ...PLAIN_FORM,
+    fields: [
+      {
+        ...base,
+        name: 'visitDate',
+        type: 'DATE',
+        label: '방문 날짜',
+        required: true,
+        help: '휴관일은 월요일입니다.',
+        min: '2027-03-01',
+        max: '2027-03-31',
+      },
+      { ...base, name: 'people', type: 'NUMBER', label: '인원', min: '1', max: '1200' },
+      { ...base, name: 'offset', type: 'NUMBER', label: '조정', min: '-10' },
+      { ...base, name: 'birthDate', type: 'DATE', label: '생년월일' },
+    ],
+  };
+
+  it('도움말과 받는 범위를 함께 칸의 설명으로 읽히고, 범위가 없으면 설명을 붙이지 않는다', () => {
+    renderForm(RANGED_FORM);
+
+    const date = field(/^방문 날짜 \(필수\)/);
+    expect(date).toHaveProperty('type', 'date');
+    expect(date).toHaveProperty('min', '2027-03-01');
+    expect(descriptionOf(date)).toBe(
+      '휴관일은 월요일입니다. 2027. 3. 1.부터 2027. 3. 31.까지 입력할 수 있습니다.',
+    );
+    expect(descriptionOf(field(/^인원/))).toBe('1부터 1,200까지 입력할 수 있습니다.');
+    expect(field(/^인원/).getAttribute('inputmode')).toBe('numeric');
+    expect(field(/^조정/).getAttribute('inputmode')).toBe('text');
+    expect(field(/^생년월일/).getAttribute('aria-describedby')).toBeNull();
+    expect(field(/^생년월일/).getAttribute('autocomplete')).toBe('bday');
+  });
+
+  it('쉼표를 넣어 보이고, 서버에는 쉼표 없는 수와 YYYY-MM-DD를 보낸다', async () => {
+    renderForm(RANGED_FORM);
+    type(/^방문 날짜/, '2027-03-02');
+    type(/^인원/, '1200');
+    type(/^조정/, '-3');
+
+    expect(field(/^인원/)).toHaveProperty('value', '1,200');
+    fireEvent.click(submitButton());
+
+    await waitFor(() => {
+      expect(onSubmitted).toHaveBeenCalled();
+    });
+    expect(sentBody()).toMatchObject({
+      values: { visitDate: '2027-03-02', people: '1200', offset: '-3' },
+    });
+  });
+
+  it('범위 밖의 값은 보내지 않고 고칠 방법을 칸 옆에 알리며 첫 칸으로 초점을 옮긴다', async () => {
+    renderForm(RANGED_FORM);
+    type(/^방문 날짜/, '2027-04-01');
+    type(/^인원/, '1201');
+    fireEvent.click(submitButton());
+
+    const date = field(/^방문 날짜/);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(date);
+    });
+    expect(date.getAttribute('aria-invalid')).toBe('true');
+    expect(descriptionOf(date)).toContain(
+      '2027. 3. 1.부터 2027. 3. 31.까지의 날짜를 입력해 주세요.',
+    );
+    expect(descriptionOf(field(/^인원/))).toContain('1부터 1,200까지의 수를 입력해 주세요.');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('항목 그리기', () => {
   it('항목 여섯 종류를 정의의 순서대로 그리고, 입력마다 보이는 레이블이 하나씩 있다', () => {
     renderForm(CONSENT_FORM);
@@ -286,6 +374,7 @@ describe('항목 그리기', () => {
       'topic',
       'message',
       'reply',
+      'consent.fourteenOrOlder',
       'consent.collection',
       'consent.transfer',
       'website',
@@ -365,6 +454,8 @@ describe('항목 도움말 (withHelp)', () => {
         maxLength: 100,
         options: [],
         help: '이름·연락처 같은 개인정보는 적지 마세요.',
+        min: null,
+        max: null,
       },
       {
         name: 'topic',
@@ -374,6 +465,8 @@ describe('항목 도움말 (withHelp)', () => {
         maxLength: 30,
         options: [{ value: 'a', label: '가' }],
         help: '가장 가까운 것을 고르세요.',
+        min: null,
+        max: null,
       },
       {
         name: 'agree',
@@ -383,6 +476,8 @@ describe('항목 도움말 (withHelp)', () => {
         maxLength: 5,
         options: [],
         help: '처리되면 메일로 알려 드립니다.',
+        min: null,
+        max: null,
       },
       ...PLAIN_FORM.fields,
     ],
@@ -490,12 +585,13 @@ describe('개인정보 안내와 동의', () => {
     type(/^이메일/, 'visitor@example.org');
     type(/^문의 종류/, 'etc');
     type(/^문의 내용/, '문의입니다 (테스트).');
+    fireEvent.click(field(/만 14세 이상입니다/));
     fireEvent.click(field(/수집·이용에 동의합니다/));
     fireEvent.click(submitButton());
 
     await screen.findByRole('heading', { name: '접수했습니다' });
     expect(sentBody()).toMatchObject({
-      consent: { collection: true, transfer: false, policyVersion: '3' },
+      consent: { fourteenOrOlder: true, collection: true, transfer: false, policyVersion: '3' },
     });
   });
 
@@ -677,6 +773,46 @@ describe('보내기 전의 검사 (KWCAG 7.3.1)', () => {
   });
 });
 
+describe('만 14세 이상인지 확인 (개인정보 보호법 제22조의2 ①)', () => {
+  it('동의를 받는 폼: 동의보다 앞에 꺼진 필수 체크박스를 두고, 왜 묻는지와 만 14세 미만이면 할 일을 체크박스의 설명으로 읽힌다', () => {
+    renderForm(CONSENT_FORM);
+
+    const age = field('만 14세 이상입니다 (필수)');
+    expect(age).toHaveProperty('checked', false);
+    expect(age).toHaveProperty('required', true);
+    expect(descriptionOf(age)).toBe(
+      '만 14세 미만의 개인정보를 받으려면 보호자(법정대리인)의 동의가 있어야 합니다. 이 양식으로는 보호자의 동의를 받을 수 없어서 만 14세 이상인지 여쭙니다. 만 14세가 되지 않았으면 이 양식을 보내지 말고 보호자와 함께 다음 방법으로 연락해 주세요. 전화 02-0000-0000',
+    );
+    expect(
+      age.compareDocumentPosition(field(/수집·이용에 동의합니다/)) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+  });
+
+  it('체크하지 않으면 보내지 않고, 그 자리에 오류와 할 일을 보인다', async () => {
+    renderForm(CONSENT_FORM);
+    fillConsentForm();
+    fireEvent.click(field(/만 14세 이상입니다/));
+
+    fireEvent.click(submitButton());
+
+    await waitFor(() => {
+      expect(document.activeElement).toBe(field(/만 14세 이상입니다/));
+    });
+    expect(field(/만 14세 이상입니다/).getAttribute('aria-invalid')).toBe('true');
+    expect(descriptionOf(field(/만 14세 이상입니다/))).toMatch(
+      /^만 14세 이상이면 체크해 주세요\..*전화 02-0000-0000/,
+    );
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('동의를 받지 않는 폼에서는 묻지 않는다', () => {
+    renderForm(PLAIN_FORM);
+
+    expect(screen.queryByLabelText(/만 14세/)).toBeNull();
+  });
+});
+
 describe('제출', () => {
   it('값과 동의를 서버의 요청 모양으로 보낸다 (CSRF 토큰 포함)', async () => {
     renderForm(CONSENT_FORM);
@@ -703,7 +839,7 @@ describe('제출', () => {
         message: '문의입니다 (테스트).',
         reply: true,
       },
-      consent: { collection: true, transfer: true, policyVersion: '3' },
+      consent: { fourteenOrOlder: true, collection: true, transfer: true, policyVersion: '3' },
       website: '',
     });
   });
@@ -765,6 +901,8 @@ describe('제출', () => {
           maxLength: 254,
           options: [],
           help: null,
+          min: null,
+          max: null,
         },
       ],
       replyable: true,
@@ -781,7 +919,7 @@ describe('제출', () => {
     );
     const again = screen.getByRole('button', { name: '새로 작성하기' });
     const link = document.querySelector('[data-kasl-form-reply-link]');
-    expect(link?.textContent).toBe('답변 알림 이메일을 잃어버렸다면 답변 보는 링크 다시 받기');
+    expect(link?.textContent).toBe('답변 알림 이메일을 분실했다면 답변 보는 링크 다시 받기');
     // [새로 작성하기] 다음에 온다(답이 오기 전에는 쓸 일이 없다)
     expect(
       again.compareDocumentPosition(link as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -931,7 +1069,7 @@ describe('서버가 거부했을 때', () => {
       fireEvent.click(submitButton());
 
       const notice = await screen.findByText(
-        /이 양식을 여신 뒤에 개인정보 처리방침이 바뀌었습니다/,
+        /이 양식을 여신 뒤에 개인정보 처리방침이 변경되었습니다/,
       );
       expect(document.activeElement).toBe(notice.closest('[data-kasl-policy-changed]'));
       expect(screen.getByText('일본')).toBeDefined();
@@ -939,6 +1077,8 @@ describe('서버가 거부했을 때', () => {
       expect(field(/^문의 내용/)).toHaveProperty('value', '문의입니다 (테스트).');
       expect(field(/수집·이용에 동의합니다/)).toHaveProperty('checked', false);
       expect(field(/국외 이전에 동의합니다/)).toHaveProperty('checked', false);
+      // 나이는 안내가 바뀌어도 그대로라 다시 묻지 않는다
+      expect(field(/만 14세 이상입니다/)).toHaveProperty('checked', true);
 
       fireEvent.click(field(/수집·이용에 동의합니다/));
       fireEvent.click(field(/국외 이전에 동의합니다/));
@@ -960,7 +1100,7 @@ describe('서버가 거부했을 때', () => {
       fireEvent.click(submitButton());
 
       expect((await screen.findByRole('alert')).textContent).toMatch(
-        /바뀐 안내를 불러오지 못했습니다/,
+        /변경된 안내를 불러오지 못했습니다/,
       );
       expect(field(/^이름/)).toHaveProperty('value', '김민지');
     });
@@ -1023,7 +1163,7 @@ describe('중복 제출 막기', () => {
 });
 
 describe('쓰던 폼을 두고 떠날 때', () => {
-  const MESSAGE = '아직 보내지 않았습니다. 이 화면에서 나가면 이 양식에 입력한 내용이 지워집니다.';
+  const MESSAGE = '아직 보내지 않았습니다. 이 화면에서 나가면 이 양식에 입력한 내용이 삭제됩니다.';
   const accepted = (): Promise<unknown> => Promise.resolve({ receivedAt: '2026-12-27T00:00:00Z' });
 
   /** 앞 화면(`/before`)에서 폼(`/`)으로 들어온 상태로 그린다 */

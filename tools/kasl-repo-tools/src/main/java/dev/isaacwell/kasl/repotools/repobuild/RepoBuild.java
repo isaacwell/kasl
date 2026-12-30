@@ -40,8 +40,8 @@ import dev.isaacwell.kasl.repotools.checkpublicapi.PublicApiFiles;
  * <li>백엔드 대상의 남은 인자는 Gradle 명령 뒤에 그대로 붙인다. Windows에서는 {@code gradlew.bat}가 배치 해석으로 바꿔 버리는 글자({@link #WINDOWS_UNSAFE})가
  * 든 인자를 실행 전에 거부한다.
  * <li>프론트 대상은 인자를 받지 않는다: {@code npm run check}는 여러 스크립트를 잇고 {@code -- 인자}는 마지막 것에만 붙는다.
- * <li>{@code frontend/node_modules}가 없으면 {@code npm ci --ignore-scripts}를 먼저 한다({@link FrontendModules}). 데모 사이트의 프론트는
- * 이 폴더를 가리키는 링크({@code frontend/scripts/link-demo-site.js})를 쓰므로 따로 설치하지 않는다. 있지만 잠금 파일과 맞지 않는 경우는 판단하지 않는다.
+ * <li>{@code frontend/node_modules}가 없거나 잠금 파일과 다르면 {@code npm ci --ignore-scripts}를 먼저 한다({@link FrontendModules}). 데모
+ * 사이트의 프론트는 이 폴더를 가리키는 링크({@code frontend/scripts/link-demo-site.js})를 쓰므로 따로 설치하지 않는다.
  * <li>커밋하는 생성 파일(코어의 API 타입 {@code frontend/packages/kasl/src/*}{@code /generated/schema.ts}, 데모의
  * {@code site-api.ts}·{@code build-settings.ts})은 백엔드 빌드가 다시 만든다(루트의 {@code generateCoreApiTypes}·
  * {@code generateDemoApiTypes}, 데모의 {@code generateBuildSettings}). 이 명령은 빌드 전후로 그 폴더를 비교해({@link GeneratedFiles})
@@ -81,8 +81,7 @@ public final class RepoBuild implements CommandAction {
     static final String FRONTEND_ARGS = "npm 명령에는 인자를 넘기지 않습니다. npm 명령은 frontend/에서 직접 실행하세요";
 
     /** 사용법 끝에 붙이는 프론트 의존성 안내. */
-    static final String MODULES_NOTE = "\n\n  프론트 대상은 frontend/node_modules가 없으면 npm ci를 먼저 실행합니다. 폴더가 있으면 잠금 파일과 맞는지는 보지"
-            + " 않으므로,\n  package-lock.json이 바뀌었으면 frontend/node_modules 폴더를 지운 뒤 다시 실행하세요.";
+    static final String MODULES_NOTE = "\n\n  프론트 대상은 frontend/node_modules가 없거나 package-lock.json과 다르면 npm ci를 먼저 실행합니다.";
 
     static final String BUILD_USAGE = """
             사용법: ./kasl-repo build [--check-generated] [backend [--rerun-tests] [--check-generated] [gradle 인자…] | frontend [--check-generated]]
@@ -95,7 +94,7 @@ public final class RepoBuild implements CommandAction {
               백엔드 빌드는 모듈과 데모의 테스트가 뽑은 API 명세로 코어(frontend/packages/kasl/src/*/generated)와
               데모(examples/demo-site/frontend/src/generated)의 생성 파일을 다시 만듭니다. 사이트용 API 목록(scripts/public-api)은
               백엔드 빌드가 Java와 설정을, 프론트 빌드가 export를 다시 만듭니다. 바뀌면 끝에 알립니다. 함께 커밋하세요.
-              (API 타입을 만들 때 Node와 frontend/node_modules를 씁니다. node_modules가 없으면 npm ci에 네트워크가 필요합니다)"""
+              (API 타입을 만들 때 Node와 frontend/node_modules를 씁니다. 없거나 package-lock.json과 다르면 npm ci에 네트워크가 필요합니다)"""
             + MODULES_NOTE;
 
     static final String TEST_USAGE = """
@@ -249,7 +248,7 @@ public final class RepoBuild implements CommandAction {
                 String unsafe = unsafe(arg);
                 if (unsafe != null) {
                     throw DevToolException.usage("Windows에서는 이 글자를 gradlew.bat에 안전하게 넘길 수 없습니다: " + unsafe
-                            + " (인자 " + arg + "). .\\gradlew.bat를 직접 쓰세요");
+                            + " (인자 " + arg + "). .\\gradlew.bat를 직접 사용하세요");
                 }
             }
         }

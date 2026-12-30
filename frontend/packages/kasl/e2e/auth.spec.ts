@@ -181,10 +181,10 @@ test.describe('로그인', () => {
 
     await expect(page.getByRole('main').getByRole('alert')).toContainText('로그인하지 못했습니다.');
     const help = page.getByRole('region', { name: '이 화면에 등록되지 않은 패스키입니다' });
-    await expect(help).toContainText('사이트에서 지운 패스키라면');
+    await expect(help).toContainText('사이트에서 삭제한 패스키라면');
     await expect(help.getByRole('listitem')).toHaveCount(0);
     // 펼침은 키보드로 연다(summary는 Enter로 열린다)
-    const summary = help.getByText('지우는 법 보기');
+    const summary = help.getByText('삭제하는 법 보기');
     await summary.focus();
     await page.keyboard.press('Enter');
     await expect(help.getByRole('listitem')).toHaveCount(5);

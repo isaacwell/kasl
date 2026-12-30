@@ -65,7 +65,8 @@ class ContactFormTest {
         values.put("message", "강의실을 빌릴 수 있는지 궁금합니다.");
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("values", values);
-        body.put("consent", Map.of("collection", consent, "transfer", consent, "policyVersion", "1"));
+        body.put("consent",
+                Map.of("fourteenOrOlder", true, "collection", consent, "transfer", consent, "policyVersion", "1"));
         body.put("website", "");
         return JSON.writeValueAsString(body);
     }

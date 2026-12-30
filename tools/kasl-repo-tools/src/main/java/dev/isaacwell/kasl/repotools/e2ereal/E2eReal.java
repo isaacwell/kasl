@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
@@ -33,13 +32,13 @@ import dev.isaacwell.kasl.devtools.core.DevToolException;
 import dev.isaacwell.kasl.devtools.core.EnvFile;
 import dev.isaacwell.kasl.devtools.core.Exit;
 import dev.isaacwell.kasl.devtools.core.FileOps;
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.LogLeaks;
 import dev.isaacwell.kasl.devtools.core.Os;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
 import dev.isaacwell.kasl.devtools.core.Podman;
 import dev.isaacwell.kasl.devtools.core.Ports;
 import dev.isaacwell.kasl.devtools.core.Proc;
-import dev.isaacwell.kasl.devtools.core.ProcResult;
 import dev.isaacwell.kasl.devtools.core.RunningProc;
 import dev.isaacwell.kasl.devtools.core.SetupLinkNotice;
 import dev.isaacwell.kasl.devtools.core.Sink;
@@ -519,14 +518,13 @@ public final class E2eReal {
         // 첫 관리자의 설정 링크: 서버 명령의 표준 출력에서 링크 줄만 파일로 옮긴다(화면에 찍지 않는다)
         deleteMatching(authDir, "*.json");
         Path log = stateDir.resolve("issue-reset-link.log");
-        ProcResult result = jarProc(List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + baseUrl,
-                "--username=" + bootstrapUsername, "--reason=E2E 첫 관리자 설정")).capture()
-                .stderr(Sink.file(log))
-                .run();
-        List<String> links = links(result.stdout(), setupLinkPattern(baseUrl));
+        List<String> links = LinkIssue.run(
+                jarProc(List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + baseUrl,
+                        "--username=" + bootstrapUsername, "--reason=E2E 첫 관리자 설정")),
+                LinkIssue.setupLink(baseUrl), log);
         FileOps.writePrivate(linkFile, joinLines(links));
         registerLinkTokens(links);
-        if (!result.ok() || links.isEmpty()) {
+        if (links.isEmpty()) {
             throw DevToolException.fail("설정 링크를 발급하지 못했습니다: " + log);
         }
         GuideText guide = new GuideText().blank()
@@ -746,14 +744,13 @@ public final class E2eReal {
             writeString(maintMarker, maintMarkerLine(Instant.now(), ProcessHandle.current()
                     .pid()));
             Path log = stateDir.resolve("issue-preview-link.log");
-            ProcResult result = jarProc(List.of("--kasl.ops=issue-preview-link", "--kasl.site.base-url=" + baseUrl,
-                    "--kasl.maintenance.marker=" + maintMarker, "--reason=E2E 점검 중 확인", "--valid-for=30m")).capture()
-                    .stderr(Sink.file(log))
-                    .run();
-            List<String> links = links(result.stdout(), previewLinkPattern(baseUrl));
+            List<String> links = LinkIssue.run(
+                    jarProc(List.of("--kasl.ops=issue-preview-link", "--kasl.site.base-url=" + baseUrl,
+                            "--kasl.maintenance.marker=" + maintMarker, "--reason=E2E 점검 중 확인", "--valid-for=30m")),
+                    previewLinkPattern(baseUrl), log);
             FileOps.writePrivate(previewLinkFile, joinLines(links));
             registerLinkTokens(links);
-            if (!result.ok() || links.isEmpty()) {
+            if (links.isEmpty()) {
                 context.err()
                         .println("확인 링크를 발급하지 못했습니다: " + log);
                 return Exit.FAIL;
@@ -839,26 +836,9 @@ public final class E2eReal {
         return kept + "\nKASL_E2E_VARIANT=" + variant + "\n";
     }
 
-    /** 첫 관리자의 설정 링크({@code <주소>/…#<토큰>}). */
-    static Pattern setupLinkPattern(String baseUrl) {
-        return Pattern.compile("^" + Pattern.quote(baseUrl) + "/\\S*#\\S*");
-    }
-
     /** 점검 중 확인 링크({@code <주소>/maintenance-preview#<토큰>}). */
     static Pattern previewLinkPattern(String baseUrl) {
         return Pattern.compile("^" + Pattern.quote(baseUrl) + "/maintenance-preview#\\S*");
-    }
-
-    /** 줄마다 맨 앞에서 형식에 맞는 부분만 모은다. */
-    static List<String> links(String text, Pattern pattern) {
-        List<String> found = new ArrayList<>();
-        for (String line : text.split("\n", -1)) {
-            Matcher matcher = pattern.matcher(line.endsWith("\r") ? line.substring(0, line.length() - 1) : line);
-            if (matcher.find()) {
-                found.add(matcher.group());
-            }
-        }
-        return found;
     }
 
     /** 점검 표시 파일의 내용: {@code <UTC 시각(초까지)> e2e-<pid>}. */

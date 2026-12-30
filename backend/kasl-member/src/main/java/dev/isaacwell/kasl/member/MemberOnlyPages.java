@@ -6,6 +6,7 @@ import dev.isaacwell.kasl.web.PublicPageProvider;
 import dev.isaacwell.kasl.web.PublicPageRequest;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 회원만 보는 화면의 첫 HTML 제공자 ({@code docs/recipes/modules.md} "회원만 보는 콘텐츠").
@@ -69,6 +70,6 @@ public final class MemberOnlyPages implements PublicPageProvider {
     @Override
     public Optional<PublicPage> page(PublicPageRequest request) {
         return Optional.of(new PublicPage(PageMeta.ofRoute()
-                .withNoindex(), null, List.of()));
+                .withNoindex(), null, List.of(), Set.of()));
     }
 }

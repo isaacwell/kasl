@@ -55,7 +55,7 @@ public final class RetentionTables {
         for (String table : tables) {
             if (!TABLE.matcher(table)
                     .matches()) {
-                throw new IllegalArgumentException("테이블은 스키마를 붙여 소문자로 적으세요(예: site.counsel): " + table);
+                throw new IllegalArgumentException("테이블은 스키마를 붙여 소문자로 지정하세요(예: site.counsel): " + table);
             }
         }
         this.kind = kind;
@@ -107,7 +107,7 @@ public final class RetentionTables {
      */
     public static RetentionTables notHeld(String reason, String table, String... more) {
         if (reason.isBlank()) {
-            throw new IllegalArgumentException("보류 대상이 아닌 이유를 적으세요: " + table);
+            throw new IllegalArgumentException("보류 대상이 아닌 이유를 작성하세요: " + table);
         }
         return new RetentionTables(Kind.NOT_HELD, join(table, more), null, null, reason.strip());
     }

@@ -6,7 +6,7 @@ import { useCommentT } from './messages/index.ts';
 import { type CommentClassNames, describeCommentFailure } from './parts.tsx';
 
 /**
- * 회원이 자기 댓글을 지우기 전의 확인 대화상자(공용 `ConfirmDialog`). 댓글 목록과 "내가 쓴 댓글"이 함께 쓴다.
+ * 회원이 자기 댓글을 지우기 전의 확인 대화상자(공용 `ConfirmDialog`). 댓글 목록과 "내가 작성한 댓글"이 함께 쓴다.
  * 지우는 동안에는 다시 누를 수 없고 닫히지 않는다. 지우지 못하면 열어 둔 채 까닭을 안에 보인다.
  * 여는 동안만 마운트한다.
  */

@@ -20,7 +20,7 @@ afterEach(cleanup);
 const LOGIN = 'POST /api/member/auth/login';
 const CONTENT = 'GET /api/member/auth/suspended/content';
 const WITHDRAW = 'POST /api/member/auth/suspended/withdrawal';
-const OPEN = '내가 쓴 글·댓글 삭제, 회원 탈퇴';
+const OPEN = '내가 작성한 글·댓글 삭제, 회원 탈퇴';
 
 const inactive =
   (memberStatus: string, more: object = {}) =>

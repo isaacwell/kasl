@@ -11,23 +11,23 @@
 #   운영자 PC의 명령(ops deploy, ops push secrets, ops install server-tools)이 서버에 닿을 때마다 이 기록과 대조해 엉뚱한 서버면 멈춘다.
 #   팀원은 ops add server --from-server로 이 기록을 받아 서버 파일을 만든다. 끝에 찍는 SSH 호스트 키 지문은 팀이 믿는 곳에 적어 둔다
 #   (팀원이 처음 접속할 때 ssh가 묻는 지문과 대조한다. 서버가 스스로 말하는 기록은 실수를 잡을 뿐 가짜 서버를 가려내지 못한다).
-# --edge-listen·--edge-trusted: 외부 진입을 기관 장비로 바꾼 사이트(site.conf의 EDGE=external, PROXY=recommended)의 server.conf에 적는
+# --edge-listen·--edge-trusted: 외부 진입을 자체 장비로 바꾼 사이트(site.conf의 EDGE=external, PROXY=recommended)의 server.conf에 적는
 #   EDGE_LISTEN·EDGE_TRUSTED와 같은 값. nftables가 그 포트를 그 출발지에서 온 것만 받는다. 이 두 인자 없이 다시 실행해도 지난번 값이
 #   유지된다. 값을 바꾸려면 두 인자를 다시 주고, 없애려면 --edge-off.
-#   앞단 프록시까지 기관 것으로 바꾼 사이트(PROXY=external)는 같은 두 인자에 server.conf의 PROXY_LISTEN·PROXY_TRUSTED를 준다:
-#   기관 프록시가 닿는 포트를 그 프록시의 주소에서 온 것만 받는다(그 포트는 게이트 컨테이너 <사이트>-gate가 소켓 유닛으로 받는다).
+#   앞단 프록시까지 자체 구성으로 바꾼 사이트(PROXY=external)는 같은 두 인자에 server.conf의 PROXY_LISTEN·PROXY_TRUSTED를 준다:
+#   자체 프록시가 닿는 포트를 그 프록시의 주소에서 온 것만 받는다(그 포트는 게이트 컨테이너 <사이트>-gate가 소켓 유닛으로 받는다).
 # --edge-direct: 앞단 장비 없이 앞단 프록시가 인터넷에서 바로 받는 사이트(site.conf의 EDGE=direct). nftables가 80·443을
 #   모두에게 열고, 서비스 사용자의 소켓 유닛이 그 두 포트를 열 수 있게 net.ipv4.ip_unprivileged_port_start=80을 둔다.
 #   다시 실행해도 유지된다. 닫으려면 --edge-off. AWS 방화벽의 80·443은 콘솔에서 따로 연다.
 #   Cloudflare를 쓰는 사이트의 비상 설정(kasl-render --emergency)도 80·443을 소켓 유닛으로 여므로, 비상 절차 동안만 이 인자로
 #   열고 끝나면 --edge-off로 닫는다.
 # --egress-port: 서비스 사용자가 바깥으로 나갈 수 있는 포트를 더한다(여러 번 줄 수 있다). 443과 표준 포트(SMTP 25·465·587,
-#   PostgreSQL 5432, clamd 3310)는 늘 열려 있다. 외부 DB·SMTP·기관 clamd가 그 밖의 포트를 쓰면 그 포트를 준다(kasl-render가 알린다).
+#   PostgreSQL 5432, clamd 3310)는 늘 열려 있다. 외부 DB·SMTP·자체 clamd가 그 밖의 포트를 쓰면 그 포트를 준다(kasl-render가 알린다).
 #   주면 지난번 목록을 바꾸고, 주지 않으면 이어 쓴다. 없애려면 --egress-port-off.
 # --tunnel-addr: Cloudflare 터널(cloudflared)이 닿는 주소(쉼표로 나눔, IPv4·IPv6·CIDR·범위). 기본값은 KASL에 있는 Cloudflare 문서의 목록이다
 #   (common.sh의 KASL_TUNNEL_ADDR_DEFAULT). Cloudflare가 주소를 바꾸면 KASL을 업데이트하지 않고 이 인자로 바꾼다.
 #   되돌리려면 --tunnel-addr-default. 지금 값과 그 출처(KASL 기본값인지 운영자가 바꾼 값인지)는 server-check가 보인다.
-# --external: 사이트의 site.conf에서 기관 것으로 바꾼 호스트 역할. malware-scan(MALWARE_SCAN=external)이면 ClamAV를 설치하지
+# --external: 사이트의 site.conf에서 자체 구성으로 바꾼 호스트 역할. malware-scan(MALWARE_SCAN=external)이면 ClamAV를 설치하지
 #   않고 검사·서명 타이머를 끈다. kr-ip(KR_IP=external)이면 국내 IP 목록 갱신 타이머를 끈다. 되돌리려면 이 인자 없이 다시 실행한다.
 #
 # 앞 단계: ① 서버 생성(user-data.sh: 첫 운영자의 계정과 보안 키, WireGuard, 최소 방화벽) ② 서버 공개 키를 PC에 등록.
@@ -35,10 +35,10 @@
 #   Podman, 디렉터리, ClamAV(서명 업데이트·검사 서비스와 타이머), 서버 접속기록 내보내기, 국내 IP 목록 갱신, 재부팅 타이머.
 # 다음 단계: ④ 비밀 값(사이트 저장소의 ./kasl ops push secrets <별칭>) ⑤ 사이트 설치(kasl-install-site)와 첫 배포 ⑥ server-check.
 # 보통은 운영자 PC의 ./kasl ops install server-tools <별칭>이 서버 파일(deploy/servers/<별칭>.conf)과 site.conf로 인자를 만들어 부른다.
-# 받은 값은 root의 /etc/kasl/setup.conf(0644, 비밀 아님)에 남는다. 이 서버의 사이트·규모·클라우드·WireGuard·기관 장비용 포트·바깥 연결 값의
+# 받은 값은 root의 /etc/kasl/setup.conf(0644, 비밀 아님)에 남는다. 이 서버의 사이트·규모·클라우드·WireGuard·자체 장비용 포트·바깥 연결 값의
 # 원본이고, 운영자 PC의 명령이 이것으로 서버의 신원을 대조한다.
 # 방화벽은 인자와 이 기록으로만 쓰고 서비스 사용자의 server.conf는 읽지 않는다: 그 파일은 서비스 사용자(앱이 뚫리면 공격자)가 고칠 수 있다.
-# 기관 장비용 포트와 주소가 두 곳에서 같은지는 server-check가 본다.
+# 자체 장비용 포트와 주소가 두 곳에서 같은지는 server-check가 본다.
 # 비밀 값을 다루지 않는다.
 set -euo pipefail
 
@@ -84,7 +84,7 @@ while [[ $# -gt 0 ]]; do
             case "${2:-}" in
                 malware-scan) external_malware_scan=1 ;;
                 kr-ip) external_kr_ip=1 ;;
-                *) kasl_usage "--external은 malware-scan 또는 kr-ip여야 합니다(다른 역할은 사이트의 site.conf로 바꾸세요): ${2:-(없음)}" ;;
+                *) kasl_usage "--external은 malware-scan 또는 kr-ip여야 합니다(다른 역할은 사이트의 site.conf로 변경하세요): ${2:-(없음)}" ;;
             esac
             shift 2
             ;;
@@ -104,7 +104,7 @@ declare -A setup_saved=()
 if [[ -n "${setup_saved[SITE]:-}" && "${setup_saved[SITE]}" != "$site" ]]; then
     kasl_die "이 서버는 사이트 ${setup_saved[SITE]}(으)로 설치되었습니다($KASL_SETUP_CONF). 다른 사이트($site)는 다른 서버에 설치하세요. 운영자 PC의 서버 파일(deploy/servers/<별칭>.conf)의 SSH_HOST가 맞는지 확인하세요"
 fi
-# 기관의 외부 접속 장비가 닿는 포트
+# 자체 외부 접속 장비가 닿는 포트
 [[ -n "$edge_listen" && -n "$edge_trusted" ]] || [[ -z "$edge_listen$edge_trusted" ]] ||
     kasl_usage "--edge-listen과 --edge-trusted는 함께 주세요"
 ((edge_off == 0)) || [[ -z "$edge_listen" ]] || kasl_usage "--edge-off는 --edge-listen·--edge-trusted와 함께 줄 수 없습니다"
@@ -123,7 +123,7 @@ if [[ -z "$edge_listen" && "$edge_off" -eq 0 && "$edge_direct" -eq 0 ]]; then
         *) kasl_die "$KASL_SETUP_CONF 의 EDGE_MODE를 모릅니다: ${setup_saved[EDGE_MODE]}" ;;
     esac
 fi
-edge_rule="# 기관 장비용 포트 없음(EDGE=recommended)"
+edge_rule="# 자체 장비용 포트 없음(EDGE=recommended)"
 edge_mode=off
 if ((edge_direct)); then
     edge_mode=direct
@@ -222,7 +222,7 @@ put() {
     local source="$1" dest="$2" mode="$3"
     if ! cmp -s "$source" "$dest" 2>/dev/null; then
         install -D -m "$mode" -o root -g root "$source" "$dest"
-        printf '  고침: %s\n' "$dest"
+        printf '  수정함: %s\n' "$dest"
         return 0
     fi
     return 1
@@ -247,9 +247,9 @@ shopt -u patsub_replacement 2>/dev/null || true
 # root 작업을 할 운영자가 WireGuard와 SSH로 들어올 수 있어야 한다. 없으면 아래에서 접속을 좁히는 순간 아무도 들어오지 못하므로
 # 무엇도 바꾸기 전에 멈춘다. 비밀번호는 알리기만 한다(비상 계정으로 들어와 고치는 중일 수 있다)
 mapfile -t ready_admins < <(kasl_ready_admins)
-((${#ready_admins[@]} > 0)) || kasl_die "SSH로 들어올 수 있는 root 작업 운영자가 없습니다. 아무것도 바꾸지 않았습니다.
-  처음 설치하는 서버면 /root/kasl-user-data-error.txt와 /var/log/cloud-init-output.log를 보고, 시작 스크립트(user-data.sh)의 값을 고쳐 서버를 다시 만드세요.
-  쓰던 서버면 비상 계정 rescue로 들어와 운영자를 추가하세요: sudo server-operators add <계정> --access root"
+((${#ready_admins[@]} > 0)) || kasl_die "SSH로 들어올 수 있는 root 작업 운영자가 없습니다. 아무것도 변경하지 않았습니다.
+  처음 설치하는 서버면 /root/kasl-user-data-error.txt와 /var/log/cloud-init-output.log를 보고, 시작 스크립트(user-data.sh)의 값을 수정해 서버를 다시 만드세요.
+  사용하던 서버면 비상 계정 rescue로 들어와 운영자를 추가하세요: sudo server-operators add <계정> --access root"
 password_ready=0
 for account in "${ready_admins[@]}"; do
     [[ "$(kasl_password_state "$account")" != ok ]] || password_ready=1
@@ -315,7 +315,7 @@ fi
 passwd --lock "$service_user" >/dev/null
 grep -q "^$service_user:" /etc/subuid || usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$service_user"
 loginctl enable-linger "$service_user"
-# clamd 소켓을 쓰는 그룹(기관 백신이면 clamav가 없다)
+# clamd 소켓을 쓰는 그룹(자체 백신이면 clamav가 없다)
 ((external_malware_scan)) || usermod --append --groups clamav "$service_user"
 # rescue: 비상 접속 계정. Lightsail은 브라우저 SSH로 들어오고, EC2는 SSM 세션(ssm-user)에서 su - rescue로 넘어온다.
 # sudo에는 비밀번호가 필요하다(sudoers-kasl). 비밀번호를 정하기 전에는 su도 sudo도 되지 않는다
@@ -330,16 +330,16 @@ put "$source_root/host/etc/sudoers-kasl" /etc/sudoers.d/kasl 0440 || true
 for account in "${ready_admins[@]}"; do
     # 목록을 끝까지 읽는다(중간에 닫으면 sudo가 실패로 끝난다)
     if [[ "$(LC_ALL=C sudo -l -U "$account" 2>/dev/null)" != *"(ALL"*")"*ALL* ]]; then
-        kasl_die "sudo 규칙이 $account 에게 적용되지 않았습니다. sudo -l -U $account 와 /etc/sudoers.d의 다른 파일을 확인하세요(sshd와 기본 계정은 바꾸지 않았습니다)"
+        kasl_die "sudo 규칙이 $account 에게 적용되지 않았습니다. sudo -l -U $account 와 /etc/sudoers.d의 다른 파일을 확인하세요(sshd와 기본 계정은 변경하지 않았습니다)"
     fi
 done
 
-step "쓰지 않는 접속 끊기 (15분)"
+step "사용하지 않는 접속 끊기 (15분)"
 # 로그인 셸은 /etc/profile.d에서, 로그인 셸이 아닌 대화형 셸(sudo bash 등)은 /etc/bash.bashrc의 한 줄로 같은 파일을 읽는다
 put "$source_root/host/etc/idle-timeout.sh" "$KASL_IDLE_FILE" 0644 || true
 if ! grep -qxF "$KASL_IDLE_BASHRC_LINE" /etc/bash.bashrc; then
-    printf '\n%s\n%s\n' '# KASL: 쓰지 않는 접속을 끊는다' "$KASL_IDLE_BASHRC_LINE" >>/etc/bash.bashrc
-    printf '  고침: %s\n' /etc/bash.bashrc
+    printf '\n%s\n%s\n' '# KASL: 사용하지 않는 접속을 끊는다' "$KASL_IDLE_BASHRC_LINE" >>/etc/bash.bashrc
+    printf '  수정함: %s\n' /etc/bash.bashrc
 fi
 
 step "KASL 스크립트 설치 (/opt/kasl)"
@@ -413,12 +413,12 @@ sshd_accepts() {
 }
 if [[ -n "$(kasl_sshd_keys_command)" ]]; then
     kasl_warn "sshd가 명령줄로 AuthorizedKeysCommand를 받아 실행됩니다(EC2 Instance Connect). 명령줄은 설정 파일보다 앞서, 등록하지 않은 키로도
-  들어올 수 있습니다. 그 패키지를 지우고 다시 실행하세요: sudo apt-get purge ec2-instance-connect"
+  들어올 수 있습니다. 그 패키지를 삭제하고 다시 실행하세요: sudo apt-get purge ec2-instance-connect"
 fi
 if ((!operator_confirmed)) && ! grep -qs '^AllowGroups ' "$sshd_conf"; then
     # 아직 클라우드의 기본 접속으로 들어와 있다. 여기서 좁히면 운영자의 접속이 실제로 되는지 모르는 채 되돌아올 길을 닫는다
     kasl_warn "SSH 접속을 좁히지 않았습니다. $unconfirmed.
-  WireGuard를 켜고 root 작업 운영자(${ready_admins[*]})의 계정으로 ssh <계정>@$wg_address 로 접속해 server-setup을 다시 실행하세요"
+  WireGuard를 활성화하고 root 작업 운영자(${ready_admins[*]})의 계정으로 ssh <계정>@$wg_address 로 접속해 server-setup을 다시 실행하세요"
 elif put "$filled" "$sshd_conf" 0600; then
     if sshd_accepts; then
         systemctl reload ssh
@@ -428,7 +428,7 @@ elif put "$filled" "$sshd_conf" 0600; then
         kasl_die "새 sshd 설정이 올바르지 않아 $sshd_conf 를 이전 내용으로 되돌렸습니다(위의 sshd 오류를 확인하세요)"
     else
         rm -f "$sshd_conf" "$filled"
-        kasl_die "sshd 설정이 올바르지 않아 $sshd_conf 를 지웠습니다. 이전에 설치한 KASL의 sshd 설정은 없습니다(위의 sshd 오류를 확인하세요)"
+        kasl_die "sshd 설정이 올바르지 않아 $sshd_conf 를 삭제했습니다. 이전에 설치한 KASL의 sshd 설정은 없습니다(위의 sshd 오류를 확인하세요)"
     fi
 fi
 rm -f "$filled" "$sshd_previous"
@@ -439,7 +439,7 @@ edge_sysctl=/etc/sysctl.d/61-kasl-edge-direct.conf
 if ((edge_direct)); then
     edge_filled="$(mktemp)"
     # 서비스 사용자의 소켓 유닛(<사이트>-caddy.socket)이 80·443을 연다. 1024 아래 포트를 여는 문턱을 80으로 내린다
-    printf '# server-setup이 쓴다 (EDGE=direct): 서비스 사용자의 소켓 유닛이 80·443을 연다\nnet.ipv4.ip_unprivileged_port_start=80\n' >"$edge_filled"
+    printf '# server-setup이 작성한다 (EDGE=direct): 서비스 사용자의 소켓 유닛이 80·443을 연다\nnet.ipv4.ip_unprivileged_port_start=80\n' >"$edge_filled"
     if put "$edge_filled" "$edge_sysctl" 0644; then
         sysctl --system >/dev/null
     fi
@@ -448,26 +448,26 @@ if ((edge_direct)); then
 elif [[ -e "$edge_sysctl" ]]; then
     rm -f "$edge_sysctl"
     sysctl --quiet --write net.ipv4.ip_unprivileged_port_start=1024
-    printf '  지움: %s (1024 아래 포트의 문턱을 되돌렸습니다)\n' "$edge_sysctl"
+    printf '  삭제함: %s (1024 아래 포트의 문턱을 되돌렸습니다)\n' "$edge_sysctl"
 fi
 if ((edge_direct)); then
     :
 elif [[ -n "$edge_listen" ]]; then
-    printf '  기관 장비용 포트: %s (출발지 %s)\n' "$edge_listen" "$edge_trusted"
+    printf '  자체 장비용 포트: %s (출발지 %s)\n' "$edge_listen" "$edge_trusted"
     while IFS= read -r wide; do
-        [[ -z "$wide" ]] || kasl_warn "--edge-trusted의 $wide 는 /$KASL_EDGE_TRUSTED_WARN_PREFIX보다 넓습니다. 기관 장비의 주소만 남기도록 좁히세요"
+        [[ -z "$wide" ]] || kasl_warn "--edge-trusted의 $wide 는 /$KASL_EDGE_TRUSTED_WARN_PREFIX보다 넓습니다. 자체 장비의 주소만 남기도록 좁히세요"
     done < <(kasl_edge_trusted_wide "$edge_trusted")
 elif [[ "${setup_saved[EDGE_MODE]:-off}" != off ]]; then
-    printf '  기관 장비용 포트나 80·443을 닫습니다(EDGE=recommended)\n'
+    printf '  자체 장비용 포트나 80·443을 닫습니다(EDGE=recommended)\n'
 fi
-# 이 서버의 기록: 사이트, 규모, 클라우드, WireGuard, 기관 장비용 포트, 바깥 연결 값. root만 쓴다.
+# 이 서버의 기록: 사이트, 규모, 클라우드, WireGuard, 자체 장비용 포트, 바깥 연결 값. root만 쓴다.
 # 서비스 사용자도 읽는다(비밀이 아니다: kasl-render·kasl-cmd가 규모를, server-check가 방화벽과, 운영자 PC가 신원을 비교한다)
 external_list=""
 ((external_malware_scan == 0)) || external_list+="malware-scan"
 ((external_kr_ip == 0)) || external_list+="${external_list:+ }kr-ip"
 setup_filled="$(mktemp)"
 {
-    printf '# server-setup이 쓴다. 손으로 고치지 않는다: 운영자 PC의 서버 파일(deploy/servers/<별칭>.conf)을 고치고 ./kasl ops install server-tools <별칭>\n'
+    printf '# server-setup이 작성한다. 직접 수정하지 않는다: 운영자 PC의 서버 파일(deploy/servers/<별칭>.conf)을 수정하고 ./kasl ops install server-tools <별칭>\n'
     printf 'SITE=%s\n' "$site"
     printf '# 운영자 PC의 서버 별칭과 운영 서버인지(yes|no). 운영자 PC의 명령이 이 값과 대조한다\n'
     printf 'NAME=%s\n' "$name"
@@ -476,9 +476,9 @@ setup_filled="$(mktemp)"
     printf 'PROVIDER=%s\n' "$provider"
     printf 'WG_ADDRESS=%s\n' "$wg_address"
     printf 'WG_PORT=%s\n' "$wg_port"
-    printf '# 기관 것으로 바꾼 호스트 역할(공백으로 나눔): malware-scan kr-ip\n'
+    printf '# 자체 구성으로 변경한 호스트 역할(공백으로 나눔): malware-scan kr-ip\n'
     printf 'EXTERNAL=%s\n' "$external_list"
-    printf '# 외부 진입: off(Cloudflare 터널) | direct(80·443을 모두에게) | listen(기관 장비의 포트와 주소)\n'
+    printf '# 외부 진입: off(Cloudflare 터널) | direct(80·443을 모두에게) | listen(자체 장비의 포트와 주소)\n'
     printf 'EDGE_MODE=%s\n' "$edge_mode"
     printf 'EDGE_LISTEN=%s\n' "$([[ "$edge_mode" == listen ]] && printf '%s' "$edge_listen")"
     printf 'EDGE_TRUSTED=%s\n' "$([[ "$edge_mode" == listen ]] && printf '%s' "$edge_trusted")"
@@ -490,7 +490,7 @@ setup_filled="$(mktemp)"
 put "$setup_filled" "$KASL_SETUP_CONF" 0644 || true
 rm -f "$setup_filled"
 printf '  서비스 사용자의 바깥 연결: 443, %s. 터널 주소의 7844(%s)\n' "$egress_port_list" \
-    "$([[ -n "$tunnel_saved" ]] && echo "운영자가 바꾼 값" || echo "KASL 기본값")"
+    "$([[ -n "$tunnel_saved" ]] && echo "운영자가 변경한 값" || echo "KASL 기본값")"
 clamav_rule="# ClamAV 없음(--external malware-scan)"
 if ((external_malware_scan == 0)) && id clamav >/dev/null 2>&1; then
     clamav_rule='meta skuid "clamav" tcp dport { 80, 443 } accept'$'\n\t\t''meta skuid "clamav" counter reject'
@@ -535,13 +535,13 @@ if [[ "$provider" == "ec2" || -e "$ssm_sudoers" ]]; then
             kasl_warn "rescue의 비밀번호가 없습니다. SSM 비상 접속에서 root가 되려면 필요합니다(su - rescue 뒤 sudo): passwd rescue"
         fi
     else
-        kasl_warn "SSM 에이전트의 sudo 규칙($ssm_sudoers)을 그대로 두었습니다. root 작업 운영자가 자기 계정으로 WireGuard를 거쳐 접속해 다시 실행하면 규칙을 끕니다"
+        kasl_warn "SSM 에이전트의 sudo 규칙($ssm_sudoers)을 그대로 두었습니다. root 작업 운영자가 자기 계정으로 WireGuard를 거쳐 접속해 다시 실행하면 규칙을 비활성화합니다"
     fi
 fi
 
 clamav_changed=0
 if ((external_malware_scan)); then
-    step "ClamAV: 설치하지 않습니다(--external malware-scan, 기관 백신. docs/environment/roles/malware-scan.md)"
+    step "ClamAV: 설치하지 않습니다(--external malware-scan, 자체 백신. docs/environment/roles/malware-scan.md)"
 else
     step "ClamAV"
     put "$source_root/host/etc/tmpfiles-kasl-clamav.conf" /etc/tmpfiles.d/kasl-clamav.conf 0644 && systemd-tmpfiles --create /etc/tmpfiles.d/kasl-clamav.conf
@@ -602,7 +602,7 @@ fi
 
 step "국내 IP 목록"
 if ((external_kr_ip)); then
-    printf '  기관 도구가 씁니다(--external kr-ip): %s/data/kr-ip-ranges와 status/kr-ip-ranges.json (docs/environment/roles/kr-ip.md)\n' "$site_dir"
+    printf '  자체 도구가 사용합니다(--external kr-ip): %s/data/kr-ip-ranges와 status/kr-ip-ranges.json (docs/environment/roles/kr-ip.md)\n' "$site_dir"
 elif [[ ! -s "$site_dir/data/kr-ip-ranges" ]]; then
     systemctl start "kasl-kr-ip-update@$site.service" || kasl_warn "국내 IP 목록을 받지 못했습니다. 타이머가 다시 시도합니다"
 fi
@@ -615,7 +615,7 @@ EOF
 host_key_fingerprint="$(ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub 2>/dev/null || true)"
 for account in "${ready_admins[@]}"; do
     if [[ -z "$(kasl_operator_recorded_value "$account" person)" ]]; then
-        printf '\n운영자 %s의 사람 이름이 기록에 없습니다. 접속기록의 계정이 누구인지 알 수 있게 넣으세요\n  sudo server-operators change %s --person "<이름>" --reason "이름 기록"\n' "$account" "$account"
+        printf '\n운영자 %s의 사람 이름이 기록에 없습니다. 접속기록의 계정이 누구인지 알 수 있게 기록하세요\n  sudo server-operators change %s --person "<이름>" --reason "이름 기록"\n' "$account" "$account"
     fi
 done
 if ((${#ready_admins[@]} < 2)); then
@@ -626,11 +626,11 @@ cat <<EOF
 SSH 호스트 키 지문
   ${host_key_fingerprint:-읽지 못했습니다. 다음 명령으로 확인하세요: ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub}
 
-  팀이 믿는 곳(비밀 값 보관소의 이 서버 항목 메모 등)에 적어 두세요.
+  팀이 믿는 곳(비밀 값 보관소의 이 서버 항목 메모 등)에 기록해 두세요.
   다른 운영자가 처음 접속할 때 ssh가 묻는 지문과 같을 때만 yes를 입력합니다.
 
 이어서 할 일
-  ④ 운영자 PC의 사이트 저장소에서 비밀 값을 넣습니다.
+  ④ 운영자 PC의 사이트 프로젝트 폴더에서 비밀 값을 등록합니다.
        ./kasl ops push secrets $name
   ⑤ 이 서버에 사이트를 설치합니다.
        kasl-install-site $site --deploy-dir <deploy 폴더> --server-conf <server.conf>

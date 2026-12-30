@@ -295,7 +295,9 @@ test.describe('공개 화면 폼의 체크박스·라디오', () => {
       const relationBefore = await rowOf(relations.last());
       await main(page).getByRole('button', { name: '요구 보내기' }).click();
       await expect(kinds.first()).toBeFocused();
-      await expect(kinds.last()).toHaveAttribute('aria-invalid', 'true');
+      // 오류는 첫 항목이 알리고 나머지는 모양만 같다
+      await expect(kinds.first()).toHaveAttribute('aria-invalid', 'true');
+      await expect(kinds.last()).not.toHaveAttribute('aria-invalid');
       const input = main(page).locator('.kasl-control[aria-invalid="true"]').first();
       await expectInvalidLook(kinds.first(), kindsBefore[0], input, theme, '묶음의 첫 체크박스');
       await expectInvalidLook(kinds.last(), kindsBefore[1], input, theme, '묶음의 끝 체크박스');

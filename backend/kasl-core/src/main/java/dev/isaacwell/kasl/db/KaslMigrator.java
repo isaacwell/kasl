@@ -276,7 +276,7 @@ public final class KaslMigrator {
                         .prepareStatement("DELETE FROM " + table + " WHERE installed_rank = ? AND NOT success")) {
                     statement.setInt(1, failure.installedRank());
                     if (statement.executeUpdate() != 1) {
-                        throw new IllegalStateException("이력의 실패 행이 그사이 바뀌었습니다: " + failure.historyTable() + " "
+                        throw new IllegalStateException("이력의 실패 행이 그사이 변경되었습니다: " + failure.historyTable() + " "
                                 + failure.installedRank());
                     }
                 }
@@ -288,7 +288,7 @@ public final class KaslMigrator {
             recordRepair(CoreAuditAction.MIGRATE_REPAIR_FINISH,
                     "{\"result\":\"failed\",\"error\":" + json(e.getClass()
                             .getSimpleName()) + ",\"done\":" + jsonArray(done) + "}");
-            throw new IllegalStateException("실패한 스키마 변경을 정리하는 중에 멈췄습니다. 끝낸 작업: " + done, e);
+            throw new IllegalStateException("실패한 스키마 변경을 정리하는 중에 중단되었습니다. 끝낸 작업: " + done, e);
         }
         recordRepair(CoreAuditAction.MIGRATE_REPAIR_FINISH,
                 "{\"result\":\"done\",\"done\":" + jsonArray(done) + "}");
@@ -338,7 +338,7 @@ public final class KaslMigrator {
         if (all != named) {
             throw new IllegalStateException(
                     "실패한 파일에 이름 없는 CREATE INDEX CONCURRENTLY가 있어 남은 색인이 어느 것인지 알 수 없습니다: " + resource
-                            + " (migrator 계정으로 그 색인을 DROP INDEX CONCURRENTLY IF EXISTS로 지우고 이력 테이블의 실패 행을 지운 뒤 다시 "
+                            + " (migrator 계정으로 그 색인을 DROP INDEX CONCURRENTLY IF EXISTS로 삭제하고 이력 테이블의 실패 행을 삭제한 뒤 다시 "
                             + "실행하세요. docs/recipes/README.md)");
         }
         return new MigrationRepairPlan.Failure(stage.name(), stage.schema() + "." + stage.historyTable(), rank,
@@ -421,7 +421,7 @@ public final class KaslMigrator {
         for (ModuleMigration module : modules) {
             if (!ModuleMigration.NAME_PATTERN.matcher(module.name())
                     .matches()) {
-                throw new IllegalArgumentException("모듈 이름은 소문자로 시작하고 소문자·숫자·밑줄만 쓸 수 있습니다: " + module.name());
+                throw new IllegalArgumentException("모듈 이름은 소문자로 시작하고 소문자·숫자·밑줄만 사용할 수 있습니다: " + module.name());
             }
             if (!KaslSchema.KASL.equals(module.schema()) && !KaslSchema.SITE.equals(module.schema())) {
                 throw new IllegalArgumentException(
@@ -552,7 +552,7 @@ public final class KaslMigrator {
                 statement.execute("GRANT SELECT ON " + table + " TO " + roles);
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("이력 테이블 권한을 고칠 수 없습니다: " + table, e);
+            throw new IllegalStateException("이력 테이블 권한을 수정할 수 없습니다: " + table, e);
         }
     }
 

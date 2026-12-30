@@ -178,7 +178,6 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
-import tools.jackson.databind.json.JsonMapper;
 import dev.isaacwell.kasl.audit.AuditNameSource;
 import dev.isaacwell.kasl.member.internal.MemberAuditNames;
 import dev.isaacwell.kasl.member.internal.MemberDataSubjects;
@@ -490,13 +489,13 @@ class KaslMemberAutoConfiguration {
             DevelopmentSecrets.rejectInProduction(environment, property, value, DEVELOPMENT_PEPPER);
             if (value.length() < PEPPER_MIN_LENGTH) {
                 throw new IllegalStateException(property + "가 비었거나 " + PEPPER_MIN_LENGTH
-                        + "자보다 짧습니다. 변경하기 전에 " + PEPPER_PROPERTY + "로 쓰던 값을 그대로 넣으세요");
+                        + "자보다 짧습니다. 변경하기 전에 " + PEPPER_PROPERTY + "로 사용하던 값을 그대로 지정하세요");
             }
             String same = propertyByPepperId.putIfAbsent(PasswordHasher.pepperIdOf(value), property);
             if (same != null) {
                 throw new IllegalStateException(property + "와 " + same
                         + "에 같은 값이 들어 있습니다. 예전 페퍼에는 변경하기 전의 값을, " + PEPPER_PROPERTY
-                        + "에는 새로 만든 값을 넣으세요");
+                        + "에는 새로 만든 값을 지정하세요");
             }
         });
     }
@@ -637,7 +636,7 @@ class KaslMemberAutoConfiguration {
         URI configured = kaslProperties.site()
                 .baseUrl();
         if (configured == null && kaslProperties.environment() == KaslEnvironment.PRODUCTION) {
-            throw new IllegalStateException("kasl.site.base-url이 없습니다. 회원에게 보내는 메일의 링크를 만드는 데 필요하니 사이트 주소를 적으세요");
+            throw new IllegalStateException("kasl.site.base-url이 없습니다. 회원에게 보내는 메일의 링크를 만드는 데 필요하니 사이트 주소를 지정하세요");
         }
         String baseUrl = configured == null ? DEVELOPMENT_BASE_URL : configured.toString();
         return new MemberMails(composer, outbox, locales, messages, baseUrl.endsWith("/")
@@ -649,16 +648,13 @@ class KaslMemberAutoConfiguration {
     }
 
     /**
-     * 사이트 부가 정보의 등록. 분류하지 않은 칸이 있으면 여기서 예외가 나 앱이 시작하지 않는다.
+     * 사이트 부가 정보의 등록. 분류하지 않은 칸이나 지원하지 않는 타입의 칸이 있으면 여기서 예외가 나 앱이 시작하지 않는다.
      */
     @Bean
     MemberExtensions memberExtensions(ObjectProvider<MemberExtension<?>> extensions, Validator validator,
-            ObjectProvider<JsonMapper> mapper, MessageSource messages) {
+            MessageSource messages, KaslLocales locales) {
         return new MemberExtensions(extensions.orderedStream()
-                .toList(), validator,
-                mapper.getIfAvailable(() -> JsonMapper.builder()
-                        .build()),
-                messages);
+                .toList(), validator, messages, locales.defaultLocale());
     }
 
     @Bean
@@ -669,7 +665,7 @@ class KaslMemberAutoConfiguration {
         List<MemberConsentItem> all = new ArrayList<>(items.orderedStream()
                 .toList());
         all.addAll(extensions.consentItems());
-        // 회원이라는 사실만으로 민감정보가 드러나는 기관이면 별도 동의를 가입 때 받는다. 답을 모르면 그런 기관으로 다룬다.
+        // 회원이라는 사실만으로 민감정보가 드러나는 사이트이면 별도 동의를 가입 때 받는다. 답을 모르면 그런 사이트으로 다룬다.
         return new MemberConsents(jdbcClient, all, extensions.consentLabelArguments(), messages, clock, () -> {
             SiteLegalProfiles profiles = legal.getIfAvailable();
             return profiles == null || profiles.current()
@@ -706,7 +702,7 @@ class KaslMemberAutoConfiguration {
         return new MemberFormInquiries(members, replies, mails);
     }
 
-    /** 사이트의 기능이 활성 회원의 메일 주소와 가입 시각을 묻는 자리. */
+    /** 사이트의 기능이 회원의 메일 주소, 가입 시각, 지금 닉네임을 묻는 자리. */
     @Bean
     MemberLookup memberLookup(MemberRepository members, MemberMails mails) {
         return new ActiveMemberLookup(members, mails);
@@ -928,13 +924,13 @@ class KaslMemberAutoConfiguration {
     static void checkIdentitySettings(MemberProperties.Identity identity, KaslEnvironment environment) {
         if (identity.store()
                 .contains(MemberProperties.IdentityItem.CI)) {
-            throw new IllegalStateException("kasl.member.identity.store에 CI를 적을 수 없습니다. CI를 보관하는 기능은 "
+            throw new IllegalStateException("kasl.member.identity.store에 CI를 지정할 수 없습니다. CI를 보관하는 기능은 "
                     + "지원하지 않습니다");
         }
         String key = identity.diHmacKey();
         if (key == null || key.isBlank()) {
             if (environment == KaslEnvironment.PRODUCTION) {
-                throw new IllegalStateException(IDENTITY_KEY_PROPERTY + "가 없습니다. 본인인증을 쓰는 운영 환경에서는 꼭 "
+                throw new IllegalStateException(IDENTITY_KEY_PROPERTY + "가 없습니다. 본인인증을 사용하는 운영 환경에서는 꼭 "
                         + "있어야 합니다");
             }
         } else if (key.length() < PEPPER_MIN_LENGTH) {

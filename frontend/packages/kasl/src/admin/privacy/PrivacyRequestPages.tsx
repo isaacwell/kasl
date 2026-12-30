@@ -726,12 +726,7 @@ function IntakeForm({
           label: t(`kasl.privacyRequests.channel.${value}`),
         }))}
       />
-      <fieldset
-        className="flex flex-col gap-1.5"
-        aria-describedby={
-          errors.kinds === undefined ? kindsHelpId : `${kindsErrorId} ${kindsHelpId}`
-        }
-      >
+      <fieldset className="flex flex-col gap-1.5" aria-describedby={kindsHelpId}>
         <legend className={labelClass}>
           {t('kasl.privacyRequests.field.kinds')}
           <RequiredMark />
@@ -744,6 +739,7 @@ function IntakeForm({
             {...(index === 0 ? { inputRef: kindsRef } : {})}
             error={errors.kinds}
             errorAt={kindsErrorId}
+            announceError={index === 0}
             onChange={(checked) => {
               set('kinds')(
                 checked
@@ -1990,7 +1986,7 @@ function DecisionForm({
   );
 }
 
-/** 결과 통지: 알린 날과 방법. 적으면 종결하므로(민간 기관은 연락처 원문도 지운다) 확인 대화상자를 거친다 */
+/** 결과 통지: 알린 날과 방법. 적으면 종결하므로(민간 운영 주체은 연락처 원문도 지운다) 확인 대화상자를 거친다 */
 function NoticeForm({
   data,
   profile,

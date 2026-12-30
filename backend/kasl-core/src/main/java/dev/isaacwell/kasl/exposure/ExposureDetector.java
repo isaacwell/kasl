@@ -84,7 +84,7 @@ public class ExposureDetector {
 
     private static final int[] RESIDENT_WEIGHTS = {2, 3, 4, 5, 6, 7, 8, 9, 2, 3, 4, 5};
 
-    /** 허용 값으로 받지 않는 종류: 기관이 공개할 값이 아니다. */
+    /** 허용 값으로 받지 않는 종류: 운영 주체가 공개할 값이 아니다. */
     private static final Set<PersonalDataKind> NEVER_ALLOWED = EnumSet.of(PersonalDataKind.RESIDENT_NUMBER,
             PersonalDataKind.FOREIGNER_NUMBER, PersonalDataKind.PASSPORT_NUMBER, PersonalDataKind.DRIVER_LICENSE,
             PersonalDataKind.CARD_NUMBER);

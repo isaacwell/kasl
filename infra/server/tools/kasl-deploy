@@ -210,10 +210,10 @@ case "$action" in
         begin_work
         now_image="$(current_image "$release")"
         "$KASL_HOME/tools/maint" on "$site"
-        start_app_with "$target" || kasl_die "직전 이미지로도 앱이 시작되지 않습니다. 점검 모드는 켜 둡니다"
+        start_app_with "$target" || kasl_die "직전 이미지로도 앱이 시작되지 않습니다. 점검 모드는 활성화된 상태로 둡니다"
         printf 'IMAGE_APP=%s\n' "$now_image" >"$previous"
         record rollback "$target" "$(podman image inspect --format '{{.Id}}' "$target")"
-        kasl_info "$site: 앱을 $target 이미지로 되돌렸습니다. 확인한 뒤 점검 모드를 끄세요(maint off $site)"
+        kasl_info "$site: 앱을 $target 이미지로 되돌렸습니다. 확인한 뒤 점검 모드를 비활성화하세요(maint off $site)"
         ;;
 
     run)
@@ -257,7 +257,7 @@ case "$action" in
         declare -A db=()
         kasl_read_db_settings db "$site"
         if [[ "${db[DB_MODE]}" == external && -n "$db_image" ]]; then
-            kasl_die "외부 PostgreSQL(DB_MODE=external)에서는 --db-image를 쓰지 않습니다. DB 이미지와 pgaudit은 DBA가 맡습니다"
+            kasl_die "외부 PostgreSQL(DB_MODE=external)에서는 --db-image를 사용하지 않습니다. DB 이미지와 pgaudit은 DBA가 담당합니다"
         fi
 
         podman image exists "$image" || kasl_die "이미지가 서버에 없습니다: $image (먼저 kasl-deploy load를 실행하세요)"
@@ -291,7 +291,7 @@ case "$action" in
             record recovery-point "$image" ""
         fi
 
-        kasl_info "[2/6] 점검 모드 켜기 → 기존 앱 중지"
+        kasl_info "[2/6] 점검 모드 활성화 → 기존 앱 중지"
         "$KASL_HOME/tools/maint" on "$site"
         systemctl --user stop "$site-app.service" || true
 
@@ -302,7 +302,7 @@ case "$action" in
             mv -f "$db_image_env.tmp" "$db_image_env"
             "$KASL_HOME/tools/kasl-render" "$site" >/dev/null
             if ! systemctl --user restart "$site-db.service" || ! kasl_db_enable_pgaudit "$site" "${db[DB_ROLE_OPS]}"; then
-                kasl_warn "새 DB 이미지로 DB가 시작되지 않았거나 pgaudit을 켜지 못했습니다. 직전 DB 이미지로 되돌립니다"
+                kasl_warn "새 DB 이미지로 DB가 시작되지 않았거나 pgaudit을 활성화하지 못했습니다. 직전 DB 이미지로 되돌립니다"
                 if [[ -r "$db_image_env.prev" ]]; then
                     mv -f "$db_image_env.prev" "$db_image_env"
                 else
@@ -313,7 +313,7 @@ case "$action" in
                 if [[ -n "$old_image" ]]; then
                     start_app_with "$old_image" || kasl_warn "직전 이미지로도 앱이 시작되지 않습니다"
                 fi
-                kasl_die "배포에 실패했습니다(DB 이미지). 점검 모드는 켜 둡니다. 확인한 뒤 maint off $site 를 실행하세요"
+                kasl_die "배포에 실패했습니다(DB 이미지). 점검 모드는 활성화된 상태로 둡니다. 확인한 뒤 maint off $site 를 실행하세요"
             fi
             record db-image "$db_image" "$db_image_id"
         fi
@@ -349,7 +349,7 @@ case "$action" in
             else
                 "$KASL_HOME/tools/kasl-render" "$site" >/dev/null
             fi
-            kasl_die "배포에 실패했습니다(스키마 변경). 점검 모드는 켜 둡니다. 확인한 뒤 maint off $site 를 실행하세요"
+            kasl_die "배포에 실패했습니다(스키마 변경). 점검 모드는 활성화된 상태로 둡니다. 확인한 뒤 maint off $site 를 실행하세요"
         fi
         : >"$state_dir/migrate.env"
 
@@ -360,7 +360,7 @@ case "$action" in
                 kasl_warn "새 앱이 시작되지 않습니다. 직전 이미지로 되돌립니다(스키마는 그대로 둡니다)"
                 start_app_with "$old_image" || kasl_warn "직전 이미지로도 앱이 시작되지 않습니다"
             fi
-            kasl_die "배포에 실패했습니다(앱 시작). 점검 모드는 켜 둡니다. 확인한 뒤 maint off $site 를 실행하세요"
+            kasl_die "배포에 실패했습니다(앱 시작). 점검 모드는 활성화된 상태로 둡니다. 확인한 뒤 maint off $site 를 실행하세요"
         fi
         if [[ -n "$old_image" && "$old_image" != "$image" ]]; then
             printf 'IMAGE_APP=%s\n' "$old_image" >"$previous"
@@ -374,14 +374,14 @@ case "$action" in
         mapfile -t old_images < <(podman images --sort created --format '{{.Repository}}:{{.Tag}}' "$repository" | tail -n +4)
         for old in "${old_images[@]}"; do
             [[ "$old" == "$image" || "$old" == "$old_image" ]] && continue
-            podman image rm "$old" >/dev/null 2>&1 || kasl_warn "이미지를 지우지 못했습니다: $old"
+            podman image rm "$old" >/dev/null 2>&1 || kasl_warn "이미지를 삭제하지 못했습니다: $old"
         done
         # 배포 직후 컨테이너 이미지 저장소 검사를 부른다(호스트의 경로 감시 유닛이 이 파일을 본다)
         date -u +%Y-%m-%dT%H:%M:%SZ >"$site_dir/status/.deployed"
 
         cat <<EOF2
 
-$site: 배포했습니다. 점검 모드는 켜져 있습니다.
+$site: 배포했습니다. 점검 모드는 활성화되어 있습니다.
 
   이미지   $image
 
@@ -390,7 +390,7 @@ $site: 배포했습니다. 점검 모드는 켜져 있습니다.
      점검 모드를 건너뛰고, 관리자 로그인도 됩니다.
      유효 시간(--valid-for=2h)과 이름(--label=…)을 정할 수 있습니다.
        kasl-cmd $site issue-preview-link --reason="배포 확인"
-  2. 이상이 없으면 점검 모드를 끕니다.
+  2. 이상이 없으면 점검 모드를 비활성화합니다.
        maint off $site
   3. 문제가 있으면 직전 이미지로 되돌립니다.
        kasl-deploy rollback $site

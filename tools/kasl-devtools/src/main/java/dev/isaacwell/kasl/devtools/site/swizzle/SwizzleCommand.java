@@ -30,7 +30,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  */
 public final class SwizzleCommand implements Command {
 
-    static final String USAGE = "사용법: ./kasl site customize [<부품> --wrap|--copy]   (인자가 없으면 꺼낼 수 있는 부품의 목록)";
+    static final String USAGE = "사용법: ./kasl site customize [<부품> --wrap|--copy]   (인자가 없으면 추출할 수 있는 부품의 목록)";
 
     @Override
     public String name() {
@@ -88,7 +88,8 @@ public final class SwizzleCommand implements Command {
                         .toString()
                         .replace('\\', '/') + " (" + id + " " + mode + ", KASL " + manifest.version() + ")");
         context.out()
-                .println(GuideText.fold("첫 줄의 kasl-swizzled 표시는 지우지 마세요: ./kasl upgrade가 꺼낸 버전과 새 버전의 차이를 보일 때 씁니다"));
+                .println(GuideText
+                        .fold("첫 줄의 kasl-swizzled 표시는 삭제하지 마세요: ./kasl upgrade가 추출한 버전과 새 버전의 차이를 표시할 때 사용합니다"));
         return Exit.OK;
     }
 
@@ -101,7 +102,7 @@ public final class SwizzleCommand implements Command {
         if (!entry.modes()
                 .contains(mode)) {
             throw DevToolException
-                    .fail(id + "은 --" + mode + "로 복사할 수 없습니다 (쓸 수 있는 것: " + String.join(", ", entry.modes())
+                    .fail(id + "은 --" + mode + "로 복사할 수 없습니다 (사용할 수 있는 것: " + String.join(", ", entry.modes())
                             + ")");
         }
         String sourcePath = mode.equals("wrap") ? entry.wrapTemplate() : entry.source();
@@ -119,7 +120,7 @@ public final class SwizzleCommand implements Command {
             throw DevToolException.fail("swizzle.json의 대상이 frontend/ 밖입니다: " + entry.target());
         }
         if (Files.exists(target)) {
-            throw DevToolException.fail("이미 있습니다: " + entry.target() + " (다시 복사하려면 먼저 지우거나 옮기세요)");
+            throw DevToolException.fail("이미 있습니다: " + entry.target() + " (다시 복사하려면 먼저 삭제하거나 이동하세요)");
         }
         String content = Files.readString(source, StandardCharsets.UTF_8)
                 .replace("\r\n", "\n");
@@ -134,7 +135,7 @@ public final class SwizzleCommand implements Command {
 
     private static void list(Context context, SwizzleManifest manifest) {
         context.out()
-                .println("꺼낼 수 있는 부품 (KASL " + manifest.version() + "):");
+                .println("추출할 수 있는 부품 (KASL " + manifest.version() + "):");
         for (SwizzleManifest.Entry entry : manifest.entries()) {
             context.out()
                     .println("  " + entry.id() + "  --" + String.join("|--", entry.modes()) + "  → " + entry.target());

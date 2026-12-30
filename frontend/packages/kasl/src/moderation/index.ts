@@ -36,7 +36,6 @@ export {
   type CopyrightPageClassNames,
   type CopyrightPageOptions,
   COPYRIGHT_AGENT_URL,
-  COPYRIGHT_PATH,
   CopyrightPage,
-  createCopyrightRoutes,
 } from './CopyrightPage.tsx';
+export { COPYRIGHT_PATH, createCopyrightRoutes } from './routes.tsx';

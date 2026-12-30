@@ -72,7 +72,7 @@ public class RetentionHoldTargets implements RetentionHoldTargetFinder {
                         .ifPresent(RetentionHoldTargetSearch::verify);
             } catch (IllegalStateException e) {
                 throw new IllegalStateException("자동 삭제 보류의 종류 " + type.type()
-                        + "의 대상 찾기(RetentionHoldTargetSearch)를 쓸 수 없습니다. " + e.getMessage(), e);
+                        + "의 대상 찾기(RetentionHoldTargetSearch)를 사용할 수 없습니다. " + e.getMessage(), e);
             }
         }
     }
@@ -89,8 +89,8 @@ public class RetentionHoldTargets implements RetentionHoldTargetFinder {
         Set<String> types = new HashSet<>(Set.of(RetentionHoldOperations.ACCESS_LOG_TYPE));
         for (RetentionHoldType type : registered) {
             if (!types.add(type.type())) {
-                throw new IllegalStateException("같은 이름의 자동 삭제 보류 종류가 두 번 등록됐거나 KASL이 쓰는 이름입니다: " + type.type()
-                        + ". RetentionHoldType 빈마다 다른 이름을 쓰세요");
+                throw new IllegalStateException("같은 이름의 자동 삭제 보류 종류가 두 번 등록됐거나 KASL이 사용하는 이름입니다: " + type.type()
+                        + ". RetentionHoldType 빈마다 다른 이름을 사용하세요");
             }
         }
     }

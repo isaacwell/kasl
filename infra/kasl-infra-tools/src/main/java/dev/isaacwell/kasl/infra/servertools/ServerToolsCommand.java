@@ -202,7 +202,7 @@ public final class ServerToolsCommand implements Command {
         if (!recorded.setupPresent()) {
             out.println("\n서버에 기록이 없습니다. 처음 설치합니다(기록: " + server.kind() + ").");
         } else if (changes.isEmpty()) {
-            out.println("\n서버의 기록과 같습니다. 서버 도구만 바꿉니다.");
+            out.println("\n서버의 기록과 같습니다. 서버 도구만 교체합니다.");
         } else {
             Map<String, String> expected = SetupArgs.expectedRecord(site, server);
             out.println("\n서버의 기록과 이 PC의 서버 파일(" + ServersConf.display(server.alias()) + ")이 다릅니다:");
@@ -211,17 +211,17 @@ public final class ServerToolsCommand implements Command {
                         shown(String.valueOf(expected.get(key)))));
             }
             out.println(new GuideText().blank()
-                    .text("다른 운영자가 서버를 바꿨다면 서버의 값을 받으세요.")
+                    .text("다른 운영자가 서버를 변경했다면 서버의 값을 받으세요.")
                     .command("./kasl ops add server --from-server " + server.display())
-                    .text("이 파일의 값으로 서버를 바꾸려면 바꿀 이름을 모두 입력하세요.")
+                    .text("이 파일의 값으로 서버를 변경하려면 변경할 이름을 모두 입력하세요.")
                     .command(String.join(" ", changes))
                     .blank());
             if (install.yes()) {
-                throw InstallArgs.die("서버의 기록과 다른 값이 있어 --yes로 진행하지 않습니다. --yes 없이 실행해 바꿀 이름을 입력하세요");
+                throw InstallArgs.die("서버의 기록과 다른 값이 있어 --yes로 진행하지 않습니다. --yes 없이 실행해 변경할 이름을 입력하세요");
             }
             if (terminal) {
                 context.err()
-                        .print("바꿀 이름: ");
+                        .print("변경할 이름: ");
                 context.err()
                         .flush();
             }
@@ -277,7 +277,7 @@ public final class ServerToolsCommand implements Command {
                 .command(InstallArgs.EXTRACT)
                 .command(setupCommand(setupArgs))
                 .blank()
-                .text("server-setup은 서버의 OS 설정을 바꿉니다. 같은 값으로 다시 실행해도 결과가 같습니다.")
+                .text("server-setup은 서버의 OS 설정을 변경합니다. 같은 값으로 다시 실행해도 결과가 같습니다.")
                 .text("root 작업까지 하는 운영자만 실행할 수 있습니다(sudo 비밀번호를 묻습니다). 서비스 작업 운영자라면 그 운영자에게 맡기세요.")
                 .blank()
                 .toString()
@@ -294,7 +294,7 @@ public final class ServerToolsCommand implements Command {
                 .resolve(SITE_BUNDLE);
     }
 
-    private static String bundleHint() {
+    static String bundleHint() {
         return "./kasl이 Gradle의 installKaslDev로 kaslVersion과 같은 버전을 받아 둡니다. 실행 스크립트(./kasl)로 실행하세요";
     }
 }

@@ -14,14 +14,17 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.context.MessageSource;
 
 /**
- * 초안에 적는 다른 설정의 값(접근통제 설정, 근무 시간, 기관의 법적 성격). 이미 사이트에 있는 값은 묻지 않고 "이미 정한 항목"에 보인다: 답으로 다르게 적을 수 있으면 문서가 실제 동작과 어긋난다.
+ * 초안에 적는 다른 설정의 값(접근통제 설정, 근무 시간, 운영 주체의 법적 성격). 이미 사이트에 있는 값은 묻지 않고 "이미 정한 항목"에 보인다: 답으로 다르게 적을 수 있으면 문서가 실제 동작과 어긋난다.
  *
  * <p>
  * 값은 사실({@link PolicyFact})에서 읽는다: 원래 설정이 바뀌면 시행 중인 문서에 "갱신 필요"도 함께 뜬다.
  */
 public final class PolicyImports {
 
-    /** 사실: 정보보호 최고책임자 지정·신고 대상인지(설정 파일 {@code kasl.legal.ciso}의 값, {@code CisoDesignation}의 소문자). */
+    /**
+     * 사실: 정보보호 최고책임자의 지정·신고(설정 파일 {@code kasl.legal.ciso}의 값, {@code CisoDesignation}의 소문자). 제공자가 아니라는 답이 다른 답과 어긋나
+     * 정보통신서비스 제공자로 다루면 {@link #PROVIDER}다.
+     */
     public static final String FACT_CISO = "legal.ciso";
 
     /** 사실: "관리자 접속은 국내 IP만" 설정({@code true}·{@code false}). */
@@ -31,7 +34,7 @@ public final class PolicyImports {
     public static final String FACT_ADMIN_ALLOW_ONLY = "access.admin-allow-only";
 
     /**
-     * 사실: 지금 적용 중인 기관 근무 시간. 판정하지 않으면 {@code off}, 아니면 {@code <요일>=HH:mm-HH:mm}을 쉼표로 잇고(쉬는 요일은 빠진다) 끝에
+     * 사실: 지금 적용 중인 근무 시간. 판정하지 않으면 {@code off}, 아니면 {@code <요일>=HH:mm-HH:mm}을 쉼표로 잇고(쉬는 요일은 빠진다) 끝에
      * {@code ;holidays-off} 또는 {@code ;holidays-on}.
      */
     public static final String FACT_WORK_HOURS = "review.work-hours";
@@ -53,7 +56,7 @@ public final class PolicyImports {
             FACT_TRAINING_METHODS);
 
     /** 14호 침해사고 신고 대상인지: 정보통신서비스 제공자, 제공자가 아님. */
-    static final String PROVIDER = "provider";
+    public static final String PROVIDER = "provider";
 
     public static final String NOT_PROVIDER = "not-provider";
 
@@ -126,7 +129,7 @@ public final class PolicyImports {
     }
 
     /**
-     * 근무 시간의 글: 같은 시간인 이어진 요일을 묶는다(예: "월~금 09:00~18:00, 토·일은 쉬는 날, 공휴일과 기관 휴무일은 근무 시간 외").
+     * 근무 시간의 글: 같은 시간인 이어진 요일을 묶는다(예: "월~금 09:00~18:00, 토·일은 쉬는 날, 공휴일과 자체 휴무일은 근무 시간 외").
      */
     static @Nullable String workHours(@Nullable String fact, MessageSource messages) {
         if (fact == null) {

@@ -81,7 +81,7 @@ public record ReviewSettings(List<MonthDay> accountReviewDates, Period accountRe
             dates = parseDates(accountReview.dates());
         } catch (IllegalArgumentException e) {
             throw new IllegalStateException(
-                    "kasl.account-review.dates의 값이 잘못됐습니다(MM-dd, 2월 29일은 쓸 수 없습니다): " + accountReview.dates(), e);
+                    "kasl.account-review.dates의 값이 잘못됐습니다(MM-dd, 2월 29일은 사용할 수 없습니다): " + accountReview.dates(), e);
         }
         if (anomaly.workStartHour() >= anomaly.workEndHour()) {
             throw new IllegalStateException("kasl.review.anomaly.work-start-hour는 work-end-hour보다 앞이어야 합니다");

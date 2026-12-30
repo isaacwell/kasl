@@ -362,7 +362,7 @@ class MasterKeyRotationTest {
             // Given
             createDocument();
             sealVaultWith(OLD);
-            String subject = "예전 마스터 키를 지워도 됩니다";
+            String subject = "예전 마스터 키를 삭제해도 됩니다";
 
             // When
             rekeying.rekey();
@@ -394,7 +394,7 @@ class MasterKeyRotationTest {
             again.rekey();
 
             // Then
-            assertThat(opsMails("예전 마스터 키를 지워도 됩니다")).hasSize(2)
+            assertThat(opsMails("예전 마스터 키를 삭제해도 됩니다")).hasSize(2)
                     .last()
                     .asString()
                     .contains(ServerKeys.keyIdOf(NEW));
@@ -426,7 +426,7 @@ class MasterKeyRotationTest {
             assertThat(opsMails("마스터 키로 열리지 않는 값이 있습니다")).singleElement()
                     .asString()
                     .contains("암호화 보관 서류 1건", ServerKeys.keyIdOf(OLD));
-            assertThat(opsMails("예전 마스터 키를 지워도 됩니다")).isEmpty();
+            assertThat(opsMails("예전 마스터 키를 삭제해도 됩니다")).isEmpty();
             assertThat(auditCount(SecurityAuditAction.MASTER_KEY_REKEY.code())).isEqualTo(1);
         }
 
@@ -474,7 +474,7 @@ class MasterKeyRotationTest {
 
             // Then
             assertThat(keyIds()).containsExactly(ServerKeys.keyIdOf(NEW));
-            assertThat(opsMails("예전 마스터 키를 지워도 됩니다")).isEmpty();
+            assertThat(opsMails("예전 마스터 키를 삭제해도 됩니다")).isEmpty();
         }
     }
 
@@ -566,7 +566,7 @@ class MasterKeyRotationTest {
 
             // Then
             assertThat(logged()).contains("마스터 키: 지금 " + ServerKeys.keyIdOf(NEW) + ", 예전 [" + ServerKeys
-                    .keyIdOf(OLD) + "(20261224): 남은 값 1건]", "(20261224): 남은 값 없음, 지워도 됩니다]");
+                    .keyIdOf(OLD) + "(20261224): 남은 값 1건]", "(20261224): 남은 값 없음, 삭제해도 됩니다]");
         }
     }
 
@@ -668,7 +668,7 @@ class MasterKeyRotationTest {
             createRekeying(keys, email).rekey();
 
             // Then
-            assertThat(opsMails("예전 마스터 키를 지워도 됩니다")).isEmpty();
+            assertThat(opsMails("예전 마스터 키를 삭제해도 됩니다")).isEmpty();
         }
     }
 }

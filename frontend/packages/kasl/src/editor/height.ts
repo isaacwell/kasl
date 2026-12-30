@@ -1,11 +1,15 @@
 import type { Editor } from '@tiptap/core';
 import { NodeSelection } from '@tiptap/pm/state';
+import { visibleTop } from '../headless/a11y/visible-top.ts';
 
 /**
  * 스크롤해 보일 때 가장자리에 남기는 자리(px). 틀은 `editor.css`의 위아래 여백 2rem의 반이고, 커서는 편집 영역의 안쪽 여백과 같다.
  * ProseMirror의 `scrollMargin`에도 쓴다
  */
 export const SCROLL_MARGIN = 16;
+
+/** 편집기 틀의 위아래 테두리(px, `editor.css`) */
+const FRAME_BORDER = 2;
 
 /**
  * 편집기 틀이 창보다 높아지지 않게 하는 데 쓰는 높이를 재어 CSS 변수로 넣는다(한도의 셈과 이유는 `editor.css`에 있다).
@@ -43,7 +47,10 @@ export function trackEditorHeight(
     keepCaret?.();
     // 새로 열린 줄은 도구 모음 아래에 있다. 도구 모음이 창 밖이면 열어도 보이지 않으므로 함께 보이게 한다
     if (keepCaret !== undefined) revealTools(editor);
-    if (opened > extra && bottomBefore <= window.innerHeight) revealBottom(frame);
+    // 틀의 안쪽 여백과 테두리만 창 밖이었으면 맨 아래 줄은 보이던 것이다
+    if (opened > extra && bottomBefore - SCROLL_MARGIN - FRAME_BORDER <= window.innerHeight) {
+      revealBottom(frame);
+    }
     extra = opened;
   };
   measure();
@@ -90,7 +97,8 @@ function caretKeeper({ view, state }: Editor): () => void {
  */
 function revealBottom(frame: HTMLElement): void {
   const { top, bottom } = frame.getBoundingClientRect();
-  const above = (frame.parentElement?.getBoundingClientRect().top ?? top) - SCROLL_MARGIN;
+  const above =
+    (frame.parentElement?.getBoundingClientRect().top ?? top) - visibleTop() - SCROLL_MARGIN;
   if (bottom <= window.innerHeight || above <= 0) return;
   window.scrollBy({
     top: Math.min(bottom - window.innerHeight + SCROLL_MARGIN, above),
@@ -99,16 +107,18 @@ function revealBottom(frame: HTMLElement): void {
 }
 
 /**
- * 도구 모음이 창 위로 나가 있으면 편집기 틀의 처음을 창에 맞춘다. 커서를 보이게 스크롤하기 직전에 부른다. 틀이 창보다 높지 않으므로
+ * 도구 모음이 창 위로(고정한 머리글 밑으로) 나가 있으면 편집기 틀의 처음을 창에 맞춘다. 커서를 보이게 스크롤하기 직전에 부른다. 틀이 창보다 높지 않으므로
  * 그 뒤에는 도구 모음과 커서가 함께 보인다. 한도를 두지 않은 낮은 창에서 틀이 창보다 높으면 두 가지를 함께 보일 수 없어 그대로 둔다.
  */
 export function revealTools({ view }: Pick<Editor, 'view'>): void {
   const frame = view.dom.closest('.kasl-editor-frame');
   // 틀 위의 "작성할 자리" 줄까지 함께 보인다
   const top = frame?.parentElement?.getBoundingClientRect().top;
-  if (frame === null || top === undefined || top >= 0) return;
-  if (frame.getBoundingClientRect().bottom - top + SCROLL_MARGIN > window.innerHeight) return;
-  window.scrollBy({ top: top - SCROLL_MARGIN, behavior: 'instant' });
+  const edge = visibleTop();
+  if (frame === null || top === undefined || top >= edge) return;
+  if (frame.getBoundingClientRect().bottom - top + SCROLL_MARGIN > window.innerHeight - edge)
+    return;
+  window.scrollBy({ top: top - edge - SCROLL_MARGIN, behavior: 'instant' });
 }
 
 /**
@@ -123,7 +133,7 @@ export function showSelection({ view, state }: Editor): void {
     node instanceof Element ? node.getBoundingClientRect() : view.coordsAtPos(selection.head);
   const area = view.dom.getBoundingClientRect();
   view.dom.scrollTop += distance(rect(), area.top, area.bottom);
-  window.scrollBy({ top: distance(rect(), 0, window.innerHeight), behavior: 'instant' });
+  window.scrollBy({ top: distance(rect(), visibleTop(), window.innerHeight), behavior: 'instant' });
 }
 
 /** 상자를 위아래 경계 안에 들이려면 스크롤할 거리. 이미 들어 있으면 0이고, 경계보다 높은 상자(큰 이미지)는 처음부터 보인다 */

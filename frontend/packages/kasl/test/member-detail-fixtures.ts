@@ -1,0 +1,47 @@
+import type { MemberDetail } from '../src/member/admin/index.ts';
+
+/** 회원 상세(`GET /api/admin/members/{id}`)의 가짜 응답. 처음 값은 가입 승인을 기다리는 회원이다 */
+export const memberDetail = (overrides: Partial<MemberDetail> = {}): MemberDetail => ({
+  id: 2,
+  email: 'lee.wait@example.com',
+  nickname: '이대기',
+  locale: 'ko',
+  status: 'APPROVAL_PENDING',
+  statusChangedAt: '2026-10-01T00:00:00Z',
+  lockedUntil: null,
+  emailVerifiedAt: '2026-10-01T00:01:00Z',
+  createdAt: '2026-10-01T00:00:00Z',
+  lastLoginAt: null,
+  policyVersion: '2',
+  terms: {
+    agreedVersion: 1,
+    agreedAt: '2026-10-01T00:00:00Z',
+    agreementRequired: false,
+    previousAgreements: [],
+    currentVersion: 1,
+  },
+  dormantNoticeAt: null,
+  consents: [],
+  extensions: {
+    profile: {
+      affiliation: '중앙 지회',
+      region: 'BUSAN',
+      joined: '2020-03-01',
+      term: 1200,
+      mentor: true,
+      position: '총무',
+    },
+  },
+  unreadableExtensions: [],
+  version: 3,
+  guardian: null,
+  purgeCheck: 'FREE',
+  approvalExpiresAt: '2026-10-31T00:00:00Z',
+  guardianConsentAvailable: true,
+  guardianDeadlineMinutes: 5 * 24 * 60,
+  suspendedAt: null,
+  identityCheck: false,
+  termination: { periodDays: 30, suspendedDays: null, passed: false },
+  twoStepEnabledAt: null,
+  ...overrides,
+});

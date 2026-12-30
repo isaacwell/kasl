@@ -15,6 +15,7 @@ import { ToggleButtonDemo } from './ToggleButtonDemo.tsx';
 import { CarouselDemo } from './CarouselDemo.tsx';
 import { ChatBubbleDemo } from './ChatBubbleDemo.tsx';
 import { SpinbuttonDemo } from './SpinbuttonDemo.tsx';
+import { DateFieldDemo } from './DateFieldDemo.tsx';
 import { NumberFieldDemo } from './NumberFieldDemo.tsx';
 import { SliderDemo } from './SliderDemo.tsx';
 import { MeterDemo } from './MeterDemo.tsx';
@@ -87,6 +88,8 @@ export const COMPONENT_DEMOS: readonly ComponentDemo[] = [
   { id: 'character-count', title: '글자 수', Demo: CharacterCountDemo },
   // 폼 부품: 숫자만 받고 천 단위 쉼표를 넣는 칸
   { id: 'number-field', title: '수 입력란', Demo: NumberFieldDemo },
+  // 폼 부품: 브라우저의 날짜 입력에 다 입력하지 않은 칸의 알림을 더한 칸
+  { id: 'date-field', title: '날짜 입력란', Demo: DateFieldDemo },
   // 폼 부품: 레이블 옆 (?)와 [관련 법령]을 펼치는 자리
   { id: 'field-help', title: '칸의 도움말', Demo: FieldHelpDemo },
 ];

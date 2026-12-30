@@ -114,7 +114,7 @@ public final class SettingKey<T> {
     public static <T> Builder<T> builder(String name, SettingType<T> type, T defaultValue) {
         if (!NAME_PATTERN.matcher(name)
                 .matches()) {
-            throw new IllegalArgumentException("설정 키 이름은 소문자·숫자와 점·붙임표만 쓸 수 있습니다: " + name);
+            throw new IllegalArgumentException("설정 키 이름은 소문자·숫자와 점·붙임표만 사용할 수 있습니다: " + name);
         }
         return new Builder<>(name, type, defaultValue);
     }
@@ -490,8 +490,8 @@ public final class SettingKey<T> {
             if (SettingType.JSON_FORMAT.equals(type.format()) && screen == null && form == null && !internal) {
                 // 사이트 설정 화면은 json 형식의 입력 칸을 그리지 않는다. 그대로 두면 관리자가 고칠 곳이 없다
                 throw new IllegalArgumentException("설정 키의 형식을 사이트 설정 화면이 그릴 수 없습니다: " + name
-                        + ". 고치는 화면이 있으면 screen(\"/화면 주소\"), 코드만 쓰는 값이면 internal()을 적으세요. "
-                        + "SettingTypes의 형식을 쓰면 입력 칸이 저절로 생깁니다.");
+                        + ". 수정하는 화면이 있으면 screen(\"/화면 주소\"), 코드만 사용하는 값이면 internal()을 지정하세요. "
+                        + "SettingTypes의 형식을 사용하면 입력란이 자동으로 생깁니다.");
             }
             if (key.validate(defaultValue) != null) {
                 throw new IllegalArgumentException("설정 키의 기본값이 자기 검증을 통과하지 못합니다: " + name);

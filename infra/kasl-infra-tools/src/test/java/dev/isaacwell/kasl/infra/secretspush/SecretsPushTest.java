@@ -126,9 +126,9 @@ class SecretsPushTest {
             assertThat(cli.yubikey()).isNull();
             assertThat(cli.keyFile()).isNull();
             assertThatThrownBy(() -> parse("t", "--no-yubikey", "--yubikey", "2"))
-                    .hasMessage("오류: --yubikey와 --no-yubikey를 함께 쓸 수 없습니다");
+                    .hasMessage("오류: --yubikey와 --no-yubikey를 함께 사용할 수 없습니다");
             assertThatThrownBy(() -> parse("t", "--key-file", "k", "--no-key-file"))
-                    .hasMessage("오류: --key-file과 --no-key-file을 함께 쓸 수 없습니다");
+                    .hasMessage("오류: --key-file과 --no-key-file을 함께 사용할 수 없습니다");
         }
 
         @Test
@@ -422,7 +422,7 @@ class SecretsPushTest {
             // When, Then
             assertThatThrownBy(() -> push(io, new ByteArrayOutputStream(), "prod"))
                     .hasMessageStartingWith(
-                            "오류: 보관소에서 값을 고르지 못했습니다. 서버에는 아무것도 넣지 않았습니다:\n  그룹 demo/prod에 없는 항목: a.two");
+                            "오류: 보관소에서 값을 선택하지 못했습니다. 서버에는 아무것도 등록하지 않았습니다:\n  그룹 demo/prod에 없는 항목: a.two");
             assertThat(io.calls).noneMatch(call -> call.startsWith("send"));
         }
 
@@ -457,7 +457,7 @@ class SecretsPushTest {
             // Then
             assertThat(code).isZero();
             assertThat(io.calls).hasSize(1);
-            assertThat(out.toString(StandardCharsets.UTF_8)).contains("서버에 넣을 비밀 값이 없습니다(모두 있습니다)");
+            assertThat(out.toString(StandardCharsets.UTF_8)).contains("서버에 등록할 비밀 값이 없습니다(모두 있습니다)");
         }
     }
 }

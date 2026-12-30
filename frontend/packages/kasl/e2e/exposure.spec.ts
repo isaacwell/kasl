@@ -120,7 +120,7 @@ test.describe('개인정보 노출 점검 화면', () => {
     await expect(main(page)).toContainText('첨부 파일의 내용은 검사하지 않습니다.');
     const row = findings(page).getByRole('row', { name: /봉사자 명단 안내/ });
     await expect(row).toContainText('본문: 주민등록번호 3건(확실)');
-    await expect(row).toContainText('본문: 전화번호 6건(확실, 명단으로 보임)');
+    await expect(row).toContainText('본문: 전화번호 6건(확실, 명단으로 표시됨)');
   });
 
   test('[가리기]와 [되돌리기], 이유를 꼭 적는 [문제없음]', async ({ page }) => {
@@ -133,7 +133,7 @@ test.describe('개인정보 노출 점검 화면', () => {
     // 숨긴 동안 작성자가 고칠 수 있게 자리와 이유가 남으므로 없앨 글은 삭제하라고 알린다
     await expect(hide).toContainText('광고처럼 없앨 글은 숨기지 말고 삭제해 주세요.');
     await expect(hide).toContainText(
-      '숨긴 때부터 30일 안에 삭제, 고친 뒤 공개, 숨김 해제 가운데 하나를 꼭 선택해야 합니다.',
+      '숨긴 때부터 30일 안에 삭제, 수정한 뒤 공개, 숨김 해제 가운데 하나를 꼭 선택해야 합니다.',
     );
     await hide.getByRole('button', { name: '숨김' }).click();
     // 이어서 할 일과 기한을 함께 알린다
@@ -184,7 +184,7 @@ test.describe('개인정보 노출 점검 화면', () => {
     await dismiss.getByRole('button', { name: '문제없음' }).click();
     await expect(dismiss).toContainText('사유를 입력해 주세요.');
     await expect(dismiss.getByRole('textbox', { name: /판단한 이유/ })).toBeFocused();
-    await page.keyboard.type('기관의 공개 후원 계좌');
+    await page.keyboard.type('공개한 후원 계좌');
     await dismiss.getByRole('button', { name: '문제없음' }).click();
     await expect(actionStatus(page, '"댓글 3번"을 문제없음으로 처리했습니다.')).toBeVisible();
     await expect(findings(page).getByRole('row', { name: /댓글 3번/ })).toHaveCount(0);
@@ -235,11 +235,11 @@ test.describe('개인정보 노출 점검 화면', () => {
     // 작성자가 고쳐 확인을 기다리는 글은 "숨김" 상태의 목록에 없으므로 따로 세어 알리고, 그 목록으로 가는 버튼을 둔다
     await page.goto('/exposure');
     await expect(findings(page)).toContainText(
-      '숨긴 뒤에 작성자가 고친 글 2건은 관리자의 확인을 기다립니다.',
+      '숨긴 뒤에 작성자가 수정한 글 2건은 관리자의 확인을 기다립니다.',
     );
-    await findings(page).getByRole('button', { name: '작성자가 고친 글 보기' }).click();
+    await findings(page).getByRole('button', { name: '작성자가 수정한 글 보기' }).click();
     await expect(main(page).getByRole('combobox', { name: '처리 상태' })).toContainText(
-      '작성자가 고침',
+      '작성자가 수정함',
     );
     await expect(findings(page).locator('tbody').getByRole('row')).toHaveCount(2);
     await expect(findings(page).locator('caption')).toBeFocused();
@@ -248,7 +248,7 @@ test.describe('개인정보 노출 점검 화면', () => {
   test('허용 값을 더하고 지운다', async ({ page }) => {
     await openLoggedIn(page, '/exposure');
     const allowed = main(page).getByRole('table', { name: '허용 값' });
-    await expect(allowed).toContainText('기관 대표번호');
+    await expect(allowed).toContainText('대표번호');
 
     const dialog = await openAdd(page, '허용 값 추가');
     await dialog.getByRole('button', { name: '허용 값 추가' }).click();
@@ -362,7 +362,7 @@ test.describe('숨긴 글의 처리 기한', () => {
     await expect(main(page)).toContainText('처리 기한이 지난 글·댓글이 2건 있습니다.');
   });
 
-  for (const choice of ['삭제', '고친 뒤 공개']) {
+  for (const choice of ['삭제', '수정한 뒤 공개']) {
     test(`관리 화면이 있는 글의 "${choice}"는 그 글의 관리 화면으로 간다`, async ({ page }) => {
       await openLoggedIn(page, '/exposure');
       await showOverdue(page);
@@ -430,7 +430,7 @@ test.describe('숨긴 글의 처리 기한', () => {
     await expect(row(page, /모임 연락처/)).toBeVisible();
   });
 
-  test('처리 중인 신고가 있는 글은 "삭제"를, 작성자만 고치는 글은 "고친 뒤 공개"를 고를 수 없고 이유를 보인다', async ({
+  test('처리 중인 신고가 있는 글은 "삭제"를, 작성자만 고치는 글은 "수정한 뒤 공개"를 고를 수 없고 이유를 보인다', async ({
     page,
   }) => {
     await openLoggedIn(page, '/exposure');
@@ -440,9 +440,9 @@ test.describe('숨긴 글의 처리 기한', () => {
       '이 글이나 이 글의 댓글에 처리 중인 신고가 있어 삭제할 수 없습니다. 신고를 먼저 처리해 주세요.',
     );
     await expect(decide(page)).toContainText(
-      '이 글은 작성자만 고칠 수 있어 아직 선택할 수 없습니다.',
+      '이 글은 작성자만 수정할 수 있어 아직 선택할 수 없습니다.',
     );
-    for (const name of ['삭제', '고친 뒤 공개']) {
+    for (const name of ['삭제', '수정한 뒤 공개']) {
       const radio = decide(page).getByRole('radio', { name });
       await expect(radio).toHaveAttribute('aria-disabled', 'true');
       await radio.click({ force: true });
@@ -470,16 +470,16 @@ test.describe('숨긴 글의 처리 기한', () => {
     );
   });
 
-  test('작성자가 고친 글은 "고친 뒤 공개"로 바로 다시 공개한다', async ({ page }) => {
+  test('작성자가 고친 글은 "수정한 뒤 공개"로 바로 다시 공개한다', async ({ page }) => {
     await openLoggedIn(page, '/exposure');
     await showSoon(page);
     await rowAction(page, findings(page), '댓글 8번', '처리 정하기');
-    await decide(page).getByRole('radio', { name: '고친 뒤 공개' }).check();
+    await decide(page).getByRole('radio', { name: '수정한 뒤 공개' }).check();
     await decide(page).getByRole('button', { name: '선택한 대로 진행' }).click();
     await expect(
       actionStatus(
         page,
-        '"댓글 8번"을 다시 공개했습니다. 다시 검사에서 찾은 것이 없어 처리를 마쳤고 목록에서 빠졌습니다.',
+        '"댓글 8번"을 다시 공개했습니다. 다시 검사에서 찾은 것이 없어 처리를 마쳤고 목록에서 제외되었습니다.',
       ),
     ).toBeVisible();
     // 처리를 마쳤으므로 모든 상태를 보여도 없다
@@ -504,7 +504,7 @@ test.describe('숨긴 글의 처리 기한', () => {
     await keep.getByRole('button', { name: '숨김 유지' }).click();
     await expect(actionStatus(page, '"댓글 8번"의 숨김을 유지했습니다.')).toBeVisible();
     await expect(row(page, /댓글 8번/)).toContainText('남은 날 5일');
-    await expect(row(page, /댓글 8번/)).not.toContainText('작성자가 고침');
+    await expect(row(page, /댓글 8번/)).not.toContainText('작성자가 수정함');
   });
 
   test('기한이 지나면 [숨김 유지]를 고를 수 없고 이유를 이름에 보인다', async ({ page }) => {

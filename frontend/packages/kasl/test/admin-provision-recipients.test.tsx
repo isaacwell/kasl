@@ -314,7 +314,7 @@ describe('제공받는 자 등록', () => {
       target: { value: '유행 기간 동안 날마다 보낸다' },
     });
     fireEvent.click(main().getByRole('radio', { name: '국외로 제공하지 않음' }));
-    fireEvent.click(main().getByRole('radio', { name: '보임' }));
+    fireEvent.click(main().getByRole('radio', { name: '표시' }));
     fireEvent.change(main().getByLabelText(/제공 시작일/), { target: { value: '2026-12-01' } });
     fireEvent.click(main().getByRole('button', { name: '등록' }));
 
@@ -350,7 +350,7 @@ describe('제공받는 자 상세', () => {
 
     expect(
       main().getByText(
-        '다음 가입부터 동의 항목이 보입니다. 가입한 회원은 내 정보에서 동의할 수 있습니다.',
+        '다음 가입부터 동의 항목이 표시됩니다. 가입한 회원은 내 정보에서 동의할 수 있습니다.',
       ),
     ).toBeDefined();
     expect(main().queryByRole('textbox')).toBeNull();
@@ -489,7 +489,7 @@ describe('대장의 회차', () => {
     expect(backend.count(CREATE)).toBe(0);
 
     chooseOption(select, '데모손해보험: 회원 대상 상해보험 가입');
-    expect(main().getByText('목록에 적힌 내용(버전 1)')).toBeDefined();
+    expect(main().getByText('목록에 기재된 내용(버전 1)')).toBeDefined();
     expect(main().getByText('회원 대상 상해보험 가입')).toBeDefined();
     expect(main().queryByRole('textbox', { name: /이용 부서·제공받는 기관/ })).toBeNull();
     // 시작일보다 앞선 날은 받지 않는다

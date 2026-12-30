@@ -3,10 +3,12 @@ package dev.isaacwell.kasl.member.internal;
 import dev.isaacwell.kasl.member.MemberContact;
 import dev.isaacwell.kasl.member.MemberLookup;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 
 /**
- * 사이트의 기능에 활성 회원의 주소와 가입 시각을 알려 준다.
+ * 사이트의 기능에 활성 회원의 주소와 가입 시각, 탈퇴하지 않은 회원의 지금 닉네임을 알려 준다.
  */
 public class ActiveMemberLookup implements MemberLookup {
 
@@ -33,6 +35,11 @@ public class ActiveMemberLookup implements MemberLookup {
     @Override
     public Optional<Instant> joinedAt(long memberId) {
         return active(memberId).map(MemberRow::createdAt);
+    }
+
+    @Override
+    public Map<Long, String> nicknames(Collection<Long> memberIds) {
+        return members.nicknames(memberIds);
     }
 
     private Optional<MemberRow> active(long memberId) {

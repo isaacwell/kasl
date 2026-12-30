@@ -165,7 +165,7 @@ public record MemberProperties(@DefaultValue("open") @NotNull SignupMode signupM
      * @param memberPerDay
      *            회원 한 명이 하루에 이미지를 올리는 횟수의 상한. 거부된 올리기도 센다
      * @param ipPerMinute
-     *            방문자 IP(IPv6는 /64) 하나에서 1분에 이미지를 올리는 횟수의 상한. 여러 계정으로 나눠 올리는 것을 막는다. 기관 사무실처럼 여러 회원이 한 주소를 쓰는 경우를 생각해 회원
+     *            방문자 IP(IPv6는 /64) 하나에서 1분에 이미지를 올리는 횟수의 상한. 여러 계정으로 나눠 올리는 것을 막는다. 회사 사무실처럼 여러 회원이 한 주소를 쓰는 경우를 생각해 회원
      *            한도보다 넉넉하다
      * @param ipPerDay
      *            방문자 IP(IPv6는 /64) 하나에서 하루에 이미지를 올리는 횟수의 상한

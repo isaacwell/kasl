@@ -83,7 +83,7 @@ final class ServerCommandChecks {
         c.write(home.resolve("share/VERSION"), "KASL_VERSION=1.4.0\nCOMMIT=0123abc\n");
         BoxPath setup = dir.resolve("setup.conf");
         c.write(setup,
-                "# server-setup이 쓴다\nSITE=" + SITE + "\nNAME=prod\nPRODUCTION=yes\nSIZE=standard\nBAD=a;b\n");
+                "# server-setup이 작성한다\nSITE=" + SITE + "\nNAME=prod\nPRODUCTION=yes\nSIZE=standard\nBAD=a;b\n");
         c.write(conf.resolve(SITE + "/state/release.env"), "IMAGE_APP=localhost/" + SITE + ":1.4.0\n");
         c.write(conf.resolve(SITE + "/deploy/site.conf"), "SITE=" + SITE + "\n");
         int present = deployInfoTool(dir, home, conf, setup);

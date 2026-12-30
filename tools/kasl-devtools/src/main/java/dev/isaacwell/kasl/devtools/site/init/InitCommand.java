@@ -95,7 +95,7 @@ public final class InitCommand implements Command {
         if (result.alreadyDone()) {
             context.out()
                     .println(new GuideText().line("채울 자리가 없습니다. 관리자 주소와 첫 관리자 아이디는 이미 채워져 있습니다.")
-                            .item("적힌 곳", "kasl.admin (backend/src/main/resources/application.yaml)"));
+                            .item("기재된 곳", "kasl.admin (backend/src/main/resources/application.yaml)"));
             return Exit.OK;
         }
         for (String file : result.changedFiles()) {

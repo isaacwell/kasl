@@ -1,4 +1,5 @@
 import { type KeyboardEvent, type ReactNode, createElement, useId, useRef } from 'react';
+import { EARLY_PRESS } from './early-press.ts';
 import { listMoveOf, moveListIndex } from './a11y/keys.ts';
 import { useControllableState } from './state.ts';
 
@@ -107,6 +108,7 @@ export function Accordion({
                 aria-disabled={locked ? true : undefined}
                 className={classNames.button}
                 data-kasl-accordion-button=""
+                {...EARLY_PRESS}
                 onClick={() => {
                   toggle(item.id);
                 }}

@@ -49,7 +49,7 @@ const CONTENT_TYPES: Record<string, string> = {
 const MESSAGES = {
   ko: {
     notFoundTitle: '페이지를 찾을 수 없습니다',
-    notFoundBody: '주소가 바뀌었거나 삭제된 페이지입니다.',
+    notFoundBody: '주소가 변경되었거나 삭제된 페이지입니다.',
     notFoundHome: '첫 화면으로 가기',
     pendingTitle: '준비 중인 페이지입니다',
     pendingBody: '메뉴에는 있지만 아직 내용이 등록되지 않았습니다.',

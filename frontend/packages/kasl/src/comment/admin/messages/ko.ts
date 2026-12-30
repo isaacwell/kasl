@@ -2,14 +2,14 @@
 export const koCommentAdmin = {
   'kasl.comments.title': '댓글 관리',
   'kasl.comments.description':
-    '방문자가 남긴 댓글을 승인하거나 숨기고 삭제합니다. 열람 권한이 있는 메뉴의 글에 달린 댓글만 보입니다.',
+    '방문자가 남긴 댓글을 승인하거나 숨기고 삭제합니다. 열람 권한이 있는 메뉴의 글에 달린 댓글만 표시됩니다.',
   'kasl.comments.settings.link': '댓글 설정',
   'kasl.comments.filter.form': '댓글 검색 조건',
   'kasl.comments.filter.all': '모든 상태',
   'kasl.comments.filter.q': '검색어',
   'kasl.comments.filter.q.help':
     '댓글 내용이나 작성자 닉네임의 일부를 입력합니다. 숫자만 입력하면 댓글 번호로도 찾습니다.',
-  'kasl.comments.filter.sameVisitor': '댓글 {id}번을 쓴 방문자가 쓴 댓글만 보고 있습니다.',
+  'kasl.comments.filter.sameVisitor': '댓글 {id}번을 작성한 방문자가 작성한 댓글만 보고 있습니다.',
   'kasl.comments.filter.clear': '모든 댓글 보기',
   'kasl.comments.status.PENDING': '승인 대기',
   'kasl.comments.status.PUBLISHED': '공개',
@@ -45,9 +45,9 @@ export const koCommentAdmin = {
   'kasl.comments.list.caption': '댓글 목록',
   'kasl.comments.list.summary': '모두 {total}건.',
   'kasl.comments.list.pendingNote':
-    '상태에서 "승인 대기"를 선택하면 오래된 댓글부터, "모든 상태"나 다른 상태를 선택하면 최근 댓글부터 보입니다.',
+    '상태에서 "승인 대기"를 선택하면 오래된 댓글부터, "모든 상태"나 다른 상태를 선택하면 최근 댓글부터 표시됩니다.',
   'kasl.comments.empty': '댓글이 없습니다.',
-  'kasl.comments.emptySearch': '조건에 맞는 댓글이 없습니다. 상태나 검색어를 바꿔 주세요.',
+  'kasl.comments.emptySearch': '조건에 맞는 댓글이 없습니다. 상태나 검색어를 변경해 주세요.',
   'kasl.comments.emptyPending': '승인을 기다리는 댓글이 없습니다.',
   'kasl.comments.open': '자세히',
   'kasl.comments.bulk.title': '선택한 댓글 처리',
@@ -60,7 +60,7 @@ export const koCommentAdmin = {
   'kasl.comments.bulk.limit': '한 번에 {max}건까지 처리할 수 있습니다.',
   'kasl.comments.bulk.done.APPROVE': '댓글 {ok}건을 승인했습니다.',
   'kasl.comments.bulk.done.HIDE': '댓글 {ok}건을 숨겼습니다.',
-  'kasl.comments.bulk.done.UNHIDE': '댓글 {ok}건을 다시 보이게 했습니다.',
+  'kasl.comments.bulk.done.UNHIDE': '댓글 {ok}건을 다시 표시했습니다.',
   'kasl.comments.bulk.done.DELETE': '댓글 {ok}건을 삭제했습니다.',
   'kasl.comments.bulk.partial.title': '일부 댓글을 처리하지 못했습니다',
   'kasl.comments.bulk.partial':
@@ -71,15 +71,15 @@ export const koCommentAdmin = {
   'kasl.comments.action.DELETE': '삭제',
   'kasl.comments.action.done.APPROVE': '댓글을 승인했습니다.',
   'kasl.comments.action.done.HIDE': '댓글을 숨겼습니다.',
-  'kasl.comments.action.done.UNHIDE': '댓글을 다시 보이게 했습니다.',
+  'kasl.comments.action.done.UNHIDE': '댓글을 다시 표시했습니다.',
   'kasl.comments.action.done.DELETE': '댓글을 삭제했습니다.',
   'kasl.comments.action.hideVsDelete':
-    '숨김은 방문자에게 보이지 않게만 하고 [숨김 해제]로 되돌릴 수 있습니다. 삭제는 내용을 지우며 되돌릴 수 없습니다. 댓글을 숨긴 사실을 이메일로 알린 작성자에게는 숨김을 해제해 다시 공개한 사실도 이메일로 알립니다.',
+    '숨김은 방문자에게 표시되지 않게만 하고 [숨김 해제]로 되돌릴 수 있습니다. 삭제는 내용을 삭제하며 되돌릴 수 없습니다. 댓글을 숨긴 사실을 이메일로 알린 작성자에게는 숨김을 해제해 다시 공개한 사실도 이메일로 알립니다.',
   'kasl.comments.action.hide.title': '댓글 숨김',
   'kasl.comments.action.hide.description':
-    '댓글을 방문자에게 보이지 않게 합니다. [숨김 해제]로 되돌릴 수 있습니다.',
+    '댓글을 방문자에게 표시되지 않게 합니다. [숨김 해제]로 되돌릴 수 있습니다.',
   'kasl.comments.action.hide.bulk':
-    '선택한 댓글 {count}건을 방문자에게 보이지 않게 합니다. 댓글마다 [숨김 해제]로 되돌릴 수 있습니다.',
+    '선택한 댓글 {count}건을 방문자에게 표시되지 않게 합니다. 댓글마다 [숨김 해제]로 되돌릴 수 있습니다.',
   'kasl.comments.action.delete.title': '댓글 삭제',
   'kasl.comments.retention.REASON_REQUIRED':
     '이 댓글에는 근거가 "기타"인 보류가 적용되어 있습니다. 진행 중인 분쟁이나 조사에 필요한 자료일 수 있습니다. 삭제하려면 사유를 입력해야 하며, 사유는 감사 로그에 남습니다.',
@@ -99,7 +99,7 @@ export const koCommentAdmin = {
   'kasl.comments.reason.help':
     '선택한 사유는 기록에 남고, 작성자에게 이메일로 전달됩니다. 이메일 주소가 없는 작성자에게는 전달되지 않습니다. 권리 침해인지 판단하기 어려우면 숨기지 말고 신고 처리 메뉴에서 요청을 등록해 임시조치로 처리합니다.',
   'kasl.comments.reason.help.admin':
-    '선택한 사유는 기록에 남습니다. 운영자가 쓴 답글이라 이메일은 보내지 않습니다.',
+    '선택한 사유는 기록에 남습니다. 운영자가 작성한 답글이라 이메일은 보내지 않습니다.',
   'kasl.comments.reason.choose': '선택',
   'kasl.comments.reason.required': '사유를 선택해 주세요.',
   'kasl.comments.reason.SPAM': '광고·도배',
@@ -122,10 +122,10 @@ export const koCommentAdmin = {
   'kasl.comments.section.edit': '운영자 답글 수정',
   'kasl.comments.edit.body': '답글',
   'kasl.comments.edit.required': '답글을 입력해 주세요.',
-  'kasl.comments.edit.submit': '고친 답글 저장',
-  'kasl.comments.edit.done': '답글을 고쳤습니다.',
+  'kasl.comments.edit.submit': '수정한 답글 저장',
+  'kasl.comments.edit.done': '답글을 수정했습니다.',
   'kasl.comments.edit.underReport':
-    '처리 중인 신고가 있어 고칠 수 없습니다. 신고를 판단하는 동안 내용이 바뀌지 않게 하려는 것입니다. 신고를 먼저 처리한 뒤에 고쳐 주세요.',
+    '처리 중인 신고가 있어 수정할 수 없습니다. 신고를 판단하는 동안 내용이 변경되지 않게 하려는 것입니다. 신고를 먼저 처리한 뒤에 수정해 주세요.',
   'kasl.comments.edit.reportLink': '이 신고 보기',
   'kasl.comments.reply.body': '답글',
   'kasl.comments.reply.help':
@@ -136,9 +136,9 @@ export const koCommentAdmin = {
   'kasl.comments.reply.unavailable':
     '답글에는 답글을 달 수 없습니다. 원 댓글에 답글을 달아 주세요.',
   'kasl.comments.block.help':
-    '이 댓글을 쓴 방문자가 기한까지 쓰는 댓글은 승인 대기로 갑니다. 방문자는 IP 주소로 구분하므로 회사나 학교처럼 같은 IP 주소를 함께 쓰는 다른 방문자에게도 적용되고, 같은 사람이라도 다른 장소에서 작성하면 적용되지 않습니다.',
+    '이 댓글을 작성한 방문자가 기한까지 작성하는 댓글은 승인 대기로 갑니다. 방문자는 IP 주소로 구분하므로 회사나 학교처럼 같은 IP 주소를 함께 사용하는 다른 방문자에게도 적용되고, 같은 사람이라도 다른 장소에서 작성하면 적용되지 않습니다.',
   'kasl.comments.block.help.more':
-    '차단한 방문자에게는 댓글을 등록할 때 필요한 인증 코드 이메일을 보내지 않습니다. 그래서 이메일을 입력한 댓글은 등록되지 않고, 승인 대기 목록에도 나오지 않습니다. 이미 인증을 마친 이메일이면 승인 대기로 갑니다. 방문자 식별값은 IP 주소를 변환해 만든 값입니다.',
+    '차단한 방문자에게는 댓글을 등록할 때 필요한 인증 코드 이메일을 보내지 않습니다. 그래서 이메일을 입력한 댓글은 등록되지 않고, 승인 대기 목록에도 표시되지 않습니다. 이미 인증을 마친 이메일이면 승인 대기로 갑니다. 방문자 식별값은 IP 주소를 변환해 만든 값입니다.',
   'kasl.comments.block.days': '차단 기간',
   'kasl.comments.block.days.help': '1일부터 {max}일까지',
   'kasl.comments.block.days.invalid': '차단 기간은 1부터 {max} 사이의 숫자로 입력해 주세요.',
@@ -164,7 +164,7 @@ export const koCommentAdmin = {
   'kasl.comments.close.state.HIDE_ALL': '새 댓글 차단, 기존 댓글 숨김',
   'kasl.comments.close.state.notAccepting': '받지 않음(댓글 설정)',
   'kasl.comments.close.notAccepting':
-    '댓글 설정에서 아무도 댓글을 작성할 수 없게 정한 글입니다. 방문자 화면에 댓글이 보이지 않습니다.',
+    '댓글 설정에서 아무도 댓글을 작성할 수 없게 정한 글입니다. 방문자 화면에 댓글이 표시되지 않습니다.',
   'kasl.comments.close.reasonShown': '차단한 이유: {reason}',
   'kasl.comments.close.at': '{at}에 차단했습니다.',
   'kasl.comments.close.action': '댓글 작성 차단',
@@ -177,13 +177,13 @@ export const koCommentAdmin = {
     '차단하는 방식을 선택하고 이유를 입력합니다. 차단한 뒤에도 [댓글 작성 다시 허용]으로 되돌릴 수 있습니다.',
   'kasl.comments.close.mode': '차단하는 방식',
   'kasl.comments.close.mode.more':
-    '기존 댓글을 숨겨도 댓글을 쓴 회원은 내 정보의 "내 댓글"에서 자기 댓글을 계속 봅니다.',
+    '기존 댓글을 숨겨도 댓글을 작성한 회원은 내 정보의 "내 댓글"에서 자기 댓글을 계속 봅니다.',
   'kasl.comments.close.mode.NEW_ONLY': '새 댓글만 차단',
   'kasl.comments.close.mode.NEW_ONLY.help':
-    '새 댓글과 답글을 받지 않습니다. 이미 달린 댓글은 그대로 보입니다.',
+    '새 댓글과 답글을 받지 않습니다. 이미 달린 댓글은 그대로 표시됩니다.',
   'kasl.comments.close.mode.HIDE_ALL': '기존 댓글도 숨기기',
   'kasl.comments.close.mode.HIDE_ALL.help':
-    '공개 화면에서 이 글의 댓글을 모두 숨깁니다. 삭제하는 것이 아니므로 댓글 작성을 다시 허용하면 그대로 다시 보입니다.',
+    '공개 화면에서 이 글의 댓글을 모두 숨깁니다. 삭제하는 것이 아니므로 댓글 작성을 다시 허용하면 그대로 다시 표시됩니다.',
   'kasl.comments.close.reason': '차단하는 이유',
   'kasl.comments.close.reason.example': '예: 비방하는 댓글이 이어져 더 받지 않기로 함',
   'kasl.comments.close.reason.required': '차단하는 이유를 입력해 주세요.',
@@ -191,21 +191,21 @@ export const koCommentAdmin = {
   'kasl.comments.close.done.opened': '{time}에 댓글 작성을 다시 허용했습니다.',
   'kasl.commentSettings.title': '댓글 설정',
   'kasl.comments.guestBlocked':
-    '비회원 댓글을 켰지만, 비회원이 쓴 댓글을 다루는 이용약관이 시행 중이 아니라 지금은 비회원 댓글을 받지 않습니다. 최고관리자가 이용약관 화면에서 비회원이 쓴 댓글의 조항을 넣은 버전을 시행하면 받습니다.',
+    '비회원 댓글을 활성화했지만, 비회원이 작성한 댓글을 다루는 이용약관이 시행 중이 아니라 지금은 비회원 댓글을 받지 않습니다. 최고관리자가 이용약관 화면에서 비회원이 작성한 댓글의 조항을 추가한 버전을 시행하면 받습니다.',
   'kasl.comments.guestBlocked.guestsOnly':
-    '비회원 댓글을 켰지만, 이용약관이 시행 중이 아니라 지금은 비회원 댓글을 받지 않습니다. 최고관리자가 이용약관을 시행하면 받습니다.',
+    '비회원 댓글을 활성화했지만, 이용약관이 시행 중이 아니라 지금은 비회원 댓글을 받지 않습니다. 최고관리자가 이용약관을 시행하면 받습니다.',
   'kasl.comments.guestBlocked.link': '이용약관으로 가기',
   'kasl.comments.guestBlocked.privacy':
-    '비회원 댓글을 켰지만, 이 사이트가 댓글을 쓰는 비회원에게서 받는 개인정보(닉네임, 접속 정보 등)를 다루는 개인정보 처리방침이 시행 중이 아니라 지금은 비회원 댓글을 받지 않습니다. 최고관리자가 개인정보 처리방침 화면에서 비회원 댓글을 켠 설정을 반영한 새 버전을 만들어 시행하면 받습니다.',
+    '비회원 댓글을 활성화했지만, 이 사이트가 댓글을 작성하는 비회원에게서 받는 개인정보(닉네임, 접속 정보 등)를 다루는 개인정보 처리방침이 시행 중이 아니라 지금은 비회원 댓글을 받지 않습니다. 최고관리자가 개인정보 처리방침 화면에서 비회원 댓글을 활성화한 설정을 반영한 새 버전을 만들어 시행하면 받습니다.',
   'kasl.comments.guestBlocked.privacy.link': '개인정보 처리방침으로 가기',
   'kasl.commentSettings.description':
-    '글 종류마다 누가 댓글을 쓸 수 있는지와 공개 전에 승인할지를 정합니다. 금지어와 차단한 방문자도 여기서 관리합니다.',
+    '글 종류마다 누가 댓글을 작성할 수 있는지와 공개 전에 승인할지를 정합니다. 금지어와 차단한 방문자도 여기서 관리합니다.',
   'kasl.commentSettings.tabs': '댓글 설정 내용',
   'kasl.commentSettings.policy.title': '댓글 작성과 검토 방식',
   'kasl.commentSettings.policy.caption': '글 종류별 댓글 설정',
   'kasl.commentSettings.field.target': '글 종류',
   'kasl.commentSettings.field.scope': '범위',
-  'kasl.commentSettings.field.audience': '댓글을 쓸 수 있는 사람',
+  'kasl.commentSettings.field.audience': '댓글을 작성할 수 있는 사람',
   'kasl.commentSettings.field.memberReview': '회원 댓글',
   'kasl.commentSettings.field.guestReview': '비회원 댓글',
   'kasl.commentSettings.scope.all': '전체',
@@ -219,7 +219,7 @@ export const koCommentAdmin = {
   'kasl.commentSettings.review.APPROVAL': '승인 후 공개',
   'kasl.commentSettings.review.none': '해당 없음',
   'kasl.commentSettings.boardSummary.label': '이 게시판의 댓글:',
-  'kasl.commentSettings.boardSummary.audience': '댓글을 쓸 수 있는 사람: {audience}',
+  'kasl.commentSettings.boardSummary.audience': '댓글을 작성할 수 있는 사람: {audience}',
   'kasl.commentSettings.boardSummary.review': '{who}: {review}',
   'kasl.commentSettings.boardSummary.change': '댓글 설정에서 변경',
   'kasl.commentSettings.edit': '변경',
@@ -227,9 +227,9 @@ export const koCommentAdmin = {
   'kasl.commentSettings.edit.help':
     '바로 공개로 두어도 금지어·링크·개인정보 검사에 걸린 댓글은 승인 대기로 갑니다. 회원 가입이 없는 사이트에서는 회원 댓글을 받지 않습니다.',
   'kasl.commentSettings.edit.guestPolicy':
-    '시행 중인 개인정보 처리방침이 이 사이트가 댓글을 쓰는 비회원에게서 받는 개인정보(닉네임, 접속 정보 등)를 다루지 않으면, 다루는 새 버전을 시행할 때까지 비회원 댓글을 받지 않습니다. 저장한 뒤 개인정보 처리방침 화면에서 새 버전을 만들어 시행합니다.',
+    '시행 중인 개인정보 처리방침이 이 사이트가 댓글을 작성하는 비회원에게서 받는 개인정보(닉네임, 접속 정보 등)를 다루지 않으면, 다루는 새 버전을 시행할 때까지 비회원 댓글을 받지 않습니다. 저장한 뒤 개인정보 처리방침 화면에서 새 버전을 만들어 시행합니다.',
   'kasl.commentSettings.edit.guestTerms':
-    '시행 중인 이용약관에 비회원이 쓴 댓글의 조항이 없으면, 그 조항을 넣은 새 버전을 시행할 때까지 비회원 댓글을 받지 않습니다. 저장한 뒤 이용약관 화면에서 새 버전을 만들어 시행합니다.',
+    '시행 중인 이용약관에 비회원이 작성한 댓글의 조항이 없으면, 그 조항을 추가한 새 버전을 시행할 때까지 비회원 댓글을 받지 않습니다. 저장한 뒤 이용약관 화면에서 새 버전을 만들어 시행합니다.',
   'kasl.commentSettings.edit.guestTerms.guestsOnly':
     '시행 중인 이용약관이 없으면 비회원 댓글을 받지 않습니다. 이용약관 화면에서 이용약관을 시행하면 받습니다.',
   'kasl.commentSettings.save': '저장',
@@ -266,10 +266,10 @@ export const koCommentAdmin = {
   // 유출 사고의 비회원 댓글 작성자 이메일 통지
   'kasl.commentIncident.title': '비회원 댓글 작성자에게 이메일 통지',
   'kasl.commentIncident.description':
-    '비회원 댓글을 쓸 때 남긴 이메일로 유출 사고를 알립니다. 주소는 화면에 보이지 않고 수만 보입니다. 회원 댓글의 작성자는 회원 이메일로 알립니다.',
+    '비회원 댓글을 작성할 때 남긴 이메일로 유출 사고를 알립니다. 주소는 화면에 표시되지 않고 수만 표시됩니다. 회원 댓글의 작성자는 회원 이메일로 알립니다.',
   'kasl.commentIncident.period': '작성 기간',
   'kasl.commentIncident.period.help':
-    '유출된 비회원 댓글이 작성된 기간을 날짜로 입력합니다. 끝 날짜에 쓴 댓글까지 포함합니다. 삭제한 댓글이라도 주소가 남아 있으면 대상입니다.',
+    '유출된 비회원 댓글이 작성된 기간을 날짜로 입력합니다. 끝 날짜에 작성한 댓글까지 포함합니다. 삭제한 댓글이라도 주소가 남아 있으면 대상입니다.',
   'kasl.commentIncident.from': '시작 날짜',
   'kasl.commentIncident.until': '끝 날짜',
   'kasl.commentIncident.error.from': '작성 기간의 시작 날짜를 입력해 주세요.',
@@ -278,7 +278,7 @@ export const koCommentAdmin = {
   'kasl.commentIncident.error.noRecipients':
     '이 기간에는 이메일을 남긴 비회원 댓글이 없습니다. 기간을 변경하거나 홈페이지 게시로 알려 주세요.',
   'kasl.commentIncident.preview.count':
-    '받는 사람은 {mails}명입니다. 같은 이메일 주소로 여러 번 댓글을 쓴 경우에도 한 통만 전송됩니다.',
+    '받는 사람은 {mails}명입니다. 같은 이메일 주소로 여러 번 댓글을 작성한 경우에도 한 통만 전송됩니다.',
   'kasl.commentIncident.preview.unknown':
     '이메일을 남기지 않은 댓글이 {count}건 있어 해당 작성자에게는 이메일로 알릴 수 없습니다.',
   'kasl.commentIncident.preview.posting':
@@ -290,5 +290,5 @@ export const koCommentAdmin = {
   'kasl.commentIncident.confirm.body':
     '비회원 댓글 작성자 {people}에게 {kind}의 이메일을 전송합니다.',
   'kasl.comments.menuHint': '방문자가 남긴 댓글을 승인하거나 숨기고 삭제합니다.',
-  'kasl.commentSettings.menuHint': '누가 댓글을 쓸 수 있는지와 공개 전에 승인할지를 정합니다.',
+  'kasl.commentSettings.menuHint': '누가 댓글을 작성할 수 있는지와 공개 전에 승인할지를 정합니다.',
 } as const;

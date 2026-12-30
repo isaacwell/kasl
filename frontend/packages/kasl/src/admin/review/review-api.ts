@@ -86,7 +86,7 @@ export const PRIVACY_TRAININGS_URL = `${PRIVACY_TRAINING_URL}/records`;
 export const USAGE_NOTICES_URL = '/api/admin/usage-notices';
 /** 통지 화면의 자료: 해마다의 답, 이 사이트가 개인정보를 보관하는 사람의 수, 보내는 경로 */
 export const USAGE_NOTICE_FORM_URL = `${USAGE_NOTICES_URL}/form`;
-/** 규모에 따른 의무(손해배상책임 보장, 정보보호 최고책임자)의 이행 기록. 기관의 법적 성격 화면이 쓴다 */
+/** 규모에 따른 의무(손해배상책임 보장, 정보보호 최고책임자)의 이행 기록. 운영 주체의 법적 성격 화면이 쓴다 */
 export const SCALE_DUTIES_URL = '/api/admin/legal-profile/scale-duties';
 /** 이행 점검 화면이 물을 것: 다섯 묶음의 지금 값과 확인할 것 */
 export const PLAN_REVIEW_FORM_URL = `${PLAN_REVIEWS_URL}/form`;
@@ -95,7 +95,7 @@ export const REVIEW_EXPORT_URL = '/api/admin/reviews/export';
 export const REVIEW_RETENTION_URL = '/api/admin/reviews/retention';
 /** 근무 시간 외 판정의 휴일: KASL이 규칙으로 넣는 법정 공휴일과 최고관리자가 추가한 날 */
 export const HOLIDAYS_URL = '/api/admin/reviews/holidays';
-/** 근무 시간 외 판정의 기관 근무 시간 이력과 계정별 제외 */
+/** 근무 시간 외 판정에 쓰는 근무 시간 이력과 계정별 제외 */
 export const WORK_HOURS_URL = '/api/admin/reviews/work-hours';
 
 export const REVIEWS_PATH = '/reviews';
@@ -249,7 +249,7 @@ export function createReviewApi(client: ApiClient) {
         withSignal(signal),
       ),
 
-    /** 이 기관이 대상인 의무와 마지막 답. 대상이 아닌 의무는 없다 */
+    /** 이 운영 주체가 대상인 의무와 마지막 답. 대상이 아닌 의무는 없다 */
     scaleDuties: (signal?: AbortSignal) =>
       client.get<ScaleDutyView[]>(SCALE_DUTIES_URL, withSignal(signal)),
     saveScaleDuty: (body: ScaleDutyRequest) => client.post<ScaleDutyRecord>(SCALE_DUTIES_URL, body),
@@ -264,7 +264,7 @@ export function createReviewApi(client: ApiClient) {
     retention: (signal?: AbortSignal) =>
       client.get<ReviewRetentionView>(REVIEW_RETENTION_URL, withSignal(signal)),
     holidays: (signal?: AbortSignal) => client.get<HolidayList>(HOLIDAYS_URL, withSignal(signal)),
-    /** 휴일(기관 휴무일, 임시공휴일, 선거일)을 추가한다(재인증) */
+    /** 휴일(자체 휴무일, 임시공휴일, 선거일)을 추가한다(재인증) */
     addHoliday: (body: SiteHolidayRequest) => client.post<HolidayView>(HOLIDAYS_URL, body),
     /** 최고관리자가 추가한 오늘 이후의 휴일을 삭제한다(재인증). 오늘 이전과 법정 공휴일은 409 */
     removeHoliday: (id: number) => client.delete<undefined>(`${HOLIDAYS_URL}/${id}`),
@@ -274,7 +274,7 @@ export function createReviewApi(client: ApiClient) {
 
     workHours: (signal?: AbortSignal) =>
       client.get<WorkHoursPage>(WORK_HOURS_URL, withSignal(signal)),
-    /** 새 근무 시간 기준을 적용 시작일과 함께 추가한다(재인증). 기관 전체 끄기도 이것으로 한다 */
+    /** 새 근무 시간 기준을 적용 시작일과 함께 추가한다(재인증). 모든 계정의 판정 끄기도 이것으로 한다 */
     changeWorkHours: (body: WorkHoursRequest) =>
       client.post<WorkHoursVersion>(WORK_HOURS_URL, body),
     /** 아직 적용되지 않은 기준을 삭제한다(재인증). 이미 적용된 기준은 409 */
@@ -299,21 +299,7 @@ export function useReviewApi(): ReviewApi {
   return useMemo(() => createReviewApi(client), [client]);
 }
 
-/** 내려받은 파일을 브라우저의 저장으로 넘긴다. 임시 링크를 눌렀다가 바로 지운다 */
-export function saveBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // 저장이 시작된 뒤에 주소를 거둔다
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-  }, 1000);
-}
+export { saveBlob } from '../../api/save-blob.ts';
 
 /** 한국 시간의 날짜(`2026-11-27`)를 그날 0시의 시각(UTC)으로 바꾼다. `days`만큼 뒤의 날을 줄 수 있다 */
 export function kstDayStart(date: string, days = 0): string {

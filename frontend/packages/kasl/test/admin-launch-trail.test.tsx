@@ -43,7 +43,7 @@ const checklist = (steps: LaunchStepView[], next: string | null): LaunchChecklis
 const CONTACTS = step({
   code: 'policy-contacts',
   order: 400,
-  label: '개인정보 처리방침에 적는 정보',
+  label: '개인정보 처리방침에 기재하는 정보',
   duty: 'REQUIRED',
   basis: '개인정보 보호법 제30조 ① 제6호',
   link: 'policy-contacts',
@@ -152,19 +152,19 @@ describe('사이트 공개 준비 따라가기', () => {
     expect(backend.count(LAUNCH)).toBeGreaterThan(before);
     expect(trailBar()?.textContent).toContain('사이트 이름을 마쳤습니다.');
     const next = within(trailBar() as HTMLElement).getByRole('link', {
-      name: '다음 할 일: 개인정보 처리방침에 적는 정보로 가기',
+      name: '다음 할 일: 개인정보 처리방침에 기재하는 정보로 가기',
     });
     expect(next.getAttribute('href')).toMatch(/\/site-settings\?tab=privacy#kasl-policy-contacts$/);
     await waitFor(() => {
       expect(document.querySelector('[data-kasl-live] [role="status"]')?.textContent).toContain(
-        '사이트 이름을 마쳤습니다. 다음 할 일: 개인정보 처리방침에 적는 정보로 가기',
+        '사이트 이름을 마쳤습니다. 다음 할 일: 개인정보 처리방침에 기재하는 정보로 가기',
       );
     });
     // 저장 버튼 곁의 상태 줄에도 같은 링크가 있다(읽히는 영역 밖)
     const status = document.querySelector('[data-kasl-action-status="done"]')
       ?.parentElement as HTMLElement;
     const statusLink = within(status).getByRole('link', {
-      name: '다음 할 일: 개인정보 처리방침에 적는 정보로 가기',
+      name: '다음 할 일: 개인정보 처리방침에 기재하는 정보로 가기',
     });
     expect(statusLink.closest('[role="status"]')).toBeNull();
 
@@ -173,7 +173,7 @@ describe('사이트 공개 준비 따라가기', () => {
       fireEvent.click(statusLink);
     });
     await waitFor(() => {
-      expect(trailBar()?.textContent).toContain('지금 하는 일: 개인정보 처리방침에 적는 정보');
+      expect(trailBar()?.textContent).toContain('지금 하는 일: 개인정보 처리방침에 기재하는 정보');
     });
   });
 
@@ -203,12 +203,14 @@ describe('사이트 공개 준비 따라가기', () => {
     mountApp(backend.client, '/', TEST_APP);
     await heading('대시보드');
     const section = within(await screen.findByRole('region', { name: '사이트 공개 준비' }));
-    fireEvent.click(section.getByRole('link', { name: '개인정보 처리방침에 적는 정보 하러 가기' }));
+    fireEvent.click(
+      section.getByRole('link', { name: '개인정보 처리방침에 기재하는 정보 하러 가기' }),
+    );
     await screen.findByRole('region', { name: '사이트 공개 준비 따라가기' });
     mountApp(backend.client, '/launch-test', TEST_APP);
     await heading('저장 테스트');
     await screen.findByRole('region', { name: '사이트 공개 준비 따라가기' });
-    const name = '남은 일: 개인정보 열람 요구에 답변할 때 넣는 안내 문구로 가기';
+    const name = '남은 일: 개인정보 열람 요구에 답변할 때 추가하는 안내 문구로 가기';
     expect(screen.queryByRole('link', { name })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
@@ -230,7 +232,7 @@ describe('사이트 공개 준비 따라가기', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => {
-      expect(trailBar()?.textContent).toContain('개인정보 처리방침에 적는 정보를 마쳤습니다.');
+      expect(trailBar()?.textContent).toContain('개인정보 처리방침에 기재하는 정보를 마쳤습니다.');
     });
     expect(screen.queryByRole('link', { name })).toBeNull();
   });
@@ -267,13 +269,13 @@ describe('사이트 공개 준비 따라가기', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
     await waitFor(() => {
-      expect(trailBar()?.textContent).toContain('개인정보 처리방침에 적는 정보를 마쳤습니다.');
+      expect(trailBar()?.textContent).toContain('개인정보 처리방침에 기재하는 정보를 마쳤습니다.');
     });
     expect(trailBar()?.textContent).not.toContain('사이트 이름을 마쳤습니다.');
     expect(trailBar()?.textContent).toContain('다음 할 일: 이용약관 초안');
     await waitFor(() => {
       expect(document.querySelector('[data-kasl-live] [role="status"]')?.textContent).toContain(
-        '개인정보 처리방침에 적는 정보를 마쳤습니다. 다음 할 일: 이용약관 초안',
+        '개인정보 처리방침에 기재하는 정보를 마쳤습니다. 다음 할 일: 이용약관 초안',
       );
     });
   });

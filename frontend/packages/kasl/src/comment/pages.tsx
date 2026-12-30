@@ -1,11 +1,17 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  type ComponentType,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Link, useLocation } from 'react-router';
 import { type ApiClient } from '../api/client.ts';
 import { isNoLongerAvailable } from '../api/errors.ts';
 import { focusByCode } from '../headless/a11y/focus.tsx';
 import { useKaslT, useLocale } from '../i18n/react.tsx';
 import { PageHeading, useLocalePath } from '../routing/RouterShell.tsx';
-import type { PublicRoute } from '../routing/routes.ts';
 import {
   captureLinkToken,
   clearLinkToken,
@@ -14,16 +20,8 @@ import {
   useLinkTokenGeneration,
   wasLinkOpened,
 } from '../site/link-token.ts';
-import {
-  COMMENT_DELETE_PATH,
-  COMMENT_EMAIL_REMOVE_PATH,
-  COMMENT_NOTICE_OFF_PATH,
-  COMMENT_POST_NOTICE_OFF_PATH,
-  type CommentApi,
-  PRIVACY_REQUEST_PATH,
-  createCommentApi,
-} from './api.ts';
-import { commentI18n, useCommentT } from './messages/index.ts';
+import { type CommentApi, PRIVACY_REQUEST_PATH, createCommentApi } from './api.ts';
+import { useCommentT } from './messages/index.ts';
 import { type CommentClassNames, describeCommentFailure } from './parts.tsx';
 import { ToneIcon } from '../ui/Alert.tsx';
 
@@ -164,32 +162,29 @@ function LinkActionPage({
 export interface CommentPagesOptions {
   classNames: CommentClassNames;
   client?: ApiClient;
+  /** 화면의 코드를 받는 동안 그릴 사이트의 화면 */
+  loading?: ComponentType;
 }
 
-/** 링크로 여는 화면 하나: 주소, 문구 묶음(`kasl.comment.<text>.*`), 버튼이 부르는 API */
+/** 링크로 여는 화면 하나: 문구 묶음(`kasl.comment.<text>.*`), 버튼이 부르는 API */
 interface LinkPage {
-  path: string;
   text: 'deletePage' | 'emailRemove' | 'noticeOff' | 'postNoticeOff';
   run: (api: CommentApi, token: string) => Promise<unknown>;
 }
 
 const DELETE: LinkPage = {
-  path: COMMENT_DELETE_PATH,
   text: 'deletePage',
   run: (api, token) => api.deleteByLink(token),
 };
 const EMAIL_REMOVE: LinkPage = {
-  path: COMMENT_EMAIL_REMOVE_PATH,
   text: 'emailRemove',
   run: (api, token) => api.emailRemove(token),
 };
 const NOTICE_OFF: LinkPage = {
-  path: COMMENT_NOTICE_OFF_PATH,
   text: 'noticeOff',
   run: (api, token) => api.noticeOff(token),
 };
 const POST_NOTICE_OFF: LinkPage = {
-  path: COMMENT_POST_NOTICE_OFF_PATH,
   text: 'postNoticeOff',
   run: (api, token) => api.noticeOff(token),
 };
@@ -231,14 +226,10 @@ export function CommentPostNoticeOffPage(options: CommentPagesOptions) {
   return <CommentLinkPage link={POST_NOTICE_OFF} {...options} />;
 }
 
-/** 링크로 여는 댓글 화면의 라우트(프리렌더, 내용은 화면이 그린다) */
-export function createCommentRoutes(options: CommentPagesOptions): PublicRoute[] {
-  return [DELETE, EMAIL_REMOVE, NOTICE_OFF, POST_NOTICE_OFF].map((link) => ({
-    path: link.path,
-    page: () => <CommentLinkPage link={link} {...options} />,
-    render: 'prerender',
-    title: commentI18n.text(`kasl.comment.${link.text}.title`),
-    description: commentI18n.text(`kasl.comment.${link.text}.lead`),
-    noindex: true,
-  }));
-}
+/** 링크로 여는 화면의 이름 → 화면. 라우트(`routes.tsx`)가 그 주소를 열 때 고른다 */
+export const COMMENT_LINK_PAGES = {
+  deletePage: CommentDeletePage,
+  emailRemove: CommentEmailRemovePage,
+  noticeOff: CommentNoticeOffPage,
+  postNoticeOff: CommentPostNoticeOffPage,
+} as const;

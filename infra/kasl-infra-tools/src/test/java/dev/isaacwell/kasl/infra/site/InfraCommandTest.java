@@ -189,7 +189,7 @@ class InfraCommandTest {
             assertThat(run(root)).startsWith("0\n");
             setValue(root, "ACCESS_LOG_KEEP_DAYS", "60");
             assertThat(run(root)).startsWith("1\n")
-                    .contains("ACCESS_LOG_KEEP_DAYS(60)가 앱의 방문자 접속 로그 보관 날수(93일", "ACCESS_LOG_KEEP_DAYS=93로 고치세요");
+                    .contains("ACCESS_LOG_KEEP_DAYS(60)가 앱의 방문자 접속 로그 보관 날수(93일", "ACCESS_LOG_KEEP_DAYS=93로 수정하세요");
             setValue(root, "ACCESS_LOG_KEEP_DAYS", "");
             assertThat(run(root)).startsWith("1\n")
                     .contains("ACCESS_LOG_KEEP_DAYS가 없습니다");
@@ -211,13 +211,13 @@ class InfraCommandTest {
             // When, Then
             Files.writeString(conf, "DB_BACKUP_KEEP_DAYS=30\n", StandardOpenOption.APPEND);
             assertThat(run(root)).startsWith("1\n")
-                    .contains("DB_BACKUP_KEEP_DAYS는 DB_MODE=external일 때만 적습니다");
+                    .contains("DB_BACKUP_KEEP_DAYS는 DB_MODE=external일 때만 기재합니다");
             setValue(root, "DB_MODE", "external");
             assertThat(run(root)).startsWith("0\n");
             setValue(root, "DB_BACKUP_KEEP_DAYS", "90");
             assertThat(run(root)).startsWith("1\n")
                     .contains("DB_BACKUP_KEEP_DAYS(90)와 파일 백업 60일 가운데 큰 값은 90인데", "backup-retention-days는 60입니다",
-                            "application.yaml을 90로 고치고");
+                            "application.yaml을 90로 수정하고");
             for (String bad : List.of("3651", "-1", "030", "30d")) {
                 setValue(root, "DB_BACKUP_KEEP_DAYS", bad);
                 assertThat(run(root)).as(bad)
@@ -230,7 +230,7 @@ class InfraCommandTest {
         }
 
         @Test
-        @DisplayName("백업 날수의 대조: 큰 값과 같으면 통과하고, 더 길거나 읽지 못하면 실패한다. 기관의 파일 백업이면 짧은 것만 막고 확인하라고 알린다")
+        @DisplayName("백업 날수의 대조: 큰 값과 같으면 통과하고, 더 길거나 읽지 못하면 실패한다. 운영 주체의 파일 백업이면 짧은 것만 막고 확인하라고 알린다")
         void checkDbBackup_comparesWithLargerDays() {
             // Given
             Map<String, String> external = Map.of("DB_MODE", "external", "DB_BACKUP_KEEP_DAYS", "90");
@@ -266,7 +266,7 @@ class InfraCommandTest {
         }
 
         @Test
-        @DisplayName("감사 저장소가 기관 것이면 다시 적용 기록을 처리방침에 적힌 날수 뒤에 지우는지 확인하라고 알린다")
+        @DisplayName("감사 저장소가 자체 구성이면 다시 적용 기록을 처리방침에 적힌 날수 뒤에 지우는지 확인하라고 알린다")
         void checkDbBackup_ownAuditStore_noticesReplayDays() {
             // Given
             List<String> container = new ArrayList<>();
@@ -383,7 +383,7 @@ class InfraCommandTest {
                     .startsWith("MEMBER_IDENTITY는 yes 또는 no여야 합니다");
             assertThat(problems.get(3)).singleElement()
                     .asString()
-                    .startsWith("MEMBER_IDENTITY=yes는 회원 모듈을 켠 사이트에서만");
+                    .startsWith("MEMBER_IDENTITY=yes는 회원 모듈을 활성화한 사이트에서만");
         }
 
         @Test
@@ -413,7 +413,7 @@ class InfraCommandTest {
                     .doesNotContain("leaked");
             assertThat(problems.get(4)).singleElement()
                     .asString()
-                    .startsWith("SITE_SECRETS의 2번째 이름은 쓸 수 없습니다: backup.");
+                    .startsWith("SITE_SECRETS의 2번째 이름은 사용할 수 없습니다: backup.");
             assertThat(problems.get(5)).containsExactly("SITE_SECRETS에 같은 이름이 두 번 있습니다(2번째 이름)");
         }
 
@@ -621,7 +621,7 @@ class InfraCommandTest {
             // When, Then: 빠뜨림
             setValue(root, "MODULES", "board");
             assertThat(run(root)).startsWith("1\n")
-                    .contains("[문제] MODULES(board)가 백엔드 의존성의 선택 모듈(board member)과 다릅니다", "MODULES=board member로 고치세요");
+                    .contains("[문제] MODULES(board)가 백엔드 의존성의 선택 모듈(board member)과 다릅니다", "MODULES=board member로 수정하세요");
             // 남음
             setValue(root, "MODULES", "board member ai");
             assertThat(run(root)).startsWith("1\n");
@@ -707,7 +707,7 @@ class InfraCommandTest {
         }
 
         @Test
-        @DisplayName("기관 프록시(PROXY=external)면 앞단 한도를 비교하지 않고 기관 장비에 둘 한도를 알린다. 기관 외부 진입 장비에도 알린다")
+        @DisplayName("자체 프록시(PROXY=external)면 앞단 한도를 비교하지 않고 자체 장비에 둘 한도를 알린다. 자체 외부 진입 장비에도 알린다")
         void check_uploadExternal_notices() {
             // Given
             Map<String, String> values = createValues();

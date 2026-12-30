@@ -925,7 +925,7 @@ describe('받은 소명 요청', () => {
     auditLogId: 100,
     requestedAt: '2026-11-27T01:00:00Z',
     requestedByName: '김관리',
-    request: '이 시간에 로그인한 까닭을 적어 주세요.',
+    request: '이 시간에 로그인한 까닭을 기재해 주세요.',
     occurredAt: '2026-11-26T15:30:00Z',
     actionLabel: '로그인',
     targetName: null,

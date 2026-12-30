@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
@@ -22,10 +23,12 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.isaacwell.kasl.newsite.SiteQuestion.Choice;
 import dev.isaacwell.kasl.newsite.SiteQuestion.Input;
 import dev.isaacwell.kasl.newsite.SiteQuestion.Paragraph;
+import dev.isaacwell.kasl.newsite.SiteQuestion.ReasonExample;
 import dev.isaacwell.kasl.newsite.SiteQuestion.Section;
 import dev.isaacwell.kasl.newsite.SiteQuestion.SkipRule;
 
@@ -41,19 +44,23 @@ class SiteQuestionTest {
                 .stream();
     }
 
+    static Stream<SiteQuestion> prompts() {
+        return SiteQuestions.prompts()
+                .stream();
+    }
+
     private static List<String> names(List<SiteQuestion> questions) {
         return questions.stream()
                 .map(SiteQuestion::name)
                 .toList();
     }
 
-    /** 질문의 글 전부(이름과 선택지의 값은 뺀다). */
+    /** 질문의 글 전부(이름, 기본 답, 선택지의 값은 뺀다). */
     private static List<String> texts(SiteQuestion question) {
         List<@Nullable String> texts = new ArrayList<>();
         texts.add(question.label());
         texts.add(question.title());
         texts.add(question.hint());
-        texts.add(question.defaultAnswer());
         for (Section section : question.sections()) {
             texts.add(section.heading());
             section.paragraphs()
@@ -72,6 +79,14 @@ class SiteQuestionTest {
             texts.add(skip.condition());
             texts.add(skip.notice());
         }
+        Section notice = question.notice();
+        if (notice != null) {
+            texts.add(notice.heading());
+            notice.paragraphs()
+                    .forEach(paragraph -> texts.add(paragraph.text()));
+        }
+        question.reasonExamples()
+                .forEach(example -> texts.addAll(List.of(example.basis(), example.reason())));
         question.titleRules()
                 .forEach(rule -> texts.add(rule.title()));
         List<String> present = new ArrayList<>();
@@ -120,7 +135,7 @@ class SiteQuestionTest {
                         .isTrue();
             } else {
                 assertThat(question.hint()).as("이유가 적히는 곳")
-                        .contains("적힙니다");
+                        .contains("기재됩니다");
             }
         }
 
@@ -143,6 +158,106 @@ class SiteQuestionTest {
         void all_everyText_hasNoCommandLineWords(SiteQuestion question) {
             // When, Then
             assertThat(texts(question)).allSatisfy(text -> assertThat(text).doesNotContain(COMMAND_LINE_WORDS));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("dev.isaacwell.kasl.newsite.SiteQuestionTest#questions")
+        @DisplayName("웹에 주는 글에는 자리 표시, 질문의 번호, 선택지의 값이 남지 않는다")
+        void all_everyText_pointsByName(SiteQuestion question) {
+            // When, Then
+            assertThat(texts(question)).allSatisfy(text -> assertThat(text).doesNotContain("{question:", "{choice:")
+                    .doesNotContainPattern("(?<!성격\" )질문 [0-9]")
+                    .doesNotContainPattern(
+                            "\\b(yes|no|later|none|commercial|nonprofit|public|required|exempt|below|report"
+                                    + "|designate|not-provider|members|anyone|prorated-refund|period-end-or-refund)\\b"));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("dev.isaacwell.kasl.newsite.SiteQuestionTest#prompts")
+        @DisplayName("명령줄의 글에도 자리 표시가 남지 않는다")
+        void prompts_everyText_hasNoReference(SiteQuestion question) {
+            // When, Then
+            assertThat(texts(question)).allSatisfy(text -> assertThat(text).doesNotContain("{question:", "{choice:"));
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource("dev.isaacwell.kasl.newsite.SiteQuestionTest#questions")
+        @DisplayName("알릴 것이 없다는 구역은 두지 않는다")
+        void all_everySection_hasContent(SiteQuestion question) {
+            // When, Then
+            assertThat(question.sections()).allSatisfy(section -> assertThat(section.paragraphs()
+                    .getFirst()
+                    .text()).doesNotStartWith("없습니다"));
+        }
+
+        @Test
+        @DisplayName("기간의 단위는 숫자 뒤에 그대로 붙일 수 있는 년·개월·일이다")
+        void all_amounts_useSuffixUnits() {
+            // When
+            Map<String, String> units = new TreeMap<>();
+            questions().forEach(question -> {
+                if (question.input() instanceof Input.Amount amount) {
+                    units.put(question.name(), amount.unit());
+                }
+            });
+
+            // Then
+            assertThat(units).isEqualTo(Map.of("legal_records_retention_years", "년",
+                    "legal_review_records_retention_years", "년", "legal_request_documents_retention_months", "개월",
+                    "legal_access_log_keep_days", "일", "legal_backup_retention_days", "일"));
+        }
+
+        @Test
+        @DisplayName("공공기관은 선택지에 없고, 지원하지 않는 까닭을 질문의 안내로 보인다. 안내는 이 질문에만 있다")
+        void all_organizationType_explainsPublicInNotice() {
+            // When
+            SiteQuestion question = Objects.requireNonNull(SiteQuestions.find("legal_organization_type"));
+
+            // Then
+            assertThat(question.input()
+                    .choices()).extracting(Choice::value)
+                    .containsExactly("commercial", "nonprofit");
+            Section notice = Objects.requireNonNull(question.notice());
+            assertThat(notice.heading()).contains("지원하지 않습니다");
+            assertThat(notice.paragraphs()
+                    .toString()).contains("전자정부 표준프레임워크", "KRDS", "제27조 ①");
+            assertThat(questions().filter(other -> other.notice() != null)).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("이유의 예시는 서류의 이유 질문에만 있고, 근거 조문을 담으며, 그대로 답으로 쓸 수 있다")
+        void all_reasonExamples_areUsableAnswers() {
+            // When
+            Map<String, List<ReasonExample>> examples = new TreeMap<>();
+            questions().filter(question -> !question.reasonExamples()
+                    .isEmpty())
+                    .forEach(question -> examples.put(question.name(), question.reasonExamples()));
+
+            // Then
+            assertThat(examples).containsOnlyKeys("legal_request_documents_retention_reason");
+            assertThat(examples.get("legal_request_documents_retention_reason")).hasSize(7)
+                    .allSatisfy(example -> {
+                        assertThat(example.months()).isBetween(1, SiteQuestions.DOCUMENTS_MAX_MONTHS);
+                        assertThat(example.reason()).contains(example.basis());
+                        assertThat(SiteQuestions.validate("legal_request_documents_retention_reason",
+                                example.reason())).isNull();
+                    })
+                    .extracting(ReasonExample::months)
+                    .containsExactly(60, 60, 36, 12, 12, 4, 2);
+        }
+
+        @ParameterizedTest(name = "{0}년 → 제안 {1}")
+        @CsvSource({"3, true", "1, false", "5, false"})
+        @DisplayName("점검 기록의 이유는 3년을 골랐을 때만 제안한다")
+        void defaultValue_reviewReason_onlyForThreeYears(String years, boolean suggested) {
+            // Given
+            SiteQuestion question = Objects.requireNonNull(SiteQuestions.find("legal_review_records_retention_reason"));
+
+            // When
+            String value = question.defaultValue(Map.of("legal_review_records_retention_years", years));
+
+            // Then
+            assertThat(value).isEqualTo(suggested ? SiteQuestions.SUGGESTED_REVIEW_RECORDS_REASON : null);
         }
 
         @ParameterizedTest(name = "{0}")
@@ -177,7 +292,7 @@ class SiteQuestionTest {
                 assertThat(SiteQuestions.validate(name, String.valueOf(number.max()))).isNull();
                 assertThat(SiteQuestions.validate(name, String.valueOf(number.min() - 1))).isNotNull();
                 assertThat(SiteQuestions.validate(name, String.valueOf(number.max() + 1))).isNotNull();
-                assertThat(question.hint()).startsWith(number.min() + "~" + number.max());
+                assertThat(question.hint()).contains(number.min() + "~" + number.max());
             }
         }
 
@@ -354,7 +469,7 @@ class SiteQuestionTest {
         }
 
         @Test
-        @DisplayName("보는 질문에 아직 답하지 않았으면 그 질문의 기본 답으로 정한다: 권장 인프라와 팔지 않음")
+        @DisplayName("보는 질문에 아직 답하지 않았으면 그 질문의 기본 답으로 정한다: 권장 인프라와 판매하지 않음")
         void asked_noAnswers_usesDefaults() {
             // When
             List<String> asked = names(SiteQuestions.asked(Map.of()));
@@ -366,7 +481,7 @@ class SiteQuestionTest {
         }
 
         @Test
-        @DisplayName("처리자 이름의 제목은 기관의 종류에 맞춘다")
+        @DisplayName("처리자 이름의 제목은 운영 주체의 종류에 맞춘다")
         void asked_organizationType_titlesProcessorName() {
             // When
             List<SiteQuestion> asked = SiteQuestions.asked(Map.of("legal_organization_type", "commercial"));
@@ -386,14 +501,15 @@ class SiteQuestionTest {
 
         @ParameterizedTest(name = "{0}={1}, {2}={3}")
         @CsvSource({"legal_access_log_keep_days, 30, legal_telecom_business, yes, 93일로 고정",
-                "legal_preventive_measure_operator, yes, legal_telecom_business, no, 묻지 않고 no",
+                "legal_preventive_measure_operator, yes, legal_telecom_business, no, 묻지 않고 \"아니요\"입니다",
+                "legal_ciso, not-provider, legal_telecom_business, yes, 두 질문의 답변을 다시 확인하세요",
                 "legal_sales_buyers, members, legal_sales_kinds, none, 받지 않습니다",
                 "legal_request_documents_retention_months, 13, legal_records_retention_years, 1, 길 수 없습니다",
                 "legal_request_documents_retention_reason, 이유, legal_request_documents_retention_months, later, 받지 않습니다",
-                "legal_backup_retention_days, 30, infra, recommended, 60이어야 합니다",
+                "legal_backup_retention_days, 30, infra, recommended, '\"권장 인프라를 사용하나요?\" 질문에서 \"사용함\"라고 답하면 60이어야'",
                 "legal_organization_type, public, site_code, church, 지원 대상이 아니어서",
-                "site_domain, 192.0.2.1, site_code, church, IP 주소 모양", "site_code, no, infra, none, YAML이"})
-        @DisplayName("답 하나를 앞의 답과 함께 검증한다. 오류는 이름으로 시작하지 않고 명령줄에만 맞는 말이 없다")
+                "site_domain, 192.0.2.1, site_code, church, IP 주소 모양", "site_code, no, infra, none, 설정 파일에서"})
+        @DisplayName("답 하나를 앞의 답과 함께 검증한다. 오류는 다른 질문을 제목으로 가리키고 명령줄에만 맞는 말이 없다")
         void validate_conflictsWithAnswers_returnsError(String name, String value, String other, String answer,
                 String expected) {
             // When
@@ -401,7 +517,7 @@ class SiteQuestionTest {
 
             // Then
             assertThat(error).contains(expected)
-                    .doesNotStartWith(name)
+                    .doesNotContain(name, other + "에서", "{")
                     .doesNotContain(COMMAND_LINE_WORDS);
         }
 
@@ -441,6 +557,39 @@ class SiteQuestionTest {
     }
 
     @Nested
+    @DisplayName("QuestionReferences.replace 테스트")
+    class ReplaceTest {
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource(delimiter = '|', textBlock = """
+                PROMPT  | 질문 4에서 yes, 자기 선택지 no, 질문 [백업], infra
+                SETTING | legal_telecom_business에서 yes, 자기 선택지 no, legal_backup_retention_days, infra
+                SCREEN  | "부가통신사업자인가요?" 질문에서 "예", 자기 선택지 "아니요", "삭제한 개인정보가 백업에 최대 며칠 남나요?" 질문, "권장 인프라를 사용하나요?" 질문
+                """)
+        @DisplayName("보이는 곳마다 질문과 선택지를 그곳에서 보이는 이름으로 바꾼다")
+        void replace_references_byPlace(QuestionReferences references, String expected) {
+            // When
+            String text = references.replace("{question:legal_telecom_business}에서 {choice:legal_telecom_business:yes}, "
+                    + "자기 선택지 {choice:no}, {question:legal_backup_retention_days}, {question:infra}",
+                    "legal_sensitive_membership", SiteQuestions.all());
+
+            // Then
+            assertThat(text).isEqualTo(expected);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @ValueSource(strings = {"{question:legal_telecom}", "{choice:maybe}", "{choice:infra:yes}",
+                "{choice:nope:yes}"})
+        @DisplayName("없는 질문이나 선택지를 가리키면 실패한다")
+        void replace_unknownTarget_throws(String text) {
+            // When, Then
+            assertThatThrownBy(() -> QuestionReferences.SCREEN.replace(text, "legal_telecom_business",
+                    SiteQuestions.all())).isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("자리 표시가 없는");
+        }
+    }
+
+    @Nested
     @DisplayName("check 테스트")
     class CheckTest {
 
@@ -459,6 +608,47 @@ class SiteQuestionTest {
                 assertThat(checked.errors()).isEmpty();
                 assertThat(checked.answers()).isEqualTo(SiteQuestions.resolve(given, null));
             }
+        }
+
+        @Test
+        @DisplayName("부가통신사업자가 제공자가 아니라고 답하면 그 질문의 오류로 알리고 요청도 만들 수 없다")
+        void check_telecomYesWithNotProvider_rejected() {
+            // Given
+            Map<String, String> given = createAnswers();
+            given.putAll(Map.of("legal_telecom_business", "yes", "legal_preventive_measure_operator", "no",
+                    "legal_ciso", "not-provider"));
+            Map<String, String> answers = new LinkedHashMap<>(SiteQuestions.check(createAnswers())
+                    .answers());
+            answers.putAll(given);
+            answers.put("legal_access_log_keep_days", "93");
+
+            // When
+            SiteQuestions.Checked checked = SiteQuestions.check(given);
+
+            // Then
+            assertThat(checked.errors()).containsOnlyKeys("legal_ciso");
+            assertThatThrownBy(() -> SiteRequest.of(answers, "1.2.3", null)).isInstanceOf(NewSiteException.class)
+                    .hasMessageContaining("legal_ciso: legal_telecom_business에서 yes");
+        }
+
+        @Test
+        @DisplayName("영리 사업자가 제공자가 아니라고 답하면 오류 없이 안내로 알리고, 만든 뒤의 안내에도 알린다")
+        void check_commercialNotProvider_notices() {
+            // Given
+            Map<String, String> given = createAnswers();
+            given.putAll(Map.of("legal_organization_type", "commercial", "legal_ciso", "not-provider"));
+
+            // When
+            SiteQuestions.Checked checked = SiteQuestions.check(given);
+
+            // Then
+            assertThat(checked.errors()).isEmpty();
+            assertThat(checked.notices()
+                    .get("legal_ciso")).singleElement()
+                    .asString()
+                    .contains("\"영리 사업자\"", "\"해당 없음(정보통신서비스 제공자가 아님)\"", "두 답변을 다시 확인하세요");
+            assertThat(String.join("", LegalQuestionTexts.nextSteps(SiteRequest.of(checked.answers(), "1.2.3", null))))
+                    .contains("알림: 질문 1에서 commercial");
         }
 
         @Test
@@ -513,7 +703,7 @@ class SiteQuestionTest {
         }
 
         @Test
-        @DisplayName("지원하지 않는 기관의 답으로는 요청을 만들 수 없다")
+        @DisplayName("지원하지 않는 운영 주체의 답으로는 요청을 만들 수 없다")
         void check_publicOrganization_requestRejected() {
             // Given
             Map<String, String> answers = new LinkedHashMap<>(SiteQuestions.check(createAnswers())

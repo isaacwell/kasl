@@ -8,8 +8,8 @@ import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 관리 사본: KASL 버전의 원본 그대로 두는 사이트 파일. 사이트를 만들 때 넣는다. 버전을 올린 뒤에는 kasl-devtools의 {@code upgrade}가 같은 원본으로 덮어쓴다. 원본과 다르면
- * {@code upgrade --check}(Gradle 작업 {@code checkKaslManagedFiles})가 실패한다.
+ * KASL이 관리하는 파일: KASL 버전의 원본 그대로 두는 사이트 파일. 사이트를 만들 때 넣는다. 버전을 올린 뒤에는 kasl-devtools의 {@code upgrade}가 같은 원본으로 덮어쓴다. 원본과
+ * 다르면 {@code upgrade --check}(Gradle 작업 {@code checkKaslManagedFiles})가 실패한다.
  *
  * <p>
  * 원본은 템플릿 원본({@link SiteTemplate})의 같은 경로 파일이다. 사이트마다 다른 값이 들어가지 않으므로 {@code .tmpl} 파일일 수 없다. 주석을 쓸 수 있는 형식이면 첫 줄에
@@ -18,14 +18,14 @@ import org.jspecify.annotations.Nullable;
  * 넣지 않는다.
  *
  * <p>
- * CI 워크플로는 사이트가 고른 곳({@link SiteCi})의 파일만 관리 사본이다. 그래서 목록을 묻는 메소드는 그 값을 받는다.
+ * CI 워크플로는 사이트가 고른 곳({@link SiteCi})의 파일만 KASL이 관리하는 파일이다. 그래서 목록을 묻는 메소드는 그 값을 받는다.
  */
 public final class ManagedFiles {
 
     /** 첫 줄 표시에서 버전 앞에 오는 낱말. */
     public static final String MARKER = "kasl-managed";
 
-    /** 관리 사본인 폴더(이 아래 파일 전부. 사이트가 더한 같은 폴더의 다른 파일은 건드리지 않는다). */
+    /** KASL이 관리하는 폴더(이 아래 파일 전부. 사이트가 더한 같은 폴더의 다른 파일은 건드리지 않는다). */
     private static final List<String> DIRECTORIES = List.of(".claude/kasl/", ".claude/skills/",
             "gradle/wrapper/");
 
@@ -36,7 +36,7 @@ public final class ManagedFiles {
     public static final List<String> OWNED_DIRECTORIES = List.of(ManagedDocs.PREFIX);
 
     /**
-     * 관리 사본인 파일.
+     * KASL이 관리하는 파일.
      *
      * <p>
      * 개발용 명령의 실행 스크립트({@code kasl}, {@code kasl.cmd})는 {@code upgrade}를 실행하는 동안 자기 자신이 덮어써진다. 그래도 안전하게 두 스크립트의 마지막 명령을
@@ -49,7 +49,7 @@ public final class ManagedFiles {
     private ManagedFiles() {
     }
 
-    /** 이 CI를 고른 사이트에서 경로가 관리 사본인가. */
+    /** 이 CI를 고른 사이트에서 경로가 KASL이 관리하는 파일인가. */
     public static boolean isManaged(String path, SiteCi ci) {
         if (FILES.contains(path) || ci.managedPaths()
                 .contains(path)) {
@@ -80,7 +80,7 @@ public final class ManagedFiles {
     }
 
     /**
-     * 내용의 첫 줄이 관리 사본의 표시인가(줄 끝 CRLF도 받는다). 표시를 넣지 않는 형식이면 false. 표시가 없는 파일은 사이트가 직접 쓴 것으로 본다.
+     * 내용의 첫 줄이 KASL이 관리하는 파일의 표시인가(줄 끝 CRLF도 받는다). 표시를 넣지 않는 형식이면 false. 표시가 없는 파일은 사이트가 직접 쓴 것으로 본다.
      */
     public static boolean hasMarker(String path, byte[] content) {
         String text = new String(content, StandardCharsets.UTF_8);
@@ -105,7 +105,7 @@ public final class ManagedFiles {
         return (marker + "\n" + new String(normalized, StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
     }
 
-    /** 이 CI를 고른 사이트의 이 버전의 관리 사본 전부(경로 순). */
+    /** 이 CI를 고른 사이트에서 KASL이 관리하는 이 버전의 파일 전부(경로 순). */
     public static List<SiteFile> expected(SiteTemplate template, String version, SiteCi ci) {
         List<SiteFile> files = new ArrayList<>();
         for (String path : template.paths()) {
@@ -113,7 +113,7 @@ public final class ManagedFiles {
                 continue;
             }
             if (TemplateRenderer.isTemplate(path) || path.contains(TemplateRenderer.PACKAGE_SEGMENT)) {
-                throw new TemplateException(path + ": 관리 사본은 템플릿 파일일 수 없습니다");
+                throw new TemplateException(path + ": KASL이 관리하는 파일은 템플릿 파일일 수 없습니다");
             }
             byte[] original = template.read(path);
             if (original == null) {

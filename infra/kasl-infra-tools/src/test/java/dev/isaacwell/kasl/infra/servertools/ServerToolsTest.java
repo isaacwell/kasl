@@ -65,7 +65,7 @@ class ServerToolsTest {
         for (String override : overrides) {
             record.put(override.substring(0, override.indexOf('=')), override.substring(override.indexOf('=') + 1));
         }
-        StringBuilder text = new StringBuilder("# server-setup이 쓴다\n");
+        StringBuilder text = new StringBuilder("# server-setup이 작성한다\n");
         record.forEach((key, value) -> text.append(key)
                 .append('=')
                 .append(value)
@@ -191,7 +191,7 @@ class ServerToolsTest {
     class SetupArgsTest {
 
         @Test
-        @DisplayName("권장 구성: 서버 파일의 값과 site.conf의 SITE로 만들고, 기관 장비·바깥 포트·터널 주소는 끈다/기본값으로 둔다")
+        @DisplayName("권장 구성: 서버 파일의 값과 site.conf의 SITE로 만들고, 자체 장비·바깥 포트·터널 주소는 끈다/기본값으로 둔다")
         void of_recommended_buildsArgs() {
             // When
             List<String> args = SetupArgs.of(createSite(), createServer(true));
@@ -203,7 +203,7 @@ class ServerToolsTest {
         }
 
         @Test
-        @DisplayName("기관 것으로 바꾼 역할(site.conf)과 서버 파일의 바깥 포트·터널 주소를 인자로 옮긴다")
+        @DisplayName("자체 구성으로 바꾼 역할(site.conf)과 서버 파일의 바깥 포트·터널 주소를 인자로 옮긴다")
         void of_externalRoles_addsArgs() {
             // When
             List<String> direct = SetupArgs.of(createSite("MALWARE_SCAN=external", "KR_IP=external", "EDGE=direct"),
@@ -219,7 +219,7 @@ class ServerToolsTest {
         }
 
         @Test
-        @DisplayName("서버가 남길 기록: 표준 포트는 바깥 포트에서 빠지고, 기관 장비 값은 listen일 때만 남는다")
+        @DisplayName("서버가 남길 기록: 표준 포트는 바깥 포트에서 빠지고, 자체 장비 값은 listen일 때만 남는다")
         void expectedRecord_values_matchServerSetup() {
             // When
             Map<String, String> record = SetupArgs.expectedRecord(createSite("KR_IP=external"),
@@ -326,7 +326,7 @@ class ServerToolsTest {
             // When, Then
             assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(),
                     new InstallArgs("prod", true, null), createServer(true), "", false, refused))
-                    .hasMessage("오류: 운영 서버(prod)에는 --yes를 쓸 수 없습니다. 터미널에서 별칭을 입력해 확인하세요");
+                    .hasMessage("오류: 운영 서버(prod)에는 --yes를 사용할 수 없습니다. 터미널에서 별칭을 입력해 확인하세요");
             assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(),
                     new InstallArgs("prod", false, null), createServer(true), "prod\n", false, noTerminal))
                     .hasMessageStartingWith("오류: 운영 서버(prod)는 터미널에서 별칭을 입력해 확인해야 합니다");
@@ -375,7 +375,7 @@ class ServerToolsTest {
             assertThat(out.toString(StandardCharsets.UTF_8)).contains(
                     "서버의 기록과 이 PC의 서버 파일(deploy/servers/prod.conf)이 다릅니다:",
                     "SIZE               서버 large / 이 파일 standard", "EDGE_MODE          서버 direct / 이 파일 off",
-                    "./kasl ops add server --from-server kim@10.88.3.1", "바꿀 이름을 모두 입력하세요.\n    SIZE EDGE_MODE\n");
+                    "./kasl ops add server --from-server kim@10.88.3.1", "변경할 이름을 모두 입력하세요.\n    SIZE EDGE_MODE\n");
             assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(),
                     new InstallArgs("prod", false, null), createServer(false), "SIZE\n", false, partial))
                     .hasMessageEndingWith("과 같지 않습니다. 그만둡니다");
@@ -429,7 +429,7 @@ class ServerToolsTest {
             // When, Then
             assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(),
                     new InstallArgs("prod", true, null), createServer(true), "", true, ssh))
-                    .hasMessageStartingWith("오류: 운영 서버(prod)에는 --yes를 쓸 수 없습니다");
+                    .hasMessageStartingWith("오류: 운영 서버(prod)에는 --yes를 사용할 수 없습니다");
         }
 
         @Test

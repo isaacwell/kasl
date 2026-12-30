@@ -191,8 +191,8 @@ class KaslRetentionAutoConfiguration {
     }
 
     /**
-     * 처리방침 초안이 쓰는 사실: 열람 요구에 답변할 때 넣는 안내 문구를 어떻게 표시할지와, 기관이 고친 글. 기본 문구를 쓰면 글을 내지 않는다(처리방침에는 처리방침용 문장이 따로 있다). 설정 저장소가
-     * 없으면 정하지 않은 것으로 적는다.
+     * 처리방침 초안이 쓰는 사실: 열람 요구에 답변할 때 넣는 안내 문구를 어떻게 표시할지와, 운영 주체가 고친 글. 기본 문구를 쓰면 글을 내지 않는다(처리방침에는 처리방침용 문장이 따로 있다). 설정
+     * 저장소가 없으면 정하지 않은 것으로 적는다.
      */
     @Bean
     PolicyFactProvider retentionPolicyFacts(ObjectProvider<Settings> settings) {
@@ -253,8 +253,8 @@ class KaslRetentionAutoConfiguration {
     }
 
     /**
-     * 보류 화면의 운영 주체. 사이트가 {@link RetentionSiteProfile} 빈을 두면 그것, 없으면 기관의 법적 성격(설정 파일 {@code kasl.legal})의 질문 1을 따른다. 둘 다
-     * 없으면 {@code UNKNOWN}이다.
+     * 보류 화면의 운영 주체. 사이트가 {@link RetentionSiteProfile} 빈을 두면 그것, 없으면 운영 주체의 법적 성격(설정 파일 {@code kasl.legal})의 질문 1을 따른다.
+     * 둘 다 없으면 {@code UNKNOWN}이다.
      */
     static RetentionSiteProfile siteProfile(ObjectProvider<RetentionSiteProfile> profile,
             ObjectProvider<SiteLegalProfiles> legal) {
@@ -271,7 +271,7 @@ class KaslRetentionAutoConfiguration {
         return () -> kind;
     }
 
-    /** 기관의 종류(기관의 법적 성격 질문 1)를 보류 화면의 운영 주체로 바꾼다. */
+    /** 운영 주체의 종류(운영 주체의 법적 성격 질문 1)를 보류 화면의 운영 주체로 바꾼다. */
     static RetentionSiteProfile.OperatorKind operatorKind(OrganizationType type) {
         return switch (type) {
             case NONPROFIT -> RetentionSiteProfile.OperatorKind.NON_PROFIT;
@@ -280,7 +280,7 @@ class KaslRetentionAutoConfiguration {
     }
 
     /**
-     * 점검 알림: 기관의 법적 성격이 영리가 아닌데 형사소송법 제215조의2의 보전요청(근거 "법령상 보존 의무")으로 건 보류가 살아 있다. 지금 상태에서 셈한다.
+     * 점검 알림: 운영 주체의 법적 성격이 영리가 아닌데 형사소송법 제215조의2의 보전요청(근거 "법령상 보존 의무")으로 건 보류가 살아 있다. 지금 상태에서 셈한다.
      */
     @Bean
     ReviewAlertProvider retentionPreservationAlertProvider(RetentionHoldOperations holds) {
@@ -400,7 +400,7 @@ class KaslRetentionAutoConfiguration {
                         .tableCheck()) {
                     if (properties.environment() == KaslEnvironment.PRODUCTION) {
                         throw new IllegalStateException(
-                                "kasl.retention.table-check=false는 개발 환경에서만 쓸 수 있습니다: 운영에서는 테이블의 보관 성격 선언을 언제나 검사합니다");
+                                "kasl.retention.table-check=false는 개발 환경에서만 사용할 수 있습니다: 운영에서는 테이블의 보관 성격 선언을 언제나 검사합니다");
                     }
                     return;
                 }

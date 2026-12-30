@@ -160,7 +160,7 @@ class MemberHoldSnapshotContractTest extends HoldSnapshotContractTest {
     private long submit(AdminBrowser browser, String email, String message) {
         MockHttpServletResponse response = browser.postJson(SUBMIT, MemberFixtures.json(Map.of("values", Map.of(
                 "email", email, "message", message), "consent",
-                Map.of("collection", true, "transfer", true, "policyVersion", "1"))));
+                Map.of("fourteenOrOlder", true, "collection", true, "transfer", true, "policyVersion", "1"))));
         assertThat(response.getStatus()).as("제출 응답")
                 .isEqualTo(201);
         return MemberFixtures.superuser()

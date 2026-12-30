@@ -505,9 +505,9 @@ describe('기관 요청 등록의 빠진 칸', () => {
     const backend = await open();
     chooseOption(screen.getByRole('combobox', { name: /근거/ }), 'ELECTION');
     fireEvent.click(screen.getByRole('button', { name: '등록' }));
-    expect(screen.getByText('요청서에 적힌 이행기간·기한을 입력해 주세요.')).toBeDefined();
+    expect(screen.getByText('요청서에 기재된 이행기간·기한을 입력해 주세요.')).toBeDefined();
     // 꼭 적어야 하는 날이면 "없으면 비워 둡니다"라고 하지 않는다
-    expect(screen.getByText('요청서·명령서에 적힌 날을 입력합니다.')).toBeDefined();
+    expect(screen.getByText('요청서·명령서에 기재된 날을 입력합니다.')).toBeDefined();
 
     chooseOption(screen.getByRole('combobox', { name: /근거/ }), 'KCC_ORDER');
     fireEvent.click(screen.getByRole('radio', { name: '취급의 거부·정지·제한' }));
@@ -1061,7 +1061,7 @@ describe('계정 정지 통지', () => {
 
     openDialog('처리 기록 입력');
     chooseOption(screen.getByRole('combobox', { name: /할 일/ }), 'NOT_SUSPENDED');
-    expect(screen.getByText(/정지할 계정이 없을 때 고릅니다/)).toBeDefined();
+    expect(screen.getByText(/정지할 계정이 없을 때 선택합니다/)).toBeDefined();
     expect(
       screen.getByRole('textbox', { name: /메모/ }).getAttribute('aria-required') ??
         screen.getByRole('textbox', { name: /메모/ }).getAttribute('required'),
@@ -1400,7 +1400,7 @@ describe('저작권 게시중단: 게시자마다 나눈 요청', () => {
     const submit = region.getByRole('button', { name: '글 나누기' });
     const [first, second] = region.getAllByRole('checkbox');
     fireEvent.click(submit);
-    expect(region.getByText(/옮길 글을 하나 이상 선택하고/)).toBeDefined();
+    expect(region.getByText(/이동할 글을 하나 이상 선택하고/)).toBeDefined();
     expect(document.activeElement).toBe(first);
     fireEvent.click(first!);
     fireEvent.click(second!);
@@ -1412,7 +1412,7 @@ describe('저작권 게시중단: 게시자마다 나눈 요청', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     const dialog = within(await screen.findByRole('alertdialog', { name: '글 나누기' }));
     expect(
-      dialog.getByText(/글 1건을 새 요청으로 옮기고 이 요청에는 1건을 남깁니다/),
+      dialog.getByText(/글 1건을 새 요청으로 이동하고 이 요청에는 1건을 남깁니다/),
     ).toBeDefined();
     expect(backend.count(SPLIT)).toBe(0);
     fireEvent.click(dialog.getByRole('button', { name: '글 나누기' }));
@@ -1423,7 +1423,7 @@ describe('저작권 게시중단: 게시자마다 나눈 요청', () => {
     expect(screen.getByRole('region', { name: '함께 접수된 요청' })).toBeDefined();
     // 결과는 초점이 간 처리 기록 제목 아래에 새 요청으로 가는 링크와 함께 보이고, 화면 맨 위에는 보이지 않는다
     const events = within(screen.getByRole('region', { name: '처리 기록' }));
-    expect(events.getByText(/옮긴 글은 새 요청 6에 있습니다/)).toBeDefined();
+    expect(events.getByText(/이동한 글은 새 요청 6에 있습니다/)).toBeDefined();
     const linked = events.getAllByRole('link').map((link) => link.getAttribute('href'));
     expect(events.getByRole('link', { name: '요청 6 보기' })).toBeDefined();
     expect(events.getByRole('link', { name: '요청 6' })).toBeDefined();
@@ -1618,7 +1618,9 @@ describe('기관 요청의 일부 글만 다시 공개하기', () => {
     fireEvent.click(split.getByRole('checkbox', { name: /여름 소식/ }));
     fireEvent.click(split.getByRole('button', { name: '글 나누기' }));
     const confirm = within(await screen.findByRole('alertdialog', { name: '글 나누기' }));
-    expect(items(confirm, '새 요청으로 옮기는 글')).toEqual([expect.stringContaining('여름 소식')]);
+    expect(items(confirm, '새 요청으로 이동하는 글')).toEqual([
+      expect.stringContaining('여름 소식'),
+    ]);
     expect(items(confirm, '이 요청에 남는 글')).toEqual([expect.stringContaining('봄 소식')]);
   });
 
@@ -2542,7 +2544,7 @@ describe('저작권 수령인 (사이트 설정 "저작권" 탭)', () => {
       noDepartment: false,
       version: '0.0.0.0.0.0.0.0',
     });
-    expect(await section.findByText(/공개 페이지에 바로 보입니다/)).toBeDefined();
+    expect(await section.findByText(/공개 페이지에 바로 표시됩니다/)).toBeDefined();
   });
 
   it('부서 없음을 고르면 소속 부서 칸 대신 "대표"로 채운다는 글을 보이고, 칸이 찬 것으로 세며 그 선택을 보낸다', async () => {
@@ -2572,9 +2574,9 @@ describe('저작권 수령인 (사이트 설정 "저작권" 탭)', () => {
     // 칸이 남았으면 공개 페이지에 보인다고 하지 않는다
     expect(
       await section.findByText(
-        /입력하지 않은 항목이 있어 공개 페이지에는 아직 "준비하고 있습니다"로 보입니다/,
+        /입력하지 않은 항목이 있어 공개 페이지에는 아직 "준비하고 있습니다"로 표시됩니다/,
       ),
     ).toBeDefined();
-    expect(section.queryByText(/공개 페이지에 바로 보입니다/)).toBeNull();
+    expect(section.queryByText(/공개 페이지에 바로 표시됩니다/)).toBeNull();
   });
 });

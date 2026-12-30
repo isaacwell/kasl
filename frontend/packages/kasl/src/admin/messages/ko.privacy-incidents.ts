@@ -6,12 +6,14 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.formNotice.title': '폼 제출자에게 이메일 통지',
   'kasl.privacyIncidents.description':
     '개인정보의 유출(또는 유출 가능성)을 알게 된 때부터 통지·신고·종결까지의 기록입니다. 사고마다 신고 여부와 기한을 함께 기록하고, 통지는 경로마다 여러 번 기록할 수 있습니다. 최고관리자만 사용할 수 있습니다.',
+  'kasl.privacyIncidents.scope':
+    '개인정보의 분실, 도난, 위조, 변조, 훼손도 유출과 같이 이 화면에 기록합니다(「개인정보 보호법」 제23조 ②의 "유출등").',
   'kasl.privacyIncidents.retention':
-    '종결한 사고의 기록은 {years}년이 지나면 자동으로 파기됩니다. 이 기간은 사이트를 만들 때 기관이 정했고 처리방침에 기재되어 있습니다.',
+    '종결한 사고의 기록은 {years}년이 지나면 자동으로 파기됩니다. 이 기간은 사이트를 만들 때 정했고 처리방침에 기재되어 있습니다.',
   'kasl.privacyIncidents.retention.more':
     '기간은 시스템 설정에서 정하므로 이 화면에서 변경할 수 없습니다. 변경하려면 사이트 개발자에게 요청하고 처리방침도 함께 수정합니다.',
   'kasl.privacyIncidents.list.caption': '유출 사고 목록',
-  'kasl.privacyIncidents.list.summary': '모두 {total}건. 알게 된 일시가 최근인 것부터 보입니다.',
+  'kasl.privacyIncidents.list.summary': '모두 {total}건. 알게 된 일시가 최근인 것부터 표시됩니다.',
   'kasl.privacyIncidents.list.empty': '기록한 유출 사고가 없습니다.',
   'kasl.privacyIncidents.notFound.title': '사고를 찾을 수 없습니다',
   'kasl.privacyIncidents.notFound.body': '주소가 잘못됐거나 없는 사고입니다.',
@@ -42,7 +44,7 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.field.title.help':
     '나중에 알아볼 수 있게 날짜와 있었던 일을 짧게 입력합니다. 개인정보는 입력하지 않습니다. 예: 3월 단체 이메일 주소 노출',
   'kasl.privacyIncidents.field.title.help.more':
-    '목록과 대시보드 알림에서 이 사고를 가리킬 이름입니다. 여러 화면에 그대로 보입니다.',
+    '목록과 대시보드 알림에서 이 사고를 가리킬 이름입니다. 여러 화면에 그대로 표시됩니다.',
   'kasl.privacyIncidents.field.kind': '사고의 종류',
   'kasl.privacyIncidents.field.kind.help':
     '유출을 확인했는지, 유출됐을 가능성이 있는지에 따라 정보주체에게 알리는 내용이 다릅니다.',
@@ -91,7 +93,7 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.field.subjectEstimate.help':
     '알면 숫자로 입력합니다. 유출된 정보주체가 1,000명 이상이면 개인정보보호위원회에 신고해야 합니다. 신고할 사이트는 "개인정보보호위원회 신고"에 있습니다.',
   'kasl.privacyIncidents.field.subjectEstimate.help.more':
-    '같은 사람은 한 번만 셉니다. 입력하지 않았거나 이미 유출 통지를 한 사람보다 적게 입력했으면, 통지 기록에서 가장 많게 센 수로 신고 대상인지 판단합니다. 유출 가능성이나 유출되지 않음만 알린 사람은 그 수에 넣지 않습니다. 여러 번 통지한 사람이나 연락처를 모르는 사람이 겹치면 실제보다 많을 수 있으므로, 확인한 수를 입력해 주세요.',
+    '같은 사람은 한 번만 셉니다. 입력하지 않았거나 이미 유출 통지를 한 사람보다 적게 입력했으면, 통지 기록에서 가장 많게 센 수로 신고 대상인지 판단합니다. 유출 가능성이나 유출되지 않음만 알린 사람은 그 수에 포함하지 않습니다. 여러 번 통지한 사람이나 연락처를 모르는 사람이 겹치면 실제보다 많을 수 있으므로, 확인한 수를 입력해 주세요.',
   'kasl.privacyIncidents.field.subjectEstimate.help.basis.article': '제40조 ① 제1호',
   'kasl.privacyIncidents.field.subjectEstimate.help.basis.summary':
     '1천명 이상의 정보주체에 관한 개인정보가 유출등이 되면 72시간 이내에 신고해야 합니다.',
@@ -126,7 +128,7 @@ export const koPrivacyIncidents = {
   // 신고 기록
   'kasl.privacyIncidents.report.legend': '개인정보보호위원회 신고 기록',
   'kasl.privacyIncidents.report.threshold.sensitive':
-    '이 기관은 이용자라는 사실만으로 민감정보가 드러나므로, 1명의 정보라도 유출되면 알게 된 때부터 72시간 안에 개인정보보호위원회(또는 한국인터넷진흥원)에 신고합니다.',
+    '이 사이트는 이용자라는 사실만으로 민감정보가 드러나므로, 1명의 정보라도 유출되면 알게 된 때부터 72시간 안에 개인정보보호위원회(또는 한국인터넷진흥원)에 신고합니다.',
   'kasl.privacyIncidents.report.threshold.sensitive.basis.article': '제40조 ①',
   'kasl.privacyIncidents.report.threshold.sensitive.basis.summary':
     '1,000명 이상의 유출, 민감정보·고유식별정보의 유출, 외부의 불법 접근으로 생긴 유출은 알게 된 때부터 72시간 안에 개인정보보호위원회나 한국인터넷진흥원에 신고해야 합니다. 회수·삭제 등으로 권익 침해 가능성이 현저히 낮아졌으면 신고하지 않을 수 있습니다.',
@@ -147,7 +149,7 @@ export const koPrivacyIncidents = {
     '신고는 개인정보 포털의 "QUICK 사업자" > "기타 서비스" > "개인정보 유출신고"에서 합니다. 신고하는 사람의 본인인증이 필요합니다.',
   'kasl.privacyIncidents.place.report.link': '개인정보 포털(privacy.go.kr)',
   'kasl.privacyIncidents.place.report.more':
-    '신고서에는 유출된 개인정보의 항목과 규모, 유출된 시점과 경위, 정보주체가 피해를 줄이는 방법, 기관의 대응 조치와 피해 구제 절차, 피해 신고를 받는 부서와 연락처, 개인정보 보호책임자와 신고 담당자의 성명·부서·직위·연락처를 적습니다. 이 사고 기록과 정보주체에게 보낸 통지의 내용을 옮겨 적을 수 있습니다. 항목이나 경위를 아직 확인하지 못했으면 확인한 내용만 먼저 신고하고, 추가로 확인되면 즉시 신고합니다. 온라인 신고가 중단된 동안에는 개인정보 포털의 유출신고 화면에 안내된 방법으로 제출합니다. 은행, 보험회사 등 금융위원회의 감독을 받는 곳에서 1만 명 이상의 개인신용정보가 누설되었으면 금융위원회나 금융감독원(전화 1332)에 지체 없이 신고해야 합니다(신용정보의 이용 및 보호에 관한 법률 제39조의4 ③).',
+    '신고서에는 유출된 개인정보의 항목과 규모, 유출된 시점과 경위, 정보주체가 피해를 줄이는 방법, 개인정보처리자의 대응 조치와 피해 구제 절차, 피해 신고를 받는 부서와 연락처, 개인정보 보호책임자와 신고 담당자의 성명·부서·직위·연락처를 기재합니다. 이 사고 기록과 정보주체에게 보낸 통지의 내용을 옮겨 적을 수 있습니다. 항목이나 경위를 아직 확인하지 못했으면 확인한 내용만 먼저 신고하고, 추가로 확인되면 즉시 신고합니다. 온라인 신고가 중단된 동안에는 개인정보 포털의 유출신고 화면에 안내된 방법으로 제출합니다. 은행, 보험회사 등 금융위원회의 감독을 받는 곳에서 1만 명 이상의 개인신용정보가 누설되었으면 금융위원회나 금융감독원(전화 1332)에 지체 없이 신고해야 합니다(신용정보의 이용 및 보호에 관한 법률 제39조의4 ③).',
   'kasl.privacyIncidents.place.report.basis.article': '제28조 ②~④',
   'kasl.privacyIncidents.place.report.basis.summary':
     '신고는 별지 제1호서식의 개인정보 유출등 신고서로 하고, 개인정보 포털(www.privacy.go.kr)을 통해 할 수 있습니다. 구체적인 내용을 확인하지 못했으면 그때까지 확인된 내용을 우선 신고하고, 추가로 확인되는 내용은 확인되는 즉시 신고해야 합니다.',
@@ -161,7 +163,7 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.field.reportStatus.help':
     '개인정보 포털에서 신고했는지 기록합니다. 여기에 남기지 않으면 기한이 지나도 알 수 없습니다.',
   'kasl.privacyIncidents.field.reportStatus.help.more':
-    '"아직 안 함"이면 신고할 때까지 대시보드에 기한과 함께 알림이 뜹니다. 회수·삭제 등으로 권익 침해 가능성이 현저히 낮아졌으면 신고하지 않을 수 있습니다(「개인정보 보호법 시행령」 제40조 ① 단서).',
+    '"아직 안 함"이면 신고할 때까지 대시보드에 기한과 함께 알림이 표시됩니다. 회수·삭제 등으로 권익 침해 가능성이 현저히 낮아졌으면 신고하지 않을 수 있습니다(「개인정보 보호법 시행령」 제40조 ① 단서).',
   'kasl.privacyIncidents.field.reportStatus.help.basis.article': '제40조 ①',
   'kasl.privacyIncidents.field.reportStatus.help.basis.summary':
     '1천명 이상, 민감정보·고유식별정보, 외부의 불법적인 접근 가운데 하나에 해당하는 유출등은 72시간 이내에 신고해야 합니다. 권익 침해 가능성이 현저히 낮아진 경우에는 신고하지 않을 수 있습니다.',
@@ -179,7 +181,7 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.reportStatus.NOT_REQUIRED.blocked':
     '현재 입력한 값으로는 신고 대상이므로 선택할 수 없습니다. 민감정보·고유식별정보가 들어 있거나, 외부의 불법 접근으로 생겼거나, 1,000명 이상이면 신고 대상입니다. "모름"도 "예"로 다룹니다.',
   'kasl.privacyIncidents.reportStatus.NOT_REQUIRED.blocked.sensitive':
-    '이 기관은 이용자라는 사실만으로 민감정보가 드러나므로, 1명의 정보라도 유출되면 신고 대상입니다. 그래서 선택할 수 없습니다.',
+    '이 사이트는 이용자라는 사실만으로 민감정보가 드러나므로, 1명의 정보라도 유출되면 신고 대상입니다. 그래서 선택할 수 없습니다.',
   'kasl.privacyIncidents.reportStatus.MITIGATED': '위험이 현저히 낮아져 신고하지 않음',
   'kasl.privacyIncidents.reportStatus.MITIGATED.help':
     '유출된 정보를 회수하는 등 피해 우려가 현저히 낮아졌습니다. 법에 판단 기준이 없으므로 조치 내역과 그렇게 판단한 사유를 꼭 입력합니다.',
@@ -195,7 +197,7 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.field.reportNote.NOT_REQUIRED': '신고 대상이 아닌 사유',
   'kasl.privacyIncidents.field.reportNote.NOT_REQUIRED.help': '판단의 근거를 입력합니다.',
   'kasl.privacyIncidents.field.reportNote.NOT_REQUIRED.help.more':
-    '예: 1,000명 미만이고 민감·고유식별정보가 없으며 내부 실수로 생겼습니다. 감사를 받을 때 이 판단을 보이는 기록입니다.',
+    '예: 1,000명 미만이고 민감·고유식별정보가 없으며 내부 실수로 생겼습니다. 감사를 받을 때 이 판단을 증명하는 기록입니다.',
   'kasl.privacyIncidents.field.reportNote.MITIGATED': '조치 내역과 사유',
   'kasl.privacyIncidents.field.reportNote.MITIGATED.help':
     '위험이 현저히 낮아졌다고 판단한 조치(회수, 삭제 확인 등)와 그 사유를 입력합니다.',
@@ -206,29 +208,43 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.intrusion.duty.basis.summary':
     '정보통신서비스 제공자는 침해사고가 발생하면 알게 된 때부터 24시간 안에 과학기술정보통신부장관이나 한국인터넷진흥원에 신고해야 합니다.',
   'kasl.privacyIncidents.intrusion.voluntary':
-    '침해사고 신고는 이 기관의 법적 의무가 아닐 수 있지만, 피해를 막기 위해 같은 절차(24시간 안 신고)를 따릅니다.',
+    '침해사고 신고는 이 사이트 운영 주체의 법적 의무가 아닐 수 있지만, 피해를 방지하기 위해 같은 절차(24시간 안 신고)를 따릅니다.',
   'kasl.privacyIncidents.intrusion.voluntary.basis.article': '제48조의3 ①',
   'kasl.privacyIncidents.intrusion.voluntary.basis.summary':
     '정보통신서비스 제공자는 침해사고가 발생하면 알게 된 때부터 24시간 안에 과학기술정보통신부장관이나 한국인터넷진흥원에 신고해야 합니다.',
   'kasl.privacyIncidents.intrusion.voluntary.short':
-    '이 기관에는 법적 의무가 아닐 수 있지만 같은 절차를 따릅니다.',
+    '이 사이트의 운영 주체에게는 법적 의무가 아닐 수 있지만 같은 절차를 따릅니다.',
   // 침해사고의 이용자 통지 (정보통신망법 제48조의3 ④, 2026. 3. 31. 신설, 시행령 제58조의9)
   'kasl.privacyIncidents.intrusion.userNotice.subject': '침해사고의 이용자 통지',
   'kasl.privacyIncidents.intrusion.userNotice':
-    '이용자 정보가 유출되었거나 그 가능성이 있는 침해사고, 서비스 장애나 기능 중단이 2시간 이상 이어진 침해사고 등은 지체 없이 이용자에게도 알립니다. 연락처를 알 수 없으면 홈페이지에 30일 이상 게시합니다.',
+    '이용자 정보가 분실·도난·유출·변조·훼손·유용되었거나 그 가능성이 있는 침해사고, 서비스 장애나 기능 중단이 2시간 이상 이어진 침해사고 등은 지체 없이 이용자에게도 알립니다. 연락처를 알 수 없으면 홈페이지에 30일 이상 게시합니다.',
   'kasl.privacyIncidents.intrusion.userNotice.voluntary':
-    '이 기관에는 법적 의무가 아닐 수 있지만, 이용자 정보가 유출되었거나 그 가능성이 있는 침해사고 등은 같은 방법으로 지체 없이 이용자에게도 알립니다. 연락처를 알 수 없으면 홈페이지에 30일 이상 게시합니다.',
+    '이 사이트의 운영 주체에게는 법적 의무가 아닐 수 있지만, 이용자 정보가 분실·도난·유출·변조·훼손·유용되었거나 그 가능성이 있는 침해사고 등은 같은 방법으로 지체 없이 이용자에게도 알립니다. 연락처를 알 수 없으면 홈페이지에 30일 이상 게시합니다.',
   'kasl.privacyIncidents.intrusion.userNotice.more':
-    '침해사고의 발생 일시, 원인, 피해 내용, 대응 현황, 피해를 줄이기 위한 이용자의 대처 방법, 피해 구제 조치, 피해 구제 민원을 맡은 부서와 연락처를 이용자에게 모두 알립니다. 발생 일시 등을 아직 확인하지 못했으면 확인된 것부터 먼저 알리고 더 확인되는 대로 바로 알립니다. 서면, 전화, 전자우편, 팩스, 문자 등으로 알립니다(「정보통신망 이용촉진 및 정보보호 등에 관한 법률 시행령」 제58조의9). 이미 다른 법률에 따른 침해사고 통지를 했으면 이 통지를 한 것으로 봅니다(같은 법 제48조의3 ④ 후단).',
+    '침해사고의 발생 일시, 원인, 피해 내용, 대응 현황, 피해를 줄이기 위한 이용자의 대처 방법, 피해 구제 조치, 피해 구제 민원을 담당하는 부서와 연락처를 이용자에게 모두 알립니다. 발생 일시 등을 아직 확인하지 못했으면 확인된 것부터 먼저 알리고 더 확인되는 대로 바로 알립니다. 서면, 전화, 전자우편, 팩스, 문자 등으로 알립니다(「정보통신망 이용촉진 및 정보보호 등에 관한 법률 시행령」 제58조의9). 이미 다른 법률에 따른 침해사고 통지를 했으면 이 통지를 한 것으로 봅니다(같은 법 제48조의3 ④ 후단). 정보주체에게 한 개인정보 유출 통지에 이 통지의 내용(이용자의 대처 방법, 피해 구제 조치, 민원을 담당하는 부서)도 함께 기재했는지 확인하고, 그 통지로 갈음하는지는 운영 주체가 판단합니다.',
   'kasl.privacyIncidents.intrusion.userNotice.basis.article': '제48조의3 ④',
   'kasl.privacyIncidents.intrusion.userNotice.basis.summary':
     '정보통신서비스 제공자는 대통령령으로 정하는 침해사고가 발생하면 지체 없이 그 사실을 해당 이용자에게 통지해야 합니다. 이미 다른 법률에 따른 침해사고 통지를 했으면 이 통지를 한 것으로 봅니다.',
+  // 침해사고를 신고한 뒤의 피해구제 사항 제출 (정보통신망법 제48조의10 ②, 2026. 3. 31. 신설, 시행령 제60조의16)
+  'kasl.privacyIncidents.intrusion.relief.subject': '이용자 피해구제 사항의 제출',
+  'kasl.privacyIncidents.intrusion.relief':
+    '침해사고를 신고한 날부터 14일 안에 이용자 피해구제 조치의 내용, 대상과 범위, 결과를 과학기술정보통신부장관에게 제출합니다. 부득이하면 신청해서 14일 안에서 한 차례 연장받을 수 있습니다.',
+  'kasl.privacyIncidents.intrusion.relief.voluntary':
+    '이 사이트의 운영 주체에게는 법적 의무가 아닐 수 있습니다. 정보통신서비스 제공자이면 침해사고를 신고한 날부터 14일 안에 이용자 피해구제 조치의 내용, 대상과 범위, 결과를 과학기술정보통신부장관에게 제출해야 합니다.',
+  'kasl.privacyIncidents.intrusion.relief.basis.article': '제60조의16',
+  'kasl.privacyIncidents.intrusion.relief.basis.summary':
+    '정보통신서비스 제공자는 침해사고를 신고한 날부터 14일 이내에 이용자 피해구제 조치의 내용, 대상과 범위, 결과 등을 과학기술정보통신부장관에게 제출해야 합니다(같은 법 제48조의10 ②). 부득이한 사유가 인정되면 신청에 따라 14일을 넘지 않는 범위에서 한 차례만 연장됩니다.',
+  'kasl.privacyIncidents.intrusion.conflict.COMMERCIAL':
+    '"운영 주체의 법적 성격"에서 정보보호 최고책임자를 "정보통신서비스 제공자 아님"으로 답했지만 운영 주체의 종류가 영리여서, 이 화면은 침해사고 신고와 이용자 통지를 법적 의무로 안내합니다. 제공자가 아님을 확인했으면 "해당 없음"을 선택하고 사유를 입력합니다.',
+  'kasl.privacyIncidents.intrusion.conflict.TELECOM':
+    '부가통신사업을 신고했거나 신고 면제 대상인 운영 주체는 정보통신서비스 제공자입니다(「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 제2조 ① 3호). 정보보호 최고책임자의 답변("정보통신서비스 제공자 아님")과 맞지 않으니 사이트 개발자에게 설정 확인을 요청해 주세요.',
+  'kasl.privacyIncidents.intrusion.conflict.link': '운영 주체의 법적 성격 보기',
   'kasl.privacyIncidents.intrusion.none': '아직 선택하지 않음',
   'kasl.privacyIncidents.field.intrusionReportStatus': '침해사고 신고',
   'kasl.privacyIncidents.field.intrusionReportStatus.help':
     '외부의 불법 접근이 "예"나 "모름"이면 꼭 선택합니다.',
   'kasl.privacyIncidents.field.intrusionReportStatus.help.more':
-    '"아직 안 함"이면 24시간 기한과 함께 대시보드에 알림이 뜹니다. 이미 다른 법률에 따라 침해사고를 통지하거나 신고했으면 이 신고를 한 것으로 봅니다(「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 제48조의3 ① 후단).',
+    '"아직 안 함"이면 24시간 기한과 함께 대시보드에 알림이 표시됩니다. 이미 다른 법률에 따라 침해사고를 통지하거나 신고했으면 이 신고를 한 것으로 봅니다(「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 제48조의3 ① 후단).',
   'kasl.privacyIncidents.field.intrusionReportStatus.help.basis.article': '제48조의3 ①',
   'kasl.privacyIncidents.field.intrusionReportStatus.help.basis.summary':
     '정보통신서비스 제공자는 침해사고를 알게 된 때부터 24시간 이내에 과학기술정보통신부장관이나 한국인터넷진흥원에 신고해야 합니다.',
@@ -242,7 +258,7 @@ export const koPrivacyIncidents = {
     '다른 법률에 따른 신고로 갈음했습니다. 무엇으로 갈음했는지 꼭 입력합니다.',
   'kasl.privacyIncidents.intrusionStatus.NOT_APPLICABLE': '해당 없음',
   'kasl.privacyIncidents.intrusionStatus.NOT_APPLICABLE.help':
-    '침해사고가 아니라고 확인했습니다. 그 사유를 꼭 입력합니다.',
+    '침해사고가 아니라고 확인했거나, 운영 주체가 정보통신서비스 제공자가 아니어서 신고하지 않기로 한 경우입니다. 사유를 꼭 입력합니다.',
   'kasl.privacyIncidents.field.intrusionReportedAt': '침해사고 신고 일시',
   'kasl.privacyIncidents.field.intrusionReportNote.REPORTED': '접수번호나 메모',
   'kasl.privacyIncidents.field.intrusionReportNote.PENDING': '메모',
@@ -254,7 +270,7 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.field.lateReason.help':
     '통지나 신고가 기한을 넘겼으면 정당한 사유를 입력합니다.',
   'kasl.privacyIncidents.field.lateReason.help.breach':
-    '정보주체에게 한 유출 통지가 기한을 넘겼으면, 유출의 확산을 막기 위한 긴급한 조치(접속 차단, 취약점 보완, 유출된 정보의 회수·삭제 등)나 천재지변 등 부득이한 사유를 입력합니다.',
+    '정보주체에게 한 유출 통지가 기한을 넘겼으면, 유출의 확산을 방지하기 위한 긴급한 조치(접속 차단, 취약점 보완, 유출된 정보의 회수·삭제 등)나 천재지변 등 부득이한 사유를 입력합니다.',
   'kasl.privacyIncidents.field.lateReason.help.possibility':
     '정보주체에게 한 유출 가능성 통지가 기한을 넘겼으면 천재지변 등 부득이한 사유를 입력합니다. 긴급한 조치가 필요했다는 것은 사유로 인정되지 않습니다.',
   'kasl.privacyIncidents.field.lateReason.help.report':
@@ -264,11 +280,11 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.field.lateReason.help.report.basis.article': '제40조 ① 단서',
   'kasl.privacyIncidents.field.lateReason.help.report.basis.summary':
     '천재지변이나 그 밖에 부득이한 사유로 72시간 이내에 신고하기 곤란하면 그 사유가 해소된 뒤 즉시 신고할 수 있습니다.',
-  'kasl.privacyIncidents.field.lateReason.help.more': '나중에 사유가 있었음을 보이는 기록입니다.',
+  'kasl.privacyIncidents.field.lateReason.help.more': '나중에 사유가 있었음을 증명하는 기록입니다.',
   'kasl.privacyIncidents.field.lateReason.help.basis.article':
     '제39조 ① 단서, 제39조의3 ① 단서, 제40조 ① 단서',
   'kasl.privacyIncidents.field.lateReason.help.basis.summary':
-    '유출 통지는 유출의 확산을 막기 위한 긴급한 조치가 필요하거나 천재지변 등 부득이한 사유가 있으면, 유출 가능성 통지와 신고는 천재지변 등 부득이한 사유가 있으면 그 사유가 해소된 뒤 즉시 할 수 있습니다.',
+    '유출 통지는 유출의 확산을 방지하기 위한 긴급한 조치가 필요하거나 천재지변 등 부득이한 사유가 있으면, 유출 가능성 통지와 신고는 천재지변 등 부득이한 사유가 있으면 그 사유가 해소된 뒤 즉시 할 수 있습니다.',
 
   // 상세
   'kasl.privacyIncidents.clock.title': '기한',
@@ -368,23 +384,23 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.report.nowRequired.badge': '신고 대상이 됨',
   'kasl.privacyIncidents.report.nowRequired.title': '신고 대상이 되었습니다',
   'kasl.privacyIncidents.report.nowRequired':
-    '"신고 대상 아님"으로 기록했지만, 유출 통지를 한 사람이 늘어나는 등 그 뒤에 기록이 바뀌어 지금은 신고 대상입니다. 개인정보보호위원회나 한국인터넷진흥원에 신고한 뒤 신고 기록을 수정해 주세요. 같은 사람이 겹쳐 세어졌으면 사고 정보에서 정보주체 수를 확인한 수로 수정해 주세요.',
+    '"신고 대상 아님"으로 기록했지만, 유출 통지를 한 사람이 늘어나는 등 그 뒤에 기록이 변경되어 지금은 신고 대상입니다. 개인정보보호위원회나 한국인터넷진흥원에 신고한 뒤 신고 기록을 수정해 주세요. 같은 사람이 겹쳐 세어졌으면 사고 정보에서 정보주체 수를 확인한 수로 수정해 주세요.',
 
   'kasl.privacyIncidents.channel.already':
     '이 사고로 이미 통지 {total}건을 했습니다. 마지막 통지 일시는 {at}입니다. 같은 통지를 다시 보내는 것이 아닌지 확인해 주세요.',
   // 통지 목록
   'kasl.privacyIncidents.notices.caption': '이 사고의 통지',
   'kasl.privacyIncidents.notices.summary':
-    '모두 {total}건. 통지 대상은 {people}입니다. 보낸 순서로 보입니다.',
+    '모두 {total}건. 통지 대상은 {people}입니다. 보낸 순서로 표시됩니다.',
   'kasl.privacyIncidents.notices.summary.failed':
-    '모두 {total}건. 통지 대상은 {people}이고, 그 가운데 정보주체에게 전송하지 못한 이메일이 {failed}통 있습니다. 보낸 순서로 보입니다.',
+    '모두 {total}건. 통지 대상은 {people}이고, 그 가운데 정보주체에게 전송하지 못한 이메일이 {failed}통 있습니다. 보낸 순서로 표시됩니다.',
   'kasl.privacyIncidents.notices.summary.undelivered':
-    '모두 {total}건. 이메일이 정보주체에게 한 통도 전송되지 않아 통지한 사람이 없습니다. 보낸 순서로 보입니다.',
+    '모두 {total}건. 이메일이 정보주체에게 한 통도 전송되지 않아 통지한 사람이 없습니다. 보낸 순서로 표시됩니다.',
   'kasl.privacyIncidents.notices.counting.title': '통지 대상의 수를 세는 방법',
   'kasl.privacyIncidents.notices.counting':
-    '이메일은 같은 경로로 여러 번 보내도 한 사람을 한 번만 셉니다. 경로가 다른 통지와 직접 알림은 같은 사람이 겹쳤는지 알 수 없어, 겹쳤을 때의 최소 수와 겹치지 않았을 때의 최대 수를 함께 보입니다.',
+    '이메일은 같은 경로로 여러 번 보내도 한 사람을 한 번만 셉니다. 경로가 다른 통지와 직접 알림은 같은 사람이 겹쳤는지 알 수 없어, 겹쳤을 때의 최소 수와 겹치지 않았을 때의 최대 수를 함께 표시합니다.',
   'kasl.privacyIncidents.notices.counting.more':
-    '직접 알림은 관리자가 입력한 사람 수로 세고, 입력하지 않은 직접 알림과 홈페이지 게시는 몇 명이 보았는지 알 수 없어 세지 않습니다. 이메일의 통지 대상에는 전송 중이거나 전송하지 못한 사람도 들어 있고, 한 통도 전송되지 않은 통지의 대상은 세지 않습니다. "전송됨"은 이메일 서비스가 이메일을 접수했다는 뜻이며, 정보주체의 받은편지함에 도착했는지는 이 화면에서 알 수 없습니다. 신고 대상인지는 사고 정보의 정보주체 수로 판단합니다. 입력하지 않았거나 유출 통지를 한 사람보다 적으면, 유출 통지를 한 사람의 최대 수에 유출 통지에서 연락처를 몰라 보내지 못한 수를 더해 판단합니다. 이메일을 전송하지 못한 사람도 개인정보가 유출된 사람이므로 이 수에 넣습니다.',
+    '직접 알림은 관리자가 입력한 사람 수로 세고, 입력하지 않은 직접 알림과 홈페이지 게시는 몇 명이 보았는지 알 수 없어 세지 않습니다. 이메일의 통지 대상에는 전송 중이거나 전송하지 못한 사람도 들어 있고, 한 통도 전송되지 않은 통지의 대상은 세지 않습니다. "전송됨"은 이메일 서비스가 이메일을 접수했다는 뜻이며, 정보주체의 받은편지함에 도착했는지는 이 화면에서 알 수 없습니다. 신고 대상인지는 사고 정보의 정보주체 수로 판단합니다. 입력하지 않았거나 유출 통지를 한 사람보다 적으면, 유출 통지를 한 사람의 최대 수에 유출 통지에서 연락처를 몰라 보내지 못한 수를 더해 판단합니다. 이메일을 전송하지 못한 사람도 개인정보가 유출된 사람이므로 이 수에 포함합니다.',
   'kasl.privacyIncidents.notices.empty':
     '아직 통지가 없습니다. 아래의 이메일 통지나 직접 알림·홈페이지 게시 기록으로 추가합니다.',
   'kasl.privacyIncidents.notices.sentAt': '통지 일시',
@@ -498,7 +514,7 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.field.manualMethod': '알린 방법',
   'kasl.privacyIncidents.field.manualMethod.help':
     '전화, 문자, 우편, 서면 등 무엇으로 알렸는지 입력합니다.',
-  'kasl.privacyIncidents.field.manualMethod.help.more': '알린 사실을 보이는 기록입니다.',
+  'kasl.privacyIncidents.field.manualMethod.help.more': '알린 사실을 증명하는 기록입니다.',
   'kasl.privacyIncidents.field.recipientCount': '알린 사람 수',
   'kasl.privacyIncidents.field.recipientCount.help':
     '알면 숫자로 입력합니다. 이메일로 이미 알린 사람에게 다시 알린 것이어도 그대로 입력합니다.',
@@ -508,7 +524,7 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.field.audience.help.more': '이 기록은 사고 기록으로 계속 남습니다.',
   'kasl.privacyIncidents.field.postingLocation': '게시한 곳',
   'kasl.privacyIncidents.field.postingLocation.help': '게시한 홈페이지의 주소나 위치를 입력합니다.',
-  'kasl.privacyIncidents.field.postingLocation.help.more': '게시한 사실을 보이는 기록입니다.',
+  'kasl.privacyIncidents.field.postingLocation.help.more': '게시한 사실을 증명하는 기록입니다.',
   'kasl.privacyIncidents.field.postingUntil': '게시 끝 날짜',
   'kasl.privacyIncidents.field.postingUntil.help':
     '연락처를 몰라 게시하는 통지는 {days}일 이상 게시합니다.',
@@ -523,7 +539,7 @@ export const koPrivacyIncidents = {
     '종결한 사고에는 통지를 추가할 수 없습니다. 추가로 알릴 내용이 있으면 사고 화면에서 종결을 취소해 주세요.',
   'kasl.privacyIncidents.irreversible.title': '보낸 통지는 되돌릴 수 없습니다',
   'kasl.privacyIncidents.irreversible.body':
-    '[통지 보내기]를 누르면 받는 사람 수와 전송되는 이메일을 다시 확인하는 창이 뜹니다. 그 창에서 확인해야 이메일이 전송됩니다. 전송하면 이 사고의 통지 목록에 기록됩니다.',
+    '[통지 보내기]를 누르면 받는 사람 수와 전송되는 이메일을 다시 확인하는 창이 표시됩니다. 그 창에서 확인해야 이메일이 전송됩니다. 전송하면 이 사고의 통지 목록에 기록됩니다.',
   'kasl.privacyIncidents.preview.action': '받는 사람 수와 이메일 확인',
   'kasl.privacyIncidents.preview.title': '받는 사람 수',
   'kasl.privacyIncidents.preview.unknown':
@@ -545,7 +561,7 @@ export const koPrivacyIncidents = {
 
   // 폼 경로
   'kasl.privacyIncidents.formNotice.description':
-    '폼(문의·신청)을 제출한 사람에게 제출할 때 받은 이메일로 알립니다. 주소는 화면에 보이지 않고 수만 보입니다.',
+    '폼(문의·신청)을 제출한 사람에게 제출할 때 받은 이메일로 알립니다. 주소는 화면에 표시되지 않고 수만 표시됩니다.',
   'kasl.privacyIncidents.form.forms': '통지할 폼',
   'kasl.privacyIncidents.form.forms.help':
     '유출된 제출이 있는 폼을 하나 이상 선택합니다. 폼마다 통지를 보낼 이메일 항목이 정해집니다.',
@@ -586,7 +602,7 @@ export const koPrivacyIncidents = {
     '통지(홈페이지 게시 포함)와 신고를 마치면 피해 최소화 조치 내역을 입력하고 종결합니다.',
   'kasl.privacyIncidents.close.help.basis.article': '제34조 ③',
   'kasl.privacyIncidents.close.help.basis.summary':
-    '개인정보가 유출되면 회수·삭제 등 피해 확산을 막는 조치를 포함해 피해를 최소화하는 대책을 마련하고 필요한 조치를 해야 합니다.',
+    '개인정보가 유출되면 회수·삭제 등 피해 확산을 방지하는 조치를 포함해 피해를 최소화하는 대책을 마련하고 필요한 조치를 해야 합니다.',
   'kasl.privacyIncidents.close.blocked.title': '아직 종결할 수 없습니다',
   'kasl.privacyIncidents.close.blocked.notice':
     '통지 기록이 없습니다. 정보주체에게 통지했거나 유출되지 않았다고 알렸으면 그 통지를 먼저 기록해 주세요.',
@@ -606,6 +622,8 @@ export const koPrivacyIncidents = {
     '침해사고 신고가 "아직 안 함"입니다. 신고한 뒤 신고 기록을 수정해 주세요.',
   'kasl.privacyIncidents.close.action': '종결',
   'kasl.privacyIncidents.close.done': '사고를 종결했습니다.',
+  'kasl.privacyIncidents.close.relief':
+    '침해사고를 신고한 정보통신서비스 제공자는 신고한 날부터 14일 안에 이용자 피해구제 조치의 내용, 대상과 범위, 결과를 과학기술정보통신부장관에게 제출해야 합니다. 사고를 종결해도 이 기한은 그대로이니 제출했는지 확인해 주세요.',
   'kasl.privacyIncidents.close.mailPending':
     '정보주체에게 보낸 이메일 가운데 아직 전송 중인 것이 {count}통 있습니다. 종결해도 전송은 계속되고, 전송이 늦어지거나 실패하면 대시보드의 할 일에서 관리자에게 알립니다.',
   'kasl.privacyIncidents.close.coverage.notice':
@@ -638,10 +656,10 @@ export const koPrivacyIncidents = {
   'kasl.privacyIncidents.field.mitigation.help':
     '유출된 정보의 회수·삭제 요청, 접근 차단, 재발 방지 조치 등을 입력합니다.',
   'kasl.privacyIncidents.field.mitigation.help.more':
-    '개인정보처리자가 해야 하는 조치를 이행했음을 보이는 기록입니다.',
+    '개인정보처리자가 해야 하는 조치를 이행했음을 증명하는 기록입니다.',
   'kasl.privacyIncidents.field.mitigation.help.basis.article': '제34조 ③',
   'kasl.privacyIncidents.field.mitigation.help.basis.summary':
-    '유출등이 되면 회수·삭제 등 피해 확산을 막는 조치를 포함해 피해를 최소화할 대책을 마련하고 필요한 조치를 해야 합니다.',
+    '유출등이 되면 회수·삭제 등 피해 확산을 방지하는 조치를 포함해 피해를 최소화할 대책을 마련하고 필요한 조치를 해야 합니다.',
 
   // 오류
   'kasl.privacyIncidents.error.title': '사고 이름을 입력해 주세요.',

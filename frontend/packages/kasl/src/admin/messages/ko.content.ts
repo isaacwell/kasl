@@ -24,7 +24,7 @@ export const koContent = defineMessages({
   'kasl.content.locale.all': '모든 언어',
   'kasl.content.locale.disabled': '{language}(사용하지 않는 언어)',
   'kasl.content.locale.disabledHelp':
-    '사용하지 않는 언어는 사이트 언어 목록에서 제외된 언어입니다. 그 언어의 글은 방문자에게 보이지 않지만 삭제되지 않고 남아 있습니다. 다시 보이게 하려면 운영 담당자에게 사이트 언어 목록에 그 언어를 추가해 달라고 요청합니다.',
+    '사용하지 않는 언어는 사이트 언어 목록에서 제외된 언어입니다. 그 언어의 글은 방문자에게 표시되지 않지만 삭제되지 않고 남아 있습니다. 다시 표시하려면 운영 담당자에게 사이트 언어 목록에 그 언어를 추가해 달라고 요청합니다.',
 
   // 본문 칸
   'kasl.content.body.noImageToDescribe':
@@ -32,9 +32,9 @@ export const koContent = defineMessages({
 
   // 공개 상태
   'kasl.content.publish.heading': '공개 상태',
-  'kasl.content.publish.draftNote': '아직 방문자에게 보이지 않습니다.',
+  'kasl.content.publish.draftNote': '아직 방문자에게 표시되지 않습니다.',
   'kasl.content.publish.hiddenNote':
-    '공개를 내린 글입니다. 방문자에게 보이지 않습니다. 이미 본 사람의 브라우저에는 이미지가 최대 1일, 이미 공유된 링크의 미리보기와 검색 결과에는 한동안 더 남을 수 있습니다. 급히 없애야 하면 카카오톡이나 검색엔진 등 그 서비스에 삭제를 요청해 주세요.',
+    '공개를 내린 글입니다. 방문자에게 표시되지 않습니다. 이미 본 사람의 브라우저에는 이미지가 최대 1일, 이미 공유된 링크의 미리보기와 검색 결과에는 한동안 더 남을 수 있습니다. 급히 없애야 하면 카카오톡이나 검색엔진 등 그 서비스에 삭제를 요청해 주세요.',
   'kasl.content.publish.publishedAt': '게시 시각 {at}',
   'kasl.content.publish.scheduledAt': '예약 시각 {at}',
   'kasl.content.publish.noPermission': '공개 상태를 변경할 권한이 없습니다.',
@@ -48,13 +48,13 @@ export const koContent = defineMessages({
   'kasl.content.publish.action.unschedule': '예약 취소',
   'kasl.content.publish.action.hide': '숨김으로 변경',
   'kasl.content.publish.action.toDraft': '임시 저장 상태로 되돌리기',
-  'kasl.content.publish.done.published': '공개했습니다. 방문자에게 보입니다.',
+  'kasl.content.publish.done.published': '공개했습니다. 방문자에게 표시됩니다.',
   'kasl.content.publish.viewPublic': '공개 화면에서 보기',
   'kasl.content.publish.viewPublic.newWindow': '공개 화면에서 보기 (새 창)',
   'kasl.content.publish.done.scheduled': '{at}에 공개하도록 예약했습니다.',
-  'kasl.content.publish.done.hidden': '숨김으로 변경했습니다. 방문자에게 보이지 않습니다.',
+  'kasl.content.publish.done.hidden': '숨김으로 변경했습니다. 방문자에게 표시되지 않습니다.',
   'kasl.content.publish.done.unscheduled': '예약을 취소했습니다. 임시 저장 상태입니다.',
-  'kasl.content.publish.done.draft': '임시 저장 상태로 되돌렸습니다. 방문자에게 보이지 않습니다.',
+  'kasl.content.publish.done.draft': '임시 저장 상태로 되돌렸습니다. 방문자에게 표시되지 않습니다.',
   'kasl.content.publish.missingDescriptions':
     '설명이 필요한 이미지 {count}개가 있습니다. 설명을 채워야 공개할 수 있습니다.',
   'kasl.content.publish.descriptionRequired':
@@ -102,21 +102,21 @@ export const koContent = defineMessages({
   'kasl.content.save.saving': '저장하는 중입니다.',
   'kasl.content.save.noPermission': '수정 권한이 없어 저장할 수 없습니다.',
   'kasl.content.save.publishedNeedsDescription':
-    '공개 중인 글에는 설명이 끝나지 않은 이미지를 넣을 수 없습니다. 설명을 입력하거나, 글을 임시 저장 상태로 되돌린 뒤 설명을 요청해 주세요.',
+    '공개 중인 글에는 설명이 끝나지 않은 이미지를 추가할 수 없습니다. 설명을 입력하거나, 글을 임시 저장 상태로 되돌린 뒤 설명을 요청해 주세요.',
   'kasl.content.save.publishedNeedsDescription.count':
-    '공개 중인 글에는 설명을 요청한 이미지({count}개)를 넣을 수 없어 저장하지 못했습니다. 설명을 입력하거나, 글을 임시 저장 상태로 되돌린 뒤 설명을 요청해 주세요.',
+    '공개 중인 글에는 설명을 요청한 이미지({count}개)를 추가할 수 없어 저장하지 못했습니다. 설명을 입력하거나, 글을 임시 저장 상태로 되돌린 뒤 설명을 요청해 주세요.',
 
   // 휴지통으로 옮기기
-  'kasl.content.trash.title': '휴지통으로 옮기기',
+  'kasl.content.trash.title': '휴지통으로 이동',
   'kasl.content.trash.body':
-    '"{name}"을(를) 휴지통으로 옮깁니다. 공개 중이면 공개가 내려갑니다. 휴지통에서 복구할 수 있고, 보관 기간이 지나면 영구 삭제됩니다.',
-  'kasl.content.trash.confirm': '휴지통으로 옮기기',
+    '"{name}"을(를) 휴지통으로 이동합니다. 공개 중이면 공개가 내려갑니다. 휴지통에서 복구할 수 있고, 보관 기간이 지나면 영구 삭제됩니다.',
+  'kasl.content.trash.confirm': '휴지통으로 이동',
 
   // 순서 저장
   'kasl.content.reorder.failed': '순서를 저장하지 못해 원래 순서로 되돌렸습니다.',
   // 서버의 이유가 없을 때의 이유, 화면이 한 일
   'kasl.content.reorder.stale': '다른 곳에서 항목을 추가하거나 삭제했습니다.',
-  'kasl.content.reorder.reloaded': '목록을 다시 불러왔으니 확인한 뒤 다시 옮겨 주세요.',
+  'kasl.content.reorder.reloaded': '목록을 다시 불러왔으니 확인한 뒤 다시 이동해 주세요.',
 
   // 목록
   'kasl.content.list.search': '검색',
@@ -132,14 +132,14 @@ export const koContent = defineMessages({
 
   // 미리보기
   'kasl.content.preview.label': '미리 보기',
-  'kasl.content.preview.body': '방문자에게 보일 모습입니다. 이 화면은 관리자에게만 보입니다.',
-  'kasl.content.preview.note.draft': '지금은 임시 저장 상태라 방문자에게 보이지 않습니다.',
+  'kasl.content.preview.body': '방문자에게 표시될 모습입니다. 이 화면은 관리자에게만 표시됩니다.',
+  'kasl.content.preview.note.draft': '지금은 임시 저장 상태라 방문자에게 표시되지 않습니다.',
   'kasl.content.preview.note.scheduled':
-    '지금은 예약 상태라 예약 시각 전에는 방문자에게 보이지 않습니다.',
-  'kasl.content.preview.note.published': '지금 공개 중입니다. 저장한 내용이 방문자에게 보입니다.',
-  'kasl.content.preview.note.hidden': '지금은 숨김 상태라 방문자에게 보이지 않습니다.',
+    '지금은 예약 상태라 예약 시각 전에는 방문자에게 표시되지 않습니다.',
+  'kasl.content.preview.note.published': '지금 공개 중입니다. 저장한 내용이 방문자에게 표시됩니다.',
+  'kasl.content.preview.note.hidden': '지금은 숨김 상태라 방문자에게 표시되지 않습니다.',
   'kasl.content.preview.expiry':
-    '이미지와 첨부 파일의 주소는 잠시만 사용할 수 있는 임시 주소입니다(약 10분). 이미지가 보이지 않거나 파일이 열리지 않으면 새로 고침해 주세요.',
+    '이미지와 첨부 파일의 주소는 잠시만 사용할 수 있는 임시 주소입니다(약 10분). 이미지가 표시되지 않거나 파일이 열리지 않으면 새로 고침해 주세요.',
   'kasl.content.preview.back': '편집 화면으로 돌아가기',
   'kasl.content.preview.refresh': '미리 보기 새로 고침',
   'kasl.content.preview.attachments': '첨부 파일',
@@ -147,9 +147,9 @@ export const koContent = defineMessages({
   // 휴지통 화면
   'kasl.trash.title': '휴지통',
   'kasl.trash.description':
-    '삭제한 글이 모이는 곳입니다. 삭제 권한이 있는 종류의 글만 보입니다. 영구 삭제 예정일이 지나면 자동으로 영구 삭제됩니다.',
+    '삭제한 글이 모이는 곳입니다. 삭제 권한이 있는 종류의 글만 표시됩니다. 영구 삭제 예정일이 지나면 자동으로 영구 삭제됩니다.',
   'kasl.trash.caption': '휴지통의 글',
-  'kasl.trash.summary': '모두 {total}건. 최근에 삭제한 글부터 보입니다.',
+  'kasl.trash.summary': '모두 {total}건. 최근에 삭제한 글부터 표시됩니다.',
   'kasl.trash.column.title': '제목',
   'kasl.trash.column.type': '종류',
   'kasl.trash.column.deletedBy': '삭제한 사람',
@@ -164,21 +164,22 @@ export const koContent = defineMessages({
   'kasl.trash.filter.showAll': '전체 종류 보기',
   'kasl.trash.filter.showAllLocales': '모든 언어 보기',
   'kasl.trash.empty': '휴지통이 비어 있습니다',
-  'kasl.trash.emptyBody': '글을 삭제하면 여기로 옮겨지고, 보관 기간 동안 복구할 수 있습니다.',
+  'kasl.trash.emptyBody': '글을 삭제하면 여기로 이동되고, 보관 기간 동안 복구할 수 있습니다.',
   'kasl.trash.emptyType': '휴지통에 "{typeName}" 종류의 글이 없습니다',
   'kasl.trash.emptyLocale': '휴지통에 {language} 글이 없습니다',
   'kasl.trash.restore.action': '복구',
   'kasl.trash.restore.done': '"{title}"을(를) 복구했습니다. 아직 공개되지 않은 상태입니다.',
   // 공개 상태가 없는 종류(팝업존, 배너, 댓글 등): 복구하면 바로 다시 보일 수 있다
   'kasl.trash.restore.body.live':
-    '"{title}"을(를) 복구합니다. 이 종류는 공개·비공개 상태가 없어, 복구하면 삭제하기 전처럼 방문자에게 다시 보입니다. 게시 기간이 있는 글은 그 기간 안일 때 보입니다.',
-  'kasl.trash.restore.done.live': '"{title}"을(를) 복구했습니다. 방문자에게 다시 보일 수 있습니다.',
+    '"{title}"을(를) 복구합니다. 이 종류는 공개·비공개 상태가 없어, 복구하면 삭제하기 전처럼 방문자에게 다시 표시됩니다. 게시 기간이 있는 글은 그 기간 안일 때 표시됩니다.',
+  'kasl.trash.restore.done.live':
+    '"{title}"을(를) 복구했습니다. 방문자에게 다시 표시될 수 있습니다.',
   'kasl.trash.restore.conflict':
     '글 주소처럼 겹치면 안 되는 값을 다른 글이 이미 사용하고 있어 복구할 수 없습니다.',
   'kasl.trash.restore.doneWithSlug':
     '"{title}"을(를) 글 주소 {slug}(으)로 복구했습니다. 아직 공개되지 않은 상태입니다.',
   'kasl.trash.restore.doneWithSlug.live':
-    '"{title}"을(를) 글 주소 {slug}(으)로 복구했습니다. 방문자에게 다시 보일 수 있습니다.',
+    '"{title}"을(를) 글 주소 {slug}(으)로 복구했습니다. 방문자에게 다시 표시될 수 있습니다.',
   'kasl.trash.slug.title': '글 주소를 변경해 복구',
   'kasl.trash.slug.body':
     '"{title}"이(가) 사용하던 글 주소({slug})를 다른 글이 사용하고 있어 그대로는 복구할 수 없습니다. 다른 글 주소를 입력하면 그 주소로 복구합니다.',

@@ -117,7 +117,7 @@ class PrivacyIncidentsTest {
         // 처리방침을 시행하기 전에는 받지 않는다
         admins.enforceRequiredDocuments();
         String body = "{\"values\":{\"name\":\"김가상\",\"email\":\"" + email + "\",\"message\":\"문의합니다.\"},"
-                + "\"consent\":{\"collection\":true,\"transfer\":true,\"policyVersion\":\"1\"}}";
+                + "\"consent\":{\"fourteenOrOlder\":true,\"collection\":true,\"transfer\":true,\"policyVersion\":\"1\"}}";
         assertThat(admins.newBrowser()
                 .postJson("/api/public/forms/" + TestForms.INQUIRY
                         + "/submissions", body)

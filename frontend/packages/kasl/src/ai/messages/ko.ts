@@ -28,10 +28,10 @@ export const koAi = {
   'kasl.ai.error.limit.other':
     '사용 한도를 넘어 지금은 사용할 수 없습니다. 나중에 다시 시도해 주세요.',
   'kasl.ai.error.visitorClosed': '지금은 이용할 수 없습니다.',
-  'kasl.ai.error.unavailable.disabled': '이 사이트는 AI 기능을 켜지 않았습니다.',
+  'kasl.ai.error.unavailable.disabled': '이 사이트는 AI 기능을 활성화하지 않았습니다.',
   'kasl.ai.error.unavailable.paused':
-    'AI 기능이 멈춰 있습니다. 최고관리자가 사이트 설정의 "AI 기능"에서 다시 사용으로 바꿀 수 있습니다.',
-  'kasl.ai.error.unavailable.taskOff': '이 사이트는 이 작업을 켜지 않았습니다.',
+    'AI 기능이 중지되어 있습니다. 최고관리자가 사이트 설정의 "AI 기능"에서 다시 사용으로 변경할 수 있습니다.',
+  'kasl.ai.error.unavailable.taskOff': '이 사이트는 이 작업을 활성화하지 않았습니다.',
   'kasl.ai.error.unavailable.providerFailed':
     'AI 서비스가 응답하지 않습니다. 잠시 후 다시 시도해 주세요.',
   'kasl.ai.error.unavailable.timeout':
@@ -41,7 +41,7 @@ export const koAi = {
   'kasl.ai.error.refused':
     'AI가 이 요청에는 답하지 않았습니다. 내용을 변경해 다시 시도하거나 직접 작성해 주세요.',
   'kasl.ai.error.invalidOutput':
-    'AI가 사용할 수 없는 답을 냈습니다(중간에 잘렸거나 형식이 맞지 않습니다). 다시 시도해 주세요.',
+    'AI가 사용할 수 없는 답변을 생성했습니다(중간에 잘렸거나 형식이 맞지 않습니다). 다시 시도해 주세요.',
   'kasl.ai.error.conversationExpired': '대화가 만료되었습니다. 새 대화로 다시 질문해 주세요.',
   'kasl.ai.error.forbidden': '이 AI 작업을 실행할 권한이 없습니다.',
   'kasl.ai.error.network': '서버에 연결하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
@@ -64,15 +64,15 @@ export const koAi = {
   'kasl.ai.chat.error.tooLong':
     '질문이 너무 깁니다. {max}자까지 입력할 수 있으니 {over}자를 줄여 주세요.',
   'kasl.ai.chat.notice.REFUSED': 'AI가 이 질문에는 답하지 않았습니다.',
-  'kasl.ai.chat.notice.TRUNCATED': '답이 길어 중간에서 끊겼습니다.',
+  'kasl.ai.chat.notice.TRUNCATED': '답변이 길어 중간에서 끊겼습니다.',
   'kasl.ai.chat.notice.TOOL_LIMIT':
     '한 번에 사용할 수 있는 도구 횟수를 넘어 여기까지만 답했습니다.',
-  'kasl.ai.chat.notice.FAILED': '답을 만들지 못했습니다. 다시 질문해 주세요.',
+  'kasl.ai.chat.notice.FAILED': '답변을 생성하지 못했습니다. 다시 질문해 주세요.',
 
   // 방문자 AI
   'kasl.ai.visitor.toggle': '{name}에게 물어보기',
   // 버튼 이름은 [보내기]의 실제 문구를 넣는다
-  'kasl.ai.visitor.enterHelp': 'Enter는 줄을 바꿉니다. 보내려면 [{send}] 버튼을 누르세요.',
+  'kasl.ai.visitor.enterHelp': 'Enter를 누르면 줄이 바뀝니다. 보내려면 [{send}] 버튼을 누르세요.',
   'kasl.ai.visitor.contact': '문의하기',
   // {contact} 자리에 위의 링크가 들어간다
   'kasl.ai.visitor.contactHelp': '사이트 담당자에게 직접 물어보려면 {contact}를 이용해 주세요.',

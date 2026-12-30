@@ -311,10 +311,10 @@ describe('목록', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '가을 음악회 예고 휴지통으로' }));
     const dialog = within(await screen.findByRole('alertdialog'));
-    fireEvent.click(dialog.getByRole('button', { name: '휴지통으로 옮기기' }));
+    fireEvent.click(dialog.getByRole('button', { name: '휴지통으로 이동' }));
 
     expect(
-      (await notice()).getByText('"가을 음악회 예고" 공지를 휴지통으로 옮겼습니다.'),
+      (await notice()).getByText('"가을 음악회 예고" 공지를 휴지통으로 이동했습니다.'),
     ).toBeDefined();
     expect(backend.count(REMOVE)).toBe(1);
     expect(screen.queryByText('가을 음악회 예고', { selector: 'strong' })).toBeNull();
@@ -372,6 +372,31 @@ describe('만들기', () => {
     expect(window.location.pathname).toBe(`${BASE}/popup-zone`);
   });
 
+  it('종료 일시를 지정하면 시작 날짜와 같은 날의 23:59로 채우고, 직접 고치기 전에는 시작 날짜를 따라간다', async () => {
+    await open();
+    type(/^시작 날짜/, '2099-12-01');
+    fireEvent.click(screen.getByRole('radio', { name: '종료 일시 지정' }));
+    expect(field(/^끝나는 날짜/)).toHaveProperty('value', '2099-12-01');
+    expect(field(/^끝나는 시각/)).toHaveProperty('value', '23:59');
+
+    type(/^시작 날짜/, '2099-12-05');
+    expect(field(/^끝나는 날짜/)).toHaveProperty('value', '2099-12-05');
+  });
+
+  it('종료 날짜를 직접 고친 뒤에는 시작 날짜를 바꿔도 종료 날짜를 바꾸지 않는다', async () => {
+    await open();
+    type(/^시작 날짜/, '2099-12-01');
+    fireEvent.click(screen.getByRole('radio', { name: '종료 일시 지정' }));
+    type(/^끝나는 날짜/, '2099-12-20');
+
+    type(/^시작 날짜/, '2099-12-05');
+    expect(field(/^끝나는 날짜/)).toHaveProperty('value', '2099-12-20');
+    // 끝을 없앴다가 다시 정해도 직접 고친 날짜를 지킨다
+    fireEvent.click(screen.getByRole('radio', { name: '내릴 때까지 게시' }));
+    fireEvent.click(screen.getByRole('radio', { name: '종료 일시 지정' }));
+    expect(field(/^끝나는 날짜/)).toHaveProperty('value', '2099-12-20');
+  });
+
   it('위치는 이 사이트 화면에 있는 자리만 보이고, 기본은 본문 안이다', async () => {
     await open();
     expect(optionsOf(field(/^위치/)).map((option) => option.textContent)).toEqual([
@@ -379,7 +404,7 @@ describe('만들기', () => {
       '좌측',
       '본문 안',
     ]);
-    expect(screen.getByText('어디에 보일지 선택합니다.')).toBeDefined();
+    expect(screen.getByText('어디에 표시될지 선택합니다.')).toBeDefined();
   });
 
   it('자리가 하나뿐이면 위치를 묻지 않고 그 자리로 저장한다', async () => {
@@ -455,7 +480,7 @@ describe('만들기', () => {
     });
     expect(
       screen.getByText(
-        '사이트 안의 주소(/로 시작)나 https:// 주소를 입력해 주세요. 주소에는 공백을 넣을 수 없습니다.',
+        '사이트 안의 주소(/로 시작)나 https:// 주소를 입력해 주세요. 주소에는 공백을 입력할 수 없습니다.',
       ),
     ).toBeDefined();
     expect(
@@ -572,6 +597,32 @@ describe('이미지 자리의 늦은 응답', () => {
 });
 
 describe('편집', () => {
+  const openSaved = async (saved: ReturnType<typeof item>) => {
+    const backend = createBackend({
+      [ME]: () => json(200, ALL),
+      [LIST]: () => json(200, []),
+      [ITEM]: () => json(200, saved),
+      [PLACEMENTS]: () => json(200, ['TOP', 'CONTENT']),
+    });
+    mountApp(backend.client, '/popup-zone/2');
+    await heading('팝업존 공지 편집');
+  };
+
+  it('시작 날짜가 지난 공지에 종료 일시를 지정하면 오늘 날짜로 채운다', async () => {
+    await openSaved(item({ id: 2, startsAt: '2020-01-01T00:00:00Z', endsAt: null }));
+    fireEvent.click(screen.getByRole('radio', { name: '종료 일시 지정' }));
+    expect(field(/^끝나는 날짜/)).toHaveProperty('value', koreanToday());
+    expect(field(/^끝나는 시각/)).toHaveProperty('value', '23:59');
+  });
+
+  it('저장된 종료 날짜는 시작 날짜를 바꿔도 그대로 둔다', async () => {
+    await openSaved(
+      item({ id: 2, startsAt: '2099-12-01T00:00:00Z', endsAt: '2099-12-20T09:00:00Z' }),
+    );
+    type(/^시작 날짜/, '2099-12-05');
+    expect(field(/^끝나는 날짜/)).toHaveProperty('value', '2099-12-20');
+  });
+
   it('저장된 기간을 한국 시간으로 채우고, 읽은 version과 함께 보낸다', async () => {
     const backend = createBackend({
       [ME]: () => json(200, ALL),
@@ -680,7 +731,7 @@ describe('편집', () => {
     await heading('팝업존 공지 편집');
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
 
-    expect(await screen.findByText('어디에 보일지 선택해 주세요.')).toBeDefined();
+    expect(await screen.findByText('어디에 표시될지 선택해 주세요.')).toBeDefined();
     expect(backend.count(UPDATE)).toBe(0);
     await waitFor(() => {
       expect(document.activeElement).toBe(field(/^위치/));

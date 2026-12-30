@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { prerender } from 'react-dom/static';
 import { StaticRouterProvider, createStaticHandler, createStaticRouter } from 'react-router';
 import type { PublicApp } from '../site/public-app.tsx';
-import { type ManifestRoute, buildRouteManifest } from '../routing/routes.ts';
+import { type ManifestRoute, buildRouteManifest, routePreload } from '../routing/routes.ts';
 
 /** 앱의 라우트 목록을 만든다. 선언에 문제가 있으면 던진다. */
 export function routeManifest(app: PublicApp): ManifestRoute[] {
@@ -33,6 +33,8 @@ export async function renderPath(app: PublicApp, pathname: string): Promise<stri
     throw new Error(`${pathname}: 라우터 오류 ${JSON.stringify(context.errors)}`);
   }
   const router = createStaticRouter(handler.dataRoutes, context);
+  // 나중에 받는 화면도 미리 만든 HTML에는 그 화면이 들어간다. 받지 못하면 빌드 실패다
+  await routePreload(context.matches)?.();
 
   const errors: unknown[] = [];
   let html = '';

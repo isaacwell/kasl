@@ -656,7 +656,7 @@ final class RootJobChecks {
                 new ScanCase("그사이 지워진 파일", gone, 2, "ok", "탐지 없음. 읽지 못한 파일 1개"),
                 new ScanCase("몇 개만 읽지 못함", denied + unopened + gone, 2, "ok", "탐지 없음. 읽지 못한 파일 3개"),
                 new ScanCase("탐지가 있고 몇 개를 읽지 못함", store + "/f3: Eicar FOUND\n" + unopened, 1, "ok",
-                        "탐지 1건. 자동으로 지우지 않습니다. 읽지 못한 파일 1개"),
+                        "탐지 1건. 자동으로 삭제하지 않습니다. 읽지 못한 파일 1개"),
                 new ScanCase("다른 대상은 끝났지만 많이 읽지 못함", "/usr: OK\n" + denied.repeat(21), 2, "failed",
                         "읽지 못한 파일이 많습니다(2000개 가운데 21개)"),
                 new ScanCase("탐지가 있고 많이 읽지 못함", store + "/f3: Eicar FOUND\n" + unopened.repeat(21), 1, "failed",

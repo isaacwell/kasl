@@ -62,6 +62,28 @@ public final class SecurityBaseline {
      */
     public static final int GUEST_COMMENT_PASSWORD_MIN_LENGTH = MEMBER_PASSWORD_MIN_LENGTH;
 
+    // ---- 사이트의 비회원 쓰기 API (@PublicWrite) ----
+
+    /**
+     * 짧은 구간 횟수 제한의 구간 길이(분) 상한. 더 길면 하루 한도와 다를 것이 없어 몰아서 보내는 것을 막지 못한다.
+     */
+    public static final int PUBLIC_WRITE_MAX_WINDOW_MINUTES = 60;
+
+    /**
+     * 짧은 구간의 횟수를 분당으로 고친 상한. 초당 한 번보다 잦은 쓰기는 사람이 화면에서 보내는 것이 아니다.
+     */
+    public static final int PUBLIC_WRITE_MAX_PER_MINUTE = 60;
+
+    /**
+     * 방문자 IP 하나의 하루 횟수 상한. 큰 학교나 회사가 IP 하나를 함께 써도 닿지 않을 만큼 넉넉하고, 한 곳에서 테이블이나 CPU를 끝없이 쓰지는 못할 만큼으로 정했다.
+     */
+    public static final int PUBLIC_WRITE_MAX_DAILY = 5000;
+
+    /**
+     * 본문 크기(KB)의 상한. 글과 선택지에는 충분하고, 파일을 본문에 넣어 보내기에는 작다.
+     */
+    public static final int PUBLIC_WRITE_MAX_BODY_KB = 256;
+
     private SecurityBaseline() {
     }
 }

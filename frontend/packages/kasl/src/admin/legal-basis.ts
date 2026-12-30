@@ -17,6 +17,10 @@ const LAWS = {
     name: 'kasl.law.networkAct',
     href: 'https://www.law.go.kr/법령/정보통신망이용촉진및정보보호등에관한법률',
   },
+  networkActDecree: {
+    name: 'kasl.law.networkActDecree',
+    href: 'https://www.law.go.kr/법령/정보통신망이용촉진및정보보호등에관한법률시행령',
+  },
   termsAct: {
     name: 'kasl.law.termsAct',
     href: 'https://www.law.go.kr/법령/약관의규제에관한법률',
@@ -49,6 +53,10 @@ const LAWS = {
   ecommerceAct: {
     name: 'kasl.law.ecommerceAct',
     href: 'https://www.law.go.kr/법령/전자상거래등에서의소비자보호에관한법률',
+  },
+  electronicFinanceAct: {
+    name: 'kasl.law.electronicFinanceAct',
+    href: 'https://www.law.go.kr/법령/전자금융거래법',
   },
   electionAct: { name: 'kasl.law.electionAct', href: 'https://www.law.go.kr/법령/공직선거법' },
   civilAct: { name: 'kasl.law.civilAct', href: 'https://www.law.go.kr/법령/민법' },

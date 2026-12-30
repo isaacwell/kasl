@@ -49,7 +49,7 @@ public final class SqlDataSubjectSearch implements DataSubjectSearch {
     @Override
     public void verify() {
         searchSql.verify(params("1"));
-        SearchSql.verify(jdbcClient, "다시 보이기 SQL", describeSql, OPTIONAL, Map.of("ids", List.of(0L)));
+        SearchSql.verify(jdbcClient, "다시 표시 SQL", describeSql, OPTIONAL, Map.of("ids", List.of(0L)));
     }
 
     private static Map<String, Object> params(String query) {

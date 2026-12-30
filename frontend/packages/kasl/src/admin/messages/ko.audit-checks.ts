@@ -2,7 +2,7 @@
 export const koAuditChecks = {
   'kasl.auditCheck.title': '확인 결과',
   'kasl.auditCheck.help':
-    '이 기록을 확인한 결과를 남깁니다. 원래 기록은 바뀌지 않고, 입력한 결과는 점검의 근거로 남겨야 하므로 수정하거나 삭제할 수 없습니다. 판단이 바뀌면 새 결과를 추가합니다. 이 이력을 연 것도 감사 로그에 남습니다.',
+    '이 기록을 확인한 결과를 남깁니다. 원래 기록은 변경되지 않고, 입력한 결과는 점검의 근거로 남겨야 하므로 수정하거나 삭제할 수 없습니다. 판단이 변경되면 새 결과를 추가합니다. 이 이력을 연 것도 감사 로그에 남습니다.',
   'kasl.auditCheck.none': '아직 확인 결과가 없습니다.',
   'kasl.auditCheck.history': '확인 이력',
   'kasl.auditCheck.entry.by': '{name}({role})',
@@ -34,7 +34,7 @@ export const koAuditChecks = {
   'kasl.auditCheck.followUp.OTHER': '기타',
   'kasl.auditCheck.followUpOther': '기타 후속 조치의 내용',
   'kasl.auditCheck.followUpOther.help':
-    '목록에 없는 조치를 입력합니다. 확인 이력에 남고 수정할 수 없습니다. 예: 업무 분담을 바꿔 회원 정보를 보는 사람을 줄임',
+    '목록에 없는 조치를 입력합니다. 확인 이력에 남고 수정할 수 없습니다. 예: 업무 분담을 변경해 회원 정보를 보는 사람을 줄임',
   'kasl.auditCheck.followUpOther.required': '"기타"를 선택했으면 그 내용을 입력해 주세요.',
   'kasl.auditCheck.record.title': '확인 결과 기록',
   'kasl.auditCheck.record.help':
@@ -43,7 +43,7 @@ export const koAuditChecks = {
   'kasl.auditCheck.saved': '{time}에 확인 결과를 기록했습니다.',
   'kasl.auditCheck.request.title': '소명 요청',
   'kasl.auditCheck.request.help':
-    '{name}에게 이 작업을 한 이유를 입력해 달라고 요청합니다. 해당 관리자의 대시보드 "할 일"에 소명 입력이 뜨고, 입력한 소명은 이 이력에 붙습니다. 내부 관리계획의 처리 순서(보고, 사유 확인(소명), 후속 조치)의 사유 확인 단계입니다.',
+    '{name}에게 이 작업을 한 이유를 입력해 달라고 요청합니다. 해당 관리자의 대시보드 "할 일"에 소명 입력이 표시되고, 입력한 소명은 이 이력에 붙습니다. 내부 관리계획의 처리 순서(보고, 사유 확인(소명), 후속 조치)의 사유 확인 단계입니다.',
   'kasl.auditCheck.request.note': '요청 내용',
   'kasl.auditCheck.request.note.help':
     '무엇을 확인하려는지 입력합니다. 예: 밤 11시에 회원 상세를 연 이유',
@@ -66,7 +66,7 @@ export const koAuditChecks = {
   'kasl.auditCheck.column.waiting': '소명 대기 {count}건',
   'kasl.auditCheck.filter.offHours': '근무 시간',
   'kasl.auditCheck.filter.offHours.help':
-    '근무 시간 밖, 주말, 공휴일과 기관 휴무일의 기록만 봅니다. 기준은 접속기록 점검과 같습니다.',
+    '근무 시간 밖, 주말, 공휴일과 자체 휴무일의 기록만 봅니다. 기준은 접속기록 점검과 같습니다.',
   'kasl.auditCheck.filter.offHours.only': '근무 시간 외만',
   'kasl.auditCheck.filter.checked': '확인 결과',
   'kasl.auditCheck.filter.checked.yes': '있음',
@@ -89,7 +89,7 @@ export const koAuditChecks = {
 
   'kasl.holidays.title': '근무 시간 외 판정의 휴일',
   'kasl.holidays.description':
-    '접속기록 점검과 감사 로그의 "근무 시간 외"는 기관 근무 시간 밖과 이 휴일입니다. 법정 공휴일과 대체공휴일은 자동으로 추가됩니다. 기관 휴무일, 정부가 정한 임시공휴일, 선거일은 여기서 추가합니다.',
+    '접속기록 점검과 감사 로그의 "근무 시간 외"는 정해 둔 근무 시간 밖과 이 휴일입니다. 법정 공휴일과 대체공휴일은 자동으로 추가됩니다. 자체 휴무일, 정부가 정한 임시공휴일, 선거일은 여기서 추가합니다.',
   'kasl.holidays.disabled':
     '지금 근무 시간 기준은 휴일을 근무 시간 외로 보지 않습니다. 변경하려면 근무 시간 외 판정의 기준 화면에서 새 기준을 저장해 주세요.',
   'kasl.holidays.check.due':
@@ -99,7 +99,7 @@ export const koAuditChecks = {
   'kasl.holidays.check.done': '{year}년 공휴일을 확인했습니다({name}, {at}).',
   'kasl.holidays.add.title': '휴일 추가',
   'kasl.holidays.add.help':
-    '추가하거나 삭제하면 근무 시간 외 판정이 바뀌므로, 본인 확인을 한 번 더 하고 감사 로그에 남깁니다.',
+    '추가하거나 삭제하면 근무 시간 외 판정이 변경되므로, 본인 확인을 한 번 더 하고 감사 로그에 남깁니다.',
   'kasl.holidays.date': '날짜',
   'kasl.holidays.date.required': '날짜를 선택해 주세요.',
   'kasl.holidays.date.past':
@@ -111,7 +111,7 @@ export const koAuditChecks = {
   'kasl.holidays.kind.SUBSTITUTE': '대체공휴일',
   'kasl.holidays.kind.ELECTION': '선거일',
   'kasl.holidays.kind.TEMPORARY': '임시공휴일',
-  'kasl.holidays.kind.ORGANIZATION': '기관 휴무일',
+  'kasl.holidays.kind.ORGANIZATION': '자체 휴무일',
   'kasl.holidays.name': '이름',
   'kasl.holidays.name.help': '예: 창립기념일, 임시공휴일(정부 지정), 제23대 국회의원 선거일',
   'kasl.holidays.name.required': '이름을 입력해 주세요.',
@@ -128,7 +128,7 @@ export const koAuditChecks = {
   'kasl.holidays.list.help.basis.summary':
     '관공서의 공휴일(제2조)과, 공휴일이 토요일·일요일이나 다른 공휴일과 겹칠 때 그다음 첫 번째 비공휴일로 정하는 대체공휴일(제3조)을 정합니다.',
   'kasl.holidays.list.help.more':
-    '오늘 이전의 휴일을 추가한 날이 지나면 삭제할 수 없게 한 것은 지난 기록의 근무 시간 외 판정이 바뀌지 않게 하기 위해서입니다.',
+    '오늘 이전의 휴일을 추가한 날이 지나면 삭제할 수 없게 한 것은 지난 기록의 근무 시간 외 판정이 변경되지 않게 하기 위해서입니다.',
   'kasl.holidays.list.caption': '{year}년 휴일',
   'kasl.holidays.list.none': '{year}년에는 휴일이 없습니다.',
   'kasl.holidays.list.none.thisYear':
@@ -140,7 +140,7 @@ export const koAuditChecks = {
   'kasl.holidays.source.KASL': '시스템(자동 추가)',
   'kasl.holidays.source.ADMIN': '{name}, {at}',
   'kasl.holidays.link': '휴일 관리',
-  'kasl.holidays.link.help': '공휴일과 기관 휴무일도 근무 시간 외로 셉니다.',
+  'kasl.holidays.link.help': '공휴일과 자체 휴무일도 근무 시간 외로 셉니다.',
 
   'kasl.review.anomaly.offHoursPersonalData': '근무 시간 외 개인정보 열람·다운로드',
   'kasl.review.access.offHoursPersonalData.open': '감사 로그에서 확인 결과 입력: 기록 {id}번',

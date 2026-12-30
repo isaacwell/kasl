@@ -164,11 +164,11 @@ test('처리방침을 시행하기 전에는 가입·문의를 받지 않고, �
   await officer.getByRole('textbox', { name: '성명' }).fill('김하늘');
   await officer.getByRole('textbox', { name: '직위' }).fill('사무국장');
   await officer.getByRole('textbox', { name: '전화번호' }).fill('02-0000-0000');
-  await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+  await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
   await expect(actionStatus(page, SAVED_AT)).toBeVisible();
   // 연락처를 모두 적어도 안내 문구를 누구에게 안내할지 정하지 않으면 이 단계는 끝나지 않고, 막대와 상태 줄이 남은 일로 잇는다.
   // 여기서는 정하지 않고 다음 단계로 간다: 그래도 도우미가 알리는지 아래에서 본다
-  const remaining = '남은 일: 개인정보 열람 요구에 답변할 때 넣는 안내 문구로 가기';
+  const remaining = '남은 일: 개인정보 열람 요구에 답변할 때 추가하는 안내 문구로 가기';
   await expect(trail).toHaveAttribute('data-kasl-launch-trail', 'following');
   await expect(trail.getByRole('link', { name: remaining })).toBeVisible();
   await expect(
@@ -182,11 +182,11 @@ test('처리방침을 시행하기 전에는 가입·문의를 받지 않고, �
   const accessDepartment = access.getByRole('textbox', { name: /^부서 이름/ });
   await expect(byOfficer).toBeChecked();
   await byOfficer.uncheck();
-  await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+  await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
   await expect(accessDepartment).toBeFocused();
   await expect(accessDepartment).toHaveAccessibleDescription(/부서 이름을 입력해 주세요/);
   await byOfficer.check();
-  await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+  await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
   await expect(actionStatus(page, SAVED_AT)).toBeVisible();
   await page.goto(`${ADMIN}/`);
   const contactsStep = launch.locator('[data-kasl-launch-step="policy-contacts"]');
@@ -250,7 +250,7 @@ test('처리방침을 시행하기 전에는 가입·문의를 받지 않고, �
   await expect(missing).not.toContainText('답하지 않은 질문');
   await missing.getByRole('link', { name: /: 설정으로 가기$/ }).click();
   const notice = main(page).getByRole('region', {
-    name: '개인정보 열람 요구에 답변할 때 넣는 안내 문구',
+    name: '개인정보 열람 요구에 답변할 때 추가하는 안내 문구',
   });
   await notice
     .getByRole('radio', { name: '위 안내 문구를 숨긴 내역이 있는 사람에게만 안내합니다' })

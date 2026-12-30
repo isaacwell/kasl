@@ -1295,7 +1295,7 @@ public class ExposureService implements Exposures {
      * 허용 값을 더한다. 숫자만 남기고(이메일은 소문자로) 4자 이상 254자 이하여야 한다. 잠근 값(비교하기)과 가린 형태(화면·감사 로그)로 둔다.
      *
      * @throws InvalidInputException
-     *             길이가 4~254자가 아닐 때, 주민·외국인등록번호나 여권·운전면허·카드번호로 보일 때(기관이 공개할 값이 아니다), 이미 있을 때
+     *             길이가 4~254자가 아닐 때, 주민·외국인등록번호나 여권·운전면허·카드번호로 보일 때(운영 주체가 공개할 값이 아니다), 이미 있을 때
      */
     public ExposureAllowedValue addAllowedValue(AdminPrincipal admin, String value, String description) {
         String key = ExposureDetector.allowKey(value);

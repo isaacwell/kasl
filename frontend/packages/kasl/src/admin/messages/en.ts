@@ -18,6 +18,7 @@ import { enPolicyHelper } from './en.policy-helper.ts';
 import { enPrivacyRequests } from './en.privacy-requests.ts';
 import { enIncidentNotice } from './en.incident-notice.ts';
 import { enMailCheck } from './en.mail-check.ts';
+import { enIntrusionIncidents } from './en.intrusion-incidents.ts';
 import { enPrivacyIncidents } from './en.privacy-incidents.ts';
 import { enPrivacyProvisions } from './en.privacy-provisions.ts';
 import { enExposure } from './en.exposure.ts';
@@ -59,6 +60,8 @@ export const enAdmin: Dictionary<typeof koAdmin> = {
   'kasl.law.pipaDecree': 'Enforcement Decree of the Personal Information Protection Act',
   'kasl.law.networkAct':
     'Act on Promotion of Information and Communications Network Utilization and Information Protection',
+  'kasl.law.networkActDecree':
+    'Enforcement Decree of the Act on Promotion of Information and Communications Network Utilization and Information Protection',
   'kasl.law.copyrightAct': 'Copyright Act',
   'kasl.law.copyrightDecree': 'Enforcement Decree of the Copyright Act',
   'kasl.law.copyrightRule': 'Enforcement Rule of the Copyright Act',
@@ -67,6 +70,7 @@ export const enAdmin: Dictionary<typeof koAdmin> = {
   'kasl.law.telecomBusinessAct': 'Telecommunications Business Act',
   'kasl.law.ecommerceAct': 'Act on the Consumer Protection in Electronic Commerce',
   'kasl.law.digitalInclusionAct': 'Digital Inclusion Act',
+  'kasl.law.electronicFinanceAct': 'Electronic Financial Transactions Act',
   'kasl.law.electionAct': 'Public Official Election Act',
   'kasl.law.civilAct': 'Civil Act',
   'kasl.law.criminalProcedureAct': 'Criminal Procedure Act',
@@ -118,6 +122,8 @@ export const enAdmin: Dictionary<typeof koAdmin> = {
     'Limit where the admin screens can be reached from (IP addresses) or block troublesome connections. Used only when needed.',
   'kasl.admin.menuHint.privacyIncidents':
     'When you learn personal data was or may have been leaked, check the notice and report deadlines and keep records. Used only when an incident happens.',
+  'kasl.admin.menuHint.intrusionIncidents':
+    'When the site is attacked, for example hacked or defaced, check the report deadline, the notice to users and the relief report and keep records. Used only when an incident happens.',
   'kasl.admin.menuHint.privacyProvisions':
     'Record when personal data was given to another party, for example at an investigative agency request. The ledger lists those records by the items the law requires. Used only when data was given.',
   'kasl.admin.menuHint.usageNotices':
@@ -287,6 +293,7 @@ export const enAdmin: Dictionary<typeof koAdmin> = {
   ...enPolicyHelper,
   ...enPrivacyRequests,
   ...enPrivacyIncidents,
+  ...enIntrusionIncidents,
   ...enIncidentNotice,
   ...enMailCheck,
   ...enPrivacyProvisions,

@@ -560,7 +560,7 @@ test.describe('표', () => {
     await enterEditor(page);
     await makeTable(page);
     await expect(liveRegion(page)).toContainText(
-      '표를 넣었습니다. 3행 3열, 첫 행은 제목 행입니다. 커서는 첫 셀에 있습니다.',
+      '표를 추가했습니다. 3행 3열, 첫 행은 제목 행입니다. 커서는 첫 셀에 있습니다.',
     );
 
     // 아홉 칸을 Tab으로 돌며 채운다
@@ -617,7 +617,7 @@ test.describe('표', () => {
   }) => {
     await enterEditor(page);
     await pressTool(page, 'table');
-    const dialog = page.getByRole('dialog', { name: '표 넣기' });
+    const dialog = page.getByRole('dialog', { name: '표 추가' });
 
     await page.keyboard.press('Enter');
     await expect(dialog.getByText('표 제목을 입력해 주세요.')).toBeVisible();
@@ -671,7 +671,7 @@ test.describe('표', () => {
 
     await pressTool(page, 'table');
 
-    await expect(liveRegion(page)).toContainText('표 안에는 표를 넣을 수 없습니다.');
+    await expect(liveRegion(page)).toContainText('표 안에는 표를 추가할 수 없습니다.');
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
@@ -762,7 +762,7 @@ test.describe('제목과 링크', () => {
       '<a href="https://example.org/apply" target="_blank" rel="noopener noreferrer">여기</a>',
     );
     expect(await issues(page)).toEqual([
-      'warning:링크 문구 "여기"만으로는 어디로 가는지 알 수 없습니다. 화면 낭독기 사용자는 링크만 모아 듣기도 합니다. "자세히" 대신 무엇을 하는 링크인지 써 주세요. 예: 2026년 장학생 모집 공고 보기. 같은 문장만 읽어도 어디로 가는지 분명하면 그대로 두어도 됩니다.',
+      'warning:링크 문구 "여기"만으로는 어디로 가는지 알 수 없습니다. 화면 낭독기 사용자는 링크만 모아 듣기도 합니다. "자세히" 대신 무엇을 하는 링크인지 작성해 주세요. 예: 2026년 장학생 모집 공고 보기. 같은 문장만 읽어도 어디로 가는지 분명하면 그대로 두어도 됩니다.',
     ]);
     expect(await violations(page)).toEqual([]);
   });
@@ -775,10 +775,10 @@ test.describe('이미지 = 파일 id 노드', () => {
     await enterEditor(page);
 
     await pressTool(page, 'image');
-    const dialog = page.getByRole('dialog', { name: '이미지 넣기' });
+    const dialog = page.getByRole('dialog', { name: '이미지 추가' });
     await expect(dialog).toBeVisible();
     // 고르지 않고 넣기: 파일부터 올리라고 알린다
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     await expect(page.locator('[data-kasl-live] [role="alert"]')).toContainText(
       '이미지 파일을 먼저 업로드해 주세요.',
     );
@@ -788,7 +788,7 @@ test.describe('이미지 = 파일 id 노드', () => {
     await expect(dialog.getByText('poster-2026.png, 가로 640px, 세로 360px')).toBeVisible();
 
     // 설명 상태를 고르지 않으면 넣을 수 없다
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     await expect(dialog.getByRole('radiogroup', { name: /이미지 설명/ })).toHaveAttribute(
       'aria-invalid',
       'true',
@@ -798,24 +798,24 @@ test.describe('이미지 = 파일 id 노드', () => {
     // 파일 이름을 대체 텍스트로 쓰면 거부한다
     await dialog.getByLabel('대체 텍스트 입력').check();
     await dialog.getByRole('textbox', { name: /^대체 텍스트/ }).fill('poster-2026.png');
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     await expect(dialog).toBeVisible();
     await dialog.getByRole('textbox', { name: /^대체 텍스트/ }).fill('사진');
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     await expect(dialog).toBeVisible();
 
     await dialog.getByRole('textbox', { name: /^대체 텍스트/ }).fill('2026년 정기총회 포스터');
     // 글자가 있다고 체크하고 내용을 비우면 넣지 않고 그 칸으로 초점을 옮긴다
     await dialog.getByRole('checkbox', { name: '이미지에 글자나 도표가 있음' }).check();
     const content = dialog.getByRole('textbox', { name: /^이미지 내용을 글로 입력/ });
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     await expect(content).toBeFocused();
     await expect(content).toHaveAccessibleDescription(/이미지 내용을 글로 입력해 주세요\./);
     await content.fill('일시: 3월 14일 오후 2시. 장소: 대강당.');
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     await expect(dialog).toBeHidden();
     await expect(editorArea(page)).toBeFocused();
-    await expect(liveRegion(page)).toContainText('이미지를 넣었습니다.');
+    await expect(liveRegion(page)).toContainText('이미지를 추가했습니다.');
 
     const saved = await snapshot(page);
     expect(saved.html).toMatch(/<img data-kasl-file="f_\d+">$/);
@@ -1064,7 +1064,7 @@ test.describe('언어 표시와 동영상', () => {
     await enterEditor(page);
 
     await pressTool(page, 'video');
-    const dialog = page.getByRole('dialog', { name: '동영상 넣기' });
+    const dialog = page.getByRole('dialog', { name: '동영상 추가' });
     await expect(dialog.getByLabel('동영상 주소 또는 id')).toBeFocused();
     await page.keyboard.type('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
     await page.keyboard.press('Enter');
@@ -1090,13 +1090,13 @@ test.describe('언어 표시와 동영상', () => {
     const description = dialog.getByRole('radiogroup', { name: /^화면 해설/ });
     await expect(dialog.getByText('화면 해설 항목 중 하나를 선택해 주세요.')).toBeVisible();
     await expect(description).toHaveAccessibleDescription(
-      /화면에만 나오는 정보를 알 수 있어야 합니다/,
+      /화면에만 표시되는 정보를 알 수 있어야 합니다/,
     );
     await expectNoViolations(page);
     await description.getByRole('radio', { name: '해설이 소리에 들어 있음' }).check();
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     await expect(dialog).toBeHidden();
-    await expect(liveRegion(page)).toContainText('동영상을 넣었습니다.');
+    await expect(liveRegion(page)).toContainText('동영상을 추가했습니다.');
 
     expect(await savedHtml(page)).toContain(
       '<div data-kasl-video="youtube" data-video-id="dQw4w9WgXcQ" data-title="2026년 사업 안내" ' +
@@ -1156,7 +1156,7 @@ test.describe('서버 정화와 맞추기', () => {
     expect(selected).toBe('kaslImage');
 
     await pressTool(page, 'video');
-    const dialog = page.getByRole('dialog', { name: '동영상 넣기' });
+    const dialog = page.getByRole('dialog', { name: '동영상 추가' });
     await dialog.getByLabel('동영상 주소 또는 id').fill('dQw4w9WgXcQ');
     await dialog.getByRole('textbox', { name: /^동영상 제목/ }).fill('행사 안내');
     await dialog.getByRole('radio', { name: '말소리가 있음' }).check();
@@ -1164,7 +1164,7 @@ test.describe('서버 정화와 맞추기', () => {
       .getByRole('checkbox', { name: /^동영상에 자막이 들어 있음을 확인했습니다/ })
       .check();
     await dialog.getByRole('radio', { name: '해설이 소리에 들어 있음' }).check();
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     await expect(dialog).toBeHidden();
 
     // 이미지는 그대로 있고 동영상은 그 뒤에 들어갔다(견본 본문의 끝에 이어 썼다)
@@ -1192,17 +1192,17 @@ test.describe('서버 정화와 맞추기', () => {
 
     expect((await snapshot(page)).canSave).toBe(false);
     expect((await issues(page)).filter((issue) => issue.startsWith('error:'))).toEqual([
-      'error:표의 셀 안에는 제목을 넣을 수 없습니다. 표 밖으로 옮기거나 삭제해 주세요.',
-      'error:표의 셀 안에는 인용을 넣을 수 없습니다. 표 밖으로 옮기거나 삭제해 주세요.',
-      'error:표의 셀 안에는 구분선을 넣을 수 없습니다. 표 밖으로 옮기거나 삭제해 주세요.',
-      'error:표의 셀 안에는 동영상을 넣을 수 없습니다. 표 밖으로 옮기거나 삭제해 주세요.',
+      'error:표의 셀 안에는 제목을 추가할 수 없습니다. 표 밖으로 이동하거나 삭제해 주세요.',
+      'error:표의 셀 안에는 인용을 추가할 수 없습니다. 표 밖으로 이동하거나 삭제해 주세요.',
+      'error:표의 셀 안에는 구분선을 추가할 수 없습니다. 표 밖으로 이동하거나 삭제해 주세요.',
+      'error:표의 셀 안에는 동영상을 추가할 수 없습니다. 표 밖으로 이동하거나 삭제해 주세요.',
     ]);
 
     // 본문을 고치면 에디터가 글자를 잃지 않는 쪽으로 고치고 무엇을 했는지 읽어 준다
     await caretToEnd(page);
     await page.keyboard.type('!');
     await expect(liveRegion(page)).toContainText(
-      '표의 셀 안에는 문단, 목록, 이미지만 넣을 수 있습니다. 제목은 문단으로 변경했습니다. 인용은 풀어서 넣었습니다. 구분선은 제거했습니다. 동영상은 표 뒤로 옮겼습니다.',
+      '표의 셀 안에는 문단, 목록, 이미지만 추가할 수 있습니다. 제목은 문단으로 변경했습니다. 인용은 풀어서 추가했습니다. 구분선은 제거했습니다. 동영상은 표 뒤로 이동했습니다.',
     );
     expect(await savedHtml(page)).toBe(
       '<table><caption><span data-kasl-table-title="">칸 안 목록</span></caption><tbody><tr><th><ul><li>' +
@@ -1522,8 +1522,8 @@ test.describe('접근성 트리와 axe', () => {
 
     // 대화상자가 열린 상태. 페이지 안의 조건(waitForFunction)으로 기다린다
     for (const dialog of [
-      { title: '표 넣기(오류가 보이는 상태)', tool: 'table', submit: true },
-      { title: '이미지 넣기', tool: 'image', submit: false },
+      { title: '표 추가(오류가 보이는 상태)', tool: 'table', submit: true },
+      { title: '이미지 추가', tool: 'image', submit: false },
       { title: '글자 색', tool: 'color', submit: false },
       { title: '링크', tool: 'link', submit: true },
       { title: '단축키 도움말', tool: 'help', submit: false },

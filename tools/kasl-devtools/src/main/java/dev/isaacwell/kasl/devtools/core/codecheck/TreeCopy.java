@@ -57,7 +57,7 @@ public final class TreeCopy {
                 Files.copy(root.resolve(name), to);
             }
         } catch (IOException e) {
-            throw new UncheckedIOException("검사할 폴더로 옮기지 못했습니다: " + target, e);
+            throw new UncheckedIOException("검사할 폴더로 복사하지 못했습니다: " + target, e);
         }
         return files;
     }

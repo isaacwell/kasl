@@ -45,7 +45,8 @@ import {
   suspendedLoginOf,
   twoStepMethodsOf,
 } from './api.ts';
-import { Frame, type PageContext, Result, identityLabel, safeNext } from './auth-pages.tsx';
+import { Frame, type PageContext, Result, identityLabel } from './auth-pages.tsx';
+import { safeNext } from './safe-next.ts';
 import { setMemberHint } from './MemberSession.tsx';
 import {
   InactiveReason,
@@ -76,26 +77,6 @@ import { TwoStepLogin } from './two-step-login.tsx';
 import type { MemberMe, MemberPasskey, MemberStatus } from './types.ts';
 
 type Translate = ReturnType<typeof useMemberT>;
-
-/**
- * 회원 영역(`/api/member/**`)의 응답이 401이면 로그인 화면으로 보낸다: `/member/login?next=<지금 경로>`.
- * 로그인하면 보던 화면으로 돌아온다. 주소의 조각(`#comment-12`)도 함께 넘겨 메일의 링크가 가리키던 댓글로 돌아온다. 회원만 보는 화면(회원 글 등)이 불러오기의 오류를 넘겨 쓴다.
- *
- * @returns 로그인 화면으로 보내는 중이면 true(그동안 화면은 불러오는 중으로 둔다)
- */
-export function useMemberLoginRedirect(error: unknown): boolean {
-  const navigate = useNavigate();
-  const to = useLocalePath();
-  const { pathname, search, hash } = useLocation();
-  const unauthorized = isApiError(error, 'unauthorized');
-  useEffect(() => {
-    if (!unauthorized) return;
-    setMemberHint(false);
-    const next = encodeURIComponent(`${pathname}${search}${hash}`);
-    void navigate(`${to(MEMBER_LOGIN_PATH)}?next=${next}`, { replace: true });
-  }, [unauthorized, navigate, to, pathname, search, hash]);
-  return unauthorized;
-}
 
 /* ---------- 소셜 로그인이 제공자에 다녀오는 동안 기억할 것 ---------- */
 
@@ -932,7 +913,7 @@ export function AccessInfoSection({ api, classNames }: PageContext) {
 }
 
 /**
- * 개인정보 이용·제공 내역 통지 (개인정보 보호법 제20조의2, 시행령 제15조의3 제2항 제1호). 기관이 관리자 화면에서
+ * 개인정보 이용·제공 내역 통지 (개인정보 보호법 제20조의2, 시행령 제15조의3 제2항 제1호). 운영 주체가 관리자 화면에서
  * 알릴 의무가 있다고 답했을 때만 보인다. 회원은 해마다 받는 통지를 받지 않겠다고 밝히거나 다시 받겠다고 할 수 있고, 밝힌 시각이 남는다.
  */
 export function UsageNoticeSection({ api, classNames, notify, status }: SectionProps) {

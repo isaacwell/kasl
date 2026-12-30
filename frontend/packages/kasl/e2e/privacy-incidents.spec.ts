@@ -327,7 +327,7 @@ test.describe('유출 사고의 처리 흐름', () => {
     await expect(main(page).locator('[data-kasl-incident-possibility]')).toHaveCount(0);
     await expect(email).toHaveCount(0);
     await expect(main(page).locator('[data-kasl-incident-draft]')).toContainText(
-      '사고의 종류가 통지문을 작성한 뒤에 바뀌었습니다.',
+      '사고의 종류가 통지문을 작성한 뒤에 변경되었습니다.',
     );
     await expect(
       main(page).getByRole('link', { name: '지금 사고에 맞는 통지문 작성' }),
@@ -546,7 +546,7 @@ test.describe('유출 통지문 작성', () => {
     ).toBeFocused();
     await expect(main(page)).toContainText('유출된 개인정보의 항목은 아직 확인하지 못했습니다.');
 
-    // 빠진 법정 항목의 이름을 누르면 그 칸으로 간다
+    // 누락된 법정 항목의 이름을 누르면 그 칸으로 간다
     const missing = main(page).locator('[data-kasl-draft-missing]');
     await expect(missing.getByRole('listitem')).toHaveCount(1);
     await tabTo(page, missing.getByRole('button').or(missing.getByRole('link')).first());

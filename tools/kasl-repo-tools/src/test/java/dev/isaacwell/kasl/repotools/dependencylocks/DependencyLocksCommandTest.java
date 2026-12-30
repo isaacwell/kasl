@@ -37,9 +37,16 @@ import dev.isaacwell.kasl.repotools.dependencylocks.DependencyLocksCommand.NpmRe
  */
 class DependencyLocksCommandTest {
 
-    private static final String LENIENT = ".: gradlew --no-configuration-cache --dependency-verification lenient --init-script INIT --write-locks kaslResolveLockGraph";
+    private static final String RETRY = " -Dorg.gradle.internal.repository.max.tentatives=8"
+            + " -Dorg.gradle.internal.repository.initial.backoff=1000";
 
-    private static final String STRICT = ".: gradlew --no-configuration-cache --dependency-verification strict --init-script INIT kaslResolveLockFiles";
+    private static final String LENIENT = ".: gradlew --no-configuration-cache --dependency-verification lenient --init-script INIT"
+            + RETRY
+            + " --write-locks kaslResolveLockGraph";
+
+    private static final String STRICT = ".: gradlew --no-configuration-cache --dependency-verification strict --init-script INIT"
+            + RETRY
+            + " kaslResolveLockFiles";
 
     private static final String LOCK_ONLY = "npm install --package-lock-only --ignore-scripts --no-audit --no-fund --prefer-offline";
 

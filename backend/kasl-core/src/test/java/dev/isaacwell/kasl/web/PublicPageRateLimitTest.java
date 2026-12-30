@@ -229,7 +229,7 @@ class PublicPageRateLimitTest {
 
             // Then
             assertThat(html).contains("<html lang=\"ko\">", "<title>요청이 많습니다</title>",
-                    "<main><h1>요청이 많습니다</h1><p>짧은 시간에 요청이 많아 잠시 멈췄습니다. 60초 뒤에 다시 시도해 주세요.</p></main>")
+                    "<main><h1>요청이 많습니다</h1><p>짧은 시간에 요청이 많아 잠시 이용을 제한했습니다. 60초 뒤에 다시 시도해 주세요.</p></main>")
                     .doesNotContain("<script");
         }
 

@@ -47,7 +47,8 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * <li>이미 파일이 있으면 묻고 답해 만들지 않는다(값은 파일을 직접 고친다). {@code --from-server}만 바뀌는 줄을 보이고 확인 뒤 덮어쓴다.
  * <li>{@code --from-server}: 별칭은 서버의 기록({@code NAME})에서 받는다. 별칭을 함께 줬는데 다르면 멈춘다. 서버의 사이트가 이 저장소의 사이트와 다르면 만들지 않는다. 서버
  * 도구의 기록이 없는 서버는 묻고 답해 만들라고 안내한다. 접속 전에 호스트 키 지문을 대조하라고 알린다(가짜 서버를 가려내는 것은 호스트 키뿐이다).
- * <li>기관 장비(EDGE_LISTEN·EDGE_TRUSTED)는 {@code site.conf}가 {@code EDGE=external}·{@code PROXY=external}일 때만 묻는다. 바깥 연결
+ * <li>{@code ops prepare server}로 시작 스크립트를 만든 서버면 그때 답한 서버 번호·계정·포트를 이어 쓴다: 질문의 기본값이 되고, {@code --yes}면 빠진 값을 채운다.
+ * <li>자체 장비(EDGE_LISTEN·EDGE_TRUSTED)는 {@code site.conf}가 {@code EDGE=external}·{@code PROXY=external}일 때만 묻는다. 바깥 연결
  * 포트·터널 주소는 묻지 않는다(파일의 주석이 설명한다).
  * <li>종료 코드: 0 만듦(또는 이미 같음), 1 오류, 2 사용법.
  * </ul>
@@ -113,8 +114,9 @@ public final class AddServerCommand implements Command {
                         int eq = pair.indexOf('=');
                         String key = eq > 0 ? pair.substring(0, eq) : "";
                         if (!ServersConf.KEYS.contains(key)) {
-                            throw die("--set의 이름을 모릅니다: " + pair + " (쓸 수 있는 이름: " + String.join(", ", ServersConf.KEYS)
-                                    + ")");
+                            throw die(
+                                    "--set의 이름을 모릅니다: " + pair + " (사용할 수 있는 이름: " + String.join(", ", ServersConf.KEYS)
+                                            + ")");
                         }
                         set.put(key, pair.substring(eq + 1));
                     }
@@ -130,10 +132,10 @@ public final class AddServerCommand implements Command {
                 }
             }
             if (from == null && port != null) {
-                throw new DevToolException(Exit.USAGE, "--ssh-port는 --from-server와 함께 씁니다\n" + USAGE);
+                throw new DevToolException(Exit.USAGE, "--ssh-port는 --from-server와 함께 사용합니다\n" + USAGE);
             }
             if (from != null && !set.isEmpty()) {
-                throw new DevToolException(Exit.USAGE, "--from-server는 서버의 기록을 받으므로 --set과 함께 쓸 수 없습니다\n" + USAGE);
+                throw new DevToolException(Exit.USAGE, "--from-server는 서버의 기록을 받으므로 --set과 함께 사용할 수 없습니다\n" + USAGE);
             }
             if (alias == null && from == null) {
                 throw DevToolException.usage(USAGE);
@@ -186,13 +188,20 @@ public final class AddServerCommand implements Command {
         }
         Path file = ServersConf.file(root, alias);
         if (Files.exists(file)) {
-            throw die(ServersConf.display(alias) + "가 이미 있습니다. 값은 그 파일을 직접 고치고 ./kasl ops check site-conf로 확인하세요"
+            throw die(ServersConf.display(alias) + "가 이미 있습니다. 값은 그 파일을 직접 수정하고 ./kasl ops check site-conf로 확인하세요"
                     + " (서버의 기록을 다시 받으려면 ./kasl ops add server --from-server <자기 계정>@<주소>)");
         }
         Map<String, String> values = new LinkedHashMap<>(args.set());
         PrintStream out = context.out();
-        if (!args.yes()) {
-            ask(out, stdin, alias, values, site, others(root, site));
+        Map<String, String> prepared = prepared(root, alias);
+        if (args.yes()) {
+            prepared.forEach(values::putIfAbsent);
+        } else {
+            ask(out, stdin, alias, values, site, StartScript.otherNumbers(root, site, alias), prepared);
+        }
+        String port = prepared.get("WG_PORT");
+        if (port != null && values.putIfAbsent("WG_PORT", port) == null) {
+            out.println("[알림] WG_PORT는 시작 스크립트(" + StartScript.display(alias) + ")의 값(" + port + ")으로 기록합니다");
         }
         ServersConf.Checked checked = ServersConf.checkValues(values, site);
         if (!checked.problems()
@@ -210,22 +219,28 @@ public final class AddServerCommand implements Command {
                 .item("서버 도구 설치", "./kasl ops install server-tools " + alias)
                 .blank()
                 .line("이미 서버 도구를 설치한 서버라면")
-                .text("이 파일을 지우고 서버의 기록을 받는 편이 서버와 어긋나지 않습니다.")
+                .text("이 파일을 삭제하고 서버의 기록을 받는 편이 서버와 어긋나지 않습니다.")
                 .command("./kasl ops add server --from-server <자기 계정>@<주소>"));
         return Exit.OK;
     }
 
-    /** 이 PC에 등록된 다른 서버의 WireGuard 번호(번호 → 별칭). */
-    private static Map<Integer, String> others(Path root, Map<String, String> site) {
-        Map<Integer, String> numbers = new LinkedHashMap<>();
-        ServersConf.checkAll(root, site)
-                .forEach((alias, checked) -> {
-                    Integer number = ServersConf.wgNumber(ServersConf.get(checked.values(), "WG_ADDRESS"));
-                    if (number != null) {
-                        numbers.put(number, alias);
-                    }
-                });
-        return numbers;
+    /** {@code ops prepare server}로 만든 시작 스크립트에서 이어 쓰는 값(서버 파일의 이름으로). 없으면 빈 목록. 포트는 기본값과 다를 때만 넣는다. */
+    private static Map<String, String> prepared(Path root, String alias) {
+        Map<String, String> script = StartScript.read(root, alias);
+        Map<String, String> values = new LinkedHashMap<>();
+        String number = script.get(StartScript.NUMBER);
+        if (number != null) {
+            values.put("WG_ADDRESS", "10.88." + number + ".1");
+        }
+        String operator = script.get(StartScript.OPERATOR);
+        if (operator != null) {
+            values.put("SSH_USER", operator);
+        }
+        String port = script.get(StartScript.PORT);
+        if (port != null && !port.equals(Integer.toString(ServersConf.DEFAULT_WG_PORT))) {
+            values.put("WG_PORT", port);
+        }
+        return values;
     }
 
     /** 질문 하나. */
@@ -234,44 +249,39 @@ public final class AddServerCommand implements Command {
 
     /** 빠진 값을 묻는다. 답이 틀리면 까닭을 보이고 다시 묻는다. */
     static void ask(PrintStream out, InputStream stdin, String alias, Map<String, String> values,
-            Map<String, String> site, Map<Integer, String> others) {
+            Map<String, String> site, Map<Integer, String> others, Map<String, String> prepared) {
         List<Question> questions = new ArrayList<>();
         questions.add(new Question("PRODUCTION", "이 서버는 운영 서버인가요? (yes/no)",
                 "운영 서버면 배포·서버 도구 설치 때 별칭을 직접 입력해 확인하고, 확인 없이 진행(--yes)을 받지 않습니다.",
-                "이 파일의 PRODUCTION을 고친 뒤 ./kasl ops install server-tools " + alias + "로 서버에도 기록합니다.", ""));
-        String used = others.isEmpty()
-                ? "이 PC에 등록된 다른 서버가 없습니다."
-                : "이 PC에 등록된 다른 서버의 번호: " + String.join(", ", others.entrySet()
-                        .stream()
-                        .map(entry -> entry.getKey() + "(" + entry.getValue() + ")")
-                        .toList());
+                "이 파일의 PRODUCTION을 수정한 뒤 ./kasl ops install server-tools " + alias + "로 서버에도 기록합니다.", ""));
         questions.add(new Question("WG_ADDRESS", "서버의 WireGuard 주소를 입력하세요 (예: 10.88.3.1)",
                 "22번 포트를 닫은 뒤 SSH는 WireGuard로만 닿습니다. 이 PC가 여러 서버에 함께 연결하므로 서버마다 다른 번호(10.88.<서버 번호>.1)를"
-                        + " 씁니다. 서버를 만들 때 user-data.sh의 SERVER_NUMBER와 같아야 합니다. " + used,
-                "번호를 바꾸려면 서버의 WireGuard 설정도 함께 바꿔야 합니다(운영자 설명서 2장).", ""));
+                        + " 사용합니다. 서버를 만들 때 입력한 시작 스크립트의 SERVER_NUMBER와 같아야 합니다. " + StartScript.describe(others),
+                "번호를 변경하려면 서버의 WireGuard 설정도 함께 변경해야 합니다(운영자 설명서 \"서버 준비\").",
+                prepared.getOrDefault("WG_ADDRESS", "")));
         questions.add(new Question("SSH_HOST", "SSH로 닿을 주소를 입력하세요 (비우면 WireGuard 주소)",
-                "처음 설정을 마치면 22번을 닫으므로 보통 WireGuard 주소로 닿습니다. ~/.ssh/config의 Host 별칭을 써도 됩니다.",
-                "이 파일의 SSH_HOST를 고칩니다(서버에는 기록하지 않습니다).", ""));
-        questions.add(new Question("SSH_USER", "이 서버에서 쓰는 자기 계정을 입력하세요 (예: kim)",
-                "서버의 계정은 운영자마다 따로이고, 접속기록에 이 이름이 남습니다. 서버를 만든 사람이면 user-data.sh의 FIRST_OPERATOR입니다.",
-                "이 파일의 SSH_USER를 고칩니다(서버에는 기록하지 않습니다).", ""));
+                "처음 설정을 마치면 22번을 닫으므로 보통 WireGuard 주소로 닿습니다. ~/.ssh/config의 Host 별칭을 사용해도 됩니다.",
+                "이 파일의 SSH_HOST를 수정합니다(서버에는 기록하지 않습니다).", ""));
+        questions.add(new Question("SSH_USER", "이 서버에서 사용하는 자기 계정을 입력하세요 (예: kim)",
+                "서버의 계정은 운영자마다 따로이고, 접속기록에 이 이름이 남습니다. 서버를 만든 사람이면 시작 스크립트의 FIRST_OPERATOR입니다.",
+                "이 파일의 SSH_USER를 수정합니다(서버에는 기록하지 않습니다).", prepared.getOrDefault("SSH_USER", "")));
         questions.add(new Question("SIZE", "서버 규모는? (standard: 메모리 4GB / large: 8GB 이상)",
-                "앱·DB의 메모리 상한과 ClamAV 설정이 이 값을 따릅니다. 클라우드에서 고른 서버의 메모리와 맞아야 합니다.",
-                "서버를 키운 뒤 이 파일의 SIZE를 고치고 ./kasl ops install server-tools " + alias + "를 실행합니다.", ""));
+                "앱·DB의 메모리 상한과 ClamAV 설정이 이 값을 따릅니다. 클라우드에서 선택한 서버의 메모리와 맞아야 합니다.",
+                "서버를 키운 뒤 이 파일의 SIZE를 수정하고 ./kasl ops install server-tools " + alias + "를 실행합니다.", ""));
         questions.add(new Question("PROVIDER", "클라우드는? (lightsail / ec2)",
-                "ec2면 SSM 에이전트의 sudo 규칙을 끄고 SSH를 WireGuard 주소에서만 받습니다. lightsail은 비상 접속(브라우저 SSH)을 남깁니다.",
-                "서버를 옮길 때만 바뀝니다. 고친 뒤 ./kasl ops install server-tools " + alias + "를 실행합니다.", ""));
+                "ec2면 SSM 에이전트의 sudo 규칙을 비활성화하고 SSH를 WireGuard 주소에서만 받습니다. lightsail은 비상 접속(브라우저 SSH)을 남깁니다.",
+                "서버를 이동할 때만 변경됩니다. 수정한 뒤 ./kasl ops install server-tools " + alias + "를 실행합니다.", ""));
         String device = ServersConf.needsEdge(site);
         if (device != null) {
-            String name = device.equals("PROXY") ? "기관 프록시" : "기관의 외부 접속 장비";
+            String name = device.equals("PROXY") ? "자체 프록시" : "자체 외부 접속 장비";
             questions.add(new Question("EDGE_LISTEN", name + "가 닿을 이 서버의 주소:포트를 입력하세요 (예: 192.0.2.5:8443)",
                     "site.conf가 " + device + "=external이라 " + name + "가 이 서버의 그 포트로 연결합니다. 방화벽이 그 포트를 엽니다."
-                            + " 서버의 server.conf에 적는 " + device + "_LISTEN과 같은 값입니다.",
-                    "이 파일과 서버의 server.conf를 함께 고친 뒤 ./kasl ops install server-tools " + alias + "를 실행합니다.", ""));
+                            + " 서버의 server.conf에 기재하는 " + device + "_LISTEN과 같은 값입니다.",
+                    "이 파일과 서버의 server.conf를 함께 수정한 뒤 ./kasl ops install server-tools " + alias + "를 실행합니다.", ""));
             questions.add(new Question("EDGE_TRUSTED", name + "의 주소나 대역을 쉼표로 나눠 입력하세요 (예: 192.0.2.10,192.0.2.16/28)",
-                    "이 목록 밖에서 온 연결은 방화벽이 막습니다. 넓게 적으면 그 안의 누구나 방문자 IP를 지어낼 수 있으니 장비의 주소만 적습니다."
-                            + " 서버의 server.conf에 적는 " + device + "_TRUSTED와 같은 값입니다.",
-                    "이 파일과 서버의 server.conf를 함께 고친 뒤 ./kasl ops install server-tools " + alias + "를 실행합니다.", ""));
+                    "이 목록 밖에서 온 연결은 방화벽이 차단합니다. 넓게 입력하면 그 안의 누구나 방문자 IP를 지어낼 수 있으니 장비의 주소만 입력합니다."
+                            + " 서버의 server.conf에 기재하는 " + device + "_TRUSTED와 같은 값입니다.",
+                    "이 파일과 서버의 server.conf를 함께 수정한 뒤 ./kasl ops install server-tools " + alias + "를 실행합니다.", ""));
         }
         for (Question question : questions) {
             if (values.containsKey(question.key())) {
@@ -280,7 +290,11 @@ public final class AddServerCommand implements Command {
             out.println();
             out.println(question.prompt());
             out.println(GuideText.fold("  왜 묻나요? " + question.why()));
-            out.println(GuideText.fold("  나중에 바꿀 수 있나요? " + question.later()));
+            out.println(GuideText.fold("  나중에 변경할 수 있나요? " + question.later()));
+            if (!question.fallback()
+                    .isEmpty()) {
+                out.println("  시작 스크립트에 입력한 값: " + question.fallback() + " (엔터를 누르면 이 값을 사용합니다)");
+            }
             while (true) {
                 out.print("> ");
                 out.flush();
@@ -324,7 +338,7 @@ public final class AddServerCommand implements Command {
         }
         Matcher matcher = FROM.matcher(from);
         if (!matcher.matches()) {
-            throw die("--from-server는 <자기 계정>@<주소> 모양이어야 합니다(-로 시작하지 않음). 운영자마다 계정이 따로라 자기 계정을 함께 적습니다: "
+            throw die("--from-server는 <자기 계정>@<주소> 모양이어야 합니다(-로 시작하지 않음). 운영자마다 계정이 따로라 자기 계정을 함께 입력합니다: "
                     + from);
         }
         String user = matcher.group(1);
@@ -334,8 +348,8 @@ public final class AddServerCommand implements Command {
         out.println(new GuideText().line("서버의 기록을 받습니다: " + user + "@" + host)
                 .blank()
                 .text("처음 접속하는 서버면 ssh가 호스트 키 지문을 묻습니다.")
-                .text("서버를 설치한 사람이 적어 둔 지문(server-setup이 끝에 찍은 값)과 같을 때만 yes를 입력하세요.")
-                .text("이 확인만이 가짜 서버로 비밀 값을 보내는 것을 막습니다.")
+                .text("서버를 설치한 사람이 기록해 둔 지문(server-setup이 끝에 출력한 값)과 같을 때만 yes를 입력하세요.")
+                .text("이 확인만이 가짜 서버로 비밀 값을 보내는 것을 차단합니다.")
                 .blank());
         out.flush();
         ServerInfo info;
@@ -375,7 +389,7 @@ public final class AddServerCommand implements Command {
                 .isEmpty()) {
             throw die("서버의 기록이 이 저장소의 설정과 맞지 않아 서버 파일을 만들지 않았습니다:\n  [문제] "
                     + String.join("\n  [문제] ", checked.problems())
-                    + "\n  site.conf가 바뀌었다면 ./kasl ops add server " + alias
+                    + "\n  site.conf가 변경되었다면 ./kasl ops add server " + alias
                     + "로 묻고 답해 만든 뒤 ./kasl ops install server-tools " + alias
                     + "로 서버에 적용하세요");
         }
@@ -393,10 +407,10 @@ public final class AddServerCommand implements Command {
                 }
             }
             if (changes.isEmpty()) {
-                out.println(ServersConf.display(alias) + "가 서버의 기록과 같습니다. 바꾸지 않았습니다");
+                out.println(ServersConf.display(alias) + "가 서버의 기록과 같습니다. 변경하지 않았습니다");
                 return Exit.OK;
             }
-            out.println(ServersConf.display(alias) + "의 다음 값을 서버의 기록으로 바꿉니다:");
+            out.println(ServersConf.display(alias) + "의 다음 값을 서버의 기록으로 변경합니다:");
             changes.forEach(out::println);
             if (!args.yes()) {
                 Confirm.ask(context, stdin, terminal, "오류: ");

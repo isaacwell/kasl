@@ -252,7 +252,7 @@ public class StoredFileOperations implements StoredFiles {
                     .filter(variant -> widthVariant(variant.name()))
                     .map(variant -> new PublicImage.Variant(variant.width(), address(variant.storageKey(), preview)))
                     .toList();
-            String alt = link.altState() == AltState.DESCRIBED && link.altText() != null ? link.altText() : "";
+            String alt = alt(link);
             BigDecimal focalX = link.focalX();
             BigDecimal focalY = link.focalY();
             PublicImage.FocalPoint focalPoint = focalX == null || focalY == null
@@ -292,20 +292,29 @@ public class StoredFileOperations implements StoredFiles {
         }
         List<FileVariant> variants = variants(file.id());
         String name = OgImageJobs.variantName(link.focalX(), link.focalY());
-        OgImage nearest = new OgImage(mediaUrls.url(file.storageKey()), width, height, false);
+        String alt = alt(link);
+        OgImage nearest = new OgImage(mediaUrls.url(file.storageKey()), width, height, false, alt);
         for (FileVariant variant : variants) {
             if (variant.name()
                     .equals(name)) {
                 return Optional
-                        .of(new OgImage(mediaUrls.url(variant.storageKey()), variant.width(), variant.height(), true));
+                        .of(new OgImage(mediaUrls.url(variant.storageKey()), variant.width(), variant.height(), true,
+                                alt));
             }
             // 차이가 같으면 넓은 쪽을 쓴다(사본은 폭 오름차순이다).
             if (widthVariant(variant.name()) && Math.abs(variant.width() - ImageTransform.OG_WIDTH) <= Math
                     .abs(nearest.width() - ImageTransform.OG_WIDTH)) {
-                nearest = new OgImage(mediaUrls.url(variant.storageKey()), variant.width(), variant.height(), false);
+                nearest = new OgImage(mediaUrls.url(variant.storageKey()), variant.width(), variant.height(), false,
+                        alt);
             }
         }
         return Optional.of(nearest);
+    }
+
+    /** 대체 텍스트. 장식용이거나 아직 적지 않았으면 빈 글자다. */
+    private static String alt(FileLink link) {
+        String text = link.altText();
+        return link.altState() == AltState.DESCRIBED && text != null ? text : "";
     }
 
     private static boolean widthVariant(String name) {

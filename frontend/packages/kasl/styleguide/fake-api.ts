@@ -850,9 +850,10 @@ function meView(world: World): AdminMe {
           { key: 'system-info', label: '버전 정보' },
           { key: 'retention-holds', label: '법적 보류' },
           { key: 'maintenance-notice', label: '시스템 점검 예정 안내' },
-          { key: 'legal-profile', label: '기관의 법적 성격' },
+          { key: 'legal-profile', label: '운영 주체의 법적 성격' },
           { key: 'accessibility-mark', label: '웹 접근성 인증마크' },
           { key: 'privacy-incidents', label: '유출 사고 대응' },
+          { key: 'intrusion-incidents', label: '침해사고 기록' },
           { key: 'privacy-provisions', label: '제공 기록·대장' },
           { key: 'usage-notices', label: '개인정보 이용·제공 내역 통지' },
           // 물건이나 유료 서비스를 파는 사이트에만 있다
@@ -1445,7 +1446,7 @@ function createHandler(site: FakeSite) {
     if (action === '/role' && method === 'PUT') {
       checkVersion(true);
       if (self || target === undefined)
-        throw forbidden('스스로 권한을 높이는 것을 막기 위해 자기 역할은 변경할 수 없습니다.');
+        throw forbidden('스스로 권한을 높이는 것을 방지하기 위해 자기 역할은 변경할 수 없습니다.');
       const roleId = Number(body['roleId']);
       if (roleOf(world, roleId) === undefined) throw fieldError('roleId', '없는 역할입니다.');
       const blocked = lastSuperAdmin();
@@ -1466,7 +1467,9 @@ function createHandler(site: FakeSite) {
     if (action === '/suspend' || action === '/resume') {
       checkVersion(false);
       if (self || target === undefined)
-        throw forbidden('실수로 자기 계정을 잠그는 것을 막기 위해 자기 계정은 정지할 수 없습니다.');
+        throw forbidden(
+          '실수로 자기 계정을 잠그는 것을 방지하기 위해 자기 계정은 정지할 수 없습니다.',
+        );
       if (action === '/suspend') {
         const blocked = lastSuperAdmin();
         if (blocked !== null) throw blocked;

@@ -223,11 +223,11 @@ describe('늘 보이는 도움말 문단', () => {
   const PARAGRAPH_ALLOWED: Record<string, string> = {
     'kasl.retention.field.legalBasis.help': '입력할 값(법령 조항)의 예시라 근거가 아니다',
     'kasl.legal.q6.sme.lead':
-      '법적 성격 화면은 원문을 함께 보이며 기관이 직접 판단하게 하는 곳이라, 어느 조항의 기준인지가 안내의 내용이다',
+      '법적 성격 화면은 원문을 함께 보이며 운영 주체가 직접 판단하게 하는 곳이라, 어느 조항의 기준인지가 안내의 내용이다',
     'kasl.retention.accessResponse.help.secrecy':
       '이 설정이 왜 필요한지를 알리는 문장이고, 어느 법이 외부에 알리지 못하게 하는지의 예가 안내의 내용이다',
     'kasl.launch.omission.entity.SMALL_BUSINESS.help':
-      '생략 기록에서 기관이 직접 판단하도록 법령이 정한 소상공인의 뜻을 옮긴 것이라, 어느 법령의 뜻인지가 안내의 내용이다',
+      '생략 기록에서 운영 주체가 직접 판단하도록 법령이 정한 소상공인의 뜻을 옮긴 것이라, 어느 법령의 뜻인지가 안내의 내용이다',
   };
 
   function paragraphKeys(): Map<string, string> {

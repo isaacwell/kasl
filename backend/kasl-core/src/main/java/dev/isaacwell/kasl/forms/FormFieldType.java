@@ -21,5 +21,11 @@ public enum FormFieldType {
     SELECT,
 
     /** 예/아니요. 필수이면 "예"여야 한다. */
-    CHECKBOX
+    CHECKBOX,
+
+    /** 날짜. 값은 {@code 2027-03-02}처럼 저장한다. */
+    DATE,
+
+    /** 정수. 값은 쉼표 없는 숫자로 저장한다. */
+    NUMBER
 }

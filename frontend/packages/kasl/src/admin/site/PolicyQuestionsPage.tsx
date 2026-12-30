@@ -1341,7 +1341,7 @@ function optionalMissing(kind: PolicyKind, known: PolicyKnownValues, t: T): stri
 }
 
 /**
- * 이 문서와 관계있는 묶음: 기관과 책임자, 관리자 계정과 접속(내부 관리계획만), 보관 기간, 기관의 법적 성격(내부 관리계획만), 회원과 게시물(이용약관만), 댓글(이용약관만), AI
+ * 이 문서와 관계있는 묶음: 운영 주체와 책임자, 관리자 계정과 접속(내부 관리계획만), 보관 기간, 운영 주체의 법적 성격(내부 관리계획만), 회원과 게시물(이용약관만), 댓글(이용약관만), AI
  */
 function knownGroups(
   kind: PolicyKind,
@@ -1690,7 +1690,7 @@ function KnownValues({
   );
 }
 
-/** 늘 보이는 "기관이 하기로 하는 일" */
+/** 늘 보이는 "하기로 하는 일" */
 const DUTIES = [
   'kasl.policy.questions.duties.training',
   'kasl.policy.questions.duties.devices',
@@ -1703,7 +1703,7 @@ const DUTIES = [
 
 /**
  * 내부 관리계획 초안에 미리 적어 둔 운영 방법. 묻지 않고 적은 것을 시행 전에 읽게 한다. 확인을 따로 받지 않는다(시행할 때 확인한다).
- * 수탁자의 일은 수탁자가 있거나 운영을 맡겼을 때, 출입통제는 서버가 기관 안에 있을 때만 보인다
+ * 수탁자의 일은 수탁자가 있거나 운영을 맡겼을 때, 출입통제는 서버가 내부에 있을 때만 보인다
  */
 function PlanDuties({ drafts, known }: { drafts: DraftsOf; known: PolicyKnownValues }) {
   const t = useKaslAdminT();
@@ -2499,7 +2499,7 @@ function PolicyQuestionsOfKind({ kind: fixedKind }: PolicyQuestionsPageProps) {
   });
   const missingSettings = missing.data?.settings ?? [];
   // 첫 단계 위의 생략 기록(최고관리자)도 받은 뒤에 질문과 함께 그린다: 질문보다 늦게 도착해 그 사이에 그려지면 아래의 칸과
-  // 버튼이 밀려, 누르던 [답 삭제]·라디오의 클릭이 다른 곳에서 떼어져 사라진다
+  // 버튼이 밀려, 누르던 [답변 삭제]·라디오의 클릭이 다른 곳에서 떼어져 사라진다
   const me = useMe();
   const omissionShown = kind === 'INTERNAL_PLAN' && me.superAdmin;
   const omission = useInternalPlanOmissionQuery(omissionShown);

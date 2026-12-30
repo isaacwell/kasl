@@ -21,10 +21,10 @@ condition = "AND"
 regexTarget = "line"
 paths = [
     '''(^|/)backend/kasl-member/src/test/java/dev/isaacwell/kasl/member/MemberFixtures\.java$''',
+    '''(^|/)examples/demo-site/backend/src/test/java/org/example/demo/DemoMembers\.java$''',
     '''(^|/)examples/demo-site/backend/src/test/java/org/example/demo/member/DemoMemberTest\.java$''',
     '''(^|/)examples/demo-site/backend/src/test/java/org/example/demo/memberpost/MemberPostTest\.java$''',
     '''(^|/)examples/demo-site/backend/src/test/java/org/example/demo/memberpost/MemberPostExposureTest\.java$''',
-    '''(^|/)examples/demo-site/backend/src/test/java/org/example/demo/memberpost/MemberPostFixtures\.java$''',
     '''(^|/)examples/demo-site/backend/src/test/java/org/example/demo/sampleorder/SampleOrderTradeRecordContractTest\.java$''',
     '''(^|/)backend/kasl-comment/src/test/java/dev/isaacwell/kasl/comment/CommentFixtures\.java$''',
 ]

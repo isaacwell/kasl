@@ -161,6 +161,7 @@ export function ReviewRecordsPage() {
               {...(index === 0 ? { inputRef: kindRef } : {})}
               error={errors.kinds}
               errorAt={kindErrorId}
+              announceError={index === 0}
               onChange={(checked) => {
                 setKinds((current) => {
                   const next = new Set(current);

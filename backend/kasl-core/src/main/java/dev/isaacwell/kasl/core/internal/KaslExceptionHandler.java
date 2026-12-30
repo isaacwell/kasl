@@ -1,5 +1,6 @@
 package dev.isaacwell.kasl.core.internal;
 
+import dev.isaacwell.kasl.core.ConstraintMessages;
 import dev.isaacwell.kasl.core.ApiException;
 import dev.isaacwell.kasl.core.FieldMessage;
 import dev.isaacwell.kasl.core.internal.ProblemResponseWriter.Problem;
@@ -22,6 +23,7 @@ import java.time.DateTimeException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.apache.catalina.connector.ClientAbortException;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,8 +50,10 @@ import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.util.DisconnectedClientHelper;
 
 /**
  * 컨트롤러에서 나온 예외를 오류 응답으로 바꾼다 ({@code docs/recipes/README.md} "기능 코드의 공통 규칙").
@@ -60,6 +64,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
  * <li>낙관적 잠금 실패({@code BaseEntity}의 버전이 다름), 설정 저장소의 동시 수정: 409 "다른 곳에서 먼저 수정했습니다".
  * <li>Spring MVC의 표준 예외(없는 주소, 틀린 메소드, 읽을 수 없는 본문 등): 그 예외의 상태 코드와 기본 문구.
  * <li>형식이 다른 값: 주소 자리면 404, 쿼리 값이면 400.
+ * <li>방문자가 응답을 받는 도중 연결을 끊은 예외: 받을 사람이 없으므로 응답을 작성하지 않고 DEBUG로만 남긴다.
  * <li>그 밖의 예외: 500. 응답에는 내용을 넣지 않고 추적 id만 넣는다. 같은 id로 로그에서 찾는다.
  * </ul>
  *
@@ -244,11 +249,17 @@ public class KaslExceptionHandler {
     }
 
     /**
-     * 그 밖의 모든 예외. Spring MVC의 표준 예외는 그 상태 코드로, 나머지는 내용을 숨긴 500으로 답한다.
+     * 그 밖의 모든 예외. Spring MVC의 표준 예외는 그 상태 코드로, 나머지는 내용을 숨긴 500으로 답한다. 방문자가 연결을 끊은 것은 서버의 오류가 아니므로 답하지 않는다.
      */
     @ExceptionHandler(Exception.class)
     void handleOther(Exception exception, HttpServletRequest request, HttpServletResponse response)
             throws IOException {
+        if (isVisitorDisconnected(exception)) {
+            log.debug("방문자가 연결을 끊었습니다 {} {} ({})", request.getMethod(), RequestPaths.of(request),
+                    exception.getClass()
+                            .getSimpleName());
+            return;
+        }
         if (exception instanceof ErrorResponse errorResponse && !errorResponse.getStatusCode()
                 .is5xxServerError()) {
             HttpStatusCode status = errorResponse.getStatusCode();
@@ -264,6 +275,25 @@ public class KaslExceptionHandler {
                 Problem.of(HttpStatus.INTERNAL_SERVER_ERROR, ProblemKind.INTERNAL.code(),
                         ProblemKind.INTERNAL.messageKey())
                         .withTraceId(traceId));
+    }
+
+    /**
+     * 방문자와의 연결이 끊긴 것인지. {@link DisconnectedClientHelper}는 "connection reset by peer" 같은 메시지와 {@code EOFException}만으로도
+     * 그렇다고 답하고, 바깥 호출은 RestClient·DB 등 아는 예외만 제외한다. 앱이 메일 서버나 파일 저장소를 부르다 끊긴 오류까지 숨기지 않도록, 방문자 쪽 입출력에서만 나오는 예외(Tomcat과
+     * Spring의 비동기 응답)가 원인에 있는지도 본다.
+     */
+    private static boolean isVisitorDisconnected(Throwable exception) {
+        if (!DisconnectedClientHelper.isClientDisconnectedException(exception)) {
+            return false;
+        }
+        Throwable cause = exception;
+        while (cause != null) {
+            if (cause instanceof ClientAbortException || cause instanceof AsyncRequestNotUsableException) {
+                return true;
+            }
+            cause = cause.getCause();
+        }
+        return false;
     }
 
     /** 받은 값을 읽지 못한 것인지: 숫자·열거형·UUID({@code IllegalArgumentException})와 날짜. */

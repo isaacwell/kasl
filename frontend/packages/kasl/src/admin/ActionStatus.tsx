@@ -2,6 +2,7 @@ import { useKaslAdminT } from './messages/index.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { announce } from '../headless/a11y/live-region.tsx';
+import { visibleTop } from '../headless/a11y/visible-top.ts';
 import { formatTime } from '../i18n/format.ts';
 import { useLocale } from '../i18n/react.tsx';
 import { TextLink } from '../ui/Button.tsx';
@@ -182,13 +183,13 @@ const revealed = new WeakSet<ActionState>();
 
 /**
  * 결과 줄이 창 아래로 벗어났거나 일부 가려졌으면 보일 만큼만 창을 내린다. 이미 보이면 움직이지 않는다. 초점은 옮기지 않고,
- * 부드럽게 움직이지도 않는다(동작 줄이기). 줄이 창 위로 벗어나 있으면 누른 버튼에서 먼 줄(목록 위의 상태 줄 등)이라 그대로 둔다:
+ * 부드럽게 움직이지도 않는다(동작 줄이기). 줄이 창 위로(고정한 머리글 밑으로) 벗어나 있으면 누른 버튼에서 먼 줄(목록 위의 상태 줄 등)이라 그대로 둔다:
  * 거기까지 올라가면 누른 사람이 하던 자리를 잃는다.
  */
 function revealLine(line: HTMLElement) {
   // jsdom에는 scrollIntoView가 없다
   if (typeof line.scrollIntoView !== 'function') return;
-  if (line.getBoundingClientRect().bottom <= 0) return;
+  if (line.getBoundingClientRect().bottom <= visibleTop()) return;
   line.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
 }
 

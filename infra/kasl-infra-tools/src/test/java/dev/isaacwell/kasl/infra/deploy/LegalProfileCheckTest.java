@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 배포 전의 기관의 법적 성격 경고: 공공기관, 빠진 기관의 종류, "모름"이 남았으면 경고만 하고 배포는 막지 않는다. */
+/** 배포 전의 운영 주체의 법적 성격 경고: 공공기관, 빠진 운영 주체의 종류, "모름"이 남았으면 경고만 하고 배포는 막지 않는다. */
 class LegalProfileCheckTest {
 
     private static Path createSite(Path root, String yaml) throws IOException {
@@ -34,7 +34,7 @@ class LegalProfileCheckTest {
                     kasl:
                       admin:
                         path: /mgr-x
-                      # 기관의 법적 성격
+                      # 운영 주체의 법적 성격
                       legal:
                         # 설명
                         child-protection-facilities: []
@@ -54,19 +54,19 @@ class LegalProfileCheckTest {
             assertThat(warnings.getFirst()).startsWith("경고: ")
                     .contains("앱이 시작되지 않습니다");
             assertThat(warnings.subList(1, 9)).satisfiesExactly(
-                    line -> assertThat(line).contains("1 기관의 종류(organization-type): 답이 없습니다"),
-                    line -> assertThat(line).contains("2 아청법", "답이 없습니다", "[none]"),
-                    line -> assertThat(line).contains("3 회원 사실의 민감정보", "답이 없습니다. yes | no 가운데"),
+                    line -> assertThat(line).contains("1 운영 주체의 종류(organization-type): 답변이 없습니다"),
+                    line -> assertThat(line).contains("2 아청법", "답변이 없습니다", "[none]"),
+                    line -> assertThat(line).contains("3 회원 사실의 민감정보", "답변이 없습니다. yes | no 가운데"),
                     line -> assertThat(line).contains("4 부가통신사업자", "받지 않는 값입니다(unknown)"),
-                    line -> assertThat(line).contains("5 손해배상책임 보장", "답이 없습니다"),
+                    line -> assertThat(line).contains("5 손해배상책임 보장", "답변이 없습니다"),
                     line -> assertThat(line).contains("6 정보보호 최고책임자", "받지 않는 값입니다(unknown)"),
-                    line -> assertThat(line).contains("7 사전조치의무사업자", "답이 없습니다"),
-                    line -> assertThat(line).contains("판매(sales.kinds)", "답이 없습니다", "[none]"));
-            assertThat(warnings.getLast()).contains("application.yaml의 kasl.legal에 적고 다시 빌드하세요");
+                    line -> assertThat(line).contains("7 사전조치의무사업자", "답변이 없습니다"),
+                    line -> assertThat(line).contains("판매(sales.kinds)", "답변이 없습니다", "[none]"));
+            assertThat(warnings.getLast()).contains("application.yaml의 kasl.legal에 기재하고 다시 빌드하세요");
         }
 
         @Test
-        @DisplayName("기관의 종류가 public(공공기관·학교)이면 다른 받지 않는 값처럼 앱이 시작하지 않는다고 경고한다")
+        @DisplayName("운영 주체의 종류가 public(공공기관·학교)이면 다른 받지 않는 값처럼 앱이 시작하지 않는다고 경고한다")
         void warnings_public_warnsStartup(@TempDir Path temp) throws IOException {
             // Given
             Path site = createSite(temp, """
@@ -92,7 +92,7 @@ class LegalProfileCheckTest {
         }
 
         @Test
-        @DisplayName("기관의 종류가 없거나 받지 않는 값(school-private)이면 앱이 시작하지 않는다고 경고한다")
+        @DisplayName("운영 주체의 종류가 없거나 받지 않는 값(school-private)이면 앱이 시작하지 않는다고 경고한다")
         void warnings_missingOrOldOrganizationType_warnsStartup(@TempDir Path temp) throws IOException {
             // Given
             Path missing = createSite(temp.resolve("missing"), """
@@ -117,7 +117,7 @@ class LegalProfileCheckTest {
 
             // Then
             assertThat(missingWarnings.get(0)).contains("앱이 시작되지 않습니다");
-            assertThat(missingWarnings.get(1)).contains("1 기관의 종류", "답이 없습니다");
+            assertThat(missingWarnings.get(1)).contains("1 운영 주체의 종류", "답변이 없습니다");
             assertThat(oldWarnings.get(0)).contains("앱이 시작되지 않습니다");
             assertThat(oldWarnings.get(1)).contains("받지 않는 값입니다(school-private)");
         }
@@ -169,11 +169,11 @@ class LegalProfileCheckTest {
 
             // Then
             assertThat(warnings.get(0)).contains("앱이 시작되지 않습니다");
-            assertThat(warnings.get(1)).contains("preventive-measure-operator", "답이 없습니다");
+            assertThat(warnings.get(1)).contains("preventive-measure-operator", "답변이 없습니다");
         }
 
         @Test
-        @DisplayName("영리 기관이 정보통신서비스 제공자가 아니라고 답하면 정보통신망법 제2조 ① 3호를 들어 경고한다(배포는 막지 않는다)")
+        @DisplayName("영리 목적의 운영 주체가 정보통신서비스 제공자가 아니라고 답하면 정보통신망법 제2조 ① 3호를 들어 경고한다(배포는 막지 않는다)")
         void warnings_commercialNotProvider_warnsMismatch(@TempDir Path temp) throws IOException {
             // Given
             Path site = createSite(temp, """
@@ -199,7 +199,7 @@ class LegalProfileCheckTest {
         }
 
         @Test
-        @DisplayName("영리 기관이 지정만(신고 면제)으로 답하면 경고가 없다")
+        @DisplayName("영리 목적의 운영 주체가 지정만(신고 면제)으로 답하면 경고가 없다")
         void warnings_commercialDesignate_isEmpty(@TempDir Path temp) throws IOException {
             // Given
             Path site = createSite(temp, """

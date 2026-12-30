@@ -2,7 +2,7 @@
 # docs/environment/roles/backup.md
 # DB를 먼저 덤프하고 파일을 나중에 백업한다. 정리(forget·prune)는 서버에서 하지 않는다.
 # 결과는 status/backup.json에 남긴다. 실패와 지연은 앱이 읽어 운영 알림 메일로 보낸다.
-# 백업을 기관이 맡으면(BACKUP=external) 이 유닛을 만들지 않는다
+# 백업을 운영 주체가 맡으면(BACKUP=external) 이 유닛을 만들지 않는다
 # kasl-render-if: BACKUP=recommended
 [Unit]
 Description=KASL @SITE@ 백업

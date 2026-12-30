@@ -121,7 +121,7 @@ test('방문자: 메뉴로 글을 찾아 읽고, 문의를 보내면 관리자�
   await expectFits(page);
   const id = new URL(page.url()).pathname.split('/').pop() ?? '';
   await publishExamplePost(page);
-  await expect(notices(page)).toContainText('공개했습니다. 방문자에게 보입니다.');
+  await expect(notices(page)).toContainText('공개했습니다. 방문자에게 표시됩니다.');
   await expectFits(page);
 
   // 방문자: 첫 화면의 메뉴 → 목록 → 글
@@ -134,6 +134,8 @@ test('방문자: 메뉴로 글을 찾아 읽고, 문의를 보내면 관리자�
   await visitor.goto('/');
   await hydrated(visitor, 'header a');
   await expectFits(visitor);
+  const siteMenu = visitor.getByRole('banner').getByRole('button', { name: '메뉴', exact: true });
+  await tap(siteMenu);
   await tap(visitor.getByRole('banner').getByRole('link', { name: '행사 안내', exact: true }));
   await expect(h1(visitor, '행사 안내')).toBeVisible();
   await expectFits(visitor);
@@ -144,6 +146,7 @@ test('방문자: 메뉴로 글을 찾아 읽고, 문의를 보내면 관리자�
   await expectFits(visitor);
 
   // 문의
+  await tap(siteMenu);
   await tap(visitor.getByRole('banner').getByRole('link', { name: '문의하기', exact: true }));
   await expect(h1(visitor, '문의하기')).toBeVisible();
   const form = main(visitor);
@@ -155,6 +158,7 @@ test('방문자: 메뉴로 글을 찾아 읽고, 문의를 보내면 관리자�
   await chooseOption(form.getByRole('combobox', { name: /^문의 종류/ }), 'partnership');
   await form.getByLabel(/^제목( \(필수\))?$/).fill(inquiry);
   await form.getByLabel(/^문의 내용/).fill('강의실을 빌릴 수 있는지 궁금합니다.');
+  await tap(form.getByLabel(/^만 14세 이상입니다/));
   await tap(form.getByLabel(/개인정보 수집·이용에 동의합니다/));
   await tap(form.getByRole('button', { name: '보내기' }));
   await expect(form.getByRole('heading', { name: '접수했습니다' })).toBeVisible();
@@ -182,6 +186,7 @@ test('회원: 휴대전화에서 가입하고 로그인해 내 정보를 본다'
 
   await page.goto('/');
   await hydrated(page, 'header a');
+  await tap(page.getByRole('banner').getByRole('button', { name: '메뉴', exact: true }));
   await tap(page.locator('[data-site-member-link]'));
   await expect(h1(page, '로그인')).toBeVisible();
   await expectFits(page);

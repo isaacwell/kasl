@@ -2,7 +2,7 @@
 # docs/environment/roles/audit-upload.md, docs/manual/operator/07-audit-export.md
 # 올리는 것: 감사 로그 봉인 단위(export/audit), 다시 적용 기록의 새 줄(replay), 서버 접속기록과 검사 결과 요약(export/host),
 # 서버 작업 결과(status). 잠긴 객체를 덮어쓰지 않고 새 객체로만 올린다. 앱에는 이 자격 증명이 없다.
-# 감사 반출을 기관 도구가 맡으면(AUDIT_UPLOAD=external) 이 유닛을 만들지 않는다
+# 감사 반출을 자체 도구가 맡으면(AUDIT_UPLOAD=external) 이 유닛을 만들지 않는다
 # kasl-render-if: AUDIT_UPLOAD=recommended
 [Unit]
 Description=KASL @SITE@ 감사 버킷 올리기

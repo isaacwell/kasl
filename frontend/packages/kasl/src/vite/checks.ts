@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 
 /** 진입 HTML에서 플러그인이 인라인 스크립트를 넣는 자리 */
 export const INLINE_MARK = '<!--kasl:inline-->';
@@ -229,6 +230,76 @@ export function findEditorLeaks(
   return problems;
 }
 
+/** KASL이 제공하는 영어 사전 파일: 코어와 선택 모듈의 `messages/en*`, `messages/*-en` */
+const KASL_ENGLISH_MESSAGES =
+  /(?:@isaacwell|packages)\/kasl\/(?:dist|src)\/(?:.+\/)?messages\/(?:[\w-]+-)?en(?:\.[\w-]+)?\.[jt]s$/;
+
+/**
+ * 영어를 켜지 않은 사이트의 빌드에서 KASL의 영어 사전을 빈 사전으로 바꾼다. 영어를 켠 사이트의 사전과 다른 파일은 그대로 둔다(null).
+ * 사전에 키가 없으면 `createI18n`이 한국어로 보여 주므로 코드의 다른 곳은 바꾸지 않는다.
+ *
+ * @param locales 사이트가 켠 언어
+ * @returns 바꾼 코드. 바꾸지 않으면 null
+ * @throws 사전 파일에서 내보내는 이름을 찾지 못하면 던진다. 조용히 넘어가면 사전이 다시 묶음에 들어간다
+ */
+export function emptyEnglishMessages(
+  code: string,
+  id: string,
+  locales: readonly string[],
+): { code: string; map: null } | null {
+  const file = (id.split('?')[0] ?? id).replaceAll('\\', '/');
+  if (!KASL_ENGLISH_MESSAGES.test(file)) return null;
+  if (locales.some((locale) => locale.toLowerCase().split('-')[0] === 'en')) return null;
+  const names = [...code.matchAll(/^export const (\w+)/gm)].map((match) => match[1] ?? '');
+  if (names.length === 0) {
+    throw new Error(`[kasl] ${file}: 영어 사전이 내보내는 이름을 찾지 못했습니다`);
+  }
+  return { code: names.map((name) => `export const ${name} = {};\n`).join(''), map: null };
+}
+
+/** 공개 화면이 처음 받는 스크립트의 크기 */
+export interface FirstLoadSize {
+  /** 파일마다 gzip 크기(KB). 큰 것부터 */
+  files: readonly { file: string; gzipKb: number }[];
+  gzipKb: number;
+  rawKb: number;
+}
+
+const kb = (bytes: number) => Math.round(bytes / 102.4) / 10;
+
+/** 진입 HTML이 정적으로 닿는 스크립트의 크기. 나중에 받는 묶음(동적 import)은 세지 않는다 */
+export function firstLoadSize(
+  publicEntries: readonly string[],
+  chunks: Readonly<Record<string, ChunkInfo>>,
+  readCode: (file: string) => string,
+): FirstLoadSize {
+  let raw = 0;
+  let gzip = 0;
+  const files = [...reachableChunks(publicEntries, chunks, false)].map((file) => {
+    const code = Buffer.from(readCode(file), 'utf8');
+    const size = gzipSync(code).length;
+    raw += code.length;
+    gzip += size;
+    return { file, gzipKb: kb(size) };
+  });
+  files.sort((a, b) => b.gzipKb - a.gzipKb);
+  return { files, gzipKb: kb(gzip), rawKb: kb(raw) };
+}
+
+/**
+ * 처음 받는 스크립트가 사이트가 정한 상한을 넘는지 본다.
+ *
+ * @param limit 상한(gzip KB). 없으면 보지 않는다
+ * @returns 문제 목록. 없으면 빈 배열
+ */
+export function checkFirstLoad(size: FirstLoadSize, limit: number | undefined): string[] {
+  if (limit === undefined || size.gzipKb <= limit) return [];
+  const largest = size.files.slice(0, 5).map(({ file, gzipKb }) => `${file} ${gzipKb}KB`);
+  return [
+    `공개 화면이 처음 받는 스크립트가 압축해서 ${size.gzipKb}KB로 상한 ${limit}KB(kasl()의 firstLoadLimit)를 넘습니다. 처음 화면에 필요 없는 화면과 사전은 그 화면을 열 때 받게 나누세요(@isaacwell/kasl/site의 lazyPage). 필요한 것이면 상한을 올리세요: ${largest.join(', ')}`,
+  ];
+}
+
 const MESSAGE_KEY_LITERAL = /["'`](kasl\.[\w.-]+)["'`]/g;
 
 /**
@@ -238,6 +309,7 @@ const MESSAGE_KEY_LITERAL = /["'`](kasl\.[\w.-]+)["'`]/g;
  *
  * @param readCode 번들 파일 이름을 받아 내용을 돌려준다
  * @param adminKeys 관리자 화면만 쓰는 문구의 키
+ * @param allowed 공개 화면에 있어도 되는 키(문구 키를 설명하는 글이 있는 사이트)
  * @returns 문제 목록. 없으면 빈 배열
  */
 export function findAdminMessageLeaks(
@@ -245,18 +317,19 @@ export function findAdminMessageLeaks(
   chunks: Readonly<Record<string, ChunkInfo>>,
   readCode: (file: string) => string,
   adminKeys: ReadonlySet<string>,
+  allowed: ReadonlySet<string> = new Set(),
 ): string[] {
   const problems: string[] = [];
   for (const file of reachableChunks(publicEntries, chunks)) {
     const found = new Set<string>();
     for (const match of readCode(file).matchAll(MESSAGE_KEY_LITERAL)) {
       const key = match[1] ?? '';
-      if (adminKeys.has(key)) found.add(key);
+      if (adminKeys.has(key) && !allowed.has(key)) found.add(key);
     }
     if (found.size > 0) {
       const sample = [...found].slice(0, 5).join(', ');
       problems.push(
-        `공개 번들 ${file}에 관리자 문구 ${found.size}개가 들어 있습니다(관리자 사전은 관리자 화면에서만 받습니다): ${sample}`,
+        `공개 번들 ${file}에 관리자 문구 ${found.size}개가 들어 있습니다(관리자 사전은 관리자 화면에서만 받습니다. 문구 키를 설명하는 글이면 kasl()의 adminMessages.allow에 키와 사유를 적습니다): ${sample}`,
       );
     }
   }

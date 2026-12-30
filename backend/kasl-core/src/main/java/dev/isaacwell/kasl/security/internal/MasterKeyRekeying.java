@@ -175,7 +175,7 @@ public class MasterKeyRekeying {
             return;
         }
         String message = String.join("\n", problems) + "\n지금 설정된 키: " + describeKeys(null)
-                + ".\n그 키를 kasl.security.previous-master-keys.<라벨>로 넣으세요. 값을 잃었다면 운영자 설명서 3장 "
+                + ".\n그 키를 kasl.security.previous-master-keys.<라벨>로 추가하세요. 값을 분실했다면 운영자 설명서 \"비밀 값 넣기와 변경하기\"의 "
                 + "\"예전 키를 잃었을 때\"를 보세요.";
         if (production) {
             throw new IllegalStateException(message);
@@ -327,7 +327,7 @@ public class MasterKeyRekeying {
                     }
                     long remaining = counts.total(keyId);
                     return withLabel(keyId) + ": " + (remaining == 0
-                            ? "남은 값 없음, 지워도 됩니다"
+                            ? "남은 값 없음, 삭제해도 됩니다"
                             : "남은 값 " + remaining + "건");
                 })
                 .collect(Collectors.joining(", "));

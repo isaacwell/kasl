@@ -24,7 +24,7 @@ public record PolicyFact(String key, String value) {
     public PolicyFact {
         if (!KEY.matcher(key)
                 .matches()) {
-            throw new IllegalArgumentException("사실의 이름(key)은 소문자나 숫자로 시작하고 소문자, 숫자, 점, 붙임표, 밑줄만 쓸 수 있습니다: " + key);
+            throw new IllegalArgumentException("사실의 이름(key)은 소문자나 숫자로 시작하고 소문자, 숫자, 점, 붙임표, 밑줄만 사용할 수 있습니다: " + key);
         }
     }
 

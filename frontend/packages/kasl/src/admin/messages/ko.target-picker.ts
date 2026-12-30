@@ -3,11 +3,11 @@ export const koTargetPicker = {
   'kasl.picker.guide.single':
     '검색어를 입력해 찾고, 검색 결과에서 하나를 선택한 뒤 [선택]을 누릅니다.',
   'kasl.picker.guide':
-    '검색어를 입력해 찾고, 검색 결과에서 필요한 것을 모두 선택한 뒤 [선택]을 누릅니다. 검색어나 페이지를 바꿔도 선택한 것은 그대로 남습니다.',
+    '검색어를 입력해 찾고, 검색 결과에서 필요한 것을 모두 선택한 뒤 [선택]을 누릅니다. 검색어나 페이지를 변경해도 선택한 것은 그대로 남습니다.',
   'kasl.picker.kind': '찾을 종류',
   'kasl.picker.query': '검색어',
   'kasl.picker.search': '검색',
-  'kasl.picker.status.idle': '검색어를 입력하고 [검색]을 누르면 결과가 표로 나옵니다.',
+  'kasl.picker.status.idle': '검색어를 입력하고 [검색]을 누르면 결과가 표로 표시됩니다.',
   'kasl.picker.status.searching': '검색하는 중입니다.',
   'kasl.picker.status.count': '{count}건을 찾았습니다.',
   'kasl.picker.failed': '검색하지 못했습니다. 잠시 뒤 다시 검색해 주세요.',
@@ -40,7 +40,7 @@ export const koTargetPicker = {
   'kasl.targetPicker.query.help.comment':
     '댓글 내용이나 작성자 닉네임의 일부를 입력합니다. 숫자만 입력하면 댓글 번호로도 찾습니다.',
   'kasl.targetPicker.query.help.more':
-    '검색 결과에 개인정보가 보일 수 있어, 결과를 확인할 때마다 개인정보 열람으로 기록합니다. 검색어는 기록하지 않습니다.',
+    '검색 결과에 개인정보가 표시될 수 있어, 결과를 확인할 때마다 개인정보 열람으로 기록합니다. 검색어는 기록하지 않습니다.',
   'kasl.targetPicker.query.required': '검색어를 입력해 주세요.',
   'kasl.targetPicker.empty': '검색 결과가 없습니다. 다른 검색어로 찾아 주세요.',
   'kasl.targetPicker.column.content': '내용',

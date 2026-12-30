@@ -1,5 +1,5 @@
 import { type Ref, useEffect, useId, useRef } from 'react';
-import { useField } from '../headless/form.ts';
+import { groupedErrorProps, useField } from '../headless/form.ts';
 import { useControllableState } from '../headless/state.ts';
 import {
   type FieldCommon,
@@ -39,7 +39,8 @@ type ParentState = 'all' | 'some' | 'none';
  * - 부모를 누르면(Space) 일부 → 모두 → 없음 → (전에 고른) 일부 순서로 돈다. 전에 고른 일부가 없으면 모두 ↔ 없음이다 (APG).
  * - 부모는 `aria-controls`로 자식들을 가리킨다. 자식은 부모 아래에 들여 쓴다.
  * - 일부 선택은 색이 아니라 체크박스 안의 가로줄(브라우저가 그린다)로 보인다 (KWCAG 5.4.1).
- * - 묶음의 이름·필수·오류는 `group` 역할로 묶어 함께 읽힌다(레이블·오류 연결은 `useField`).
+ * - 묶음의 이름·필수·도움말은 `group` 역할로 묶어 함께 읽힌다. 오류는 부모 체크박스에서 한 번만 읽힌다: 오류가 났을 때 초점이 가는
+ *   자리이고, 항목마다 연결하면 항목 수만큼 되풀이해 읽힌다.
  *
  * 사람 확인(국내 화면 낭독기): 부모가 "일부 선택됨"(혼합)으로 읽히는지, 자식을 바꾼 뒤 부모로 돌아오면 바뀐 상태가 읽히는지.
  */
@@ -59,6 +60,7 @@ export function CheckboxGroup({
 }: CheckboxGroupProps) {
   const [selected, setSelected] = useControllableState(value, defaultValue, onChange);
   const field = useField({ error, hasHelp: help !== undefined, required });
+  const errorId = field.controlProps['aria-invalid'] ? field.errorProps.id : undefined;
   const baseId = useId();
   const legendId = `${baseId}-legend`;
   // 부모를 눌러 모두·없음으로 바꾸기 전의 일부 선택. 부모를 다시 누르면 돌아온다 (APG)
@@ -101,7 +103,7 @@ export function CheckboxGroup({
     <div
       role="group"
       aria-labelledby={legendId}
-      aria-describedby={field.controlProps['aria-describedby']}
+      aria-describedby={help === undefined ? undefined : field.helpProps.id}
       className={`flex flex-col gap-1.5 ${className}`.trim()}
     >
       <div id={legendId} className={labelClass}>
@@ -115,8 +117,7 @@ export function CheckboxGroup({
           id={parentId}
           checked={state === 'all'}
           aria-controls={options.map((_, index) => childId(index)).join(' ')}
-          aria-invalid={field.controlProps['aria-invalid']}
-          aria-describedby={field.controlProps['aria-invalid'] && field.errorProps.id}
+          {...groupedErrorProps(errorId, true)}
           disabled={usable.length === 0}
           className={checkClass}
           onChange={onParent}
@@ -133,8 +134,7 @@ export function CheckboxGroup({
               id={childId(index)}
               checked={selected.includes(option.value)}
               disabled={option.disabled}
-              aria-invalid={field.controlProps['aria-invalid']}
-              aria-describedby={field.controlProps['aria-invalid'] && field.errorProps.id}
+              {...groupedErrorProps(errorId, false)}
               className={checkClass}
               onChange={(event) => {
                 onChild(option.value, event.target.checked);

@@ -64,7 +64,7 @@ public record SettingGroup(String id, String titleKey, int order) {
     public SettingGroup {
         if (!ID_PATTERN.matcher(id)
                 .matches()) {
-            throw new IllegalArgumentException("설정 묶음 이름은 소문자·숫자와 붙임표만 쓸 수 있습니다: " + id);
+            throw new IllegalArgumentException("설정 묶음 이름은 소문자·숫자와 붙임표만 사용할 수 있습니다: " + id);
         }
         if (titleKey.isBlank()) {
             throw new IllegalArgumentException("설정 묶음의 제목 키가 비었습니다: " + id);

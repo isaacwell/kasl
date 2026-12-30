@@ -91,7 +91,7 @@ class AddServerTest {
                     .isInstanceOfSatisfying(DevToolException.class,
                             e -> assertThat(e.exitCode()).isEqualTo(Exit.USAGE));
             assertThatThrownBy(() -> AddServerCommand.Args.parse(List.of("prod", "--ssh-port", "2222")))
-                    .hasMessageStartingWith("--ssh-port는 --from-server와 함께 씁니다");
+                    .hasMessageStartingWith("--ssh-port는 --from-server와 함께 사용합니다");
         }
 
         @Test
@@ -136,9 +136,9 @@ class AddServerTest {
             String text = out.toString(StandardCharsets.UTF_8);
             assertThat(code).isZero();
             assertThat(text).contains("이 서버는 운영 서버인가요? (yes/no)", "  왜 묻나요? 운영 서버면 배포·서버 도구 설치 때 별칭을 직접 입력해 확인하고",
-                    "  나중에 바꿀 수 있나요? ", "이 PC에 등록된 다른 서버가 없습니다.",
+                    "  나중에 변경할 수 있나요? ", "이 PC에 등록된 다른 서버가 없습니다.",
                     "  서버 도구 설치   ./kasl ops install server-tools prod\n")
-                    .doesNotContain("EDGE_LISTEN", "기관");
+                    .doesNotContain("EDGE_LISTEN", "자체 장비");
             assertThat(ServersConf.require(root, "prod", Map.of("SITE", "demo")))
                     .extracting(ServersConf.Server::production, ServersConf.Server::wgAddress,
                             ServersConf.Server::sshHost)
@@ -146,7 +146,7 @@ class AddServerTest {
         }
 
         @Test
-        @DisplayName("site.conf가 EDGE=external이면 기관 장비의 주소·대역도 이유와 함께 묻는다")
+        @DisplayName("site.conf가 EDGE=external이면 자체 장비의 주소·대역도 이유와 함께 묻는다")
         void run_edgeExternal_asksEdge(@TempDir Path dir) throws IOException {
             // Given
             Path root = createSite(dir, "EDGE=external\n");
@@ -164,7 +164,7 @@ class AddServerTest {
             // Then
             assertThat(code).isZero();
             assertThat(out.toString(StandardCharsets.UTF_8))
-                    .contains("기관의 외부 접속 장비가 닿을 이 서버의 주소:포트를 입력하세요", "site.conf가 EDGE=external이라")
+                    .contains("자체 외부 접속 장비가 닿을 이 서버의 주소:포트를 입력하세요", "site.conf가 EDGE=external이라")
                     .doesNotContain("운영 서버인가요?");
             assertThat(Files.readString(ServersConf.file(root, "prod"))).contains("\nEDGE_LISTEN=192.0.2.5:8443\n",
                     "\nEDGE_TRUSTED=192.0.2.10\n");
@@ -196,7 +196,7 @@ class AddServerTest {
             // When, Then
             assertThatThrownBy(() -> run(root, new ByteArrayOutputStream(), List.of("dev"), "", command -> {
                 throw new AssertionError("ssh를 호출하지 않아야 하는데 호출했습니다");
-            })).hasMessageStartingWith("오류: deploy/servers/dev.conf가 이미 있습니다. 값은 그 파일을 직접 고치고");
+            })).hasMessageStartingWith("오류: deploy/servers/dev.conf가 이미 있습니다. 값은 그 파일을 직접 수정하고");
         }
     }
 
@@ -292,7 +292,7 @@ class AddServerTest {
             // Then
             assertThat(code).isZero();
             assertThat(out.toString(StandardCharsets.UTF_8))
-                    .contains("deploy/servers/prod.conf의 다음 값을 서버의 기록으로 바꿉니다:", "  SIZE          large → standard");
+                    .contains("deploy/servers/prod.conf의 다음 값을 서버의 기록으로 변경합니다:", "  SIZE          large → standard");
             assertThat(Files.readString(ServersConf.file(root, "prod"))).contains("\nSIZE=standard\n");
         }
     }

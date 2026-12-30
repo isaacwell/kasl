@@ -17,8 +17,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
- * 회원이라는 사실만으로 민감정보가 드러나는 기관: 가입할 때 별도 동의를 꼭 받고, 그 동의는 철회 대신 탈퇴로 안내한다. 답은 설정 파일에만 있으므로 이 테스트는 "예"로 답한 설정으로 따로 띄운다(그런 기관이
- * 아닌 동작은 다른 회원 테스트가 본다).
+ * 회원이라는 사실만으로 민감정보가 드러나는 사이트: 가입할 때 별도 동의를 꼭 받고, 그 동의는 철회 대신 탈퇴로 안내한다. 답은 설정 파일에만 있으므로 이 테스트는 "예"로 답한 설정으로 따로 띄운다(그런
+ * 사이트이 아닌 동작은 다른 회원 테스트가 본다).
  */
 @KaslIntegrationTest(classes = MemberTestApplication.class, properties = "kasl.legal.sensitive-membership=yes")
 class MemberSensitiveMembershipTest {
@@ -53,7 +53,7 @@ class MemberSensitiveMembershipTest {
     class SignUpTest {
 
         @Test
-        @DisplayName("회원 사실이 민감정보인 기관이면 별도 동의 없이 가입할 수 없다")
+        @DisplayName("회원 사실이 민감정보인 사이트이면 별도 동의 없이 가입할 수 없다")
         void signUp_sensitiveWithoutConsent_isRejected() {
             // Given
             AdminBrowser browser = admins.newBrowser();

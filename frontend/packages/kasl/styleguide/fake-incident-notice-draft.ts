@@ -656,7 +656,7 @@ export function sendingText(
     throw new Problem(
       409,
       'recipients-changed',
-      '확인하는 동안 받는 사람의 수가 바뀌었습니다. 아무것도 발송하지 않았습니다. 새 수를 확인한 뒤 다시 발송해 주세요.',
+      '확인하는 동안 받는 사람의 수가 변경되었습니다. 아무것도 발송하지 않았습니다. 새 수를 확인한 뒤 다시 발송해 주세요.',
     );
   }
   const contents = Object.fromEntries(

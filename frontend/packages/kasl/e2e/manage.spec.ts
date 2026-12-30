@@ -54,7 +54,7 @@ test.describe('계정 관리', () => {
     await expect(page).toHaveTitle('계정 관리 - 데모문화재단');
     // 관리자의 이름·이메일도 개인정보라 개인정보 화면의 공통 안내가 보인다
     await expect(page.locator('main [data-kasl-personal-data-notice]')).toContainText(
-      '개인정보가 보이는 화면입니다. 업무에 필요할 때만 열어 주세요. 누가 언제 열람했는지 감사 로그에 남습니다.',
+      '개인정보가 표시되는 화면입니다. 업무에 필요할 때만 열어 주세요. 누가 언제 열람했는지 감사 로그에 남습니다.',
     );
     const table = page.getByRole('table');
     await expect(table.getByRole('row')).toHaveCount(7);
@@ -214,7 +214,7 @@ test.describe('계정 관리', () => {
 
     await expect(h1(page, '계정: 김관리')).toBeVisible();
     await expect(
-      page.getByText(/스스로 권한을 높이는 것을 막기 위해 자기 역할은 변경할 수 없습니다/),
+      page.getByText(/스스로 권한을 높이는 것을 방지하기 위해 자기 역할은 변경할 수 없습니다/),
     ).toBeVisible();
     await expect(page.getByText(/자기 계정은 정지할 수 없습니다/)).toBeVisible();
     await expect(page.getByRole('button', { name: '계정 정지' })).toHaveCount(0);
@@ -443,10 +443,10 @@ test.describe('역할과 권한', () => {
     await expect(created).toContainText('3개');
     await expect(created).toContainText('0개 계정');
     // 문의 관리에 권한을 준 역할이 생겼다
-    // 폼마다 생기는 메뉴(폼 접수: 문의하기, 폼 접수: 홈페이지 의견)는 아직 어느 역할에도 없다
+    // 폼마다 생기는 메뉴(폼 접수: 문의하기, 폼 접수: 홈페이지 의견, 폼 접수: 세미나 참가 신청)는 아직 어느 역할에도 없다
     await expect(
       page.getByText(
-        /최고관리자만 사용할 수 있습니다: 팝업존, 정보주체 요구, 개인정보 노출 점검, 게시판, 게시판 설정, 회원 관리, 신고 처리, 댓글 관리, 댓글 설정, 옛 주소 연결, 폼 접수: 문의하기, 폼 접수: 홈페이지 의견\./,
+        /최고관리자만 사용할 수 있습니다: 팝업존, 정보주체 요구, 개인정보 노출 점검, 게시판, 게시판 설정, 회원 관리, 신고 처리, 댓글 관리, 댓글 설정, 옛 주소 연결, 폼 접수: 문의하기, 폼 접수: 홈페이지 의견, 폼 접수: 세미나 참가 신청\./,
       ),
     ).toBeVisible();
   });
@@ -481,8 +481,8 @@ test.describe('역할과 권한', () => {
     await box('공지 관리, 조회').focus();
     await page.keyboard.press('Space');
     await expect(box('공지 관리, 조회')).toBeChecked();
-    // 공지·행사의 7개와, 삭제를 켤 때 함께 켜진 다른 메뉴 6개의 조회(팝업존은 위에서 껐다)
-    await expect(page.getByText('선택한 권한: 13개')).toBeVisible();
+    // 공지·행사의 7개와, 삭제를 켤 때 함께 켜진 다른 메뉴 7개의 조회(팝업존은 위에서 껐다)
+    await expect(page.getByText('선택한 권한: 14개')).toBeVisible();
     await page.getByRole('button', { name: '역할 저장' }).click();
     await expect(page.getByRole('dialog', { name: '역할 저장' })).toContainText(
       '계정 4개가 모두 로그아웃됩니다',
@@ -544,9 +544,10 @@ test.describe('역할과 권한', () => {
       '버전 정보',
       '법적 보류',
       '시스템 점검 예정 안내',
-      '기관의 법적 성격',
+      '운영 주체의 법적 성격',
       '웹 접근성 인증마크',
       '유출 사고 대응',
+      '침해사고 기록',
       '제공 기록·대장',
       '개인정보 이용·제공 내역 통지',
       // 서버의 목록에 없는 최고관리자 메뉴(회원·신고 모듈이 있는 사이트만)
@@ -769,7 +770,7 @@ test.describe('화면 구조: 계정·역할 관리', () => {
           - listitem:
             - link "시스템 점검 예정 안내"
           - listitem:
-            - link "기관의 법적 성격"
+            - link "운영 주체의 법적 성격"
           - listitem:
             - link "웹 접근성 인증마크"
           - listitem:
@@ -857,7 +858,7 @@ test.describe('화면 구조: 계정·역할 관리', () => {
       - heading /^계정/ [level=1]
       - paragraph
       - link "계정 관리로 돌아가기"
-      - text: /개인정보가 보이는 화면입니다/
+      - text: /개인정보가 표시되는 화면입니다/
       - tablist "계정 상세 내용":
         - tab "계정 정보" [selected]
         - tab "역할과 정지"

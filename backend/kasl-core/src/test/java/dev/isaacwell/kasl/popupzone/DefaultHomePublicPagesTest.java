@@ -9,6 +9,7 @@ import dev.isaacwell.kasl.test.KaslPostgres;
 import dev.isaacwell.kasl.test.MutableClock;
 import dev.isaacwell.kasl.testapp.TestApplication;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -57,18 +58,25 @@ class DefaultHomePublicPagesTest {
         request.put("locale", locale);
         request.put("startsAt", clock.instant()
                 .toString());
+        request.put("endsAt", clock.instant()
+                .plus(Duration.ofDays(7))
+                .toString());
         assertThat(admins.loginWith("popup-zone:VIEW", "popup-zone:CREATE")
                 .postJson("/api/admin/popup-zone-items", JSON.writeValueAsString(request))
                 .getStatus()).as("공지 등록 응답")
                 .isEqualTo(201);
     }
 
-    private JsonNode query(String path) throws Exception {
+    private String html(String path) throws Exception {
         MockHttpServletResponse response = admins.newBrowser()
                 .get(path);
         assertThat(response.getStatus()).as("첫 HTML의 상태 코드")
                 .isEqualTo(200);
-        Matcher matcher = DATA.matcher(response.getContentAsString(StandardCharsets.UTF_8));
+        return response.getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    private JsonNode query(String path) throws Exception {
+        Matcher matcher = DATA.matcher(html(path));
         assertThat(matcher.find()).as("초기 데이터 스크립트")
                 .isTrue();
         return JSON.readTree(matcher.group(1))
@@ -98,6 +106,22 @@ class DefaultHomePublicPagesTest {
                     .asString()).isEqualTo(api);
             assertThat(query.get("data")).isEqualTo(expected)
                     .hasSize(1);
+        }
+
+        @Test
+        @DisplayName("게시 중인 공지가 있는 동안만 html 요소에 표시를 넣는다. 다른 언어의 공지는 세지 않는다")
+        void page_home_marksWhileNoticeIsActive() throws Exception {
+            // Given
+            String flag = "data-kasl-page-flags=\"popup-zone-content\"";
+            assertThat(html("/")).doesNotContain("data-kasl-page-flags");
+            createNotice("봄 행사", "CONTENT", "ko");
+
+            // When & Then
+            assertThat(html("/")).contains(flag);
+            assertThat(html("/en")).doesNotContain("data-kasl-page-flags");
+            assertThat(html("/about")).doesNotContain("data-kasl-page-flags");
+            clock.advance(Duration.ofDays(8));
+            assertThat(html("/")).doesNotContain("data-kasl-page-flags");
         }
 
         @Test

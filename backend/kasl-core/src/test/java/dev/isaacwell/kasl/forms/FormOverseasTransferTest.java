@@ -125,7 +125,8 @@ class FormOverseasTransferTest {
     }
 
     private static Map<String, Object> consent(boolean transfer, String policyVersion) {
-        return Map.of("collection", true, "transfer", transfer, "policyVersion", policyVersion);
+        return Map.of("fourteenOrOlder", true, "collection", true, "transfer", transfer, "policyVersion",
+                policyVersion);
     }
 
     /** 마지막 제출이 동의한 글. */
@@ -302,7 +303,8 @@ class FormOverseasTransferTest {
             assertThat(reached).contains("[Overseas transfer] Recipient: Example Mail (privacy@example.com)",
                     "Country: United States and Europe", "Retention period by the recipient: 60 days",
                     "If you do not agree to the overseas transfer");
-            assertThat(notReached).startsWith("[수집·이용 동의]")
+            assertThat(notReached).startsWith("[만 14세 이상 확인]")
+                    .contains("[수집·이용 동의]")
                     .doesNotContain("국외");
         }
 
@@ -344,7 +346,8 @@ class FormOverseasTransferTest {
             enforce(Map.of());
 
             // When
-            MockHttpServletResponse response = submit(TestForms.INQUIRY, Map.of("collection", true, "transfer", false),
+            MockHttpServletResponse response = submit(TestForms.INQUIRY,
+                    Map.of("fourteenOrOlder", true, "collection", true, "transfer", false),
                     "ko");
 
             // Then

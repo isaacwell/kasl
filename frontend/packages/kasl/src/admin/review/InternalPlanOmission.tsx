@@ -18,7 +18,7 @@ import { useNotify } from '../Notice.tsx';
 import { ErrorState } from '../parts.tsx';
 import { StatusBadge } from '../StatusBadge.tsx';
 import { INTERNAL_PLAN_OMISSION_URL, LAUNCH_CHECKLIST_URL, useLaunchApi } from './launch-api.ts';
-import { REVIEW_ALERTS_URL } from './review-api.ts';
+import { RECENT_ACTIVITY_URL, REVIEW_ALERTS_URL } from './review-api.ts';
 
 /*
  * 내부 관리계획의 생략 기록 (안전성 확보조치 기준 제4조 ① 단서). 기록은 서버의 한 곳(`InternalPlanOmissions`)에 있고
@@ -54,6 +54,7 @@ function useRefreshAfterOmission(): () => Promise<void> {
       queryClient.invalidateQueries({ queryKey: [LAUNCH_CHECKLIST_URL] }),
       queryClient.invalidateQueries({ queryKey: [REVIEW_ALERTS_URL] }),
       queryClient.invalidateQueries({ queryKey: [INTERNAL_PLAN_OMISSION_URL] }),
+      queryClient.invalidateQueries({ queryKey: [RECENT_ACTIVITY_URL] }),
     ]);
   };
 }
@@ -92,8 +93,8 @@ function OmissionGuide() {
 }
 
 /**
- * 기관 종류(질문 1)와 고른 구분이 맞지 않아 보일 때의 안내. 막지 않는다: 사회적기업·협동조합 같은 경계와 정의가 없는
- * "개인"·"단체"는 기관이 판단한다. 비영리가 소상공인을, 영리가 개인·단체를 고르면 안내한다
+ * 운영 주체의 종류(질문 1)와 고른 구분이 맞지 않아 보일 때의 안내. 막지 않는다: 사회적기업·협동조합 같은 경계와 정의가 없는
+ * "개인"·"단체"는 운영 주체가 판단한다. 비영리가 소상공인을, 영리가 개인·단체를 고르면 안내한다
  */
 function entityNotice(
   organizationType: InternalPlanOmissionView['organizationType'] | undefined,
@@ -118,15 +119,15 @@ interface OmissionFormProps {
 
 /**
  * 내부 관리계획을 안전성 확보조치 기준 제4조 ① 단서로 생략한다고 기록하는 버튼과 대화상자. 단서의 두 조건(소상공인·개인·단체 가운데
- * 하나, 정보주체 1만 명 미만)을 모두 받는다. 해당하는지는 기관이 판단하고 서버가 고른 사람과 날짜를 기록한다. 단서 안내와 구분의 선택지마다
- * 뜻을 늘 보이고(라디오의 설명), 기관 종류와 맞지 않아 보이는 구분을 고르면 안내한다.
+ * 하나, 정보주체 1만 명 미만)을 모두 받는다. 해당하는지는 운영 주체가 판단하고 서버가 고른 사람과 날짜를 기록한다. 단서 안내와 구분의 선택지마다
+ * 뜻을 늘 보이고(라디오의 설명), 운영 주체의 종류와 맞지 않아 보이는 구분을 고르면 안내한다.
  */
 export function OmissionForm({ onRecorded }: OmissionFormProps) {
   const t = useKaslAdminT();
   const omission = useInternalPlanOmissionQuery();
   const [open, setOpen] = useState(false);
 
-  // 기관 종류(고른 구분의 안내가 기댄다)를 읽는 동안에는 그리지 않는다. 읽지 못했으면 버튼을 보인다: 서버가 판단한다
+  // 운영 주체의 종류(고른 구분의 안내가 기댄다)를 읽는 동안에는 그리지 않는다. 읽지 못했으면 버튼을 보인다: 서버가 판단한다
   // 시행 중이거나 시행을 예약한 계획이 있으면 기록할 수 없다. 그 까닭은 안내 구역이 알린다
   if (omission.isPending || omission.data?.planExists === true) return null;
   return (

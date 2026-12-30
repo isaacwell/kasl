@@ -111,9 +111,13 @@ public class LaunchChecklist {
      */
     @Transactional(readOnly = true)
     public List<Evaluated> current() {
+        return evaluate(steps());
+    }
+
+    private List<Evaluated> evaluate(List<LaunchStep> steps) {
         Map<String, LaunchStepDeferral> deferred = deferrals.all();
         List<Evaluated> result = new ArrayList<>();
-        for (LaunchStep step : steps()) {
+        for (LaunchStep step : steps) {
             LaunchStepStatus status = evaluate(step);
             LaunchStepDeferral deferral = status.state() == LaunchStepState.DONE || !step.deferrable()
                     ? null
@@ -147,7 +151,7 @@ public class LaunchChecklist {
         Set<String> released = new HashSet<>();
         if (steps.stream()
                 .anyMatch(LaunchStep::alertsOutsideList)) {
-            List<Evaluated> evaluated = current();
+            List<Evaluated> evaluated = evaluate(steps);
             // 화면은 미루지 않은 단계가 모두 끝나면 목록을 접는다
             boolean collapsed = evaluated.stream()
                     .allMatch(item -> item.status()

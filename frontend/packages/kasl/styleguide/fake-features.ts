@@ -25,6 +25,8 @@ import {
   notFound,
   paged,
 } from './fake-http.ts';
+import { dateErrorText } from '../src/headless/date.ts';
+import { numberErrorText } from '../src/headless/number.ts';
 import { contrastRatio, parseColor } from '../src/theme/contrast.ts';
 
 /**
@@ -69,7 +71,8 @@ interface FakePopupItem {
   deletedAt: number | null;
 }
 
-type FieldType = 'TEXT' | 'MULTILINE' | 'EMAIL' | 'PHONE' | 'SELECT' | 'CHECKBOX';
+type FieldType =
+  'TEXT' | 'MULTILINE' | 'EMAIL' | 'PHONE' | 'SELECT' | 'CHECKBOX' | 'DATE' | 'NUMBER';
 
 interface FakeFormField {
   name: string;
@@ -83,6 +86,9 @@ interface FakeFormField {
   listColumn?: boolean;
   /** 레이블 아래, 입력란 위의 도움말 (`FormField.withHelp(…)`) */
   help?: Record<string, string>;
+  /** 날짜·수 항목이 받는 범위 (`FormField.withMin(…)`, `withMax(…)`) */
+  min?: string;
+  max?: string;
 }
 
 /** 국외 이전 하나 (`OverseasTransfer`의 견본) */
@@ -204,7 +210,7 @@ const localized = (value: Record<string, string>, locale: string) =>
   value[locale] ?? value[DEFAULT_LOCALE] ?? '';
 
 /**
- * 견본 폼 둘: 동의를 받는 문의 폼(`contact`, 항목 종류 여섯 가지)과 개인정보를 받지 않는 의견 폼(`feedback`).
+ * 견본 폼 셋: 동의를 받는 문의 폼(`contact`)과 개인정보를 받지 않는 의견 폼(`feedback`), 날짜와 수를 받고 정원을 확인하는 세미나 참가 신청 폼(`seminar`).
  * 견본 값의 이름·전화번호·주소는 모두 지어낸 것이다.
  */
 function seedForms(): FakeFormDefinition[] {
@@ -301,6 +307,43 @@ function seedForms(): FakeFormDefinition[] {
       preContract: false,
       transfers: [],
       alternativeContact: null,
+      replyable: false,
+    },
+    {
+      // 데모 백엔드의 SeminarFeature와 같은 항목
+      key: 'seminar',
+      label: text('세미나 참가 신청', 'Seminar registration'),
+      fields: [
+        field('name', 'TEXT', text('이름', 'Name'), true, 50, true),
+        field('email', 'EMAIL', text('이메일', 'Email'), true, 254, true),
+        {
+          ...field('attendOn', 'DATE', text('참가할 날짜', 'Date of attendance'), true, 10, false),
+          listColumn: true,
+          help: text(
+            '같은 내용의 세미나를 날마다 엽니다. 내일부터 60일 뒤까지 신청할 수 있습니다.',
+            'The same seminar is held every day. You can register for any date from tomorrow up to 60 days ahead.',
+          ),
+        },
+        {
+          ...field('people', 'NUMBER', text('참가 인원', 'Number of people'), true, 16, false),
+          listColumn: true,
+          min: '1',
+          max: '10',
+        },
+      ],
+      purpose: text(
+        '세미나 참가 신청의 확인과 안내',
+        'Checking your registration and sending you information about the seminar',
+      ),
+      retentionDays: 180,
+      retention: text('6개월', '6 months'),
+      consentRequired: true,
+      preContract: false,
+      transfers: [],
+      alternativeContact: text(
+        '전화 02-0000-0000 (평일 9시~18시)',
+        'Phone 02-0000-0000 (weekdays 9:00-18:00)',
+      ),
       replyable: false,
     },
   ];
@@ -1177,7 +1220,7 @@ const FORM_MESSAGES: Record<string, Record<string, string>> = {
   ),
   validation: text('입력한 내용을 확인해 주세요.', 'Check what you entered.'),
   'policy-changed': text(
-    '개인정보 처리방침이 바뀌었습니다. 새 안내를 확인하고 다시 동의해 주세요.',
+    '개인정보 처리방침이 변경되었습니다. 새 안내를 확인하고 다시 동의해 주세요.',
     'Our Privacy Policy has changed. Please review the updated notice and agree again.',
   ),
   rateLimited: text(
@@ -1207,6 +1250,8 @@ function formView(form: FakeFormDefinition, locale: string) {
         label: localized(option.label, locale),
       })),
       help: field.help === undefined ? null : localized(field.help, locale),
+      min: field.min ?? null,
+      max: field.max ?? null,
     })),
     purpose: localized(form.purpose, locale),
     retention: localized(form.retention, locale),
@@ -1308,9 +1353,31 @@ function validateSubmission(
       errors.push({ field: path, message: formMessage('invalid', locale) });
       continue;
     }
-    values[field.name] = value;
+    if (field.type === 'DATE' || field.type === 'NUMBER') {
+      const message = rangeError(field, value, locale);
+      if (message !== undefined) {
+        errors.push({ field: path, message });
+        continue;
+      }
+    }
+    values[field.name] = field.type === 'NUMBER' ? String(Number(value)) : value;
   }
   return { values, errors };
+}
+
+/** 날짜·수 값의 오류. 화면의 검사와 같은 규칙이라 그 함수를 쓴다 */
+function rangeError(field: FakeFormField, value: string, locale: string): string | undefined {
+  if (field.type === 'DATE')
+    return dateErrorText(value, { min: field.min, max: field.max }, locale);
+  return numberErrorText(
+    value,
+    {
+      min: field.min === undefined ? undefined : Number(field.min),
+      max: field.max === undefined ? undefined : Number(field.max),
+      negative: field.min?.startsWith('-') === true,
+    },
+    locale,
+  );
 }
 
 /**
@@ -1439,6 +1506,17 @@ export function routePublicFeatures(
       typeof body['consent'] === 'object' && body['consent'] !== null
         ? (body['consent'] as Record<string, unknown>)
         : {};
+    if (consent['fourteenOrOlder'] !== true) {
+      const contact =
+        form.alternativeContact === null ? '' : localized(form.alternativeContact, locale);
+      errors.push({
+        field: 'consent.fourteenOrOlder',
+        message:
+          locale === 'en'
+            ? `Check the box to confirm that you are 14 or older to submit this form. If you are under 14, please contact us with a parent or guardian. ${contact}`
+            : `만 14세 이상인지 체크해야 제출할 수 있습니다. 만 14세가 되지 않았으면 보호자와 함께 다음 방법으로 연락해 주세요. ${contact}`,
+      });
+    }
     if (consent['collection'] !== true) {
       errors.push({ field: 'consent.collection', message: formMessage('collection', locale) });
     }
@@ -1460,6 +1538,10 @@ export function routePublicFeatures(
   if (errors.length > 0) {
     throw new Problem(400, 'validation', formMessage('validation', locale), { errors });
   }
+  const rejected = form.key === 'seminar' ? seminarRejection(state, values, now, locale) : null;
+  if (rejected !== null) {
+    throw new Problem(400, 'validation', formMessage('validation', locale), { errors: [rejected] });
+  }
   state.submissions.push({
     id: state.nextSubmissionId,
     formKey: form.key,
@@ -1476,6 +1558,47 @@ export function routePublicFeatures(
   state.nextSubmissionId += 1;
   if (idempotencyKey !== null) state.receivedKeys[idempotencyKey] = now;
   return { status: 201, body: { receivedAt: iso(now) } };
+}
+
+/** 세미나의 접수 처리기가 거절하는 이유 (데모 백엔드의 `SeminarSeats`). 받으면 null */
+function seminarRejection(
+  state: FeatureState,
+  values: Record<string, string>,
+  now: number,
+  locale: string,
+): { field: string; message: string } | null {
+  const day = (after: number) => new Date(now + 9 * HOUR + after * DAY).toISOString().slice(0, 10);
+  const attendOn = values['attendOn'] ?? '';
+  if (attendOn <= day(0) || attendOn > day(60)) {
+    return {
+      field: 'values.attendOn',
+      message:
+        locale === 'en'
+          ? 'Enter a date from tomorrow up to 60 days ahead.'
+          : '내일부터 60일 뒤까지의 날짜를 입력해 주세요.',
+    };
+  }
+  const taken = state.submissions
+    .filter((each) => each.formKey === 'seminar' && each.values['attendOn'] === attendOn)
+    .reduce((sum, each) => sum + Number(each.values['people']), 0);
+  const left = 30 - taken;
+  if (left <= 0) {
+    return {
+      field: 'values.attendOn',
+      message:
+        locale === 'en'
+          ? 'Registration for this date is closed. Please enter another date.'
+          : '이 날짜는 신청이 마감되었습니다. 다른 날짜를 입력해 주세요.',
+    };
+  }
+  if (Number(values['people']) <= left) return null;
+  return {
+    field: 'values.people',
+    message:
+      locale === 'en'
+        ? `Only ${String(left)} more can register for this date. Reduce the number of people or enter another date.`
+        : `이 날짜에는 ${String(left)}명까지 더 신청할 수 있습니다. 인원을 줄이거나 다른 날짜를 입력해 주세요.`,
+  };
 }
 
 /** 개인정보로 보이는 모양(주민등록번호, 전화번호, 이메일)인지. 서버의 `PersonalDataPatterns`를 줄인 것이다 */
@@ -1539,7 +1662,7 @@ function submissionDetail(form: FakeFormDefinition, submission: FakeSubmission) 
     consentText:
       submission.consentedAt === null
         ? null
-        : `[수집·이용 동의] 항목: ${form.fields
+        : `[만 14세 이상 확인] 제출한 사람이 "만 14세 이상입니다"에 직접 체크함 [수집·이용 동의] 항목: ${form.fields
             .filter((field) => field.personalData)
             .map((field) => localized(field.label, DEFAULT_LOCALE))
             .join(

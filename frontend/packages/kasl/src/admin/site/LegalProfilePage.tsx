@@ -95,7 +95,7 @@ const SME_INDUSTRIES = [
 
 type Index = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
-/** "이 답으로 바뀌는 것"의 목록 항목. 답에 따라 바뀌는 것이 여럿인 질문만 둔다(머리 문장은 `kasl.legal.q<n>.changes`) */
+/** "이 답변으로 변경되는 것"의 목록 항목. 답에 따라 바뀌는 것이 여럿인 질문만 둔다(머리 문장은 `kasl.legal.q<n>.changes`) */
 const CHANGE_ITEMS = {
   1: ['kasl.legal.q1.changes.duty', 'kasl.legal.q1.changes.public'],
   2: [],
@@ -131,19 +131,19 @@ const CHANGE_ITEMS = {
 type ChangeItem = (typeof CHANGE_ITEMS)[Index][number];
 
 /**
- * 기관의 법적 성격 (`/legal-profile`, 최고관리자 전용. 답은 보기만 한다).
+ * 운영 주체의 법적 성격 (`/legal-profile`, 최고관리자 전용. 답은 보기만 한다).
  *
  * 답은 사이트의 설정 파일(`kasl.legal`)에만 있다. 개발자가 고쳐 배포한다: 운영 중에 답이 바뀌면 이미 쌓인
  * 데이터와 보류가 앞의 답에 맞춰져 있어 검토가 필요하기 때문이다. 일곱 질문마다 지금 답,
- * "왜 묻나요?", "이 답으로 바뀌는 것"을 보인다. 같은 뜻의 글이 새 사이트 생성기의 질문에도 있다(`LegalQuestionTexts`).
- * 이 화면은 기관 담당자가 보므로 생성기에 있는 "개발에 미치는 것"과 개발 용어는 두지 않는다.
+ * "왜 묻나요?", "이 답변으로 변경되는 것"을 보인다. 같은 뜻의 글이 새 사이트 생성기의 질문에도 있다(`LegalQuestionTexts`).
+ * 이 화면은 사이트의 관리자가 보므로 생성기에 있는 "개발에 미치는 것"과 개발 용어는 두지 않는다.
  * 일곱 질문에 "모름"은 없다: 답이 하나라도 없으면 앱이 시작하지 않는다.
  *
  * 공공기관·학교는 KASL의 지원 대상이 아니어서 그 값으로는 앱이 시작하지 않는다(이 화면에 올 일이 없다).
- * 질문 1의 "왜 묻나요?"에 그 이유와 공공기관의 범위를 정한 법령 원문을 보여 경계에 있는 기관을 기관이 직접 판단하게 한다(KASL이 판정하지 않는다).
+ * 질문 1의 "왜 묻나요?"에 그 이유와 공공기관의 범위를 정한 법령 원문을 보여 경계에 있는 곳을 운영 주체가 직접 판단하게 한다(KASL이 판정하지 않는다).
  *
  * 질문 5·6(규모에 따른 의무)도 KASL이 판정하지 않는다: 매출액·정보주체 수, 자본금·기업 규모는 KASL이 알 수 없어
- * 시행령의 기준과 면제를 보이고 기관이 고른다. 대상이라고 답한 의무를 했는지는 답 아래의 "의무를 이행한 기록"에 남긴다.
+ * 시행령의 기준과 면제를 보이고 운영 주체가 고른다. 대상이라고 답한 의무를 했는지는 답 아래의 "의무를 이행한 기록"에 남긴다.
  */
 export function LegalProfilePage() {
   const t = useKaslAdminT();
@@ -236,7 +236,7 @@ export function LegalProfilePage() {
 
 /**
  * 물건이나 유료 서비스를 파는 사이트에만 보이는 한 묶음: 개발자가 구성 파일에 선언한 것. 관리자에게는 묻지 않는다.
- * 비영리 기관이면 전자상거래법이 적용된다는 것과 질문 4·6의 답을 다시 보라는 것을 함께 알린다
+ * 비영리 단체이면 전자상거래법이 적용된다는 것과 질문 4·6의 답을 다시 보라는 것을 함께 알린다
  */
 function Sales({ sales }: { sales: NonNullable<LegalProfileView['sales']> }) {
   const t = useKaslAdminT();
@@ -268,8 +268,8 @@ function Sales({ sales }: { sales: NonNullable<LegalProfileView['sales']> }) {
 }
 
 /**
- * 질문 4의 판단 기준: 전기통신사업법 제2조 6호·7호·12호, 제22조 ①·⑤, 시행령 제30조. 비영리 단체의 게시판이나 회사 소개
- * 사이트에 적용되는지는 법령에 분명한 기준이 없어 그 사실을 알리고 기관이 고르게 한다
+ * 질문 4의 판단 기준: 전기통신사업법 제2조 6호·7호·12호·14호, 제22조 ①·②·⑤, 시행령 제30조. 비영리 단체의 게시판이나 회사 소개
+ * 사이트에 적용되는지는 법령에 분명한 기준이 없어 그 사실을 알리고 운영 주체가 고르게 한다
  */
 function TelecomCriteria() {
   const t = useKaslAdminT();
@@ -281,6 +281,7 @@ function TelecomCriteria() {
       <p className="mb-2">{t('kasl.legal.q4.criteria.what')}</p>
       <ol className="list-decimal ps-6">
         <li>{t('kasl.legal.q4.criteria.registered')}</li>
+        <li>{t('kasl.legal.q4.criteria.special')}</li>
         <li>{t('kasl.legal.q4.criteria.deemed')}</li>
         <li>
           {t('kasl.legal.q4.criteria.required')} <MsitReportPlace duty="telecom" />
@@ -292,7 +293,7 @@ function TelecomCriteria() {
   );
 }
 
-/** 질문 7의 판단 기준: 전기통신사업법 시행령 제30조의6 ① 2호와 별표 3의2. KASL은 판정하지 않고 기관이 고른다 */
+/** 질문 7의 판단 기준: 전기통신사업법 시행령 제30조의6 ① 1호(규모와 관계없음)·2호와 별표 3의2. KASL은 판정하지 않고 운영 주체가 고른다 */
 function PreventiveCriteria() {
   const t = useKaslAdminT();
   return (
@@ -300,6 +301,8 @@ function PreventiveCriteria() {
       <h3 id="kasl-legal-q7-criteria" className="font-bold">
         {t('kasl.legal.q7.criteria.title')}
       </h3>
+      <p className="mb-2">{t('kasl.legal.q7.criteria.special')}</p>
+      <p className="mb-2">{t('kasl.legal.q7.criteria.general')}</p>
       <ul className="list-disc ps-6">
         <li>{t('kasl.legal.q7.criteria.service')}</li>
         <li>{t('kasl.legal.q7.criteria.excluded')}</li>
@@ -342,7 +345,7 @@ function AnswerSummary({ answers }: { answers: readonly (readonly [Index, string
   );
 }
 
-/** 질문 하나의 묶음: 제목, 지금 답, 왜 묻나요?, 이 답으로 바뀌는 것(머리 문장과 항목) */
+/** 질문 하나의 묶음: 제목, 지금 답, 왜 묻나요?, 이 답변으로 변경되는 것(머리 문장과 항목) */
 function Question({
   index,
   id,
@@ -394,7 +397,7 @@ function Question({
   );
 }
 
-/** 질문 1의 판단 근거: 공공기관의 범위를 정한 법령 원문. KASL은 판정하지 않고 기관이 읽고 고른다. 원문은 접어 둔다 */
+/** 질문 1의 판단 근거: 공공기관의 범위를 정한 법령 원문. KASL은 판정하지 않고 운영 주체가 읽고 고른다. 원문은 접어 둔다 */
 function PublicInstitutionLaw() {
   const t = useKaslAdminT();
   return (
@@ -623,7 +626,7 @@ function PrivacyPolicyLaw() {
 
 /**
  * 질문 6: 소기업·중기업인지 판단하는 방법(중소기업기본법 제2조, 시행령 제3조·제4조·제7조·제7조의2·제8조, 별표 1·3). 길어서 접어 둔다.
- * KASL은 매출액·자산총액을 알 수 없어 판정하지 않는다. 비영리 법인·단체에의 적용은 법령에 정함이 없어 빈틈으로 밝히고 기관이 고른다.
+ * KASL은 매출액·자산총액을 알 수 없어 판정하지 않는다. 비영리 법인·단체에의 적용은 법령에 정함이 없어 빈틈으로 밝히고 운영 주체가 고른다.
  */
 function SmeGuide() {
   const t = useKaslAdminT();
@@ -733,7 +736,7 @@ function Applied({ view }: { view: LegalProfileView }) {
   const add = (text: string, place?: 'ciso' | 'telecom') => {
     items.push({ key: text, text, ...(place === undefined ? {} : { place }) });
   };
-  add(t(notices.commercial ? 'kasl.legal.applied.commercial' : 'kasl.legal.applied.noncommercial'));
+  add(t(notices.provider ? 'kasl.legal.applied.commercial' : 'kasl.legal.applied.noncommercial'));
   if (notices.childProtectionReporter) add(t('kasl.legal.applied.childProtection'));
   add(t(notices.sensitive ? 'kasl.legal.applied.sensitive' : 'kasl.legal.applied.notSensitive'));
   add(

@@ -295,7 +295,7 @@ class SiteBuildTest {
 
             // Then
             assertThat(exit).isZero();
-            assertThat(text(out)).endsWith("생성 파일이 바뀌었습니다. 커밋에 넣으세요:" + System.lineSeparator()
+            assertThat(text(out)).endsWith("생성 파일이 변경되었습니다. 커밋에 추가하세요:" + System.lineSeparator()
                     + "  frontend/src/generated/site-api.ts" + System.lineSeparator());
         }
 
@@ -327,7 +327,7 @@ class SiteBuildTest {
 
             // Then
             assertThat(exit).isEqualTo(1);
-            assertThat(text(out)).contains("생성 파일이 바뀌었습니다", "  frontend/src/generated/site-api.ts");
+            assertThat(text(out)).contains("생성 파일이 변경되었습니다", "  frontend/src/generated/site-api.ts");
         }
 
         @Test

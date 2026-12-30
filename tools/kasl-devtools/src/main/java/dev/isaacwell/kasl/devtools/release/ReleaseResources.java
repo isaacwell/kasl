@@ -84,7 +84,8 @@ public final class ReleaseResources {
         Path site = root.resolve(siteFile);
         if (Files.isRegularFile(site)) {
             err.println(
-                    GuideText.fold("경고: 사이트의 " + siteFile + "을 씁니다(KASL 기본값 대신). KASL 버전을 올릴 때 기본값의 바뀐 점을 직접 반영하세요"));
+                    GuideText.fold(
+                            "경고: 사이트의 " + siteFile + "을 사용합니다(KASL 기본값 대신). KASL 버전을 업그레이드할 때 기본값의 변경된 점을 직접 반영하세요"));
             err.flush();
             return new Choice(site, true);
         }

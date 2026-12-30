@@ -584,7 +584,7 @@ test('수탁자는 없고 운영은 맡겼다고 답하면 두 도우미 모두 
   await trusteeName.fill('가나클라우드');
   await dialog.getByRole('button', { name: '표에 추가' }).click();
   await subcontract.getByRole('radio', { name: '있습니다', exact: true }).check();
-  await subcontract.getByRole('button', { name: '직접 적는 재수탁자 추가' }).click();
+  await subcontract.getByRole('button', { name: '직접 입력하는 재수탁자 추가' }).click();
   const chosen = dialog.getByRole('combobox', { name: /^수탁자 이름/u });
   await expect(chosen).toBeFocused();
   await chooseOption(chosen, '가나클라우드');
@@ -615,7 +615,7 @@ test('내부 관리계획 도우미: 이미 정한 항목을 펼치고 하기로
   await page.getByRole('radio', { name: '맡겼습니다' }).check();
   await page.getByRole('radio', { name: '우리 건물 안(전산실 등)' }).check();
   const duties = page.getByRole('region', {
-    name: '이 계획을 시행하면 기관이 하기로 하는 일',
+    name: '이 계획을 시행하면 하기로 하는 일',
   });
   await expect(duties.getByRole('listitem')).toHaveCount(10);
   const over = await page.evaluate(

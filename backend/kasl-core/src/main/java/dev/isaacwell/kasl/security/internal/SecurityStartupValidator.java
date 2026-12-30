@@ -3,15 +3,22 @@ package dev.isaacwell.kasl.security.internal;
 import dev.isaacwell.kasl.security.AdminApiDeclarations;
 import dev.isaacwell.kasl.security.PermissionAction;
 import dev.isaacwell.kasl.security.PublicEndpointRegistry;
+import dev.isaacwell.kasl.security.PublicWrite;
+import dev.isaacwell.kasl.security.internal.PublicWriteEndpoints.Declared;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
+import org.springframework.aop.framework.Advised;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
@@ -22,6 +29,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * 뚫린다.
  * <li>모든 관리자 API에 권한 선언이 있어야 하고, API 핸들러가 경로 규칙을 지켜야 한다({@link AdminApiDeclarations}). 권한 선언의 메뉴 키와 동작은 등록된 관리자 메뉴에 있어야
  * 한다.
+ * <li>사이트의 비회원 쓰기 API({@link PublicWrite})는 규칙을 모두 지켰을 때만 열린다. 이 검사가 처리기 목록에서 모아 예외 목록에 넣으므로, 검사를 지나지 않고 열리는 길이 없다.
  * </ul>
  */
 public final class SecurityStartupValidator implements SmartInitializingSingleton {
@@ -34,6 +42,8 @@ public final class SecurityStartupValidator implements SmartInitializingSingleto
 
     private final PublicEndpointRegistry registry;
 
+    private final PublicWriteEndpoints publicWrites;
+
     private final Supplier<@Nullable Map<String, Set<PermissionAction>>> menus;
 
     /**
@@ -45,17 +55,20 @@ public final class SecurityStartupValidator implements SmartInitializingSingleto
      *            앱의 핸들러 목록
      * @param registry
      *            예외 목록
+     * @param publicWrites
+     *            사이트의 비회원 쓰기 API를 여는 곳
      * @param menus
      *            등록된 관리자 메뉴의 키와 동작. 관리자 인증이 없는 구성이면 {@code null}을 준다(메뉴 키를 비교하지 않는다)
      */
     public SecurityStartupValidator(ObjectProvider<SecurityFilterChain> filterChains,
             ObjectProvider<WebSecurityCustomizer> webSecurityCustomizers,
             ObjectProvider<RequestMappingHandlerMapping> handlerMappings, PublicEndpointRegistry registry,
-            Supplier<@Nullable Map<String, Set<PermissionAction>>> menus) {
+            PublicWriteEndpoints publicWrites, Supplier<@Nullable Map<String, Set<PermissionAction>>> menus) {
         this.filterChains = filterChains;
         this.webSecurityCustomizers = webSecurityCustomizers;
         this.handlerMappings = handlerMappings;
         this.registry = registry;
+        this.publicWrites = publicWrites;
         this.menus = menus;
     }
 
@@ -71,7 +84,7 @@ public final class SecurityStartupValidator implements SmartInitializingSingleto
                 .findAny()
                 .isPresent()) {
             throw new IllegalStateException(
-                    "WebSecurityCustomizer 빈이 있습니다. 보안 검사에서 경로를 빼는 설정은 둘 수 없습니다");
+                    "WebSecurityCustomizer 빈이 있습니다. 보안 검사에서 경로를 제외하는 설정은 둘 수 없습니다");
         }
         Map<String, Set<PermissionAction>> registeredMenus = menus.get();
         List<String> violations = handlerMappings.stream()
@@ -80,6 +93,27 @@ public final class SecurityStartupValidator implements SmartInitializingSingleto
                 .toList();
         if (!violations.isEmpty()) {
             throw new IllegalStateException("API 핸들러가 경로 규칙이나 권한 선언 규칙을 어겼습니다:\n  " + String.join("\n  ", violations));
+        }
+        List<Declared> declared = new ArrayList<>();
+        handlerMappings.forEach(mapping -> {
+            Map<RequestMappingInfo, HandlerMethod> handlers = mapping.getHandlerMethods();
+            handlers.values()
+                    .stream()
+                    .filter(handler -> PublicWriteRules.declarationOf(handler) != null)
+                    .forEach(SecurityStartupValidator::requireAdvice);
+            declared.addAll(PublicWriteRules.declarations(handlers));
+        });
+        publicWrites.open(declared);
+    }
+
+    /** 감싸지 않은 처리기가 열리면 DB 쓰기를 막지 못한다. */
+    private static void requireAdvice(HandlerMethod handler) {
+        Object bean = handler.createWithResolvedBean()
+                .getBean();
+        if (!(bean instanceof Advised advised) || Arrays.stream(advised.getAdvisors())
+                .noneMatch(advisor -> advisor.getAdvice() instanceof PublicWriteAdvice)) {
+            throw new IllegalStateException("비회원 쓰기 API의 처리기를 코어가 감싸지 못했습니다: " + handler.getBeanType()
+                    .getName() + ". 컴포넌트 스캔으로 등록되는 보통의 @RestController 클래스로 두세요");
         }
     }
 }

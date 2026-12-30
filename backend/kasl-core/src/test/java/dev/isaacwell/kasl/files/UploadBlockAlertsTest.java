@@ -144,10 +144,10 @@ class UploadBlockAlertsTest {
             // Then
             assertThat(FileTestSupport.outboxBodies(KIND)
                     .getFirst()).contains("악성프로그램 검사기가 탐지한 건수: 3")
-                    .contains("서버의 백신이 막은 건수: 3")
+                    .contains("서버의 백신이 차단한 건수: 3")
                     .contains("└ 받은 직후 임시 파일이 없어짐: 2")
                     .contains("└ 웹 서버가 받아 둔 파일을 읽을 수 없음: 1")
-                    .doesNotContain("└ 받은 임시 파일의 내용이 바뀜")
+                    .doesNotContain("└ 받은 임시 파일의 내용이 변경됨")
                     .contains("기간: 2026-12-18 10:00:00 ~ 2026-12-18 10:00:05");
         }
 
@@ -166,8 +166,9 @@ class UploadBlockAlertsTest {
             String body = FileTestSupport.outboxBodies(KIND)
                     .getFirst();
             assertThat(List.of(
-                    body.indexOf("2026-12-18 10:00:01 | 서버의 백신: 받은 임시 파일의 내용이 바뀜 | 임시 파일 upload-modified-0.part") < body
-                            .indexOf("2026-12-18 10:00:00 | 검사기 탐지 | 악성코드 이름 Win.Test.EICAR_HDB-0"),
+                    body.indexOf(
+                            "2026-12-18 10:00:01 | 서버의 백신: 받은 임시 파일의 내용이 변경됨 | 임시 파일 upload-modified-0.part") < body
+                                    .indexOf("2026-12-18 10:00:00 | 검사기 탐지 | 악성코드 이름 Win.Test.EICAR_HDB-0"),
                     body.contains("서버 백신의 기록에서"))).containsExactly(true, true);
         }
 
@@ -231,7 +232,7 @@ class UploadBlockAlertsTest {
 
             // Then
             assertThat(FileTestSupport.outboxBodies(KIND)
-                    .getFirst()).contains("이번에 서버의 백신이 막은 업로드가 10건입니다")
+                    .getFirst()).contains("이번에 서버의 백신이 차단한 업로드가 10건입니다")
                     .contains("예외 폴더");
         }
 

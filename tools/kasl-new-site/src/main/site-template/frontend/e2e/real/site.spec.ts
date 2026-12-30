@@ -72,7 +72,7 @@ test('팝업존 공지를 등록하면 첫 화면에 보이고, 휴지통으로 
 
   await page.goto(`${adminPath()}/popup-zone`);
   await page.getByRole('button', { name: `${title} 휴지통으로` }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 옮기기' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 이동' }).click();
   await expect(main.getByRole('listitem').filter({ hasText: title })).toHaveCount(0);
   expect(await firstHtml()).not.toContain(title);
 });

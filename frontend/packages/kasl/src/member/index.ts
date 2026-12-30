@@ -8,8 +8,9 @@
  * 모양(클래스, 불러오는 중·실패 화면)은 사이트가 넘긴다.
  */
 import { createElement } from 'react';
-import { memberI18n } from './messages/index.ts';
+import { memberShellI18n } from './messages/shell.ts';
 import type { PublicRoute } from '../routing/routes.ts';
+import { lazyPage } from '../site/lazy-page.tsx';
 import {
   MEMBER_INVITE_PATH,
   MEMBER_LOGIN_PATH,
@@ -19,18 +20,7 @@ import {
   MEMBER_SOCIAL_CALLBACK_PATH,
   MEMBER_USAGE_NOTICE_PATH,
 } from './api.ts';
-import { SocialCallbackPage } from './extras.tsx';
-import { UsageNoticeLinkPage } from './usage-notice-link.tsx';
-import {
-  InvitePage,
-  LoginPage,
-  type MemberOptions,
-  type PageContext,
-  ResetPasswordPage,
-  SignupPage,
-  pageContext,
-} from './auth-pages.tsx';
-import { MePage } from './MePage.tsx';
+import type { MemberOptions, PageContext } from './auth-pages.tsx';
 
 /**
  * 회원 화면의 공개 라우트. 메일의 링크가 가리키는 주소(`/member/reset-password`, `/member/invite`,
@@ -40,36 +30,48 @@ import { MePage } from './MePage.tsx';
  *
  * 내용이 코드에 있는 화면이라 첫 HTML은 빌드할 때 만든다(`prerender`). 토큰과 회원 정보는 브라우저에서만 읽으므로
  * 첫 HTML에는 폼의 틀이나 불러오는 중 화면만 들어간다. 검색에 걸릴 내용이 아니라 모두 `noindex`다.
+ * 화면과 그 문구는 그 주소를 열 때 받는다(`lazyPage`): 회원 화면을 열지 않는 방문자가 처음에 받지 않게 한다.
  */
 export function createMemberRoutes(options: MemberOptions): PublicRoute[] {
-  const context = pageContext(options);
-  const page = (component: (props: PageContext) => unknown) => () =>
-    createElement(component as never, context);
-  const route = (path: string, component: (props: PageContext) => unknown, key: string) =>
+  const page = (load: () => Promise<(props: PageContext) => unknown>) =>
+    lazyPage(async () => {
+      const [component, { pageContext }] = await Promise.all([load(), import('./auth-pages.tsx')]);
+      const context = pageContext(options);
+      return () => createElement(component as never, context);
+    }, options.loading);
+  const route = (path: string, load: () => Promise<(props: PageContext) => unknown>, key: string) =>
     ({
       path,
-      page: page(component),
+      page: page(load),
       render: 'prerender',
-      title: memberI18n.text(`kasl.member.${key}.title` as 'kasl.member.login.title'),
-      description: memberI18n.text(
+      title: memberShellI18n.text(`kasl.member.${key}.title` as 'kasl.member.login.title'),
+      description: memberShellI18n.text(
         `kasl.member.${key}.description` as 'kasl.member.login.description',
       ),
       noindex: true,
     }) satisfies PublicRoute;
   return [
-    route(MEMBER_LOGIN_PATH, LoginPage, 'login'),
-    route(MEMBER_SIGNUP_PATH, SignupPage, 'signup'),
-    route(MEMBER_RESET_PASSWORD_PATH, ResetPasswordPage, 'reset'),
-    route(MEMBER_INVITE_PATH, InvitePage, 'invite'),
-    route(MEMBER_USAGE_NOTICE_PATH, UsageNoticeLinkPage, 'usageNoticeLink'),
-    route(MEMBER_ME_PATH, MePage, 'me'),
+    route(MEMBER_LOGIN_PATH, async () => (await import('./auth-pages.tsx')).LoginPage, 'login'),
+    route(MEMBER_SIGNUP_PATH, async () => (await import('./auth-pages.tsx')).SignupPage, 'signup'),
+    route(
+      MEMBER_RESET_PASSWORD_PATH,
+      async () => (await import('./auth-pages.tsx')).ResetPasswordPage,
+      'reset',
+    ),
+    route(MEMBER_INVITE_PATH, async () => (await import('./auth-pages.tsx')).InvitePage, 'invite'),
+    route(
+      MEMBER_USAGE_NOTICE_PATH,
+      async () => (await import('./usage-notice-link.tsx')).UsageNoticeLinkPage,
+      'usageNoticeLink',
+    ),
+    route(MEMBER_ME_PATH, async () => (await import('./MePage.tsx')).MePage, 'me'),
     // 소셜 제공자가 돌려보내는 주소. 제공자의 이름이 주소에 있어 빌드할 때 만들 수 없다: 서버가 내용 없는 HTML 템플릿을 내준다.
     // 회원 모듈의 백엔드가 이 주소의 제공자를 늘 내놓고, 사이트가 등록하지 않은 제공자의 이름이면 404다
     {
       path: `${MEMBER_SOCIAL_CALLBACK_PATH}/:provider`,
-      page: page(SocialCallbackPage),
+      page: page(async () => (await import('./extras.tsx')).SocialCallbackPage),
       render: 'server',
-      title: memberI18n.text('kasl.member.socialCallback.title'),
+      title: memberShellI18n.text('kasl.member.socialCallback.title'),
     } satisfies PublicRoute,
   ];
 }
@@ -94,9 +96,10 @@ export {
   inactiveStatusOf,
   memberActivityAt,
 } from './api.ts';
-export { type MemberOptions, safeNext } from './auth-pages.tsx';
+export type { MemberOptions } from './auth-pages.tsx';
+export { safeNext } from './safe-next.ts';
 export { isTermsAgreementRequired, useMemberTermsUnagreed } from '../site/member-terms.ts';
-export { useMemberLoginRedirect } from './extras.tsx';
+export { useMemberLoginRedirect } from './login-redirect.ts';
 export {
   type MemberBodyFieldHandle,
   type MemberBodyRequest,

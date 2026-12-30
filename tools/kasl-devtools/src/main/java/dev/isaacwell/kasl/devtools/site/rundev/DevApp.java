@@ -30,12 +30,12 @@ import dev.isaacwell.kasl.devtools.core.EnvFile;
 import dev.isaacwell.kasl.devtools.core.Exit;
 import dev.isaacwell.kasl.devtools.core.FileOps;
 import dev.isaacwell.kasl.devtools.core.HostLocks;
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.Os;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
 import dev.isaacwell.kasl.devtools.core.Podman;
 import dev.isaacwell.kasl.devtools.core.Ports;
 import dev.isaacwell.kasl.devtools.core.Proc;
-import dev.isaacwell.kasl.devtools.core.ProcResult;
 import dev.isaacwell.kasl.devtools.core.ProcessTree;
 import dev.isaacwell.kasl.devtools.core.RunningProc;
 import dev.isaacwell.kasl.devtools.core.SetupLinkNotice;
@@ -171,7 +171,7 @@ public final class DevApp {
                     .blank()
                     .item("상태 보기", commands + " status")
                     .item("다시 빌드해 실행", commands + " restart")
-                    .item("멈추기", commands + " stop")
+                    .item("중지", commands + " stop")
                     .toString());
         }
         return Verdict.go();
@@ -183,7 +183,7 @@ public final class DevApp {
             return Verdict.end(Exit.FAIL, new GuideText().line("dev가 실행 중입니다" + pidNote(state.devPid()))
                     .blank()
                     .text("dev를 실행한 터미널에서 Ctrl+C로 끝내세요.")
-                    .text("개발용 컨테이너까지 멈추려면 그 뒤에 아래 명령을 실행합니다.")
+                    .text("개발용 컨테이너까지 중지하려면 그 뒤에 아래 명령을 실행합니다.")
                     .command(commands + " stop")
                     .toString());
         }
@@ -216,7 +216,7 @@ public final class DevApp {
         if (!state.devRunning() && !state.appRunning() && state.containers() == 0) {
             return Verdict.go();
         }
-        GuideText guide = new GuideText().line("실행 중이라 데이터를 지울 수 없습니다.")
+        GuideText guide = new GuideText().line("실행 중이라 데이터를 삭제할 수 없습니다.")
                 .blank();
         if (state.devRunning()) {
             guide.item("dev", state.devPid() > 0 ? "실행 중 (pid " + state.devPid() + ")" : "실행 중");
@@ -333,10 +333,10 @@ public final class DevApp {
             out.println();
         }
         out.println(new GuideText()
-                .line((state.appRunning() ? "사이트를 멈췄습니다." : "개발용 컨테이너를 멈췄습니다.") + " 데이터는 남아 있습니다.")
+                .line((state.appRunning() ? "사이트를 중지했습니다." : "개발용 컨테이너를 중지했습니다.") + " 데이터는 남아 있습니다.")
                 .blank()
                 .item("다시 실행", settings.commands() + " start")
-                .item("데이터까지 지우기", settings.commands() + " reset"));
+                .item("데이터까지 삭제", settings.commands() + " reset"));
         return Exit.OK;
     }
 
@@ -419,18 +419,18 @@ public final class DevApp {
         if (Files.exists(stateDir)) {
             FileOps.deleteRecursively(stateDir);
             removed.item("기록·상태 파일", relative(stateDir).toString());
-            removed.text("첫 관리자 설정 링크와 IDE용 환경 변수 파일(ide.env)도 이 폴더와 함께 지웠습니다.");
+            removed.text("첫 관리자 설정 링크와 IDE용 환경 변수 파일(ide.env)도 이 폴더와 함께 삭제했습니다.");
             any = true;
         }
         if (Files.exists(services.stateFile())) {
             deleteQuietly(services.stateFile());
         }
         if (any) {
-            out.println("이 PC의 개발용 데이터를 지웠습니다. 운영 서버와는 관계없습니다.");
+            out.println("이 PC의 개발용 데이터를 삭제했습니다. 운영 서버와는 관계없습니다.");
             out.println();
             out.println(removed);
         } else {
-            out.println("이 PC에 지울 개발용 데이터가 없습니다. 운영 서버와는 관계없습니다.");
+            out.println("이 PC에 삭제할 개발용 데이터가 없습니다. 운영 서버와는 관계없습니다.");
         }
         out.println();
         out.println(new GuideText().text("기기에 등록한 패스키는 남습니다.")
@@ -532,7 +532,7 @@ public final class DevApp {
                     .blank()
                     .item("실행 jar", relative(jar).toString())
                     .blank()
-                    .text("dev가 만든 jar일 수 있습니다. --skip-build를 빼고 다시 실행하세요.")
+                    .text("dev가 만든 jar일 수 있습니다. --skip-build를 제외하고 다시 실행하세요.")
                     .toString());
         }
 
@@ -616,8 +616,8 @@ public final class DevApp {
                 .line("자주 사용하는 명령")
                 .item("상태 보기", commands + " status")
                 .item("다시 빌드해 실행", commands + " restart")
-                .item("멈추기", commands + " stop")
-                .item("멈춘 뒤 데이터 지우기", commands + " reset")
+                .item("중지", commands + " stop")
+                .item("중지한 뒤 데이터 삭제", commands + " reset")
                 .blank()
                 .line("문제가 있을 때")
                 .item("앱 기록", relative(appLog).toString())
@@ -644,9 +644,9 @@ public final class DevApp {
             guide.item("이메일 보기", mailUrl);
         }
         return guide.blank()
-                .line("멈출 때")
-                .text("IDE에서 실행한 앱을 먼저 끈 뒤 아래 명령을 실행합니다.")
-                .text("IDE의 앱은 이 명령이 멈추지 않습니다.")
+                .line("중지할 때")
+                .text("IDE에서 실행한 앱을 먼저 중지한 뒤 아래 명령을 실행합니다.")
+                .text("IDE의 앱은 이 명령이 중지하지 않습니다.")
                 .command(settings.commands() + " stop")
                 .toString();
     }
@@ -660,7 +660,7 @@ public final class DevApp {
         }
         if (skipBuild) {
             guide.blank()
-                    .text("--skip-build를 빼고 다시 실행하세요.");
+                    .text("--skip-build를 제외하고 다시 실행하세요.");
         }
         return guide.toString();
     }
@@ -705,12 +705,10 @@ public final class DevApp {
     private void issueSetupLink(Path jar, Map<String, String> env, String url) {
         deleteQuietly(linkFile);
         Path log = stateDir.resolve("issue-reset-link.log");
-        ProcResult issued = jarProc(jar, List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + url,
-                "--username=" + dev.bootstrapUsername(), "--reason=개발 PC 첫 관리자 설정")).env(env)
-                .capture()
-                .stderr(Sink.file(log))
-                .run();
-        List<String> links = issued.ok() ? RunDev.setupLinks(issued.stdout(), url) : List.of();
+        List<String> links = LinkIssue.run(
+                jarProc(jar, List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + url,
+                        "--username=" + dev.bootstrapUsername(), "--reason=개발 PC 첫 관리자 설정")).env(env),
+                LinkIssue.setupLink(url), log);
         if (links.isEmpty()) {
             context.err()
                     .println(new GuideText().blank()
@@ -861,7 +859,7 @@ public final class DevApp {
 
     private static int claim(int port) {
         if (!Ports.claim(port)) {
-            throw DevToolException.fail("포트 " + port + "을(를) 다른 프로그램이 사용하고 있습니다.\n--app-port를 빼면 빈 포트를 선택합니다.");
+            throw DevToolException.fail("포트 " + port + "을(를) 다른 프로그램이 사용하고 있습니다.\n--app-port를 제외하면 빈 포트를 선택합니다.");
         }
         return port;
     }
@@ -896,7 +894,7 @@ public final class DevApp {
         throw DevToolException.fail(new GuideText().line("앱(백엔드)이 " + HEALTH_TRIES + "초 안에 답하지 않았습니다.")
                 .blank()
                 .item("기록", relative(appLog).toString())
-                .item("멈추기", settings.commands() + " stop")
+                .item("중지", settings.commands() + " stop")
                 .toString());
     }
 
@@ -987,7 +985,7 @@ public final class DevApp {
                         if (name.equals("--config")) {
                             if (!settings.configs()
                                     .containsKey(value)) {
-                                throw DevToolException.usage("모르는 구성: " + value + " (쓸 수 있는 것: " + String.join(", ",
+                                throw DevToolException.usage("모르는 구성: " + value + " (사용할 수 있는 것: " + String.join(", ",
                                         settings.configs()
                                                 .keySet())
                                         + ")");

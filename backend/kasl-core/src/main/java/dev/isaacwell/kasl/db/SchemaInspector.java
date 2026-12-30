@@ -351,8 +351,8 @@ public final class SchemaInspector {
                 .map(key -> new SchemaViolation(Rule.SITE_FOREIGN_KEY, key.schema() + "." + key.table(), "외래 키 "
                         + key.name() + "의 대상이 " + key.target() + "입니다(" + migrationFile(key)
                         + "). 사이트의 테이블이 외래 키로 가리켜도 되는 KASL의 테이블은 " + REFERENCEABLE
-                        + "뿐입니다. 그 밖의 테이블과 열은 버전 사이에 예고 없이 바뀝니다. REFERENCES를 빼고 값만 저장하세요. 이미 운영에 적용한 "
-                        + "파일이면 고치지 말고 새 스키마 변경 파일에서 지우세요: ALTER TABLE " + key.schema() + "." + key.table()
+                        + "뿐입니다. 그 밖의 테이블과 열은 버전 사이에 예고 없이 변경됩니다. REFERENCES를 제거하고 값만 저장하세요. 이미 운영에 적용한 "
+                        + "파일이면 수정하지 말고 새 스키마 변경 파일에서 삭제하세요: ALTER TABLE " + key.schema() + "." + key.table()
                         + " DROP CONSTRAINT " + key.name()))
                 .toList();
     }
@@ -371,10 +371,10 @@ public final class SchemaInspector {
                 .stream()
                 .filter(key -> !key.excused())
                 .map(key -> new SchemaViolation(Rule.FOREIGN_KEY_WITHOUT_INDEX, key.table(), "외래 키 " + key.name()
-                        + "의 열로 시작하는 인덱스가 없습니다. " + key.target() + "의 행을 지울 때마다 " + key.table()
+                        + "의 열로 시작하는 인덱스가 없습니다. " + key.target() + "의 행을 삭제할 때마다 " + key.table()
                         + " 전체를 읽습니다. 인덱스를 만드세요: CREATE INDEX ON " + key.table() + " (" + key.columns()
                         + "). 조건이 붙은 부분 인덱스는 조건이 \"그 열이 NULL이 아님\"일 때만 셉니다. 행이 늘지 않는 테이블이라 필요하지 않으면 이유를 "
-                        + "적으세요: COMMENT ON CONSTRAINT " + key.name() + " ON " + key.table() + " IS '"
+                        + "작성하세요: COMMENT ON CONSTRAINT " + key.name() + " ON " + key.table() + " IS '"
                         + NO_INDEX_MARK + " <이유>'"))
                 .toList();
     }
@@ -498,7 +498,7 @@ public final class SchemaInspector {
                 .param("schema", KaslSchema.KASL_AUDIT)
                 .param("role", roles.app())
                 .query((result, rowNumber) -> new SchemaViolation(Rule.AUDIT_COLUMN_INSERTABLE, result.getString(1),
-                        "app이 DB가 정해야 하는 열을 직접 넣을 수 있습니다"))
+                        "app이 DB가 정해야 하는 열을 직접 입력할 수 있습니다"))
                 .list();
     }
 
@@ -534,7 +534,7 @@ public final class SchemaInspector {
         }
         if (role.get(0)[1]) {
             violations.add(new SchemaViolation(Rule.BACKUP_CAN_READ_EXCLUDED, backup,
-                    "backup이 pg_read_all_data를 갖고 있습니다: 덤프에서 빼는 테이블까지 읽습니다. 부트스트랩 SQL을 다시 실행하세요"));
+                    "backup이 pg_read_all_data를 갖고 있습니다: 덤프에서 제외하는 테이블까지 읽습니다. 부트스트랩 SQL을 다시 실행하세요"));
         }
         List<String> schemas = List.of(KaslSchema.KASL, KaslSchema.KASL_AUDIT, KaslSchema.SITE,
                 KaslSchema.KASL_RETAINED);
@@ -563,7 +563,7 @@ public final class SchemaInspector {
                     if (!excluded.contains(name)) {
                         if (KaslSchema.BACKUP_UNREADABLE_TABLES.contains(name)) {
                             violations.add(new SchemaViolation(Rule.BACKUP_CAN_READ_EXCLUDED, name,
-                                    "세션 테이블이 덤프에서 빼는 테이블의 목록에 없습니다"));
+                                    "세션 테이블이 덤프에서 제외하는 테이블의 목록에 없습니다"));
                         } else if (!readable) {
                             violations.add(new SchemaViolation(backupReadRule(schemaOf(name)), name,
                                     result.getBoolean("sequence")
@@ -574,11 +574,11 @@ public final class SchemaInspector {
                     }
                     if (readable || result.getBoolean("column_readable")) {
                         violations.add(new SchemaViolation(Rule.BACKUP_CAN_READ_EXCLUDED, name,
-                                "backup이 덤프에서 빼는 테이블을 읽을 수 있습니다"));
+                                "backup이 덤프에서 제외하는 테이블을 읽을 수 있습니다"));
                     }
                     if (!result.getBoolean("lockable")) {
                         violations.add(new SchemaViolation(Rule.BACKUP_CANNOT_LOCK_EXCLUDED, name,
-                                "backup에 덤프에서 빼는 테이블의 MAINTAIN이 없습니다: 덤프가 테이블을 잠그지 못합니다"));
+                                "backup에 덤프에서 제외하는 테이블의 MAINTAIN이 없습니다: 덤프가 테이블을 잠그지 못합니다"));
                     }
                 });
         return violations;
@@ -616,7 +616,7 @@ public final class SchemaInspector {
         }
         if (role.get(0)[2]) {
             violations.add(new SchemaViolation(Rule.OPS_CAN_READ_RETAINED, ops,
-                    "ops가 pg_write_all_data를 갖고 있습니다: 보존 스키마까지 고칠 수 있습니다"));
+                    "ops가 pg_write_all_data를 갖고 있습니다: 보존 스키마까지 수정할 수 있습니다"));
         }
         jdbcClient.sql(OPS_MEMBER_OF_SQL)
                 .param("roles", List.of(roles.app(), roles.backup(), roles.migrator()))
@@ -699,7 +699,7 @@ public final class SchemaInspector {
                 .param("roles", List.of(roles.app(), roles.ops(), roles.backup()))
                 .query(result -> {
                     violations.add(new SchemaViolation(Rule.BACKUP_EXCLUSION_UNPROTECTED, table,
-                            result.getString("role") + "에 덤프에서 빼는 테이블 목록의 " + result.getString("privilege")
+                            result.getString("role") + "에 덤프에서 제외하는 테이블 목록의 " + result.getString("privilege")
                                     + " 권한이 있습니다"));
                 });
         Set<String> excluded = new LinkedHashSet<>();
@@ -708,10 +708,10 @@ public final class SchemaInspector {
                     String name = result.getString("schema_name") + "." + result.getString("table_name");
                     if (KaslSchema.KASL_RETAINED.equals(result.getString("schema_name"))) {
                         violations.add(new SchemaViolation(Rule.RETAINED_BACKUP_UNREADABLE, name,
-                                "보존 스키마의 테이블이 덤프에서 빼는 목록에 있습니다"));
+                                "보존 스키마의 테이블이 덤프에서 제외하는 목록에 있습니다"));
                     } else if (name.equals(table) || KaslSchema.KASL_AUDIT.equals(result.getString("schema_name"))) {
                         violations.add(new SchemaViolation(Rule.BACKUP_EXCLUSION_UNPROTECTED, name,
-                                "덤프에서 뺄 수 없는 테이블이 목록에 있습니다"));
+                                "덤프에서 제외할 수 없는 테이블이 목록에 있습니다"));
                     }
                     excluded.add(name);
                 });

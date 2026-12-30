@@ -192,7 +192,7 @@ class PgauditDbImageTest {
             assertThatThrownBy(() -> createCommand(containers).run(run.context(), List.of("build", "v1.4.0")))
                     .isInstanceOfSatisfying(DevToolException.class, e -> assertThat(e.exitCode()).isEqualTo(100))
                     .hasMessageContaining("postgresql-18-pgaudit")
-                    .hasMessageContaining("새 pgaudit 버전으로 바꾼 KASL 버전");
+                    .hasMessageContaining("새 pgaudit 버전으로 변경한 KASL 버전");
         }
 
         @Test
@@ -274,7 +274,7 @@ class PgauditDbImageTest {
             // When, Then
             assertThatThrownBy(() -> createCommand(createContainers()).run(run.context(),
                     List.of("verify", "demo-1.4.0.tar")))
-                    .hasMessage("오류: 파일의 체크섬이 기록과 다릅니다(옮기는 중에 깨졌거나 다른 파일입니다): ./demo-db-1.4.0.tar");
+                    .hasMessage("오류: 파일의 체크섬이 기록과 다릅니다(복사하는 중에 손상되었거나 다른 파일입니다): ./demo-db-1.4.0.tar");
         }
 
         @Test

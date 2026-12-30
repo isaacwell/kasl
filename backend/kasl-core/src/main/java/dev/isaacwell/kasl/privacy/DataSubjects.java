@@ -89,7 +89,7 @@ public class DataSubjects {
         for (DataSubjectKind kind : kinds()) {
             if (!types.add(kind.type())) {
                 throw new IllegalStateException("같은 이름의 정보주체 종류가 두 번 등록됐습니다: " + kind.type()
-                        + ". DataSubjectKind 빈마다 다른 이름을 쓰세요. member, form-submission, comment는 KASL이 쓰는 이름입니다");
+                        + ". DataSubjectKind 빈마다 다른 이름을 사용하세요. member, form-submission, comment는 KASL이 사용하는 이름입니다");
             }
             if (messages.getMessage(kind.labelKey(), null, null, KaslLocales.ADMIN_LOCALE) == null) {
                 throw new IllegalStateException("정보주체의 종류 " + kind.type() + "의 표시 이름이 문구 사전에 없습니다. "
@@ -97,7 +97,7 @@ public class DataSubjects {
             }
             verify(kind, "찾기(DataSubjectSearch)", () -> kind.search()
                     .verify());
-            verify(kind, "다시 보이기(DataSubjectSearch.describe)", () -> requireNone(kind.search()
+            verify(kind, "다시 표시(DataSubjectSearch.describe)", () -> requireNone(kind.search()
                     .describe(List.of(NO_ID))));
             verify(kind, "파기 확인(SubjectExistence)", () -> requireMissing(kind.existence()
                     .missing(List.of(NO_ID))));
@@ -113,8 +113,8 @@ public class DataSubjects {
             check.run();
         } catch (RuntimeException e) {
             throw new IllegalStateException(
-                    "정보주체의 종류 " + kind.type() + "의 " + part + "를 쓸 수 없습니다. DataSubjectKind를 만들 때 "
-                            + "넘긴 SQL이나 구현을 고치세요. " + e.getMessage(),
+                    "정보주체의 종류 " + kind.type() + "의 " + part + "를 사용할 수 없습니다. DataSubjectKind를 만들 때 "
+                            + "넘긴 SQL이나 구현을 수정하세요. " + e.getMessage(),
                     e);
         }
     }

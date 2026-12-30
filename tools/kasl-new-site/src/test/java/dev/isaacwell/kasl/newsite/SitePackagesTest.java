@@ -142,7 +142,7 @@ class SitePackagesTest {
                 } catch (NewSiteException e) {
                     String message = String.valueOf(e.getMessage());
                     if (!message.contains("IP 주소 모양") && !message.contains("100자까지") && !message.contains(
-                            "쓸 수 없습니다 (")) {
+                            "사용할 수 없습니다 (")) {
                         problems.add(domain + ": " + message);
                     }
                 }
@@ -167,9 +167,9 @@ class SitePackagesTest {
         }
 
         @ParameterizedTest
-        @CsvSource({"org._.site, 자바 예약어", "org.example.class, 자바 예약어", "org.var.site, 자바 예약어",
-                "org.con.site, Windows의 장치 이름", "org.com9.site, Windows의 장치 이름", "dev.isaacwell.kasl, 쓸 수 없습니다",
-                "dev.isaacwell.kasl.site, 쓸 수 없습니다", "java.site, 쓸 수 없습니다", "javax.site, 쓸 수 없습니다",
+        @CsvSource({"org._.site, Java에서 특별한 뜻", "org.example.class, Java에서 특별한 뜻", "org.var.site, Java에서 특별한 뜻",
+                "org.con.site, Windows의 장치 이름", "org.com9.site, Windows의 장치 이름", "dev.isaacwell.kasl, 사용할 수 없습니다",
+                "dev.isaacwell.kasl.site, 사용할 수 없습니다", "java.site, 사용할 수 없습니다", "javax.site, 사용할 수 없습니다",
                 "kr.1church, 패키지 이름 형식", "Kr.church, 패키지 이름 형식", "kr..church, 패키지 이름 형식",
                 "church, 패키지 이름 형식"})
         @DisplayName("예약어·Windows 장치 이름·프레임워크와 Java 표준 패키지·형식에 맞지 않는 이름은 거부한다(변환하지 않는다)")
@@ -184,7 +184,7 @@ class SitePackagesTest {
             // When, Then
             assertThat(SitePackages.packageError("church", true)).isNull();
             assertThat(SitePackages.packageError("javaapp", true)).isNull();
-            assertThat(SitePackages.packageError("java", true)).contains("쓸 수 없습니다");
+            assertThat(SitePackages.packageError("java", true)).contains("사용할 수 없습니다");
         }
     }
 }

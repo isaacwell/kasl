@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
  * @param basisKey
  *            참고 근거 목록의 메시지 키(줄마다 근거 하나, 화면은 접힌 목록으로 보인다). 없으면 {@code null}
  * @param inactiveKey
- *            이 사이트에서 폼이 다루는 기능을 쓰지 않을 때 폼 대신 보일 한 줄의 메시지 키(예: "방문자 AI가 꺼져 있습니다"). 쓰는 중이면 {@code null}
+ *            이 사이트에서 폼이 다루는 기능을 쓰지 않을 때 폼 대신 보일 한 줄의 메시지 키(예: "방문자 AI가 비활성화되어 있습니다"). 쓰는 중이면 {@code null}
  */
 public record SettingForm(String id, String titleKey, @Nullable String helpKey, @Nullable String basisKey,
         @Nullable String inactiveKey) {
@@ -44,7 +44,7 @@ public record SettingForm(String id, String titleKey, @Nullable String helpKey, 
     public SettingForm {
         if (!ID_PATTERN.matcher(id)
                 .matches()) {
-            throw new IllegalArgumentException("설정 폼 이름은 소문자·숫자와 붙임표만 쓸 수 있습니다: " + id);
+            throw new IllegalArgumentException("설정 폼 이름은 소문자·숫자와 붙임표만 사용할 수 있습니다: " + id);
         }
         if (titleKey.isBlank()) {
             throw new IllegalArgumentException("설정 폼의 제목 키가 비었습니다: " + id);

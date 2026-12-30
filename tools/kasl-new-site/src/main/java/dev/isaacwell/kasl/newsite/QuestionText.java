@@ -7,15 +7,17 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 import dev.isaacwell.kasl.newsite.SiteQuestion.Choice;
+import dev.isaacwell.kasl.newsite.SiteQuestion.Document;
 import dev.isaacwell.kasl.newsite.SiteQuestion.Input;
 import dev.isaacwell.kasl.newsite.SiteQuestion.Paragraph;
+import dev.isaacwell.kasl.newsite.SiteQuestion.ReasonExample;
 import dev.isaacwell.kasl.newsite.SiteQuestion.Section;
 import dev.isaacwell.kasl.newsite.SiteQuestion.SkipRule;
 import dev.isaacwell.kasl.newsite.text.GuideText;
 
 /**
- * 질문({@link SiteQuestion})을 명령줄의 글로 만든다: 물을 때의 화면, 빠진 답의 안내, 답변 파일 견본. 명령줄에만 맞는 말(Enter, {@code --yes}, "이 PC")은 이곳에서만
- * 붙인다.
+ * 명령줄용 질문({@link SiteQuestions#prompts})을 명령줄의 글로 만든다: 물을 때의 화면, 빠진 답의 안내, 답변 파일 견본. 명령줄에만 맞는 말(Enter, {@code --yes},
+ * "이 PC")은 이곳에서만 붙인다.
  */
 final class QuestionText {
 
@@ -23,7 +25,7 @@ final class QuestionText {
 
     private static final String LOCAL_RANDOM = "무작위 값은 이 PC에서 만듭니다.";
 
-    private static final String SUGGESTED = ". 대화형에서 비워 두면 KASL이 제안하는 글을 씁니다";
+    private static final String SUGGESTED = ". 대화형에서 비워 두면 KASL이 제안하는 글을 사용합니다";
 
     /** 설명 끝에 더하는, 명령줄에서 답하는 방법. */
     private static final Map<String, String> NOTES = Map.of(SiteQuestions.ADMIN_PATH, LOCAL_RANDOM,
@@ -32,7 +34,8 @@ final class QuestionText {
 
     /** 받는 값의 줄에 더하는 글. */
     private static final Map<String, String> VALUE_NOTES = Map.of(SiteQuestions.LEGAL_RECORDS_RETENTION_REASON,
-            SUGGESTED, SiteQuestions.LEGAL_REVIEW_RECORDS_RETENTION_REASON, SUGGESTED);
+            SUGGESTED, SiteQuestions.LEGAL_REVIEW_RECORDS_RETENTION_REASON,
+            ". " + SiteQuestions.RECOMMENDED_RECORD_YEARS + "년이면 대화형에서 비워 둘 때 KASL이 제안하는 글을 사용합니다");
 
     private static final String SALES_CONDITION = SiteQuestions.LEGAL_SALES_KINDS + "가 " + SiteQuestions.NONE
             + "이면 주지 않습니다";
@@ -49,7 +52,7 @@ final class QuestionText {
             SiteQuestions.INFRA + "=" + SiteQuestions.INFRA_RECOMMENDED + "면 " + SiteQuestions.RECOMMENDED_BACKUP_DAYS
                     + "만 됩니다(비워 두면 " + SiteQuestions.RECOMMENDED_BACKUP_DAYS + "으로 정해집니다)",
             SiteQuestions.LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS,
-            SiteQuestions.LEGAL_RECORDS_RETENTION_YEARS + "의 해 × 12 이하여야 합니다. 신고 모듈을 쓰지 않아 지금 정하지 않으면 "
+            SiteQuestions.LEGAL_RECORDS_RETENTION_YEARS + "(년) × 12 이하여야 합니다. 신고 모듈을 사용하지 않아 지금 정하지 않으면 "
                     + SiteQuestions.LATER,
             SiteQuestions.LEGAL_REQUEST_DOCUMENTS_RETENTION_REASON,
             SiteQuestions.LEGAL_REQUEST_DOCUMENTS_RETENTION_MONTHS + "가 " + SiteQuestions.LATER + "면 주지 않습니다");
@@ -60,7 +63,10 @@ final class QuestionText {
     /** 질문을 물을 때 보이는 글: 제목, 설명, 받는 값. 화면 너비에 맞춰 나눴다. */
     static String help(SiteQuestion question) {
         List<String> lines = new ArrayList<>();
-        lines.add(title(question));
+        addTitle(lines, question);
+        if (question.notice() != null) {
+            addSection(lines, question.notice());
+        }
         boolean described = false;
         for (Section section : question.sections()) {
             if (section.kind() == Section.Kind.EFFECT && !described) {
@@ -71,6 +77,13 @@ final class QuestionText {
         }
         if (!described) {
             addDescriptions(lines, question);
+        }
+        for (ReasonExample example : question.reasonExamples()) {
+            lines.add(INDENT + "예시(" + example.months() + "개월 이상일 때): " + example.reason());
+        }
+        Document document = question.document();
+        if (document != null) {
+            lines.add(INDENT + "자세한 설명: KASL 문서 " + document.path() + "의 \"" + document.heading() + "\"");
         }
         String note = NOTES.get(question.name());
         if (note != null) {
@@ -83,7 +96,7 @@ final class QuestionText {
     /** 빠진 답을 알릴 때의 요약: 제목과 받는 값. 설명이 한두 줄뿐인 질문은 설명도 넣는다. */
     static String brief(SiteQuestion question) {
         List<String> lines = new ArrayList<>();
-        lines.add(title(question));
+        addTitle(lines, question);
         if (question.label() == null && question.sections()
                 .stream()
                 .allMatch(section -> section.heading() == null)) {
@@ -102,6 +115,18 @@ final class QuestionText {
                 .toList());
     }
 
+    /** 제목. 짧은 글은 제목 뒤의 괄호에 넣고, 문장이면 바로 아래 줄에 둔다. */
+    private static void addTitle(List<String> lines, SiteQuestion question) {
+        lines.add(title(question));
+        if (isSentence(question.hint())) {
+            lines.add(INDENT + question.hint());
+        }
+    }
+
+    private static boolean isSentence(@Nullable String hint) {
+        return hint != null && hint.endsWith(".");
+    }
+
     private static String title(SiteQuestion question) {
         StringBuilder title = new StringBuilder();
         if (question.label() != null) {
@@ -111,7 +136,7 @@ final class QuestionText {
         }
         title.append(question.title());
         List<String> notes = new ArrayList<>();
-        if (question.hint() != null) {
+        if (question.hint() != null && !isSentence(question.hint())) {
             notes.add(question.hint());
         }
         SkipRule skip = question.skipRule();
@@ -208,8 +233,8 @@ final class QuestionText {
         }
         text.append("\n\n예: ")
                 .append(String.join(" ", sets))
-                .append(interactive ? "\n" : "\n질문마다의 자세한 설명은 --yes 없이 실행하면(대화형) 보이고, ")
-                .append("모든 질문의 설명·값·기본값을 답변 파일 견본으로 받으려면 ")
+                .append(interactive ? "\n" : "\n질문마다의 자세한 설명은 --yes 없이 실행하면(대화형) 표시되고, ")
+                .append("모든 질문의 설명·값·기본값을 답변 파일 샘플로 받으려면 ")
                 .append(NewSiteCli.ANSWERS_TEMPLATE)
                 .append(" <파일>(채운 뒤 --answers <파일>)");
         return text.toString();
@@ -218,15 +243,15 @@ final class QuestionText {
     /** 답변 파일 견본({@link SiteQuestions#answersTemplate}). */
     static String answersTemplate() {
         StringBuilder text = new StringBuilder();
-        text.append("# 새 사이트 생성기의 답변 파일 견본 (UTF-8, 한 줄에 이름=값. #으로 시작하는 줄과 빈 줄은 읽지 않습니다)\n")
-                .append("# 사용법: 줄 맨 앞의 #을 지우고 값을 채운 뒤 --answers <이 파일> --yes로 만듭니다. #으로 남긴 값은 기본값을 씁니다.\n")
+        text.append("# 새 사이트 생성기의 답변 파일 샘플 (UTF-8, 한 줄에 이름=값. #으로 시작하는 줄과 빈 줄은 읽지 않습니다)\n")
+                .append("# 사용법: 줄 맨 앞의 #을 삭제하고 값을 채운 뒤 --answers <이 파일> --yes로 만듭니다. #으로 남긴 값은 기본값을 사용합니다.\n")
                 .append("# (필수)가 붙은 값은 기본값이 없어 꼭 채웁니다. 관리자 주소와 첫 관리자 아이디는 비워 두면 이 PC에서 무작위로 만듭니다.\n")
                 .append("# ")
                 .append(SiteQuestions.PACKAGE_NAME)
-                .append(": 묻지 않습니다. 본 사이트 도메인의 역순으로 만듭니다(예: myorg.or.kr → kr.or.myorg). 바꾸려면 ")
+                .append(": 묻지 않습니다. 본 사이트 도메인의 역순으로 만듭니다(예: myorg.or.kr → kr.or.myorg). 변경하려면 ")
                 .append(SiteQuestions.PACKAGE_NAME)
-                .append("=… 줄을 더합니다.\n");
-        for (SiteQuestion question : SiteQuestions.all()) {
+                .append("=… 줄을 추가합니다.\n");
+        for (SiteQuestion question : SiteQuestions.prompts()) {
             // 꼭 답하는 값은 제안을 채우지 않는다: 권장값은 설명에만 둔다
             String fallback = question.required()
                     ? null

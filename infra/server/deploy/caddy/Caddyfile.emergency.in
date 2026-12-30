@@ -18,9 +18,22 @@
 		}
 		max_header_size 16KB
 	}
+	# 방문자의 쿼리, IP, 헤더를 journald에 남기지 않는다(Caddyfile.in의 같은 설정과 이유가 같다)
 	log {
 		output stderr
-		format json
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.* ""
+				request>headers delete
+				request>tls delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				resp_headers delete
+				user_id delete
+			}
+		}
 		level WARN
 	}
 }
@@ -88,6 +101,28 @@
 	}
 }
 
+# 정적 파일의 압축은 평소 구성(Caddyfile.in)의 compress_static과 같다. 화면(HTML)과 API 응답은 압축하지 않는다. 한쪽을 고치면 함께 고친다
+(compress_static) {
+	@static_file {
+		method GET HEAD
+		path *.js *.mjs *.css *.svg *.txt *.webmanifest
+		not path /api/*
+	}
+	encode @static_file {
+		zstd
+		gzip
+		match {
+			status 200
+			header Content-Type text/css*
+			header Content-Type text/javascript*
+			header Content-Type application/javascript*
+			header Content-Type image/svg+xml*
+			header Content-Type text/plain*
+			header Content-Type application/manifest+json*
+		}
+	}
+}
+
 @SITE_DOMAIN@, www.@SITE_DOMAIN@, @MEDIA_DOMAIN@ {
 	bind fd/4 {
 		protocols h1 h2
@@ -115,6 +150,7 @@
 
 	handle {
 		import body_limits
+		import compress_static
 		reverse_proxy @SITE@-app:8080 {
 			# 방문자가 보낸 값을 버리고 연결 주소로 덮어쓴다
 			header_up CF-Connecting-IP {remote_host}

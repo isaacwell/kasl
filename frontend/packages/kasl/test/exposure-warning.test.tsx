@@ -58,12 +58,12 @@ describe('ExposureHiddenNotice', () => {
       '본문: 주민등록번호 1건',
     ]);
     expect(container.textContent).toContain('지금은 작성자만 볼 수 있습니다.');
-    expect(container.textContent).toContain('고친 글은 관리자가 확인한 뒤 다시 보입니다.');
+    expect(container.textContent).toContain('수정한 글은 관리자가 확인한 뒤 다시 표시됩니다.');
   });
 
   it('작성자가 고친 뒤에는 관리자가 확인하고 있다고 알린다', () => {
     const { container } = render(<ExposureHiddenNotice found={found} authorEdited />);
 
-    expect(container.textContent).toContain('고친 글을 관리자가 확인하고 있습니다.');
+    expect(container.textContent).toContain('수정한 글을 관리자가 확인하고 있습니다.');
   });
 });

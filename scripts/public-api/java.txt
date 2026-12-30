@@ -673,6 +673,9 @@ kasl-board dev.isaacwell.kasl.board.BoardFeature#POST_TYPE:java.lang.String stat
 kasl-board dev.isaacwell.kasl.board.BoardFeature#REDIRECT_SOURCE:java.lang.String static final
 kasl-board dev.isaacwell.kasl.board.BoardFeature#SETTINGS_MENU:java.lang.String static final
 kasl-board dev.isaacwell.kasl.board.BoardFeature#SLUG_PATTERN:java.lang.String static final
+kasl-board dev.isaacwell.kasl.board.BoardFeature#postsApiPath(java.lang.String):java.lang.String static
+kasl-board dev.isaacwell.kasl.board.BoardPosts interface
+kasl-board dev.isaacwell.kasl.board.BoardPosts#findPublished(java.lang.String,java.util.Locale,dev.isaacwell.kasl.core.PageRequestParams):dev.isaacwell.kasl.core.PageResponse<dev.isaacwell.kasl.board.BoardDtos.BoardPostSummary> abstract
 kasl-board dev.isaacwell.kasl.board.BoardService class
 kasl-board dev.isaacwell.kasl.board.BoardService#findAll():java.util.List<dev.isaacwell.kasl.board.BoardDtos.BoardAdminView>
 kasl-board dev.isaacwell.kasl.board.BoardService#findAllPublic(java.util.Locale):java.util.List<dev.isaacwell.kasl.board.BoardDtos.BoardView>
@@ -1128,7 +1131,10 @@ kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#ELECTION_OBJECTION_DA
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#ELECTION_OFFENCE_PRESCRIPTION:java.time.Period static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#FINE_IMPOSITION_LIMITATION:java.time.Period static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#ILLEGAL_FILMING_RESULT_NOTICE_DAYS:int static final
+kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INCIDENT_RELIEF_MAX_EXTENSION:java.time.Period static final
+kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INCIDENT_RELIEF_SUBMISSION_DEADLINE:java.time.Period static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INCIDENT_REPORT_DEADLINE:java.time.Duration static final
+kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INCIDENT_USER_NOTICE_MIN_OUTAGE:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INSTALLMENT_MIN_MONTHS:int static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INSTALLMENT_MIN_PAYMENTS:int static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INSTALLMENT_WITHDRAWAL_DAYS:int static final
@@ -1227,6 +1233,10 @@ kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#LOGIN_LOCK_DURATION:jav
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#MEMBER_PASSWORD_MIN_LENGTH:int static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#MEMBER_SESSION_IDLE_TIMEOUT:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#PASSWORD_MAX_LENGTH:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#PUBLIC_WRITE_MAX_BODY_KB:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#PUBLIC_WRITE_MAX_DAILY:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#PUBLIC_WRITE_MAX_PER_MINUTE:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#PUBLIC_WRITE_MAX_WINDOW_MINUTES:int static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#SESSION_IDLE_TIMEOUT:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#SESSION_MAX_LIFETIME:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.core.ApiException class abstract extends:java.lang.RuntimeException
@@ -1327,6 +1337,9 @@ kasl-core dev.isaacwell.kasl.core.Sortable interface
 kasl-core dev.isaacwell.kasl.core.Sortable#changeSortOrder(int):void abstract
 kasl-core dev.isaacwell.kasl.core.Sortable#getId():java.lang.Long abstract
 kasl-core dev.isaacwell.kasl.core.Sortable#getSortOrder():int abstract
+kasl-core dev.isaacwell.kasl.core.TextInputs class final
+kasl-core dev.isaacwell.kasl.core.TextInputs#isMultiline(java.lang.String):boolean static
+kasl-core dev.isaacwell.kasl.core.TextInputs#isSingleLine(java.lang.String):boolean static
 kasl-core dev.isaacwell.kasl.db.DbRoles record
 kasl-core dev.isaacwell.kasl.db.DbRoles#<init>(java.lang.String)
 kasl-core dev.isaacwell.kasl.db.DbRoles#APP_PLACEHOLDER:java.lang.String static final
@@ -1923,6 +1936,9 @@ kasl-core dev.isaacwell.kasl.files.MediaUrls.SignedUrl#url():java.lang.String
 kasl-core dev.isaacwell.kasl.files.MediaUrls.SignedUrl#url:java.lang.String component
 kasl-core dev.isaacwell.kasl.files.OgImage record
 kasl-core dev.isaacwell.kasl.files.OgImage#<init>(java.lang.String,int,int,boolean)
+kasl-core dev.isaacwell.kasl.files.OgImage#<init>(java.lang.String,int,int,boolean,java.lang.String)
+kasl-core dev.isaacwell.kasl.files.OgImage#alt():java.lang.String
+kasl-core dev.isaacwell.kasl.files.OgImage#alt:java.lang.String component
 kasl-core dev.isaacwell.kasl.files.OgImage#cropped():boolean
 kasl-core dev.isaacwell.kasl.files.OgImage#cropped:boolean component
 kasl-core dev.isaacwell.kasl.files.OgImage#height():int
@@ -2075,12 +2091,14 @@ kasl-core dev.isaacwell.kasl.forms.ContractCategory#RESERVATION constant
 kasl-core dev.isaacwell.kasl.forms.ContractCategory#USER_COMPLAINT constant
 kasl-core dev.isaacwell.kasl.forms.FormField record
 kasl-core dev.isaacwell.kasl.forms.FormField#<init>(java.lang.String,dev.isaacwell.kasl.forms.FormFieldType,java.lang.String,boolean,boolean,int,java.util.List<dev.isaacwell.kasl.forms.FormField.FormOption>,boolean,java.lang.String)
+kasl-core dev.isaacwell.kasl.forms.FormField#<init>(java.lang.String,dev.isaacwell.kasl.forms.FormFieldType,java.lang.String,boolean,boolean,int,java.util.List<dev.isaacwell.kasl.forms.FormField.FormOption>,boolean,java.lang.String,java.lang.String,java.lang.String)
 kasl-core dev.isaacwell.kasl.forms.FormField#DEFAULT_MAX_LENGTH:int static final
 kasl-core dev.isaacwell.kasl.forms.FormField#DEFAULT_MULTILINE_MAX_LENGTH:int static final
 kasl-core dev.isaacwell.kasl.forms.FormField#asListColumn():dev.isaacwell.kasl.forms.FormField
 kasl-core dev.isaacwell.kasl.forms.FormField#asPersonalData():dev.isaacwell.kasl.forms.FormField
 kasl-core dev.isaacwell.kasl.forms.FormField#asRequired():dev.isaacwell.kasl.forms.FormField
 kasl-core dev.isaacwell.kasl.forms.FormField#checkbox(java.lang.String,java.lang.String):dev.isaacwell.kasl.forms.FormField static
+kasl-core dev.isaacwell.kasl.forms.FormField#date(java.lang.String,java.lang.String):dev.isaacwell.kasl.forms.FormField static
 kasl-core dev.isaacwell.kasl.forms.FormField#email(java.lang.String,java.lang.String):dev.isaacwell.kasl.forms.FormField static
 kasl-core dev.isaacwell.kasl.forms.FormField#helpKey():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormField#helpKey:java.lang.String component
@@ -2088,11 +2106,16 @@ kasl-core dev.isaacwell.kasl.forms.FormField#labelKey():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormField#labelKey:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormField#listColumn():boolean
 kasl-core dev.isaacwell.kasl.forms.FormField#listColumn:boolean component
+kasl-core dev.isaacwell.kasl.forms.FormField#max():java.lang.String
+kasl-core dev.isaacwell.kasl.forms.FormField#max:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormField#maxLength():int
 kasl-core dev.isaacwell.kasl.forms.FormField#maxLength:int component
+kasl-core dev.isaacwell.kasl.forms.FormField#min():java.lang.String
+kasl-core dev.isaacwell.kasl.forms.FormField#min:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormField#multiline(java.lang.String,java.lang.String):dev.isaacwell.kasl.forms.FormField static
 kasl-core dev.isaacwell.kasl.forms.FormField#name():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormField#name:java.lang.String component
+kasl-core dev.isaacwell.kasl.forms.FormField#number(java.lang.String,java.lang.String):dev.isaacwell.kasl.forms.FormField static
 kasl-core dev.isaacwell.kasl.forms.FormField#options():java.util.List<dev.isaacwell.kasl.forms.FormField.FormOption>
 kasl-core dev.isaacwell.kasl.forms.FormField#options:java.util.List<dev.isaacwell.kasl.forms.FormField.FormOption> component
 kasl-core dev.isaacwell.kasl.forms.FormField#personalData():boolean
@@ -2105,7 +2128,11 @@ kasl-core dev.isaacwell.kasl.forms.FormField#text(java.lang.String,java.lang.Str
 kasl-core dev.isaacwell.kasl.forms.FormField#type():dev.isaacwell.kasl.forms.FormFieldType
 kasl-core dev.isaacwell.kasl.forms.FormField#type:dev.isaacwell.kasl.forms.FormFieldType component
 kasl-core dev.isaacwell.kasl.forms.FormField#withHelp(java.lang.String):dev.isaacwell.kasl.forms.FormField
+kasl-core dev.isaacwell.kasl.forms.FormField#withMax(java.time.LocalDate):dev.isaacwell.kasl.forms.FormField
+kasl-core dev.isaacwell.kasl.forms.FormField#withMax(long):dev.isaacwell.kasl.forms.FormField
 kasl-core dev.isaacwell.kasl.forms.FormField#withMaxLength(int):dev.isaacwell.kasl.forms.FormField
+kasl-core dev.isaacwell.kasl.forms.FormField#withMin(java.time.LocalDate):dev.isaacwell.kasl.forms.FormField
+kasl-core dev.isaacwell.kasl.forms.FormField#withMin(long):dev.isaacwell.kasl.forms.FormField
 kasl-core dev.isaacwell.kasl.forms.FormField.FormOption record
 kasl-core dev.isaacwell.kasl.forms.FormField.FormOption#<init>(java.lang.String,java.lang.String)
 kasl-core dev.isaacwell.kasl.forms.FormField.FormOption#labelKey():java.lang.String
@@ -2114,8 +2141,10 @@ kasl-core dev.isaacwell.kasl.forms.FormField.FormOption#value():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormField.FormOption#value:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormFieldType enum
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#CHECKBOX constant
+kasl-core dev.isaacwell.kasl.forms.FormFieldType#DATE constant
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#EMAIL constant
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#MULTILINE constant
+kasl-core dev.isaacwell.kasl.forms.FormFieldType#NUMBER constant
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#PHONE constant
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#SELECT constant
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#TEXT constant
@@ -2124,12 +2153,17 @@ kasl-core dev.isaacwell.kasl.forms.FormSubmissions#describe(java.lang.String,jav
 kasl-core dev.isaacwell.kasl.forms.FormViews class final
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField record
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#<init>(java.lang.String,dev.isaacwell.kasl.forms.FormFieldType,java.lang.String,boolean,int,java.util.List<dev.isaacwell.kasl.forms.FormViews.PublicFormOption>,java.lang.String)
+kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#<init>(java.lang.String,dev.isaacwell.kasl.forms.FormFieldType,java.lang.String,boolean,int,java.util.List<dev.isaacwell.kasl.forms.FormViews.PublicFormOption>,java.lang.String,java.lang.String,java.lang.String)
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#help():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#help:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#label():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#label:java.lang.String component
+kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#max():java.lang.String
+kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#max:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#maxLength():int
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#maxLength:int component
+kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#min():java.lang.String
+kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#min:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#name():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#name:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#options():java.util.List<dev.isaacwell.kasl.forms.FormViews.PublicFormOption>
@@ -2248,6 +2282,21 @@ kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#preContract():dev.isaacwel
 kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#purpose(java.lang.String):dev.isaacwell.kasl.forms.PublicForm.Builder
 kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#replyable():dev.isaacwell.kasl.forms.PublicForm.Builder
 kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#retention(java.time.Period):dev.isaacwell.kasl.forms.PublicForm.Builder
+kasl-core dev.isaacwell.kasl.forms.PublicFormHandler interface
+kasl-core dev.isaacwell.kasl.forms.PublicFormHandler#form():java.lang.String abstract
+kasl-core dev.isaacwell.kasl.forms.PublicFormHandler#handle(dev.isaacwell.kasl.forms.PublicFormSubmission):void abstract
+kasl-core dev.isaacwell.kasl.forms.PublicFormHandler#of(java.lang.String,java.util.function.Consumer<dev.isaacwell.kasl.forms.PublicFormSubmission>):dev.isaacwell.kasl.forms.PublicFormHandler static
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission class final
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#<init>(dev.isaacwell.kasl.forms.PublicForm,long,java.util.Locale,java.time.Instant,java.util.Map<java.lang.String,java.lang.Object>)
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#checked(java.lang.String):boolean
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#date(java.lang.String):java.time.LocalDate
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#form():java.lang.String
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#id():long
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#locale():java.util.Locale
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#number(java.lang.String):java.lang.Long
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#receivedAt():java.time.Instant
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#rejected(java.lang.String,java.lang.String,java.lang.Object...):dev.isaacwell.kasl.core.InvalidInputException
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#value(java.lang.String):java.lang.String
 kasl-core dev.isaacwell.kasl.forms.TransferBasis enum
 kasl-core dev.isaacwell.kasl.forms.TransferBasis#CONSENT constant
 kasl-core dev.isaacwell.kasl.forms.TransferBasis#CONTRACT constant
@@ -2434,6 +2483,9 @@ kasl-core dev.isaacwell.kasl.legal.PreventiveMeasureOperator enum
 kasl-core dev.isaacwell.kasl.legal.PreventiveMeasureOperator#NO constant
 kasl-core dev.isaacwell.kasl.legal.PreventiveMeasureOperator#YES constant
 kasl-core dev.isaacwell.kasl.legal.PreventiveMeasureOperator#enforced():boolean
+kasl-core dev.isaacwell.kasl.legal.ProviderAnswersConflict enum
+kasl-core dev.isaacwell.kasl.legal.ProviderAnswersConflict#COMMERCIAL constant
+kasl-core dev.isaacwell.kasl.legal.ProviderAnswersConflict#TELECOM constant
 kasl-core dev.isaacwell.kasl.legal.RecurringPayment enum
 kasl-core dev.isaacwell.kasl.legal.RecurringPayment#NONE constant
 kasl-core dev.isaacwell.kasl.legal.RecurringPayment#PERIOD_END_OR_REFUND constant
@@ -2586,6 +2638,7 @@ kasl-core dev.isaacwell.kasl.policy.PolicyFactProvider#facts():java.util.List<de
 kasl-core dev.isaacwell.kasl.policy.PolicyFacts class final
 kasl-core dev.isaacwell.kasl.policy.PolicyFacts#<init>(java.util.List<dev.isaacwell.kasl.policy.PolicyFactProvider>)
 kasl-core dev.isaacwell.kasl.policy.PolicyFacts#current():java.util.SortedMap<java.lang.String,java.lang.String>
+kasl-core dev.isaacwell.kasl.policy.PolicyFacts#reusing(java.util.function.Supplier<T>):T <T>
 kasl-core dev.isaacwell.kasl.policy.PolicyKind enum
 kasl-core dev.isaacwell.kasl.policy.PolicyKind#CHILD_PRIVACY constant
 kasl-core dev.isaacwell.kasl.policy.PolicyKind#INTERNAL_PLAN constant
@@ -2611,6 +2664,7 @@ kasl-core dev.isaacwell.kasl.popupzone.PopupZone#IMAGE_ROLE:java.lang.String sta
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#PUBLIC_API:java.lang.String static final
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#TYPE:java.lang.String static final
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#active(java.util.Locale,dev.isaacwell.kasl.popupzone.PopupZonePlacement):java.util.List<dev.isaacwell.kasl.popupzone.PopupZoneCard>
+kasl-core dev.isaacwell.kasl.popupzone.PopupZone#addTo(dev.isaacwell.kasl.web.PublicPage,dev.isaacwell.kasl.web.PublicPageRequest,dev.isaacwell.kasl.popupzone.PopupZonePlacement):dev.isaacwell.kasl.web.PublicPage
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#create(dev.isaacwell.kasl.auth.AdminPrincipal,dev.isaacwell.kasl.popupzone.PopupZoneItemRequest):dev.isaacwell.kasl.popupzone.PopupZoneItemView
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#delete(long):void
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#findAll():java.util.List<dev.isaacwell.kasl.popupzone.PopupZoneItemView>
@@ -3603,6 +3657,16 @@ kasl-core dev.isaacwell.kasl.security.PermissionAction#DELETE constant
 kasl-core dev.isaacwell.kasl.security.PermissionAction#EXPORT constant
 kasl-core dev.isaacwell.kasl.security.PermissionAction#UPDATE constant
 kasl-core dev.isaacwell.kasl.security.PermissionAction#VIEW constant
+kasl-core dev.isaacwell.kasl.security.PublicWrite annotation
+kasl-core dev.isaacwell.kasl.security.PublicWrite#dailyLimit():int abstract
+kasl-core dev.isaacwell.kasl.security.PublicWrite#data():dev.isaacwell.kasl.security.PublicWriteData abstract
+kasl-core dev.isaacwell.kasl.security.PublicWrite#kind():java.lang.String abstract
+kasl-core dev.isaacwell.kasl.security.PublicWrite#limit():int abstract
+kasl-core dev.isaacwell.kasl.security.PublicWrite#maxBodyKb():int default
+kasl-core dev.isaacwell.kasl.security.PublicWrite#windowMinutes():int abstract
+kasl-core dev.isaacwell.kasl.security.PublicWriteData enum
+kasl-core dev.isaacwell.kasl.security.PublicWriteData#NOT_STORED constant
+kasl-core dev.isaacwell.kasl.security.PublicWriteData#NO_PERSONAL_DATA constant
 kasl-core dev.isaacwell.kasl.security.RateLimitExceededException class extends:dev.isaacwell.kasl.core.ApiException
 kasl-core dev.isaacwell.kasl.security.RateLimitExceededException#<init>(dev.isaacwell.kasl.security.RateLimitResult)
 kasl-core dev.isaacwell.kasl.security.RateLimitExceededException#<init>(dev.isaacwell.kasl.security.RateLimitResult,java.lang.String,java.lang.Object...)
@@ -4015,16 +4079,19 @@ kasl-core dev.isaacwell.kasl.web.PageMeta#withPaging():dev.isaacwell.kasl.web.Pa
 kasl-core dev.isaacwell.kasl.web.PageMeta#withSearch(java.lang.String):dev.isaacwell.kasl.web.PageMeta
 kasl-core dev.isaacwell.kasl.web.PageMeta#withTitle(java.lang.String):dev.isaacwell.kasl.web.PageMeta
 kasl-core dev.isaacwell.kasl.web.PublicPage record
-kasl-core dev.isaacwell.kasl.web.PublicPage#<init>(dev.isaacwell.kasl.web.PageMeta,dev.isaacwell.kasl.web.PageBody,java.util.List<dev.isaacwell.kasl.web.InitialData>)
+kasl-core dev.isaacwell.kasl.web.PublicPage#<init>(dev.isaacwell.kasl.web.PageMeta,dev.isaacwell.kasl.web.PageBody,java.util.List<dev.isaacwell.kasl.web.InitialData>,java.util.Set<java.lang.String>)
 kasl-core dev.isaacwell.kasl.web.PublicPage#body():dev.isaacwell.kasl.web.PageBody
 kasl-core dev.isaacwell.kasl.web.PublicPage#body:dev.isaacwell.kasl.web.PageBody component
 kasl-core dev.isaacwell.kasl.web.PublicPage#dataOnly():dev.isaacwell.kasl.web.PublicPage static
+kasl-core dev.isaacwell.kasl.web.PublicPage#flags():java.util.Set<java.lang.String>
+kasl-core dev.isaacwell.kasl.web.PublicPage#flags:java.util.Set<java.lang.String> component
 kasl-core dev.isaacwell.kasl.web.PublicPage#initialData():java.util.List<dev.isaacwell.kasl.web.InitialData>
 kasl-core dev.isaacwell.kasl.web.PublicPage#initialData:java.util.List<dev.isaacwell.kasl.web.InitialData> component
 kasl-core dev.isaacwell.kasl.web.PublicPage#meta():dev.isaacwell.kasl.web.PageMeta
 kasl-core dev.isaacwell.kasl.web.PublicPage#meta:dev.isaacwell.kasl.web.PageMeta component
 kasl-core dev.isaacwell.kasl.web.PublicPage#of(dev.isaacwell.kasl.web.PageMeta,dev.isaacwell.kasl.web.PageBody):dev.isaacwell.kasl.web.PublicPage static
 kasl-core dev.isaacwell.kasl.web.PublicPage#withData(java.lang.String,java.lang.Object):dev.isaacwell.kasl.web.PublicPage
+kasl-core dev.isaacwell.kasl.web.PublicPage#withFlag(java.lang.String):dev.isaacwell.kasl.web.PublicPage
 kasl-core dev.isaacwell.kasl.web.PublicPageProvider interface
 kasl-core dev.isaacwell.kasl.web.PublicPageProvider#page(dev.isaacwell.kasl.web.PublicPageRequest):java.util.Optional<dev.isaacwell.kasl.web.PublicPage> abstract
 kasl-core dev.isaacwell.kasl.web.PublicPageProvider#patterns():java.util.List<java.lang.String> abstract
@@ -4228,6 +4295,7 @@ kasl-member dev.isaacwell.kasl.member.MemberFeature#USAGE_NOTICE_PAGE:java.lang.
 kasl-member dev.isaacwell.kasl.member.MemberFeature#subjectRef(long):java.lang.String static
 kasl-member dev.isaacwell.kasl.member.MemberField annotation
 kasl-member dev.isaacwell.kasl.member.MemberField#label():java.lang.String abstract
+kasl-member dev.isaacwell.kasl.member.MemberField#multiline():boolean default
 kasl-member dev.isaacwell.kasl.member.MemberField#value():dev.isaacwell.kasl.member.MemberFieldClass abstract
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass enum
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass#GENERAL constant
@@ -4235,6 +4303,7 @@ kasl-member dev.isaacwell.kasl.member.MemberFieldClass#SENSITIVE constant
 kasl-member dev.isaacwell.kasl.member.MemberLookup interface
 kasl-member dev.isaacwell.kasl.member.MemberLookup#contact(long):java.util.Optional<dev.isaacwell.kasl.member.MemberContact> abstract
 kasl-member dev.isaacwell.kasl.member.MemberLookup#joinedAt(long):java.util.Optional<java.time.Instant> abstract
+kasl-member dev.isaacwell.kasl.member.MemberLookup#nicknames(java.util.Collection<java.lang.Long>):java.util.Map<java.lang.Long,java.lang.String> abstract
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages class final extends:dev.isaacwell.kasl.web.PublicPageProvider
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages#of(java.lang.String...):dev.isaacwell.kasl.member.MemberOnlyPages static
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages#optional():dev.isaacwell.kasl.member.MemberOnlyPages
@@ -4590,6 +4659,8 @@ kasl-test dev.isaacwell.kasl.test.KaslIntegrationTest annotation
 kasl-test dev.isaacwell.kasl.test.KaslIntegrationTest#classes():java.lang.Class<?>[] default
 kasl-test dev.isaacwell.kasl.test.KaslIntegrationTest#properties():java.lang.String[] default
 kasl-test dev.isaacwell.kasl.test.KaslIntegrationTest#webEnvironment():org.springframework.boot.test.context.SpringBootTest.WebEnvironment default
+kasl-test dev.isaacwell.kasl.test.KaslOpsModeStartup class final
+kasl-test dev.isaacwell.kasl.test.KaslOpsModeStartup#findProblems(org.springframework.context.ApplicationContext):java.util.List<java.lang.String> static
 kasl-test dev.isaacwell.kasl.test.KaslPostgres class final
 kasl-test dev.isaacwell.kasl.test.KaslPostgres#DEFAULT_DATABASE:java.lang.String static final
 kasl-test dev.isaacwell.kasl.test.KaslPostgres#backupPassword():java.lang.String

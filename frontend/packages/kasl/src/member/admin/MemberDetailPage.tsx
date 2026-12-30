@@ -40,6 +40,8 @@ import {
   memberUrl,
   useMemberAdminApi,
 } from './api.ts';
+import { extensionText } from './extension-text.ts';
+import { MemberSiteSections } from './MemberSiteSections.tsx';
 import { MemberStatusBadge, QueryFailed, Row, Section } from './parts.tsx';
 import {
   MemberTermsCancelAction,
@@ -804,14 +806,16 @@ function Detail({ member, extensions, reload }: DetailProps) {
                     <dl className="flex flex-col gap-2">
                       {extensions.flatMap((extension) =>
                         extension.fields.map((field) => {
+                          const unreadable = member.unreadableExtensions.includes(extension.key);
                           const value = member.extensions[extension.key]?.[field.name] ?? null;
                           return (
                             <Row key={`${extension.key}.${field.name}`} label={field.label}>
-                              {value === null || value === ''
-                                ? t('kasl.members.none')
-                                : typeof value === 'string'
-                                  ? value
-                                  : JSON.stringify(value)}
+                              {/* 여러 줄 글의 줄바꿈을 그대로 보인다 */}
+                              <span className="whitespace-pre-line">
+                                {unreadable
+                                  ? t('kasl.members.extension.unreadable')
+                                  : extensionText(field, value, locale, t)}
+                              </span>
                               {field.sensitive && (
                                 <StatusBadge tone="warning">
                                   {t('kasl.members.sensitive')}
@@ -824,6 +828,7 @@ function Detail({ member, extensions, reload }: DetailProps) {
                     </dl>
                   </Section>
                 )}
+                <MemberSiteSections memberId={member.id} />
               </>
             ),
           },

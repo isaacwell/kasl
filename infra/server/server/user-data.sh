@@ -26,7 +26,7 @@ if [[ ! "$FIRST_OPERATOR" =~ ^[a-z][a-z0-9-]{1,30}$ ]]; then
     problem="FIRST_OPERATOR는 영문 소문자로 시작하고 소문자·숫자·-로 2~31자여야 합니다"
 elif [[ " root kasl rescue ubuntu ssm-user op ops admin operator operators team dev " == *" $FIRST_OPERATOR "* ]] ||
     getent passwd "$FIRST_OPERATOR" >/dev/null || getent group "$FIRST_OPERATOR" >/dev/null; then
-    [[ -e /etc/ssh/kasl-keys/$FIRST_OPERATOR ]] || problem="FIRST_OPERATOR로 쓸 수 없는 이름입니다(이미 있거나 여러 사람이 함께 쓰는 이름)"
+    [[ -e /etc/ssh/kasl-keys/$FIRST_OPERATOR ]] || problem="FIRST_OPERATOR로 사용할 수 없는 이름입니다(이미 있거나 여러 사람이 함께 사용하는 이름)"
 fi
 if [[ -z "$problem" && ! "$FIRST_OPERATOR_SSH_KEY" =~ $key_pattern ]] ||
     { [[ -z "$problem" ]] && ! ssh-keygen -l -f - <<<"$FIRST_OPERATOR_SSH_KEY" >/dev/null 2>&1; }; then
@@ -39,7 +39,7 @@ elif [[ -z "$problem" ]] && { [[ ! "$WG_PORT" =~ ^[1-9][0-9]{0,4}$ ]] || ((WG_PO
     problem="WG_PORT는 1~65535여야 합니다"
 fi
 if [[ -n "$problem" ]]; then
-    printf '시작 스크립트의 값이 올바르지 않아 아무것도 바꾸지 않았습니다: %s\n이 서버를 지우고 값을 고쳐 다시 만드세요.\n' "$problem" |
+    printf '시작 스크립트의 값이 올바르지 않아 아무것도 변경하지 않았습니다: %s\n이 서버를 삭제하고 값을 수정해 다시 만드세요.\n' "$problem" |
         tee /root/kasl-user-data-error.txt >&2
     exit 1
 fi

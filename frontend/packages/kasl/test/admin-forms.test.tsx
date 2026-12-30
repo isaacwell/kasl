@@ -320,7 +320,7 @@ describe('접수 목록', () => {
     expect(row(12).getByText('강의실 대여 문의')).toBeDefined();
     expect(row(11).getByText('가린 제목 (개인정보로 보이는 내용이 있음)')).toBeDefined();
     expect(row(10).getByText('가린 제목 (관리자가 가림)')).toBeDefined();
-    expect(screen.getByText(/목록에는 접수를 구분하는 데 필요한 항목만 보입니다/)).toBeDefined();
+    expect(screen.getByText(/목록에는 접수를 구분하는 데 필요한 항목만 표시됩니다/)).toBeDefined();
   });
 
   it('상태 필터는 고르기만 해서는 바뀌지 않고 [적용]을 눌러야 주소와 목록이 바뀐다', async () => {
@@ -456,6 +456,22 @@ describe('접수 상세', () => {
                 personalData: false,
                 type: 'CHECKBOX',
               },
+              {
+                name: 'visitDate',
+                label: '방문 날짜',
+                value: '2027-03-02',
+                personalData: false,
+                type: 'DATE',
+              },
+              { name: 'people', label: '인원', value: '1200', personalData: false, type: 'NUMBER' },
+              // 글 항목이던 때에 받은 값은 그대로다
+              {
+                name: 'budget',
+                label: '예산',
+                value: '약 100만',
+                personalData: false,
+                type: 'NUMBER',
+              },
             ],
           }),
         ),
@@ -467,6 +483,9 @@ describe('접수 상세', () => {
     const values = within(screen.getByRole('region', { name: '제출 내용' }));
     expect(values.getByText('true')).toBeDefined();
     expect(values.getByText('false')).toBeDefined();
+    expect(values.getByText('2027. 3. 2.')).toBeDefined();
+    expect(values.getByText('1,200')).toBeDefined();
+    expect(values.getByText('약 100만')).toBeDefined();
     expect(values.getByText('아니요')).toBeDefined();
     expect(values.queryByText('예')).toBeNull();
   });
@@ -721,14 +740,14 @@ describe('접수 상세', () => {
     await heading('문의하기 접수 12번');
 
     const section = within(screen.getByRole('region', { name: '목록에서 가리기' }));
-    expect(section.getByText('지금 접수 목록에 제목이 보입니다.')).toBeDefined();
+    expect(section.getByText('지금 접수 목록에 제목이 표시됩니다.')).toBeDefined();
     expect(section.getByText(/목록에서만 가립니다/)).toBeDefined();
     fireEvent.click(section.getByRole('button', { name: '목록에서 제목 가리기' }));
 
     expect(await actionFinished('접수 12번의 제목을 목록에서 가렸습니다.')).toBeDefined();
     expect(backend.bodyOf(LIST_TITLE)).toEqual({ hidden: true });
     expect(section.getByText('지금 접수 목록에서 제목을 가리고 있습니다.')).toBeDefined();
-    expect(section.getByRole('button', { name: '목록에 제목 다시 보이기' })).toBeDefined();
+    expect(section.getByRole('button', { name: '목록에 제목 다시 표시' })).toBeDefined();
     expect(
       within(screen.getByRole('region', { name: '제출 내용' })).getByText('김민지'),
     ).toBeDefined();

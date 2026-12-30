@@ -3,13 +3,9 @@ import { noticeBoxClass, privacyClassNames } from '../site-ui/classes.ts';
 import { LoadFailed, Loading, NotFoundPage, linkClass } from '../site-ui/parts.tsx';
 import type { SiteModule } from '../site/define.ts';
 import { TERMS_PATH, createTermsRoutes } from '../site/Terms.tsx';
-import {
-  COPYRIGHT_PATH,
-  type CopyrightPageClassNames,
-  type CopyrightPageOptions,
-  createCopyrightRoutes,
-} from './CopyrightPage.tsx';
-import { reportI18n } from './messages/index.ts';
+import type { CopyrightPageClassNames, CopyrightPageOptions } from './CopyrightPage.tsx';
+import { reportShellI18n } from './messages/shell.ts';
+import { COPYRIGHT_PATH, createCopyrightRoutes } from './routes.tsx';
 
 /*
  * `@isaacwell/kasl/moderation/site`: 신고 모듈(선택 모듈 `kasl-moderation`)의 사이트 묶음.
@@ -59,7 +55,7 @@ export function moderation(options: ModerationSiteOptions = {}): SiteModule {
       {
         id: 'copyright',
         path: COPYRIGHT_PATH,
-        label: reportI18n.text('kasl.report.copyright.title'),
+        label: reportShellI18n.text('kasl.report.copyright.title'),
       },
       { id: 'terms', path: TERMS_PATH, label: kaslI18n.text('kasl.terms.title') },
     ],

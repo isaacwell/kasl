@@ -563,18 +563,18 @@ public class KaslAiAutoConfiguration {
             List<AiProviderFactory> factories, List<AiTask> tasks, Binder binder) {
         String name = properties.provider();
         if (name == null) {
-            throw new IllegalStateException("kasl.ai.enabled를 켰는데 kasl.ai.provider가 없습니다");
+            throw new IllegalStateException("kasl.ai.enabled를 활성화했는데 kasl.ai.provider가 없습니다");
         }
         checkModelsAndTasks(properties, tasks);
         boolean production = environment == KaslEnvironment.PRODUCTION;
         if (FakeAiProvider.KEY.equals(name)) {
             if (production) {
-                throw new IllegalStateException("kasl.ai.provider=fake는 개발 환경에서만 쓸 수 있습니다");
+                throw new IllegalStateException("kasl.ai.provider=fake는 개발 환경에서만 사용할 수 있습니다");
             }
             return new FakeAiProvider();
         }
         if (RESERVED_PROVIDER_NAMES.contains(name)) {
-            throw new IllegalStateException("kasl.ai.provider에 쓸 수 없는 이름입니다: " + name);
+            throw new IllegalStateException("kasl.ai.provider에 사용할 수 없는 이름입니다: " + name);
         }
         Set<String> installed = new TreeSet<>();
         AiProviderFactory chosen = null;
@@ -589,7 +589,7 @@ public class KaslAiAutoConfiguration {
             // 서버 설정(site.conf의 AI_PROVIDER, kasl.ai.provider)과 들어 있는 공급자 모듈이 다르다.
             throw new IllegalStateException("kasl.ai.provider=" + name + "인데 들어 있는 공급자 모듈은 " + (installed
                     .isEmpty() ? "없습니다" : String.join(", ", installed)) + ". 그 공급자의 모듈(kasl-ai-" + name
-                    + ") 하나만 의존성에 넣습니다");
+                    + ") 하나만 의존성에 추가하세요");
         }
         AiApiKeys keys = keys(properties, name, binder);
         URI baseUrl = baseUrl(binder, name, production);
@@ -609,12 +609,12 @@ public class KaslAiAutoConfiguration {
         }
         if (!found.containsKey(AiKeyScope.ADMIN)) {
             throw new IllegalStateException(AiKeyScope.ADMIN.property(provider)
-                    + "가 없습니다. AI를 켜려면 공급자의 관리자 기능용 API 키(비밀 값)가 꼭 있어야 합니다");
+                    + "가 없습니다. AI를 활성화하려면 공급자의 관리자 기능용 API 키(비밀 값)가 꼭 있어야 합니다");
         }
         if (properties.visitorAssistant()
                 .enabled() && !found.containsKey(AiKeyScope.VISITOR)) {
             throw new IllegalStateException(AiKeyScope.VISITOR.property(provider)
-                    + "가 없습니다. 방문자 AI를 켜려면 관리자 키와 다른 방문자용 API 키가 따로 있어야 합니다");
+                    + "가 없습니다. 방문자 AI를 활성화하려면 관리자 키와 다른 방문자용 API 키가 따로 있어야 합니다");
         }
         List<AiKeyScope> scopes = new ArrayList<>(found.keySet());
         for (int i = 0; i < scopes.size(); i++) {
@@ -624,7 +624,7 @@ public class KaslAiAutoConfiguration {
                             .property(provider) + "와 "
                             + scopes.get(j)
                                     .property(provider)
-                            + "가 같은 키입니다. 쓰는 쪽마다 다른 키를 등록하세요(한쪽이 한도에 이르러도 다른 쪽은 계속 쓸 수 있게)");
+                            + "가 같은 키입니다. 용도마다 다른 키를 등록하세요(한쪽이 한도에 이르러도 다른 쪽은 계속 사용할 수 있게)");
                 }
             }
         }
@@ -649,7 +649,7 @@ public class KaslAiAutoConfiguration {
     private static void checkModelsAndTasks(AiProperties properties, List<AiTask> tasks) {
         String model = properties.model();
         if (model == null || model.isBlank()) {
-            throw new IllegalStateException("kasl.ai.enabled를 켰는데 kasl.ai.model이 없습니다(모델 이름은 코드에 기본값이 없습니다)");
+            throw new IllegalStateException("kasl.ai.enabled를 활성화했는데 kasl.ai.model이 없습니다(모델 이름은 코드에 기본값이 없습니다)");
         }
         Set<String> known = new TreeSet<>();
         for (AiTask task : tasks) {
@@ -659,7 +659,7 @@ public class KaslAiAutoConfiguration {
         if (settings != null) {
             for (String task : settings.keySet()) {
                 if (!known.contains(task)) {
-                    throw new IllegalStateException("kasl.ai.tasks에 모르는 작업이 있습니다: " + task + " (쓸 수 있는 것: "
+                    throw new IllegalStateException("kasl.ai.tasks에 모르는 작업이 있습니다: " + task + " (사용할 수 있는 것: "
                             + String.join(", ", known) + ")");
                 }
             }

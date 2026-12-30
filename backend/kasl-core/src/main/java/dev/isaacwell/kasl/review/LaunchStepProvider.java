@@ -11,7 +11,7 @@ import java.util.List;
  * LaunchStepProvider myLaunchSteps(MyService service) {
  *     return () -&gt; List.of(new LaunchStep("my-step", 1100, LaunchStepDuty.RECOMMENDED, "site.launch.step.my-step",
  *             null,
- *             "my-screen", List.of(), () -&gt; service.ready() ? LaunchStepStatus.done() : LaunchStepStatus.open()));
+ *             "site-settings", List.of(), () -&gt; service.ready() ? LaunchStepStatus.done() : LaunchStepStatus.open()));
  * }
  * </pre>
  *

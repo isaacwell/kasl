@@ -63,9 +63,14 @@ export function useMoreBelow(ref: RefObject<HTMLElement | null>): boolean {
   return more;
 }
 
+/** 붙는 상자와 창 아래 끝 사이의 여백(px). 레이아웃의 여백(0.75rem)과 같다 */
+function bottomGap(): number {
+  return 0.75 * (Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+}
+
 /**
  * 넓은 화면에서 창 위쪽에 붙는(sticky) 상자(곁 패널, 관리자 메뉴)의 높이: 상자의 위 끝부터 창 아래 여백까지.
- * 페이지 맨 위에서는 상자가 머리글 아래에서 시작하므로 창 높이만큼 두면 아래 끝(곁 패널의 질문 칸, 메뉴의 [메뉴 더 보기])이 창 밖으로
+ * 머리글이 고정되지 않았거나 머리글 아래에 안내가 있으면 페이지 맨 위에서 상자가 붙는 자리보다 아래에서 시작하므로 창 높이만큼 두면 아래 끝(곁 패널의 질문 칸, 메뉴의 [메뉴 더 보기])이 창 밖으로
  * 나가 본문을 스크롤해야 보인다. 스크롤해 상자가 붙으면 다시 넓어진다. 위의 머리글·안내가 늘고 줄 때도 다시 잰다.
  * 재지 못하면 null(스타일시트의 높이)
  */
@@ -83,10 +88,9 @@ export function useViewportFitHeight(
     let frame = 0;
     const measure = () => {
       frame = 0;
-      // 붙는 자리(`top`)와 같은 여백을 아래에도 둔다
-      const gap = Number.parseFloat(getComputedStyle(element).top) || 0;
-      const top = Math.max(element.getBoundingClientRect().top, gap);
-      setHeight(Math.max(0, Math.round(window.innerHeight - top - gap)));
+      const pinnedAt = Number.parseFloat(getComputedStyle(element).top) || 0;
+      const top = Math.max(element.getBoundingClientRect().top, pinnedAt);
+      setHeight(Math.max(0, Math.round(window.innerHeight - top - bottomGap())));
     };
     const schedule = () => {
       if (frame === 0) frame = requestAnimationFrame(measure);

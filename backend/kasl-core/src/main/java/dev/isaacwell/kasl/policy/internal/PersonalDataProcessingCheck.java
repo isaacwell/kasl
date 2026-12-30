@@ -31,7 +31,7 @@ public final class PersonalDataProcessingCheck {
 
     private static final String GUIDE = " docs/recipes/README.md \"처리방침에 처리 내용 선언하기\"";
 
-    private static final String OF = "PersonalDataProcessing.of(\"<기능>\", <근거>, <어떤 사람의 정보>, <닉네임이 보이는지>, \"site.<기능>.policy\")";
+    private static final String OF = "PersonalDataProcessing.of(\"<기능>\", <근거>, <어떤 사람의 정보>, <닉네임이 표시되는지>, \"site.<기능>.policy\")";
 
     private static final List<String> TEXTS = List.of("name", "purpose", "items", "retention");
 
@@ -65,7 +65,7 @@ public final class PersonalDataProcessingCheck {
         for (PersonalDataProcessing declaration : declarations) {
             if (!keys.add(declaration.key())) {
                 problems.add("이름이 " + declaration.key()
-                        + "인 PersonalDataProcessing 빈이 둘 이상입니다: 선언마다 다른 이름을 쓰세요." + GUIDE);
+                        + "인 PersonalDataProcessing 빈이 둘 이상입니다: 선언마다 다른 이름을 사용하세요." + GUIDE);
             }
             declaredTables.addAll(declaration.tables());
             declaredKinds.addAll(declaration.subjectTypes());
@@ -105,13 +105,13 @@ public final class PersonalDataProcessingCheck {
         List<String> missing = missing(needed, declaration, messages);
         if (!missing.isEmpty()) {
             problems.add("개인정보 처리 선언 " + declaration.key() + "의 문구가 없습니다: 사이트의 문구 사전(messages/site/<기능>.properties)에 "
-                    + String.join(", ", missing) + "을(를) 한국어로 적으세요. 이 글이 개인정보 처리방침에 그대로 들어갑니다." + GUIDE);
+                    + String.join(", ", missing) + "을(를) 한국어로 작성하세요. 이 글이 개인정보 처리방침에 그대로 들어갑니다." + GUIDE);
         }
         List<String> missingChild = children ? missing(CHILD_TEXTS, declaration, messages) : List.of();
         if (!missingChild.isEmpty()) {
             problems.add("개인정보 처리 선언 " + declaration.key()
-                    + "에 어린이가 읽는 쉬운 말이 없습니다: 만 14세 미만의 가입을 받는 사이트(kasl.member.under-14=guardian-consent)는 아동용 개인정보 안내에 이 처리도 적어야 합니다. 사이트의 문구 사전(messages/site/<기능>.properties)에 "
-                    + String.join(", ", missingChild) + "을(를) 쉬운 한국어로 적으세요." + GUIDE);
+                    + "에 어린이가 읽는 쉬운 말이 없습니다: 만 14세 미만의 가입을 받는 사이트(kasl.member.under-14=guardian-consent)는 아동용 개인정보 안내에 이 처리도 기재해야 합니다. 사이트의 문구 사전(messages/site/<기능>.properties)에 "
+                    + String.join(", ", missingChild) + "을(를) 쉬운 한국어로 작성하세요." + GUIDE);
         }
     }
 

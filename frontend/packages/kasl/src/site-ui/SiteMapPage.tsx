@@ -5,7 +5,7 @@ import { useLocale } from '../i18n/react.tsx';
 import { useLocalePath } from '../routing/RouterShell.tsx';
 import { type SiteMenuItem, useSite, useSiteMenu } from '../site/context.tsx';
 import { PRIVACY_POLICY_PATH } from '../site/PrivacyPolicy.tsx';
-import { PRIVACY_REQUEST_PATH } from '../site/PrivacyRequest.tsx';
+import { PRIVACY_REQUEST_PATH } from '../site/policy-routes.tsx';
 import { useSiteUiT } from './messages/index.ts';
 import { PageTitle, linkClass } from './parts.tsx';
 

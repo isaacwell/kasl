@@ -20,11 +20,13 @@ import dev.isaacwell.kasl.forms.FormMembers;
 import dev.isaacwell.kasl.forms.FormReplies;
 import dev.isaacwell.kasl.forms.internal.FormSubmissionService;
 import dev.isaacwell.kasl.forms.PublicForm;
+import dev.isaacwell.kasl.forms.PublicFormHandler;
 import dev.isaacwell.kasl.forms.internal.FormAdminController;
 import dev.isaacwell.kasl.forms.internal.FormMails;
 import dev.isaacwell.kasl.forms.internal.FormPublicController;
 import dev.isaacwell.kasl.forms.internal.FormReplayHandler;
 import dev.isaacwell.kasl.forms.internal.FormSubmissionRepository;
+import dev.isaacwell.kasl.forms.internal.PublicFormHandlers;
 import dev.isaacwell.kasl.forms.internal.PublicForms;
 import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.mail.MailComposer;
@@ -77,7 +79,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 공개 화면에 쓰는 코어 기능의 자동 구성: 팝업존, 웹 접근성 인증마크, 공개 폼, 조회수 ({@code docs/recipes/README.md} "코어가 해 주는 것").
+ * 공개 화면에 쓰는 코어 기능의 자동 구성: 팝업존, 웹 접근성 인증마크, 공개 폼, 조회수 ({@code docs/recipes/README.md} "코어가 제공하는 기능").
  *
  * <p>
  * 서비스 빈은 웹 서버가 없는 실행 모드(서버 명령)에도 만든다: 사이트의 서비스가 이들을 주입받고, 복원 뒤 다시 적용이 폼 제출의 파기를 다시 실행한다. API는 앱 모드에서만 등록한다. 예약 작업은
@@ -229,10 +231,20 @@ public class KaslFeaturesAutoConfiguration {
     }
 
     /**
+     * 사이트가 등록한 접수 처리기. 등록하지 않은 폼을 가리키거나 한 폼에 둘이면 시작을 막는다.
+     */
+    @Bean
+    PublicFormHandlers publicFormHandlers(PublicForms forms, ObjectProvider<PublicFormHandler> handlers) {
+        return new PublicFormHandlers(forms, () -> handlers.orderedStream()
+                .toList());
+    }
+
+    /**
      * 처리방침 기능은 이 구성보다 뒤에 켜지므로 시행 중인 처리방침의 출처는 부를 때 찾는다. 처리방침 기능이 없으면 시행 중인 처리방침이 없는 것이다.
      */
     @Bean
-    FormSubmissionService formSubmissions(PublicForms forms, FormSubmissionRepository repository, AuditLog auditLog,
+    FormSubmissionService formSubmissions(PublicForms forms, PublicFormHandlers handlers,
+            FormSubmissionRepository repository, AuditLog auditLog,
             ReplayLog replayLog, FormMails mails, FormReplies replies, MessageSource messages,
             ObjectProvider<EnforcedPrivacyPolicy> policies, ObjectProvider<RetentionHolds> retentionHolds,
             Clock clock) {
@@ -275,7 +287,8 @@ public class KaslFeaturesAutoConfiguration {
                 }
             }
         };
-        return new FormSubmissionService(forms, repository, auditLog, replayLog, mails, replies, messages, policy,
+        return new FormSubmissionService(forms, handlers, repository, auditLog, replayLog, mails, replies, messages,
+                policy,
                 autoPurge,
                 guard, clock);
     }

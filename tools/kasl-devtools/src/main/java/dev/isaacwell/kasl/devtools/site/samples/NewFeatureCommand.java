@@ -46,7 +46,7 @@ public final class NewFeatureCommand implements Command {
 
     @Override
     public String summary() {
-        return "견본 기능을 복사하고 이름을 바꿔 새 기능을 만듭니다";
+        return "샘플 기능을 복사하고 이름을 변경해 새 기능을 만듭니다";
     }
 
     @Override
@@ -217,7 +217,7 @@ public final class NewFeatureCommand implements Command {
 
     private static void report(PrintStream out, FeatureType type, FeatureNames names, SiteInfo site,
             NewFeature.Plan plan) {
-        out.println("견본(" + type.sample()
+        out.println("샘플(" + type.sample()
                 .kebab() + ")을 복사해 새 기능 " + names.kebab() + "을(를) 만들었습니다: 파일 "
                 + plan.files()
                         .size()
@@ -248,23 +248,23 @@ public final class NewFeatureCommand implements Command {
                 .item("스킬", "new-feature")
                 .blank()
                 .line("1. 등록")
-                .text("frontend/src/site.ts에 아래 줄을 넣고 features에 " + names.camel() + "을(를) 더합니다.")
+                .text("frontend/src/site.ts에 아래 줄을 추가하고 features에 " + names.camel() + "을(를) 추가합니다.")
                 .command("import " + names.camel() + " from '" + feature + "/index.ts';")
-                .text("frontend/src/i18n.ts에 아래 줄을 넣고 언어마다 mergeMessages(…)에 더합니다.")
+                .text("frontend/src/i18n.ts에 아래 줄을 추가하고 언어마다 mergeMessages(…)에 추가합니다.")
                 .command("import { " + String.join(", ", dictionaries.stream()
                         .sorted()
                         .toList()) + " } from '" + feature + "/messages.ts';")
-                .text("켜지 않은 언어의 사전은 messages.ts에서 지웁니다.")
-                .text("frontend/test/kasl.test.ts의 kaslSuites({ sitePatterns })에 아래 값을 더합니다.")
+                .text("사용하지 않는 언어의 사전은 messages.ts에서 삭제합니다.")
+                .text("frontend/test/kasl.test.ts의 kaslSuites({ sitePatterns })에 아래 값을 추가합니다.")
                 .command(patterns)
                 .blank()
                 .line("2. 글과 필드")
-                .text("아래 문구 파일의 견본 글(메뉴 이름 등)을 고칩니다.")
+                .text("아래 문구 파일의 샘플 글(메뉴 이름 등)을 수정합니다.")
                 .command("backend/src/main/resources/messages/site/" + names.kebab() + "*.properties")
                 .command("frontend/src/features/" + names.kebab() + "/messages.ts")
                 .text("필드를 채웁니다: 엔티티, " + names.pascal() + "Dtos, 서비스, " + migration)
                 .text("주소의 복수형(" + plan.sitePatterns()
-                        .getFirst() + ")이 맞지 않으면 함께 고칩니다.")
+                        .getFirst() + ")이 맞지 않으면 함께 수정합니다.")
                 .blank()
                 .line("3. 메뉴")
                 .text("관리자 메뉴의 순서는 " + names.pascal() + "Feature의 .withOrder(n)으로 정합니다.")
@@ -274,10 +274,10 @@ public final class NewFeatureCommand implements Command {
                 .command("./kasl test unit backend")
                 .command("./kasl format")
                 .command("./kasl build")
-                .text("build가 API 타입을 다시 만듭니다. 바뀐 파일은 함께 커밋하세요.")
+                .text("build가 API 타입을 다시 만듭니다. 변경된 파일은 함께 커밋하세요.")
                 .blank()
-                .line("견본 전체 꺼내기")
-                .text("E2E까지 포함한 견본을 build/kasl-samples/에 꺼냅니다.")
+                .line("샘플 전체 추출")
+                .text("E2E까지 포함한 샘플을 build/kasl-samples/에 추출합니다.")
                 .command("./kasl extract samples"));
     }
 }

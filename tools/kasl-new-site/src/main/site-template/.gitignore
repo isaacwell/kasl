@@ -9,7 +9,7 @@ release/
 node_modules/
 dist/
 *.tsbuildinfo
-# 파이썬 스크립트를 쓰면 생기는 컴파일 결과(만든 PC의 경로가 들어간다)
+# 파이썬 스크립트를 사용하면 생기는 컴파일 결과(만든 PC의 경로가 들어간다)
 __pycache__/
 *.pyc
 
@@ -31,6 +31,6 @@ bin/
 # (권장 인프라) 서버마다 다른 값과 서버의 앱 환경 변수
 deploy/server.conf
 deploy/app.env
-# (권장 인프라) 운영자 PC의 서버 파일(접속 정보와 서버별 설정). 각자의 PC에 두고 서버의 기록을 받는다(ops add server --from-server).
-# 저장소에 넣으려면 이 줄을 지운다(기관 장비의 주소가 저장소에 남는다)
+# (권장 인프라) 운영자 PC의 서버 파일(접속 정보와 서버별 설정)과 새 서버의 시작 스크립트. 각자의 PC에 두고 서버의 기록을 받는다(ops add server --from-server).
+# 저장소에 추가하려면 이 줄을 삭제한다(자체 장비의 주소가 저장소에 남는다)
 deploy/servers/

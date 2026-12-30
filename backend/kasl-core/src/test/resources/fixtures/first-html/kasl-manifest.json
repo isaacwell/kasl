@@ -93,6 +93,16 @@
       "file": null
     },
     {
+      "pattern": "/privacy-request",
+      "locale": "ko",
+      "render": "prerender",
+      "title": "개인정보 열람 요구",
+      "titleFromData": false,
+      "description": "개인정보의 열람을 요구합니다",
+      "noindex": true,
+      "file": "ko/about.html"
+    },
+    {
       "pattern": "/en",
       "locale": "en",
       "render": "prerender",
@@ -145,6 +155,16 @@
       "titleFromData": true,
       "description": null,
       "file": null
+    },
+    {
+      "pattern": "/en/privacy-request",
+      "locale": "en",
+      "render": "prerender",
+      "title": "Privacy requests",
+      "titleFromData": false,
+      "description": "Request access to your data",
+      "noindex": true,
+      "file": "en/about.html"
     }
   ],
   "menuPaths": ["/about", "/planned", "/terms", "/test-articles/999999"]

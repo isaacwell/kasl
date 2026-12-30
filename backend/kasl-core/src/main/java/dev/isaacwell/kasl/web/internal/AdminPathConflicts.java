@@ -44,7 +44,7 @@ public final class AdminPathConflicts {
     public static void require(String adminPath, RouteTable routes, KaslLocales locales, FrontendBundle bundle) {
         Map<String, String> taken = new LinkedHashMap<>();
         for (String reserved : RESERVED) {
-            taken.putIfAbsent(key(reserved), "코어가 쓰는 주소 " + reserved);
+            taken.putIfAbsent(key(reserved), "코어가 사용하는 주소 " + reserved);
         }
         for (Locale locale : locales.locales()) {
             String prefix = locales.pathPrefix(locale);
@@ -67,7 +67,7 @@ public final class AdminPathConflicts {
         }
         if (conflict != null) {
             throw new IllegalStateException(
-                    "kasl.admin.path(" + adminPath + ")가 " + conflict + "와 겹칩니다. 다른 값으로 바꾸세요");
+                    "kasl.admin.path(" + adminPath + ")가 " + conflict + "와 겹칩니다. 다른 값으로 변경하세요");
         }
     }
 

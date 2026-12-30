@@ -178,8 +178,8 @@ public final class NewFeature {
                 String before = identifier.group();
                 String after = renameForms(before, sample, names);
                 if (!after.equals(before) && fixedImports.contains(after)) {
-                    return "견본의 " + before + "이(가) " + after + "(으)로 바뀌어, 그 파일이 가져오는 이름과 겹쳐 컴파일되지 않습니다("
-                            + file.getKey() + "). 다른 이름을 쓰세요: " + names.kebab();
+                    return "샘플의 " + before + "이(가) " + after + "(으)로 변경되어 그 파일이 가져오는 이름과 겹쳐 컴파일되지 않습니다("
+                            + file.getKey() + "). 다른 이름을 사용하세요: " + names.kebab();
                 }
             }
         }
@@ -188,11 +188,11 @@ public final class NewFeature {
                 .substring(1)
                 .replace(sample.kebab(), names.kebab());
         if (SiteQuestions.RESERVED_ADMIN_PATHS.contains(path) || MODULE_PUBLIC_PATHS.contains(path)) {
-            return "공개 주소 /" + path + "는 사이트나 KASL 모듈이 이미 쓰는 주소입니다. 다른 이름을 쓰세요: " + names.kebab();
+            return "공개 주소 /" + path + "는 사이트나 KASL 모듈이 이미 사용하는 주소입니다. 다른 이름을 사용하세요: " + names.kebab();
         }
         for (String locale : locales) {
             if (locale.equalsIgnoreCase(path)) {
-                return "공개 주소 /" + path + "는 언어 접두어와 같습니다. 다른 이름을 쓰세요: " + names.kebab();
+                return "공개 주소 /" + path + "는 언어 접두어와 같습니다. 다른 이름을 사용하세요: " + names.kebab();
             }
         }
         return null;
@@ -232,7 +232,7 @@ public final class NewFeature {
                     String locale = message.group(1);
                     if (locale != null && !site.locales()
                             .contains(locale)) {
-                        notes.add("켜지 않은 언어(" + locale + ")의 문구 파일은 복사하지 않았습니다: " + fileName);
+                        notes.add("사용하지 않는 언어(" + locale + ")의 문구 파일은 복사하지 않았습니다: " + fileName);
                         continue;
                     }
                     selected = true;
@@ -243,7 +243,7 @@ public final class NewFeature {
             }
             if (type.commentFiles()
                     .contains(fileName) && !site.comment()) {
-                notes.add("댓글 모듈(kasl-comment)을 켜지 않아 댓글 연결을 복사하지 않았습니다: " + fileName);
+                notes.add("댓글 모듈(kasl-comment)을 사용하지 않아 댓글 연결을 복사하지 않았습니다: " + fileName);
                 continue;
             }
             if (target == null) {
@@ -261,12 +261,12 @@ public final class NewFeature {
             if (type.commentFiles()
                     .contains(fileName) && !site.member() && text.contains("CommentAudience.BOTH")) {
                 text = text.replace("CommentAudience.BOTH", "CommentAudience.GUESTS");
-                notes.add("회원 모듈(kasl-member)을 켜지 않아 댓글의 기본값을 비회원만(GUESTS)으로 바꿨습니다: " + target);
+                notes.add("회원 모듈(kasl-member)을 사용하지 않아 댓글의 기본값을 비회원만(GUESTS)으로 변경했습니다: " + target);
             }
             files.put(target, text);
         }
         if (files.isEmpty()) {
-            throw new IllegalStateException("견본에 " + sample.kebab() + "의 파일이 없습니다");
+            throw new IllegalStateException("샘플에 " + sample.kebab() + "의 파일이 없습니다");
         }
         if (!hasFixtures) {
             byte[] fixtures = bundle.files()
@@ -286,12 +286,12 @@ public final class NewFeature {
                 // 사이트 패키지에 example이 들어 있어도(org.example.…) 견본의 이름으로 보지 않는다
                 if (LEFTOVER.matcher(lines[index].replace(site.packageName(), ""))
                         .find()) {
-                    notes.add("견본의 이름이 남았습니다(고치세요): " + file.getKey() + ":" + (index + 1));
+                    notes.add("샘플의 이름이 남았습니다(수정하세요): " + file.getKey() + ":" + (index + 1));
                 }
             }
         }
         if (!withSampleTexts.isEmpty()) {
-            notes.add("견본의 글이 남았습니다(" + String.join(", ", type.sampleTexts()) + "). 기능에 맞게 고치세요: " + String.join(", ",
+            notes.add("샘플의 글이 남았습니다(" + String.join(", ", type.sampleTexts()) + "). 기능에 맞게 수정하세요: " + String.join(", ",
                     withSampleTexts));
         }
         String sampleFields = type.sampleFieldsNote();

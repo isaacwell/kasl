@@ -47,7 +47,7 @@ public final class KaslVersion {
         Path properties = GradleProperties.of(root);
         String site = GradleProperties.get(properties, GradleProperties.KASL_VERSION);
         if (site == null) {
-            throw DevToolException.fail("사이트 저장소가 아닙니다: " + properties + "에 kaslVersion이 없습니다");
+            throw DevToolException.fail("사이트 프로젝트 폴더가 아닙니다: " + properties + "에 kaslVersion이 없습니다");
         }
         String tool = current();
         if (!tool.equals(UNKNOWN) && !tool.equals(site)) {

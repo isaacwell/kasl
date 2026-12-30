@@ -635,7 +635,7 @@ describe('옛 주소 연결', () => {
     const form = openDialog('규칙 추가');
     fireEvent.change(screen.getByLabelText(/옛 주소/), { target: { value: ' /intro/ ' } });
     fireEvent.change(screen.getByLabelText(/새 주소/), { target: { value: '/about' } });
-    fireEvent.click(screen.getByLabelText('아래 주소도 함께 옮기기'));
+    fireEvent.click(screen.getByLabelText('아래 주소도 함께 변경'));
     fireEvent.change(screen.getByRole('textbox', { name: '메모' }), {
       target: { value: ' 옛 소개 주소 ' },
     });
@@ -954,7 +954,7 @@ describe('사이트 설정', () => {
     const form = {
       id: 'ai-admin-limits',
       title: '관리자 AI 사용 한도',
-      help: '비용이 늘지 않게 막는 한도입니다.',
+      help: '비용이 늘지 않게 제한하는 한도입니다.',
       basis: [],
       inactive: null,
     };
@@ -1072,7 +1072,7 @@ describe('사이트 설정', () => {
       title: '방문자 AI 질문 한도',
       help: null,
       basis: [],
-      inactive: '방문자 AI가 꺼져 있습니다.',
+      inactive: '방문자 AI가 비활성화되어 있습니다.',
     };
     const backend = createBackend({
       [ME]: () => json(200, me()),
@@ -1083,7 +1083,7 @@ describe('사이트 설정', () => {
     mountApp(backend.client, '/site-settings');
     await heading('사이트 설정');
     const section = within(screen.getByRole('region', { name: '방문자 AI 질문 한도' }));
-    expect(section.getByText('방문자 AI가 꺼져 있습니다.')).toBeDefined();
+    expect(section.getByText('방문자 AI가 비활성화되어 있습니다.')).toBeDefined();
     expect(section.queryByRole('textbox')).toBeNull();
   });
 
@@ -1203,7 +1203,9 @@ describe('사이트 설정', () => {
     ]);
     const panel = within(screen.getByRole('tabpanel', { name: '개인정보 처리방침' }));
     const section = within(
-      await panel.findByRole('region', { name: '개인정보 열람 요구에 답변할 때 넣는 안내 문구' }),
+      await panel.findByRole('region', {
+        name: '개인정보 열람 요구에 답변할 때 추가하는 안내 문구',
+      }),
     );
     // 구역이 다루는 키는 따로 카드로 보이지 않는다
     expect(
@@ -1253,7 +1255,9 @@ describe('사이트 설정', () => {
       ),
     ).toBeDefined();
     expect(
-      section.getByText('직접 적을 곳: 이메일이나 서면으로 보내는 답변(위 문구를 복사해 붙입니다)'),
+      section.getByText(
+        '직접 입력할 곳: 이메일이나 서면으로 보내는 답변(위 문구를 복사해 붙입니다)',
+      ),
     ).toBeDefined();
     // 고치는 칸은 [안내 문구 수정]을 눌러야 열리고, 취소하면 적은 것을 버리고 닫힌다
     const edit = () => section.getByRole('button', { name: '안내 문구 수정' });
@@ -1293,7 +1297,7 @@ describe('사이트 설정', () => {
     expect(section.queryByRole('textbox')).toBeNull();
   });
 
-  it('화면을 연 뒤 다른 관리자가 문서를 시행해 서버가 이름이 바뀐 사유를 물으면(400) 다시 읽어 사유 칸을 그리고 초점을 옮긴다', async () => {
+  it('화면을 연 뒤 다른 관리자가 문서를 시행해 서버가 이름이 변경된 사유를 물으면(400) 다시 읽어 사유 칸을 그리고 초점을 옮긴다', async () => {
     const CONTACTS = 'GET /api/admin/policy-contacts';
     const SAVE = 'PUT /api/admin/policy-contacts';
     const contacts = {
@@ -1316,7 +1320,7 @@ describe('사이트 설정', () => {
     };
     let inEffect = false;
     let saves = 0;
-    const message = '이름이 바뀐 사유를 골라 주세요.';
+    const message = '이름이 변경된 사유를 골라 주세요.';
     const backend = createBackend({
       [ME]: () => json(200, me()),
       [LIST]: () => json(200, [NAME, CRAWLERS]),
@@ -1342,10 +1346,10 @@ describe('사이트 설정', () => {
     await heading('사이트 설정');
     const name = await screen.findByRole('textbox', { name: /법인·단체 이름/ });
     fireEvent.change(name, { target: { value: '예시재단' } });
-    expect(screen.queryByRole('radiogroup', { name: /^이름이 바뀐 사유/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }));
+    expect(screen.queryByRole('radiogroup', { name: /^이름이 변경된 사유/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }));
 
-    const reason = await screen.findByRole('radiogroup', { name: /^이름이 바뀐 사유/ });
+    const reason = await screen.findByRole('radiogroup', { name: /^이름이 변경된 사유/ });
     expect(backend.count(CONTACTS)).toBe(2);
     expect(within(reason).getByText(message)).toBeDefined();
     await waitFor(() => {
@@ -1355,7 +1359,7 @@ describe('사이트 설정', () => {
     expect((name as HTMLInputElement).value).toBe('예시재단');
 
     fireEvent.click(within(reason).getByRole('radio', { name: /상호\(명칭\)만/ }));
-    fireEvent.click(screen.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }));
+    fireEvent.click(screen.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }));
     expect(await actionDone('저장했습니다.')).toBeDefined();
     expect(backend.bodyOf(SAVE)).toMatchObject({
       processorName: '예시재단',
@@ -1399,7 +1403,7 @@ describe('사이트 설정', () => {
           version: '2',
         };
         return problem(400, 'validation', {
-          errors: [{ field: 'nameChange', message: '이름이 바뀐 사유를 골라 주세요.' }],
+          errors: [{ field: 'nameChange', message: '이름이 변경된 사유를 골라 주세요.' }],
         });
       },
     });
@@ -1408,16 +1412,16 @@ describe('사이트 설정', () => {
     await heading('사이트 설정');
     const name = await screen.findByRole('textbox', { name: /법인·단체 이름/ });
     fireEvent.change(name, { target: { value: '예시재단' } });
-    fireEvent.click(screen.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }));
+    fireEvent.click(screen.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }));
 
     expect(
-      await screen.findByText(/^저장하지 못했습니다: 다른 관리자가 이 정보를 먼저 바꿨습니다/, {
+      await screen.findByText(/^저장하지 못했습니다: 다른 관리자가 이 정보를 먼저 변경했습니다/, {
         selector: '[data-kasl-action-status="failed"] *',
       }),
     ).toBeDefined();
     expect((name as HTMLInputElement).value).toBe('예시재단');
     // 다시 눌러도 새 버전으로 덮어쓰지 않는다
-    fireEvent.click(screen.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }));
+    fireEvent.click(screen.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }));
     await waitFor(() => {
       expect(backend.count(SAVE)).toBe(2);
     });
@@ -1428,7 +1432,7 @@ describe('사이트 설정', () => {
         '견본재단',
       );
     });
-    expect(screen.queryByRole('radiogroup', { name: /^이름이 바뀐 사유/ })).toBeNull();
+    expect(screen.queryByRole('radiogroup', { name: /^이름이 변경된 사유/ })).toBeNull();
   });
 
   it('공공기관으로 설정한 사이트의 처리자 이름 칸은 비영리와 같은 이름이다', async () => {
@@ -1495,7 +1499,7 @@ describe('사이트 설정', () => {
     mountApp(backend.client, '/site-settings?tab=privacy');
     await heading('사이트 설정');
     const section = within(
-      await screen.findByRole('region', { name: '개인정보 처리방침에 적는 정보' }),
+      await screen.findByRole('region', { name: '개인정보 처리방침에 기재하는 정보' }),
     );
     expect(
       section
@@ -1503,7 +1507,7 @@ describe('사이트 설정', () => {
         .closest('[data-kasl-notice]')?.textContent,
     ).toMatch(/^주의: /);
     // 필수가 남아 있는 동안에는 권장(선택)을 함께 말하지 않는다
-    expect(section.queryByText(/까지 적으면 더 좋습니다/)).toBeNull();
+    expect(section.queryByText(/까지 입력하면 더 좋습니다/)).toBeNull();
     const group = section.getByRole('group', { name: '개인정보 보호책임자와 담당부서' });
     expect(group.getAttribute('aria-describedby')).toBeTruthy();
     // 둘 가운데 하나인 칸에는 필수 표시가 없고, 남은 일 안내가 두 칸의 설명으로 읽힌다
@@ -1515,7 +1519,9 @@ describe('사이트 설정', () => {
     const identity = '성명이나 담당부서 이름 가운데 하나를 입력해 주세요.';
     // 아무것도 누르지 않았으면 오류로 보이지 않고 묶음의 설명만 안내한다
     expect(section.queryByText(identity)).toBeNull();
-    fireEvent.click(section.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }));
+    fireEvent.click(
+      section.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }),
+    );
     const hint = section.getByText(identity);
     expect(hint.className).toContain('text-danger');
     for (const input of [name, department]) {
@@ -1576,7 +1582,7 @@ describe('사이트 설정', () => {
     mountApp(backend.client, '/site-settings?tab=privacy');
     await heading('사이트 설정');
     const section = within(
-      await screen.findByRole('region', { name: '개인정보 처리방침에 적는 정보' }),
+      await screen.findByRole('region', { name: '개인정보 처리방침에 기재하는 정보' }),
     );
     const box = (name: RegExp) => section.getByRole<HTMLInputElement>('textbox', { name });
     const department = box(/^개인정보 보호 담당부서/);
@@ -1594,7 +1600,7 @@ describe('사이트 설정', () => {
     // 저장한 값의 판정을 글로 보인다: 법정 최소는 채웠고 권장하는 부서 이름이 남았다
     expect(
       section.getByText(
-        '필수 항목은 모두 입력했습니다. 담당부서 이름까지 적으면 더 좋습니다(선택).',
+        '필수 항목은 모두 입력했습니다. 담당부서 이름까지 입력하면 더 좋습니다(선택).',
       ),
     ).toBeDefined();
 
@@ -1616,7 +1622,9 @@ describe('사이트 설정', () => {
     fireEvent.click(none);
     fireEvent.change(box(/^부서 이름/), { target: { value: '고객지원팀' } });
 
-    fireEvent.click(section.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }));
+    fireEvent.click(
+      section.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }),
+    );
     await waitFor(() => {
       expect(backend.count(CONTACTS_SAVE)).toBe(1);
     });
@@ -1702,7 +1710,7 @@ describe('사이트 설정', () => {
     mountApp(backend.client, '/site-settings?tab=privacy');
     await heading('사이트 설정');
     const section = within(
-      await screen.findByRole('region', { name: '개인정보 처리방침에 적는 정보' }),
+      await screen.findByRole('region', { name: '개인정보 처리방침에 기재하는 정보' }),
     );
     const department = section.getByRole<HTMLInputElement>('textbox', { name: /^부서 이름/ });
     // 접수 부서가 비어 있으면 보호책임자의 연락처로 함께 받는 것이라 골라져 있고 두 칸은 쓸 수 없다
@@ -1717,7 +1725,9 @@ describe('사이트 설정', () => {
     fireEvent.change(section.getByRole('textbox', { name: /^연락처/ }), {
       target: { value: '02-000-0001' },
     });
-    fireEvent.click(section.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }));
+    fireEvent.click(
+      section.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }),
+    );
 
     await waitFor(() => {
       expect(document.activeElement).toBe(department);
@@ -1745,7 +1755,9 @@ describe('사이트 설정', () => {
     fireEvent.click(byOfficer);
     expect(contact.value).toBe('02-000-0001');
     fireEvent.click(byOfficer);
-    fireEvent.click(section.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }));
+    fireEvent.click(
+      section.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }),
+    );
     await waitFor(() => {
       expect(backend.count('PUT /api/admin/policy-contacts')).toBe(2);
     });
@@ -1790,7 +1802,7 @@ describe('사이트 설정', () => {
     mountApp(backend.client, '/site-settings?tab=privacy');
     await heading('사이트 설정');
     const section = within(
-      await screen.findByRole('region', { name: '개인정보 처리방침에 적는 정보' }),
+      await screen.findByRole('region', { name: '개인정보 처리방침에 기재하는 정보' }),
     );
     const department = section.getByRole<HTMLInputElement>('textbox', {
       name: /^개인정보 보호 담당부서/,
@@ -1799,7 +1811,9 @@ describe('사이트 설정', () => {
       (element.getAttribute('aria-describedby') ?? '').split(' ');
 
     fireEvent.change(department, { target: { value: '[총무팀]' } });
-    fireEvent.click(section.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }));
+    fireEvent.click(
+      section.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }),
+    );
     expect(await section.findByText('쓸 수 없는 글자가 있습니다.')).toBeDefined();
     expect(department.getAttribute('aria-invalid')).toBe('true');
 
@@ -2444,7 +2458,7 @@ describe('사이트 설정', () => {
     const crawlers = card('AI 크롤러');
 
     expect(
-      await crawlers.findByText(/robots\.txt만 바뀌고 운영 담당자에게 알리지 않습니다/),
+      await crawlers.findByText(/robots\.txt만 변경되고 운영 담당자에게 알리지 않습니다/),
     ).toBeDefined();
     expect(crawlers.queryByText(/자동으로 알립니다/)).toBeNull();
     const status = within(screen.getByRole('region', { name: 'AI 크롤러 설정의 반영 상태' }));
@@ -2581,16 +2595,16 @@ describe('사이트 설정', () => {
     await heading('사이트 설정');
     const name = resetDialog('사이트 이름', '사이트 이름 (영어) 기본값으로 되돌리기');
     expect(
-      name.getByText('"사이트 이름"의 영어 값을 지웁니다. 영어 화면에는 한국어 값이 보입니다.'),
+      name.getByText('"사이트 이름"의 영어 값을 삭제합니다. 영어 화면에는 한국어 값이 표시됩니다.'),
     ).toBeDefined();
     fireEvent.click(name.getByRole('button', { name: '취소' }));
 
     const google = resetDialog('Google 소유 확인 값', 'Google 소유 확인 값 기본값으로 되돌리기');
     expect(
-      google.getByText('"Google 소유 확인 값"의 값을 지웁니다. 기본값이 없는 설정입니다.'),
+      google.getByText('"Google 소유 확인 값"의 값을 삭제합니다. 기본값이 없는 설정입니다.'),
     ).toBeDefined();
     fireEvent.click(google.getByRole('button', { name: '기본값으로 되돌리기' }));
-    expect(await actionDone('"Google 소유 확인 값"의 값을 지웠습니다.')).toBeDefined();
+    expect(await actionDone('"Google 소유 확인 값"의 값을 삭제했습니다.')).toBeDefined();
   });
 
   it('꼭 채울 값인데 기본값이 비었으면 기본 언어에는 되돌리기가 없고, 저장된 값이 비었으면 경고로 보인다', async () => {
@@ -2795,11 +2809,11 @@ describe('사이트 설정', () => {
         section.getByText('선택한 이유: 이행 점검이 한 번 늦어져도 직전 기록이 남게 하기 위해'),
       ).toBeDefined();
       expect(
-        section.getByText('3년. 내용이 감사 로그에도 남아 감사 로그와 같이 지웁니다.'),
+        section.getByText('3년. 내용이 감사 로그에도 남아 감사 로그와 같이 삭제합니다.'),
       ).toBeDefined();
       expect(section.queryByText(/정기 권한 점검은 법에 따라/)).toBeNull();
-      expect(section.queryByText(/다음 점검 기한이 되는 날 직전 기록이 지워집니다/)).toBeNull();
-      expect(section.getByText('처음 정한 뒤로 바뀐 적이 없습니다.')).toBeDefined();
+      expect(section.queryByText(/다음 점검 기한이 되는 날 직전 기록이 삭제됩니다/)).toBeNull();
+      expect(section.getByText('처음 정한 뒤로 변경된 적이 없습니다.')).toBeDefined();
       expect(section.getByText(/시스템 설정에서 정합니다/)).toBeDefined();
       // 권장 햇수는 화면에 적지 않는다
       expect(section.queryByText(/권장/)).toBeNull();
@@ -2825,7 +2839,7 @@ describe('사이트 설정', () => {
         await section.findByText('선택한 값 1년, 정기 권한 점검은 법에 따라 3년'),
       ).toBeDefined();
       expect(section.getByText(/권한 내역은 최소 3년 보관해야 합니다/)).toBeDefined();
-      expect(section.getByText(/^다음 점검 기한이 되는 날 직전 기록이 지워집니다/)).toBeDefined();
+      expect(section.getByText(/^다음 점검 기한이 되는 날 직전 기록이 삭제됩니다/)).toBeDefined();
       expect(section.getByText(/^마지막 변경: .*이전 값 3, 새 값 1$/)).toBeDefined();
     });
 
@@ -2835,7 +2849,7 @@ describe('사이트 설정', () => {
       expect(
         await section.findByText('선택한 값 2년, 정기 권한 점검은 법에 따라 3년'),
       ).toBeDefined();
-      expect(section.queryByText(/다음 점검 기한이 되는 날 직전 기록이 지워집니다/)).toBeNull();
+      expect(section.queryByText(/다음 점검 기한이 되는 날 직전 기록이 삭제됩니다/)).toBeNull();
     });
 
     it('왜 화면에서 바꿀 수 없는지와 근거는 (?)를 눌러야 보인다', async () => {
@@ -3152,9 +3166,9 @@ describe('관리자 화면 모양', () => {
     // 묻는 이유와 Windows 고대비 안내는 칸의 설명으로 읽힌다
     expect(focus.getAttribute('aria-describedby')).not.toBeNull();
     expect(
-      theme.getByText(/Windows 고대비 테마를 켠 사람에게는 이 색 대신 기기 색이 사용됩니다/),
+      theme.getByText(/Windows 고대비 테마를 활성화한 사람에게는 이 색 대신 기기 색이 사용됩니다/),
     ).toBeDefined();
-    expect(theme.getByText(/계산한 색이 기관의 색과 달라 보일 때만/)).toBeDefined();
+    expect(theme.getByText(/계산한 색이 원래 사용하던 색과 다르게 보일 때만/)).toBeDefined();
 
     fireEvent.change(focus, { target: { value: '#187346' } });
     expect(await theme.findByText('초점 색이 대표 색과 거의 같습니다')).toBeDefined();
@@ -3626,7 +3640,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       await screen.findByRole('region', { name: '내부 관리계획을 생략할 수 있는 곳' }),
     );
 
-    expect(panel.getByText(/우리 기관에는 그 계획이 적용되며/)).toBeDefined();
+    expect(panel.getByText(/그 계획이 적용되며/)).toBeDefined();
     expect(panel.queryByRole('button', { name: '내부 관리계획 생략함으로 기록' })).toBeNull();
   });
 
@@ -4008,7 +4022,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
     ).toBeDefined();
     expect(
       screen.getByText(
-        /^사이트 설정에 아직 적지 않은 값이 있습니다: 보호책임자의 성명이나 담당부서 이름, 보호책임자의 전화번호나 이메일/,
+        /^사이트 설정에 아직 입력하지 않은 값이 있습니다: 보호책임자의 성명이나 담당부서 이름, 보호책임자의 전화번호나 이메일/,
       ),
     ).toBeDefined();
     expect(screen.getByRole('link', { name: '사이트 설정에서 입력' }).getAttribute('href')).toBe(
@@ -4404,7 +4418,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       fireEvent.click(screen.getByRole('link', { name: '초안 작성 도우미' }));
       await heading('개인정보 처리방침 초안 작성 도우미');
       toLastStep();
-      fireEvent.click(screen.getByRole('button', { name: '저장하고 초안에 넣기' }));
+      fireEvent.click(screen.getByRole('button', { name: '저장하고 초안에 반영' }));
       await heading('개인정보 처리방침 버전 3');
       await waitFor(() => {
         expect(document.querySelector('[contenteditable="true"]')).not.toBeNull();
@@ -4471,7 +4485,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       // 수탁자는 처리 위탁 단계에 있고, 내부 관리계획과 함께 쓰는 답이다
       fireEvent.click(screen.getByRole('button', { name: '다음 단계' }));
       expect(
-        screen.getByText('이 답은 개인정보 처리방침, 내부 관리계획에 함께 사용됩니다.'),
+        screen.getByText('이 답변은 개인정보 처리방침, 내부 관리계획에 함께 사용됩니다.'),
       ).toBeDefined();
       // 수탁자가 없으면 "수탁자 없음"을 고른다(행 칸이 나오지 않는다)
       const trustees = screen.getByRole('radiogroup', { name: /^서버 운영이나 이메일 발송같이/u });
@@ -4480,7 +4494,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       fireEvent.click(within(trustees).getByRole('radio', { name: /수탁자 없음/ }));
       expect(screen.queryByRole('button', { name: '수탁자 추가' })).toBeNull();
       toLastStep();
-      fireEvent.click(screen.getByRole('button', { name: '저장하고 초안에 넣기' }));
+      fireEvent.click(screen.getByRole('button', { name: '저장하고 초안에 반영' }));
 
       await waitFor(() => {
         expect(window.location.pathname + window.location.search).toBe(
@@ -4499,12 +4513,12 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       // 편집기에서 채울 자리가 남았으면 그 수를 덧붙인다
       expect(
         (await notice()).getByText(
-          '답으로 만든 초안을 본문에 넣었습니다. [작성 필요] 1곳이 남아 있습니다. 편집기에서 채워 주세요.',
+          '답변으로 만든 초안을 본문에 반영했습니다. [작성 필요] 1곳이 남아 있습니다. 편집기에서 채워 주세요.',
         ),
       ).toBeDefined();
     });
 
-    describe('내용이 있는 초안에 넣는 방법을 고르는 대화상자', () => {
+    describe('내용이 있는 초안에 반영하는 방법을 고르는 대화상자', () => {
       const applying = (overrides: Parameters<typeof createBackend>[0] = {}) =>
         createBackend({
           [ME]: () => json(200, me()),
@@ -4522,10 +4536,10 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         mountApp(backend.client, HELPER);
         await heading('개인정보 처리방침 초안 작성 도우미');
         toLastStep();
-        const button = screen.getByRole('button', { name: '저장하고 초안에 넣기' });
+        const button = screen.getByRole('button', { name: '저장하고 초안에 반영' });
         button.focus();
         fireEvent.click(button);
-        return within(await screen.findByRole('dialog', { name: '초안에 넣기' }));
+        return within(await screen.findByRole('dialog', { name: '초안에 반영' }));
       };
       /** 전체 변경을 골라 차이를 보는 걸음까지 간다 */
       const toWhole = async (backend: ReturnType<typeof createBackend>) => {
@@ -4540,7 +4554,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         const first = await openDialog(backend);
         expect(
           first.getByText(
-            '답을 저장했습니다. 편집기에 이미 내용이 있어 넣는 방법을 선택해야 합니다.',
+            '답변을 저장했습니다. 편집기에 이미 내용이 있어 반영하는 방법을 선택해야 합니다.',
           ),
         ).toBeDefined();
         await waitFor(() => {
@@ -4565,7 +4579,9 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         });
         expect(backend.bodyOf(COMPOSE)).toEqual({ lockVersion: 4 });
         // 남은 자리가 없으면 덧붙이지 않는다
-        expect((await notice()).getByText('답으로 만든 초안을 본문에 넣었습니다.')).toBeDefined();
+        expect(
+          (await notice()).getByText('답변으로 만든 초안을 본문에 반영했습니다.'),
+        ).toBeDefined();
       });
 
       it('고르지 않고 [다음]을 누르면 칸 오류를 보이고 첫 선택지로 초점을 옮긴다', async () => {
@@ -4573,11 +4589,11 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         const dialog = await openDialog(backend);
         fireEvent.click(dialog.getByRole('button', { name: '다음' }));
 
-        expect(dialog.getByText('넣는 방법을 선택해 주세요.')).toBeDefined();
+        expect(dialog.getByText('반영하는 방법을 선택해 주세요.')).toBeDefined();
         expect(document.activeElement).toBe(dialog.getByRole('radio', { name: /^전체 변경/ }));
         expect(backend.count(SECTIONS)).toBe(0);
         fireEvent.click(dialog.getByRole('radio', { name: /^전체 변경/ }));
-        expect(dialog.queryByText('넣는 방법을 선택해 주세요.')).toBeNull();
+        expect(dialog.queryByText('반영하는 방법을 선택해 주세요.')).toBeNull();
       });
 
       it.each([
@@ -4594,10 +4610,10 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         });
         await waitFor(() => {
           expect(document.activeElement).toBe(
-            screen.getByRole('button', { name: '저장하고 초안에 넣기' }),
+            screen.getByRole('button', { name: '저장하고 초안에 반영' }),
           );
         });
-        await actionDone('답을 저장했습니다');
+        await actionDone('답변을 저장했습니다');
         expect(backend.count(COMPOSE)).toBe(0);
         expect(window.location.pathname).toBe('/manage-7f3a/policy-documents/questions');
       });
@@ -4606,8 +4622,8 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         const dialog = await toWhole(applying());
         fireEvent.click(dialog.getByRole('button', { name: '이전' }));
 
-        const first = within(await screen.findByRole('dialog', { name: '초안에 넣기' }));
-        expect(document.activeElement).toBe(first.getByRole('heading', { name: '초안에 넣기' }));
+        const first = within(await screen.findByRole('dialog', { name: '초안에 반영' }));
+        expect(document.activeElement).toBe(first.getByRole('heading', { name: '초안에 반영' }));
         expect(first.getByRole<HTMLInputElement>('radio', { name: /^전체 변경/ }).checked).toBe(
           true,
         );
@@ -4621,7 +4637,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
               json(200, { ...sections(false), renderedHtml: same, regeneratedHtml: same }),
           }),
         );
-        expect(dialog.getByText('답으로 만든 본문이 현재 본문과 같습니다.')).toBeDefined();
+        expect(dialog.getByText('답변으로 만든 본문이 현재 본문과 같습니다.')).toBeDefined();
         expect(dialog.queryByRole('button', { name: '전체 변경' })).toBeNull();
         expect(dialog.queryByRole('table')).toBeNull();
         expect(dialog.getByRole('button', { name: '취소' })).toBeDefined();
@@ -4683,13 +4699,13 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         expect(backend.bodyOf(COMPOSE)).toEqual({ lockVersion: 5 });
       });
 
-      it('바뀌는 항목만 선택해 넣기는 도우미를 떠나 항목마다 차이를 보이고 확인을 받은 뒤 다시 만든다. 템플릿에 없는 항목은 이유를 보인다', async () => {
+      it('변경되는 항목만 선택해 반영는 도우미를 떠나 항목마다 차이를 보이고 확인을 받은 뒤 다시 만든다. 템플릿에 없는 항목은 이유를 보인다', async () => {
         const backend = applying();
         const first = await openDialog(backend);
-        fireEvent.click(first.getByRole('radio', { name: /^바뀌는 항목만 선택해 넣기/ }));
+        fireEvent.click(first.getByRole('radio', { name: /^변경되는 항목만 선택해 반영/ }));
         fireEvent.click(first.getByRole('button', { name: '다음' }));
 
-        await heading('바뀌는 항목만 선택해 넣기');
+        await heading('변경되는 항목만 선택해 반영');
         expect(window.location.pathname).toBe('/manage-7f3a/policy-documents/9/sections');
         // 도우미의 입력란은 함께 있지 않다
         expect(document.querySelector('[data-kasl-policy-question]')).toBeNull();
@@ -4700,7 +4716,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         expect(screen.getByText(/이 제목의 항목이 없어 다시 만들 수 없습니다/)).toBeDefined();
         fireEvent.click(regenerate);
         const dialog = within(
-          await screen.findByRole('alertdialog', { name: '직접 고친 항목 다시 만들기' }),
+          await screen.findByRole('alertdialog', { name: '직접 수정한 항목 다시 만들기' }),
         );
         expect(dialog.getByRole('table').textContent).toContain('문의 응대와 직접 적은 문단');
         expect(backend.count(REGENERATE)).toBe(0);
@@ -4724,7 +4740,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         const dialog = within(
           await screen.findByRole('alertdialog', { name: '이 항목 다시 만들기' }),
         );
-        expect(dialog.getByText('"처리 목적" 항목이 아래 표처럼 바뀝니다.')).toBeDefined();
+        expect(dialog.getByText('"처리 목적" 항목이 아래 표처럼 변경됩니다.')).toBeDefined();
         expect(dialog.getByRole('table')).toBeDefined();
         expect(backend.count(REGENERATE)).toBe(0);
         fireEvent.click(dialog.getByRole('button', { name: '다시 만들기' }));
@@ -4785,21 +4801,21 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
 
         // When
         const insert = await screen.findByRole('button', {
-          name: '제18조(비회원이 쓴 댓글): 이 항목 넣기',
+          name: '제18조(비회원이 쓴 댓글): 이 항목 추가',
         });
         expect(
           screen.getByText('초안에 없는 항목이 1개 있습니다: 제18조(비회원이 쓴 댓글).'),
         ).toBeDefined();
         expect(screen.getByText(/^항목 번호가 현재 설정으로 만든 초안과 다릅니다/)).toBeDefined();
         fireEvent.click(insert);
-        const dialog = within(await screen.findByRole('alertdialog', { name: '이 항목 넣기' }));
+        const dialog = within(await screen.findByRole('alertdialog', { name: '이 항목 추가' }));
         expect(dialog.getByRole('table').textContent).toContain('비회원 댓글에도 적용합니다.');
         expect(backend.count(REGENERATE)).toBe(0);
-        fireEvent.click(dialog.getByRole('button', { name: '넣기' }));
+        fireEvent.click(dialog.getByRole('button', { name: '추가' }));
 
         // Then
         expect(
-          await screen.findByText(/"제18조\(비회원이 쓴 댓글\)" 항목을 넣었습니다/),
+          await screen.findByText(/"제18조\(비회원이 쓴 댓글\)" 항목을 추가했습니다/),
         ).toBeDefined();
         expect(backend.bodyOf(REGENERATE)).toEqual({
           heading: '제18조(비회원이 쓴 댓글)',
@@ -4848,7 +4864,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         // When
         fireEvent.click(remove);
         const dialog = within(screen.getByRole('alertdialog', { name: '이 항목 삭제' }));
-        expect(dialog.getByText(/직접 고친 내용이 있습니다/)).toBeDefined();
+        expect(dialog.getByText(/직접 수정한 내용이 있습니다/)).toBeDefined();
         expect(dialog.getByRole('table').textContent).toContain('회원의 이메일');
         // 아직 삭제하기 전이다
         expect(dialog.getAllByText('삭제할 내용').length).toBeGreaterThan(0);
@@ -4969,7 +4985,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
           ).getByRole('radio', { name: /정보주체의 동의/ }),
         );
         toLastStep();
-        fireEvent.click(screen.getByRole('button', { name: '저장하고 초안에 넣기' }));
+        fireEvent.click(screen.getByRole('button', { name: '저장하고 초안에 반영' }));
       };
 
       it('답은 저장하고 초안은 그대로 두며, 질문은 화면 차례로 설정은 화면마다 묶어 버튼 아래에 보인다', async () => {
@@ -4993,11 +5009,11 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
           '/manage-7f3a/site-settings?tab=privacy#kasl-retention-access-response',
           expect.stringContaining('/manage-7f3a/') as string,
         ]);
-        await actionDone('답을 저장했습니다');
+        await actionDone('답변을 저장했습니다');
         expect(backend.count(ANSWERS)).toBe(1);
         expect(backend.count(COMPOSE)).toBe(0);
         // 버튼은 비활성이 아니고 상태 줄이 목록보다 앞에 있다
-        const button = screen.getByRole('button', { name: '저장하고 초안에 넣기' });
+        const button = screen.getByRole('button', { name: '저장하고 초안에 반영' });
         expect(button.hasAttribute('disabled')).toBe(false);
         expect(button.getAttribute('aria-disabled')).toBeNull();
       });
@@ -5070,7 +5086,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         });
         await press(backend);
         expect((await list()).getByText('답하지 않은 질문 2개')).toBeDefined();
-        await actionDone('답을 저장했습니다');
+        await actionDone('답변을 저장했습니다');
         expect(window.location.pathname).toBe('/manage-7f3a/policy-documents/questions');
       });
 
@@ -5082,7 +5098,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         expect(backend.count(MISSING)).toBe(1);
         toLastStep();
         fireEvent.click(screen.getByRole('button', { name: '임시 저장' }));
-        await actionDone('답을 저장했습니다');
+        await actionDone('답변을 저장했습니다');
         expect(backend.count(MISSING)).toBe(1);
         expect(document.querySelector('[data-kasl-policy-missing-items]')).toBeNull();
       });
@@ -5424,7 +5440,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         async (signupMode, shown, hidden) => {
           await open(termsView({ signupMode }));
 
-          expect(note()).toContain('가입을 기술적으로 막는 장치가 아닙니다');
+          expect(note()).toContain('가입을 기술적으로 차단하는 장치가 아닙니다');
           expect(note()).toContain(shown);
           expect(note()).not.toContain(hidden);
         },
@@ -5554,7 +5570,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
             screen.getByRole('button', { name: '임시 저장' }).closest('form') as HTMLFormElement,
           );
 
-          await actionDone('답을 저장했습니다');
+          await actionDone('답변을 저장했습니다');
           expect(backend.count(ANSWERS)).toBe(1);
           expect(backend.count(CREATE)).toBe(0);
           expect(backend.count(COMPOSE)).toBe(0);
@@ -5575,7 +5591,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         toLastStep();
         fireEvent.click(screen.getByRole('button', { name: '임시 저장' }));
 
-        await actionDone('답을 저장했습니다');
+        await actionDone('답변을 저장했습니다');
         expect(backend.count(COMPOSE)).toBe(0);
         expect(window.location.pathname).toBe('/manage-7f3a/policy-documents/questions');
       });
@@ -5594,7 +5610,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         const primary = screen.getByRole('button', { name: '저장하고 초안 만들기' });
         expect(primary.nextElementSibling?.textContent).toBe('임시 저장');
         expect(
-          screen.getByText('[임시 저장]은 답만 저장하고 초안은 바꾸지 않습니다.'),
+          screen.getByText('[임시 저장]은 답변만 저장하고 초안은 변경하지 않습니다.'),
         ).toBeDefined();
       });
 
@@ -5610,7 +5626,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         await heading('개인정보 처리방침 초안 작성 도우미');
         fireEvent.click(screen.getByRole('button', { name: '임시 저장' }));
 
-        await actionDone('답을 저장했습니다');
+        await actionDone('답변을 저장했습니다');
         expect(backend.count(CREATE)).toBe(0);
         expect(window.location.pathname).toBe('/manage-7f3a/policy-documents/questions');
       });
@@ -5677,23 +5693,23 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       mountApp(backend.client, '/policy-documents/questions?kind=PRIVACY_POLICY');
       await heading('개인정보 처리방침 초안 작성 도우미');
       // 시행 중인 버전이 있는데 초안 없이 열면(점검 알림 등) 답만 저장한다
-      expect(screen.getByText(/^편집 중인 초안이 없어 답만 저장합니다/)).toBeDefined();
-      expect(screen.queryByRole('button', { name: '저장하고 초안에 넣기' })).toBeNull();
-      expect(screen.getByText('질문이 바뀌어 확인이 필요합니다')).toBeDefined();
+      expect(screen.getByText(/^편집 중인 초안이 없어 답변만 저장합니다/)).toBeDefined();
+      expect(screen.queryByRole('button', { name: '저장하고 초안에 반영' })).toBeNull();
+      expect(screen.getByText('질문이 변경되어 확인이 필요합니다')).toBeDefined();
       // 새 질문(사이트 밖에서 받는 개인정보)은 다음 단계에 있다
       fireEvent.click(screen.getByRole('button', { name: '다음 단계' }));
       expect(screen.getByText('새 질문')).toBeDefined();
       fireEvent.click(screen.getByRole('button', { name: '이전 단계' }));
 
       fireEvent.click(screen.getByRole('button', { name: '임시 저장' }));
-      await actionDone('답을 저장했습니다');
+      await actionDone('답변을 저장했습니다');
       expect(backend.bodyOf(ANSWERS)).toEqual({
         kind: 'PRIVACY_POLICY',
         version: 4,
         answers: { 'other-processing': { fields: {}, reason: null } },
       });
 
-      fireEvent.click(screen.getByRole('checkbox', { name: '이 답이 바뀐 질문에도 맞습니다' }));
+      fireEvent.click(screen.getByRole('checkbox', { name: '이 답변이 변경된 질문에도 맞습니다' }));
       fireEvent.click(screen.getByRole('button', { name: '임시 저장' }));
       await waitFor(() => {
         expect(backend.count(ANSWERS)).toBe(2);
@@ -5724,7 +5740,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         ko[`kasl.policy.questions.q.invite-basis.o.${option}.reason`];
 
       // 고르기 전에는 없는 사유 칸을 찾지 않게, 선택한 뒤에 나타난다고 알린다
-      const later = '선택하면 사유를 적는 입력란이 나타납니다.';
+      const later = '선택하면 사유를 입력하는 입력란이 나타납니다.';
       expect(document.body.textContent).toContain(later);
       // When / Then: 미리 선택하지 않고, 고른 선택지의 문장으로 채우며 다른 선택지로 바꾸면 따라 바뀐다
       expect(within(basis).queryByRole('radio', { checked: true })).toBeNull();
@@ -5780,19 +5796,19 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       expect(
         screen.getByRole('textbox', {
           name: /근거 법령과 조문/u,
-          description: /법령의 이름과 조문을 적습니다\. 예: /u,
+          description: /법령의 이름과 조문을 입력합니다\. 예: /u,
         }),
       ).toBeDefined();
       expect(
         screen.getByRole('textbox', {
           name: /이렇게 정한 사유/u,
-          description: /변경 기록에도 남습니다\. 왜 이 근거를 선택했는지 적습니다\. 예: /u,
+          description: /변경 기록에도 남습니다\. 왜 이 근거를 선택했는지 입력합니다\. 예: /u,
         }),
       ).toBeDefined();
       // 긴 질문문 대신 짧은 이름으로 답을 지운다
       expect(
         screen.getByRole('button', {
-          name: '초대받는 사람의 이메일을 처리하는 근거: 답 삭제',
+          name: '초대받는 사람의 이메일을 처리하는 근거: 답변 삭제',
         }),
       ).toBeDefined();
     });
@@ -5817,7 +5833,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       expect(
         rowDialog().getByRole('textbox', {
           name: /위탁 업무/,
-          description: /그 업체에 맡긴 일을 적습니다\. 예: /u,
+          description: /그 업체에 맡긴 일을 입력합니다\. 예: /u,
         }),
       ).toBeDefined();
       applyRow();
@@ -6168,7 +6184,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         ]);
         expect(
           screen.getByText(
-            '답이 "수탁자가 있습니다"인 경우 다음 업체의 정보를 예시로 채울 수 있습니다: 가나, 다라',
+            '답변이 "수탁자가 있습니다"인 경우 다음 업체의 정보를 예시로 채울 수 있습니다: 가나, 다라',
           ),
         ).toBeDefined();
         expect(screen.queryByRole('button', { name: /예시로 채우기$/u })).toBeNull();
@@ -6397,7 +6413,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
 
       expect(screen.queryAllByRole('textbox')).toHaveLength(0);
       const addLink = screen.getByRole('button', { name: '재수탁자를 공개한 페이지 추가' });
-      const addRow = screen.getByRole('button', { name: '직접 적는 재수탁자 추가' });
+      const addRow = screen.getByRole('button', { name: '직접 입력하는 재수탁자 추가' });
       expect(
         addLink.compareDocumentPosition(addRow) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
@@ -6421,7 +6437,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       applyRow();
       // 마지막 한 행도 지울 수 있다: 이 목록은 비워 두어도 된다
       fireEvent.click(
-        screen.getByRole('button', { name: '직접 적는 재수탁자 1번째(다라호스팅) 삭제' }),
+        screen.getByRole('button', { name: '직접 입력하는 재수탁자 1번째(다라호스팅) 삭제' }),
       );
       expect(document.activeElement).toBe(addRow);
     });
@@ -6691,13 +6707,13 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         });
         mountApp(backend.client, HELPER);
         await heading('개인정보 처리방침 초안 작성 도우미');
-        expect(screen.getByText(/상품의 배송을 맡긴 택배 업체도 적어 주세요/u)).toBeDefined();
+        expect(screen.getByText(/상품의 배송을 맡긴 택배 업체도 입력해 주세요/u)).toBeDefined();
         expect(
           screen.getByRole('radio', { name: '결제대행 업체를 사용하지 않습니다' }),
         ).toBeDefined();
 
         // 수탁자로 적지 않으면 이 사이트가 업체에 구매자의 정보를 넘기는지(제3자 제공)와 받는 업체를 묻는다
-        fireEvent.click(screen.getByRole('radio', { name: '적지 않습니다' }));
+        fireEvent.click(screen.getByRole('radio', { name: '기재하지 않습니다' }));
         const provides = screen.getByRole('radiogroup', {
           name: /구매자의 이름, 연락처 등을 결제대행 업체에 넘기나요/,
         });
@@ -6708,7 +6724,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         fireEvent.click(within(provides).getByRole('radio', { name: /^넘깁니다/ }));
         expect(screen.getByRole('textbox', { name: recipient })).toBeDefined();
 
-        fireEvent.click(screen.getByRole('radio', { name: '적습니다' }));
+        fireEvent.click(screen.getByRole('radio', { name: '기재합니다' }));
         fireEvent.change(screen.getByRole('textbox', { name: /^결제대행 업체의 법인 이름/u }), {
           target: { value: '주식회사 가나페이먼츠' },
         });
@@ -6761,7 +6777,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
 
       mountApp(backend.client, '/policy-documents/questions?kind=CHILD_PRIVACY');
       await heading('아동용 개인정보 안내 초안 작성 도우미');
-      expect(screen.getByText(/^개인정보 처리방침의 답으로 미리 채웠습니다/)).toBeDefined();
+      expect(screen.getByText(/^개인정보 처리방침의 답변으로 미리 채웠습니다/)).toBeDefined();
       expect(tableRow(0).textContent).toContain('바다메일');
       editRow(0);
       const name = rowDialog().getByRole('textbox', { name: '수탁자 이름' });
@@ -6774,7 +6790,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       expect(tableRow(0).textContent).toContain('입력 완료');
       fireEvent.click(screen.getByRole('button', { name: '임시 저장' }));
 
-      await actionDone('답을 저장했습니다');
+      await actionDone('답변을 저장했습니다');
       expect(backend.bodyOf(ANSWERS)).toEqual({
         kind: 'CHILD_PRIVACY',
         version: 4,
@@ -6931,7 +6947,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       );
       expect(screen.getByRole('heading', { level: 3, name: '2/2단계: 처리 위탁' })).toBeDefined();
       expect(
-        screen.getByText('앞에서 선택한 답에 따라 물을 것이 없는 단계는 제외했습니다: 재위탁.'),
+        screen.getByText('앞에서 선택한 답변에 따라 물을 것이 없는 단계는 제외했습니다: 재위탁.'),
       ).toBeDefined();
     });
 
@@ -7169,7 +7185,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         planChoice('plan-11', 'server', ['cloud', 'own-room']),
       ];
 
-      it('내부 관리계획 도우미는 기관에 관한 다섯 질문을 단계 없이 한 화면에서 묻고, 고른 것만 저장한다', async () => {
+      it('내부 관리계획 도우미는 운영 주체에 관한 다섯 질문을 단계 없이 한 화면에서 묻고, 고른 것만 저장한다', async () => {
         const backend = await mountQuestions(planQuestions());
         expect(screen.queryByRole('button', { name: '다음 단계' })).toBeNull();
         expect(
@@ -7184,7 +7200,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         for (const name of [
           /^홈페이지를 혼자 운영하나요\?/,
           /^홈페이지의 서버 운영이나 유지보수를 외부 업체에 맡겼나요\?/,
-          /^개인정보 보호책임자를 누가 맡고 있나요\?/,
+          /^개인정보 보호책임자를 누가 담당하고 있나요\?/,
           /^백업 파일을 암호화하나요\?/,
           /^홈페이지 서버 기계가 어디에 있나요\?/,
         ]) {
@@ -7200,7 +7216,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         fireEvent.click(screen.getByRole('radio', { name: '보내기 전에 암호화합니다' }));
         fireEvent.click(screen.getByRole('radio', { name: '클라우드나 데이터센터 업체의 시설' }));
         fireEvent.click(screen.getByRole('button', { name: '임시 저장' }));
-        await actionDone('답을 저장했습니다');
+        await actionDone('답변을 저장했습니다');
         expect(backend.bodyOf(ANSWERS)).toEqual({
           kind: 'INTERNAL_PLAN',
           version: 4,
@@ -7223,13 +7239,13 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         fireEvent.click(box.getByRole('radio', { name: '혼자 운영합니다' }));
         expect(box.getByText(warning).closest('[role="status"]')).not.toBeNull();
         fireEvent.click(screen.getByRole('button', { name: '임시 저장' }));
-        await actionDone('답을 저장했습니다');
+        await actionDone('답변을 저장했습니다');
         expect(backend.count(ANSWERS)).toBe(1);
         fireEvent.click(box.getByRole('radio', { name: '여러 사람이 운영합니다' }));
         expect(box.queryByText(warning)).toBeNull();
       });
 
-      it('계획을 시행하면 기관이 하기로 하는 일을 읽기 목록으로 보이고, 수탁자와 출입통제의 일은 답에 해당할 때만 넣는다', async () => {
+      it('계획을 시행하면 하기로 하는 일을 읽기 목록으로 보이고, 수탁자와 출입통제의 일은 답에 해당할 때만 넣는다', async () => {
         await mountQuestions([
           ...planQuestions(),
           question({
@@ -7239,7 +7255,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
           }),
         ]);
         const region = screen.getByRole('region', {
-          name: '이 계획을 시행하면 기관이 하기로 하는 일',
+          name: '이 계획을 시행하면 하기로 하는 일',
         });
         const items = () =>
           within(region)
@@ -7284,13 +7300,13 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         }));
         expect(groups).toEqual([
           {
-            title: '기관과 책임자',
+            title: '운영 주체와 책임자',
             rows: [
               ['개인정보처리자의 이름', '데모재단'],
               ['개인정보 보호책임자', '윤정호 사무국장'],
               ['열람 청구 접수 부서', ko['kasl.policy.questions.known.accessOfficer']],
             ],
-            links: ['개인정보 처리방침에 적는 정보에서 변경'],
+            links: ['개인정보 처리방침에 기재하는 정보에서 변경'],
           },
           {
             title: '관리자 계정과 접속',
@@ -7322,18 +7338,18 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
             links: [],
           },
           {
-            title: '기관의 법적 성격',
+            title: '운영 주체의 법적 성격',
             rows: [
               ['침해사고(해킹 등) 신고 대상인지', '신고 대상이 아닙니다'],
               ['신고 대상이 아닌 사유', '영리를 목적으로 하지 않음'],
             ],
-            links: ['기관의 법적 성격 보기'],
+            links: ['운영 주체의 법적 성격 보기'],
           },
         ]);
       });
 
       describe('수탁자가 없다는 답과 운영을 맡겼다는 답이 어긋날 때', () => {
-        const TITLE = '수탁자와 운영 위탁의 답이 서로 어긋납니다';
+        const TITLE = '수탁자와 운영 위탁의 답변이 서로 어긋납니다';
         const trusteesQuestion = (choice: string | null) =>
           question({
             id: 'trustees',
@@ -7385,7 +7401,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
           });
           mountApp(backend.client, '/policy-documents/questions?kind=CHILD_PRIVACY');
           expect(await screen.findByText(TITLE)).toBeDefined();
-          expect(screen.getByText(/아동용 안내에는 운영 업체에 맡긴 일이 빠지고/)).toBeDefined();
+          expect(screen.getByText(/아동용 안내에는 운영 업체에 맡긴 일이 누락되고/)).toBeDefined();
           fireEvent.click(screen.getByRole('button', { name: '"일을 맡긴 곳" 질문으로 가기' }));
           expect(focusedName()).toBe('child-trustees');
         });
@@ -7667,9 +7683,9 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
       expect(dialog.getByRole('table').textContent).toContain('예시재단은 문의에 답합니다.');
       // 비교표는 대화상자의 설명이 아니라 본문이다: 창을 열 때 화면 낭독기가 표 전체를 한 줄로 읽지 않는다
       expectOutsideDescription(dialog.getByRole('table'));
-      fireEvent.click(dialog.getByRole('button', { name: '편집기에 넣기' }));
+      fireEvent.click(dialog.getByRole('button', { name: '편집기에 반영' }));
 
-      await actionDone('편집기의 본문에서 이름을 바꿨습니다. 확인한 뒤 저장해 주세요.');
+      await actionDone('편집기의 본문에서 이름을 변경했습니다. 확인한 뒤 저장해 주세요.');
       expect(backend.count(RENAME)).toBe(1);
     });
   });
@@ -7720,13 +7736,13 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
         (row) => row.textContent,
       ),
     ).toEqual([
-      '개인정보의 처리 목적 (개인정보 보호법 제30조 제1항 제1호)있음: 지금 설정과 답으로 만든 내용 그대로',
+      '개인정보의 처리 목적 (개인정보 보호법 제30조 제1항 제1호)있음: 지금 설정과 답변으로 만든 내용 그대로',
       '개인정보의 제3자 제공에 관한 사항 (개인정보 보호법 제30조 제1항 제3호)해당 없음: 제공받는 자 목록이 비어 있습니다',
       expect.stringMatching(/아래에서 확인$/),
     ]);
     expect(record.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
       '본문을 읽었고, 이 사이트가 실제로 개인정보를 처리하는 내용과 같습니다',
-      expect.stringMatching(/: 이 항목을 본문의 다른 곳에 적었습니다$/),
+      expect.stringMatching(/: 이 항목을 본문의 다른 곳에 기재했습니다$/),
       '달라진 사이트 설정: 달라진 사이트 설정 1건을 본문에 반영했습니다 (문의 보관 기간)',
     ]);
     expect(screen.getByRole('link', { name: '버전 1과 비교' }).getAttribute('href')).toBe(
@@ -7805,7 +7821,9 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
     mountApp(backend.client, '/policy-documents/2');
     await heading('개인정보 처리방침 버전 2');
 
-    expect(screen.getByText(/^법령·고시 개정에 맞춰 초안의 법 문구가 바뀌었습니다/)).toBeDefined();
+    expect(
+      screen.getByText(/^법령·고시 개정에 맞춰 초안의 법 문구가 변경되었습니다/),
+    ).toBeDefined();
     const facts = within(screen.getByRole('table', { name: '달라진 사이트 설정' }));
     expect(facts.getByRole('rowheader', { name: '초안의 법 문구 개정 버전' })).toBeDefined();
   });
@@ -7863,7 +7881,7 @@ describe('개인정보 처리방침과 내부 관리계획', () => {
   });
 
   it.each([
-    [true, 'BOTH', /비회원이 쓴 댓글의 조항을 넣은 버전을 시행하면 받습니다/],
+    [true, 'BOTH', /비회원이 작성한 댓글의 조항을 추가한 버전을 시행하면 받습니다/],
     [true, 'GUESTS', /받지 않습니다\. 이용약관을 시행하면 받습니다/],
     [false, 'BOTH', null],
   ])(
@@ -8056,9 +8074,11 @@ describe('시스템 점검 예정 안내', () => {
     expect(screen.getByText(/72시간/)).toBeDefined();
     // 저장 단추 바로 위에 늘 보이는 안내: 알림 영역이 아니고 저장 단추의 설명이다
     const saveNotice = screen
-      .getByText('저장해도 사이트가 점검 모드로 바뀌지 않습니다.')
+      .getByText('저장해도 사이트가 점검 모드로 변경되지 않습니다.')
       .closest('div');
-    expect(saveNotice?.textContent).toContain('운영 담당자가 서버에서 점검 모드를 켜야 합니다.');
+    expect(saveNotice?.textContent).toContain(
+      '운영 담당자가 서버에서 점검 모드를 활성화해야 합니다.',
+    );
     expect(saveNotice?.getAttribute('role')).toBeNull();
     expect(saveNotice?.getAttribute('aria-live')).toBeNull();
     expect(screen.getByRole('button', { name: '저장' }).getAttribute('aria-describedby')).toBe(
@@ -8106,7 +8126,7 @@ describe('시스템 점검 예정 안내', () => {
     const english = screen.getByRole<HTMLInputElement>('textbox', { name: '내용(영어)' });
     expect(korean.value).toBe('서버 운영체제 업데이트');
     expect(english.value).toBe('');
-    expect(screen.getAllByText(/비우면 그 언어 화면에는 일시만 보입니다\./)).toHaveLength(2);
+    expect(screen.getAllByText(/비우면 그 언어 화면에는 일시만 표시됩니다\./)).toHaveLength(2);
     fireEvent.change(english, { target: { value: 'Server update' } });
     fireEvent.click(screen.getByRole('button', { name: '저장' }));
 
@@ -8348,7 +8368,7 @@ describe('사업자 정보', () => {
     fireEvent.click(screen.getByRole('radio', { name: /^신고했습니다/ }));
     expect(field(/^통신판매업 신고번호/)).toBeDefined();
     expect(field(/^신고를 받은 기관/)).toBeDefined();
-    expect(screen.getByText(/바뀐 날부터 15일 안에/)).toBeDefined();
+    expect(screen.getByText(/변경된 날부터 15일 안에/)).toBeDefined();
     fireEvent.click(screen.getByRole('radio', { name: /^소비자피해보상보험/ }));
     expect(field(/^구매안전서비스 제공 사업자/)).toBeDefined();
     expect(screen.queryByRole('textbox', { name: /^제공 사업자의 전자금융업/ })).toBeNull();
@@ -8398,7 +8418,7 @@ describe('사업자 정보', () => {
   });
 });
 
-describe('기관의 법적 성격', () => {
+describe('운영 주체의 법적 성격', () => {
   const STATE = 'GET /api/admin/legal-profile';
   const view = (overrides: Partial<LegalProfileView> = {}): LegalProfileView => ({
     organizationType: 'NONPROFIT',
@@ -8409,7 +8429,8 @@ describe('기관의 법적 성격', () => {
     ciso: 'REPORT',
     preventiveMeasureOperator: 'NO',
     notices: {
-      commercial: false,
+      provider: false,
+      providerAnswersConflict: null,
       childProtectionReporter: true,
       sensitive: true,
       communicationsSecrecyBasis: false,
@@ -8421,8 +8442,8 @@ describe('기관의 법적 성격', () => {
     sales: null,
     ...overrides,
   });
-  /** 맨 위의 "질문과 현재 답" 표 */
-  const answerTable = () => screen.getByRole('table', { name: '질문과 현재 답' });
+  /** 맨 위의 "질문과 현재 답변" 표 */
+  const answerTable = () => screen.getByRole('table', { name: '질문과 현재 답변' });
 
   it('질문마다 지금 답, 왜 묻는지, 바뀌는 것을 보이고 개발 이야기와 고칠 칸은 없다', async () => {
     const backend = createBackend({
@@ -8431,7 +8452,7 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
     // 맨 위에 일곱 질문의 현재 답을 한 표로 보이고, 질문마다의 설명은 접어 둔다
     expect(within(answerTable()).getAllByRole('row')).toHaveLength(8);
@@ -8439,12 +8460,12 @@ describe('기관의 법적 성격', () => {
     expect(explains).toHaveLength(7);
     expect([...explains].every((details) => !details.open)).toBe(true);
     expect(screen.getAllByRole('heading', { name: '왜 묻나요?' })).toHaveLength(7);
-    expect(screen.getAllByRole('heading', { name: '이 답으로 바뀌는 것' })).toHaveLength(7);
+    expect(screen.getAllByRole('heading', { name: '이 답변으로 변경되는 것' })).toHaveLength(7);
     expect(screen.queryByRole('heading', { name: '개발에 미치는 것' })).toBeNull();
     expect(screen.queryByText(/IdentityVerifier|kasl\.legal/)).toBeNull();
     expect(screen.getByRole('table', { name: '판단 예시' })).toBeDefined();
     expect(
-      screen.getByText(/기관의 성격이 바뀌었으면 사이트 개발자에게 알려 주세요/),
+      screen.getByText(/운영 주체의 성격이 변경되었으면 사이트 개발자에게 알려 주세요/),
     ).toBeDefined();
     expect(screen.queryByRole('radio')).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
@@ -8458,13 +8479,13 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
     expect(screen.queryByRole('region', { name: '물건이나 유료 서비스의 판매' })).toBeNull();
     expect(document.body.textContent).not.toMatch(/판매하는 것|주문할 수 있는 사람/);
   });
 
-  it('파는 사이트에는 개발자가 선언한 판매 내용을 보이고, 비영리 기관이면 전자상거래법이 적용된다고 알린다', async () => {
+  it('파는 사이트에는 개발자가 선언한 판매 내용을 보이고, 비영리 단체이면 전자상거래법이 적용된다고 알린다', async () => {
     const backend = createBackend({
       [ME]: () => json(200, me({ superAdmin: true })),
       [STATE]: () =>
@@ -8482,13 +8503,13 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
     const sales = within(screen.getByRole('region', { name: '물건이나 유료 서비스의 판매' }));
     expect(sales.getByText('배송하는 물건, 용역·이용권')).toBeDefined();
     expect(sales.getByText('가입하지 않은 사람도 주문할 수 있습니다')).toBeDefined();
     expect(sales.getByText(/이용이 바로 끝나고 이용하지 않은 만큼 환급합니다/)).toBeDefined();
-    expect(sales.getByText(/비영리 기관도 판매를 업으로 하면/)).toBeDefined();
+    expect(sales.getByText(/비영리 단체도 판매를 업으로 하면/)).toBeDefined();
     expect(sales.queryByRole('textbox')).toBeNull();
   });
 
@@ -8510,7 +8531,7 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
     const sales = within(screen.getByRole('region', { name: '물건이나 유료 서비스의 판매' }));
     expect(
@@ -8527,7 +8548,7 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
     const telecom = within(screen.getByRole('region', { name: '4. 부가통신사업자인가요?' }));
     expect(telecom.getByText(/자본금이 1억원 이하면 신고한 것으로 봅니다/)).toBeDefined();
@@ -8537,7 +8558,7 @@ describe('기관의 법적 성격', () => {
     expect(telecom.getByRole('link', { name: site }).getAttribute('href')).toBe(
       'https://www.emsit.go.kr',
     );
-    const applied = within(screen.getByRole('region', { name: '현재 답으로 적용되는 것' }));
+    const applied = within(screen.getByRole('region', { name: '현재 답변으로 적용되는 것' }));
     expect(applied.getAllByRole('link', { name: site })).toHaveLength(1);
     expect(applied.getByText(/정보보호 최고책임자 지정 신고/)).toBeDefined();
     expect(telecom.getByText(/법령에 분명한 기준이 없습니다/)).toBeDefined();
@@ -8556,7 +8577,7 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
     const telecom = within(screen.getByRole('region', { name: '4. 부가통신사업자인가요?' }));
     expect(
@@ -8564,7 +8585,7 @@ describe('기관의 법적 성격', () => {
     ).toBeDefined();
     expect(telecom.getByText(/사이트를 만들 때 정한 날수\(권장 93일\)/)).toBeDefined();
     expect(telecom.queryByText(/수사기관/)).toBeNull();
-    const applied = within(screen.getByRole('region', { name: '현재 답으로 적용되는 것' }));
+    const applied = within(screen.getByRole('region', { name: '현재 답변으로 적용되는 것' }));
     expect(
       applied.getByText(/보안 사고의 원인 확인과 부정 이용 대응에 필요한 기간 동안 보관한다고/),
     ).toBeDefined();
@@ -8586,19 +8607,24 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
     const preventive = within(screen.getByRole('region', { name: '7. 사전조치의무사업자인가요?' }));
     expect(preventive.getByText('예')).toBeDefined();
     expect(preventive.getByText(/하루 평균 이용자가 10만 명 이상/)).toBeDefined();
+    // 특수한 유형의 온라인서비스는 규모를 보지 않는다(시행령 제30조의6 ① 1호)
+    expect(preventive.getByText(/매출과 이용자 수에 관계없이 "예"입니다/)).toBeDefined();
+    // 신고가 아니라 등록 대상이므로 질문 4도 "예"여야 질문 7을 건너뛰지 않는다
+    const telecom = within(screen.getByRole('region', { name: '4. 부가통신사업자인가요?' }));
+    expect(telecom.getByText(/신고가 아니라 등록을 해야 합니다/)).toBeDefined();
     expect(
       preventive.getByText(
         /처리 결과를 3년 동안 보관합니다\(「불법촬영물등 유통방지를 위한 기술적·관리적 조치 기준」 제5조 ④\)/,
       ),
     ).toBeDefined();
-    expect(preventive.getByText(/사전 안내를 끌 수 없습니다/)).toBeDefined();
+    expect(preventive.getByText(/사전 안내를 비활성화할 수 없습니다/)).toBeDefined();
     expect(preventive.getByText(/이 사이트에 없습니다/)).toBeDefined();
-    const applied = within(screen.getByRole('region', { name: '현재 답으로 적용되는 것' }));
+    const applied = within(screen.getByRole('region', { name: '현재 답변으로 적용되는 것' }));
     expect(
       applied.getByText(/사전조치의무사업자라 불법촬영물등 신고의 기록을 적어도 3년 동안 보관하고/),
     ).toBeDefined();
@@ -8611,7 +8637,7 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
     const damage = within(
       screen.getByRole('region', {
@@ -8633,7 +8659,7 @@ describe('기관의 법적 성격', () => {
     expect(ciso.getByText('정보보호 현황과 주요 사항의 이사회 보고')).toBeDefined();
     expect(ciso.getByText(/정보보호위원회를 설치·운영해야 합니다/)).toBeDefined();
     expect(ciso.getByText(/과태료 조항은 없습니다/)).toBeDefined();
-    const applied = within(screen.getByRole('region', { name: '현재 답으로 적용되는 것' }));
+    const applied = within(screen.getByRole('region', { name: '현재 답변으로 적용되는 것' }));
     expect(applied.getByText(/보험·공제에 가입하거나 준비금을 적립해야 합니다/)).toBeDefined();
     expect(
       applied.getByText(/정보보호 최고책임자를 지정하고, 신고 의무가 생긴 날부터/),
@@ -8666,7 +8692,7 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
     const records = within(await screen.findByRole('region', { name: '의무를 이행한 기록' }));
     expect(records.getByText(/마지막 기록: .*"조치했음" \(김관리\)/)).toBeDefined();
     expect(records.getByText('보관 중인 기록이 없습니다.')).toBeDefined();
@@ -8689,7 +8715,7 @@ describe('기관의 법적 성격', () => {
         .getAttribute('href'),
     ).toBe('https://www.emsit.go.kr');
     expect(records.getByText('대상이 아니라고 판단했다면')).toBeDefined();
-    expect(records.getByText(/질문 6의 답을 "지정만\(신고 면제\)"이나/)).toBeDefined();
+    expect(records.getByText(/질문 6의 답변을 "지정만\(신고 면제\)"이나/)).toBeDefined();
     fireEvent.click(save);
     await waitFor(() => {
       expect(backend.bodyOf(SAVE)).toEqual({ duty: 'CISO', status: 'NOT_YET' });
@@ -8704,7 +8730,7 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
     const summary = await screen.findByText('규모가 커지면 더 생기는 의무');
     const guide = summary.closest('details') as HTMLDetailsElement;
     expect(guide.open).toBe(false);
@@ -8719,6 +8745,8 @@ describe('기관의 법적 성격', () => {
       '개인정보 전송 요구',
       '청소년 보호 책임자 지정',
       '정보보호 관리체계(ISMS) 인증',
+      '개인정보를 다루는 컴퓨터의 인터넷망 차단',
+      '약관을 변경할 때 이용자에게 직접 알려야 하는 업종',
     ]) {
       expect(within(guide).getByRole('heading', { name: title })).toBeDefined();
     }
@@ -8736,7 +8764,7 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
     const damage = within(
       screen.getByRole('region', {
@@ -8801,11 +8829,11 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
     expect(within(answerTable()).getByText('면제 대상')).toBeDefined();
     expect(within(answerTable()).getByText('지정만(신고 면제)')).toBeDefined();
-    const applied = within(screen.getByRole('region', { name: '현재 답으로 적용되는 것' }));
+    const applied = within(screen.getByRole('region', { name: '현재 답변으로 적용되는 것' }));
     expect(applied.getByText(/대상이 아니라고 답했습니다/)).toBeDefined();
     expect(
       applied.getByText(/사업주나 대표자를 정보보호 최고책임자로 지정한 것으로 봅니다/),
@@ -8820,11 +8848,11 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
-    const type = within(screen.getByRole('region', { name: '1. 기관의 종류' }));
+    const type = within(screen.getByRole('region', { name: '1. 운영 주체의 종류' }));
     expect(
-      type.getByText(/이 사이트가 판정하지 않으니 원문을 보고 기관이 직접 판단해 주세요/),
+      type.getByText(/이 사이트가 판정하지 않으니 원문을 보고 직접 판단해 주세요/),
     ).toBeDefined();
     expect(type.getByText(/「공공기록물 관리에 관한 법률 시행령」 제3조/)).toBeDefined();
     expect(type.getByText(/^5\. 「유아교육법」/)).toBeDefined();
@@ -8837,7 +8865,7 @@ describe('기관의 법적 성격', () => {
     expect(within(original as HTMLElement).getByText('법령 원문 보기')).toBeDefined();
     expect(
       type
-        .getByText(/이 사이트가 판정하지 않으니 원문을 보고 기관이 직접 판단해 주세요/)
+        .getByText(/이 사이트가 판정하지 않으니 원문을 보고 직접 판단해 주세요/)
         .closest('[data-kasl-legal-original]'),
     ).toBeNull();
   });
@@ -8858,7 +8886,8 @@ describe('기관의 법적 성격', () => {
             preventiveMeasureOperator: 'NO',
             notices: {
               ...view().notices,
-              commercial: true,
+              provider: true,
+              providerAnswersConflict: null,
               childProtectionReporter: false,
               damageGuaranteeDuty: false,
               cisoDuty: false,
@@ -8868,13 +8897,15 @@ describe('기관의 법적 성격', () => {
     });
 
     mountApp(backend.client, '/legal-profile');
-    await heading('기관의 법적 성격');
+    await heading('운영 주체의 법적 성격');
 
-    const type = within(screen.getByRole('region', { name: '1. 기관의 종류' }));
+    const type = within(screen.getByRole('region', { name: '1. 운영 주체의 종류' }));
     expect(type.getByText('영리')).toBeDefined();
-    expect(type.getByText(/^침해사고 신고와 임시조치: 영리 기관이면/)).toBeDefined();
+    expect(type.getByText(/^침해사고 신고와 임시조치: 영리면/)).toBeDefined();
     expect(
-      type.getByText(/^공공기관·학교: 지원 대상이 아니어서 이 답으로는 사이트가 시작하지 않습니다/),
+      type.getByText(
+        /^공공기관·학교: 지원 대상이 아니어서 이 답변으로는 사이트가 시작하지 않습니다/,
+      ),
     ).toBeDefined();
     expect(within(answerTable()).getByText('해당 없음')).toBeDefined();
   });

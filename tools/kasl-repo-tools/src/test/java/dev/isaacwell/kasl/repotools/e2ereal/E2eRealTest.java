@@ -32,6 +32,7 @@ import dev.isaacwell.kasl.devtools.core.Cleanups;
 import dev.isaacwell.kasl.devtools.core.Context;
 import dev.isaacwell.kasl.devtools.core.DevToolException;
 import dev.isaacwell.kasl.devtools.core.Exit;
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
 import dev.isaacwell.kasl.devtools.core.Tools;
 import dev.isaacwell.kasl.devtools.core.Workspace;
@@ -145,32 +146,13 @@ class E2eRealTest {
     class LinksTest {
 
         @Test
-        @DisplayName("설정 링크는 줄 맨 앞의 그 주소로 시작하고 #이 있는 것만 고른다(grep -o)")
-        void links_setupLink_onlyMatchingLines() {
-            // Given
-            String output = """
-                    설정 링크를 발급했다
-                    http://localhost:18400/kasl-admin/setup#token=abc 30분
-                      http://localhost:18400/x#y
-                    http://localhost:18401/x#y
-                    http://localhost:18400/nohash
-                    """;
-
-            // When
-            List<String> links = E2eReal.links(output, E2eReal.setupLinkPattern("http://localhost:18400"));
-
-            // Then
-            assertThat(links).containsExactly("http://localhost:18400/kasl-admin/setup#token=abc");
-        }
-
-        @Test
         @DisplayName("확인 링크는 maintenance-preview 주소만 고른다")
         void links_previewLink_onlyPreviewPath() {
             // Given
             String output = "http://localhost:1/kasl-admin#a\nhttp://localhost:1/maintenance-preview#t=1\r\n";
 
             // When
-            List<String> links = E2eReal.links(output, E2eReal.previewLinkPattern("http://localhost:1"));
+            List<String> links = LinkIssue.links(output, E2eReal.previewLinkPattern("http://localhost:1"));
 
             // Then
             assertThat(links).containsExactly("http://localhost:1/maintenance-preview#t=1");

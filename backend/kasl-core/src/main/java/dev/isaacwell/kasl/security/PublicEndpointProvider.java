@@ -8,7 +8,8 @@ import java.util.List;
  *
  * <p>
  * <b>사이트 코드는 등록할 수 없다.</b> 예외 목록은 코어가 관리하고 사이트가 늘릴 수 없어야 경로를 잘못 정해도 노출되지 않는다. 구현 클래스(람다라면 람다를 만든 클래스)의 패키지가
- * {@value PublicEndpointRegistry#ALLOWED_PACKAGE} 아래가 아니면 앱이 시작하지 않는다. 사이트의 공개 쓰기는 코어의 공개 폼 기능을 거친다.
+ * {@value PublicEndpointRegistry#ALLOWED_PACKAGE} 아래가 아니면 앱이 시작하지 않는다. 비회원이 개인정보를 보내는 사이트의 쓰기는 코어의 공개 폼을 거치고, 그 밖의 쓰기는
+ * 정해진 자리와 한도 안에서만 {@link PublicWrite}로 연다.
  */
 @FunctionalInterface
 @ModuleApi

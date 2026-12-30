@@ -47,14 +47,14 @@ public final class SiteSecrets {
     public static @Nullable String problem(String value) {
         if (!SHAPE.matcher(value)
                 .matches()) {
-            return "SITE_SECRETS에는 비밀 값의 이름(소문자, 숫자, 점, 하이픈)만 공백으로 나눠 적으세요. 값은 적지 않습니다(예: site.sms.api-key)";
+            return "SITE_SECRETS에는 비밀 값의 이름(소문자, 숫자, 점, 하이픈)만 공백으로 나눠 기재하세요. 값은 기재하지 않습니다(예: site.sms.api-key)";
         }
         List<String> names = value.isBlank()
                 ? List.of()
                 : List.of(value.strip()
                         .split(" +", -1));
         if (names.size() > MAX) {
-            return "SITE_SECRETS는 " + MAX + "개까지 적을 수 있습니다";
+            return "SITE_SECRETS는 " + MAX + "개까지 기재할 수 있습니다";
         }
         Set<String> seen = new HashSet<>();
         for (int i = 0; i < names.size(); i++) {
@@ -63,14 +63,14 @@ public final class SiteSecrets {
             if (name.length() > MAX_LENGTH || !NAME.matcher(name)
                     .matches()) {
                 return "SITE_SECRETS의 " + nth + "의 형식이 올바르지 않습니다: 앱의 설정 이름처럼 점으로 나누고 " + MAX_LENGTH
-                        + "자 이하로 적으세요(예: site.sms.api-key)";
+                        + "자 이하로 기재하세요(예: site.sms.api-key)";
             }
             // Spring은 설정 이름의 하이픈을 무시한다(s-pring = spring)
             String first = name.substring(0, name.indexOf('.'))
                     .replace("-", "");
             if (RESERVED.contains(first)) {
-                return "SITE_SECRETS의 " + nth + "은 쓸 수 없습니다: " + first
-                        + ".으로 시작하는 이름은 KASL, Spring Boot, 서버 작업이 씁니다. 사이트의 접두어를 쓰세요(예: site.sms.api-key)";
+                return "SITE_SECRETS의 " + nth + "은 사용할 수 없습니다: " + first
+                        + ".으로 시작하는 이름은 KASL, Spring Boot, 서버 작업이 사용합니다. 사이트의 접두어를 사용하세요(예: site.sms.api-key)";
             }
             if (!seen.add(name)) {
                 return "SITE_SECRETS에 같은 이름이 두 번 있습니다(" + nth + ")";

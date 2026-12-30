@@ -505,7 +505,7 @@ export const enPrivacyProvisions = {
   'kasl.provisionRecipients.field.deliveryReason.help':
     'No legal standard sets this, so you decide. Enter why it is provided that way. Example: the list is sent once for each event',
   'kasl.provisionRecipients.field.basisReason.help.more':
-    'Recording why this provision falls under the basis helps you explain it when a data subject asks for access or when your organization runs its checks.',
+    'Recording why this provision falls under the basis helps you explain it when a data subject asks for access or when a supervisory authority inspects.',
   'kasl.provisionRecipients.field.basisReason.required': 'Enter the reason for this basis.',
   'kasl.provisionRecipients.field.subjectType': 'Kind of people whose data is provided',
   'kasl.provisionRecipients.field.subjectType.help':

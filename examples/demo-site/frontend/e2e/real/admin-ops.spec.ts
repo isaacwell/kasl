@@ -57,6 +57,7 @@ test('공개 폼: 방문자가 문의를 내면 접수 관리에 보이고, 열�
   // 동의 없이는 서버에 보내지 않는다
   await form.getByRole('button', { name: '보내기' }).click();
   await expect(form.getByRole('heading', { name: '접수했습니다' })).toHaveCount(0);
+  await form.getByLabel(/^만 14세 이상입니다/).check();
   await form.getByLabel(/개인정보 수집·이용에 동의합니다/).check();
   // 첫 처리방침은 해외로 보내는 개인정보가 없다는 답으로 시행했다: 국외 이전 안내와 동의가 없다
   await expect(form.locator('[data-kasl-form-transfer]')).toHaveCount(0);
@@ -334,7 +335,7 @@ test('사이트 설정: 열람 안내 문구를 기본 글 그대로 사유 없�
 }) => {
   await loginAsAdmin(page, signedIn);
   const section = main(page).getByRole('region', {
-    name: '개인정보 열람 요구에 답변할 때 넣는 안내 문구',
+    name: '개인정보 열람 요구에 답변할 때 추가하는 안내 문구',
   });
   const choices = [
     '위 안내 문구를 누구에게나 항상 안내합니다',

@@ -249,7 +249,8 @@ test('스크립트가 준비되기 전에 입력하고 Enter를 눌러도 비밀
     .getByLabel(/^비밀번호 \(/)
     .press('Enter');
   const answer = await answered;
-  expect(answer.status()).toBe(403);
+  // /api 밖은 읽기만 받으므로 본문을 읽기 전에 405로 거부한다
+  expect(answer.status()).toBe(405);
   expect(new URL(answer.url()).search).toBe('');
   expect(await answer.headerValue('location')).toBeNull();
   await direct.context().close();

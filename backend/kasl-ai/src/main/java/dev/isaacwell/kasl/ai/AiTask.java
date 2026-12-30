@@ -88,7 +88,7 @@ public final class AiTask {
     public static Builder builder(String key, String promptVersion, String labelKey) {
         if (!KEY.matcher(key)
                 .matches()) {
-            throw new IllegalArgumentException("작업 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 쓸 수 있습니다: " + key);
+            throw new IllegalArgumentException("작업 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 사용할 수 있습니다: " + key);
         }
         if (promptVersion.isBlank() || promptVersion.length() > 20) {
             throw new IllegalArgumentException("프롬프트 버전은 1~20자여야 합니다: " + key);
@@ -214,7 +214,7 @@ public final class AiTask {
             for (String name : names) {
                 if (!INPUT.matcher(name)
                         .matches()) {
-                    throw new IllegalArgumentException("입력 이름은 영문 소문자로 시작하고 영문과 숫자만 쓸 수 있습니다: " + name);
+                    throw new IllegalArgumentException("입력 이름은 영문 소문자로 시작하고 영문과 숫자만 사용할 수 있습니다: " + name);
                 }
                 inputs.add(name);
             }
@@ -288,7 +288,7 @@ public final class AiTask {
                 throw new IllegalArgumentException("입력·출력 상한은 1 이상이어야 합니다: " + key);
             }
             if (outputSchema == null && !htmlFields.isEmpty()) {
-                throw new IllegalArgumentException("HTML 항목(htmlFields)은 구조화 출력에만 쓸 수 있습니다: " + key);
+                throw new IllegalArgumentException("HTML 항목(htmlFields)은 구조화 출력에만 사용할 수 있습니다: " + key);
             }
             if (outputSchema != null && htmlOutput) {
                 throw new IllegalArgumentException("구조화 출력의 HTML 항목은 htmlFields로 지정하세요: " + key);

@@ -136,7 +136,7 @@ test('비회원 댓글: 승인 뒤 공개 → 관리자 승인 → 공개 → �
     )
     .toBe(1);
 
-  // 답글 알림 메일과 "내가 쓴 댓글"이 싣는 것과 같은 링크로 열면 그 댓글이 화면에 보이고 초점을 받는다
+  // 답글 알림 메일과 "내가 작성한 댓글"이 싣는 것과 같은 링크로 열면 그 댓글이 화면에 보이고 초점을 받는다
   const published = comments(visitor)
     .locator('article')
     .filter({ hasNot: visitor.locator('[data-kasl-comment-local]'), hasText: body });

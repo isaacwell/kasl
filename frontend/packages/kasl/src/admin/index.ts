@@ -483,6 +483,8 @@ export {
   type ImageContextProps,
   type NavFilter,
   type PostCommentStatusProps,
+  type MemberDetailSection,
+  type MemberDetailSectionProps,
   type SettingsSection,
   type TranslationDraftProps,
   type TranslationSuggestion,

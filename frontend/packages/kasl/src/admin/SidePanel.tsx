@@ -372,7 +372,7 @@ export function SidePanel({ title, actions, initialFocus, footer, children }: Si
       // 넓은 화면의 폭은 관리자가 정한 값이고, 높이는 창 안에 들어오게 맞춘다(좁은 화면에서는 화면 전체)
       style={narrow ? undefined : height === null ? { width } : { width, height }}
       // 넓은 화면에서는 본문 옆의 큰 상자, 좁은 화면에서는 화면 전체를 덮는다
-      className="bg-surface text-text admin-wide:border-line admin-wide:rounded-panel admin-wide:shadow-card admin-wide:admin-panel-h max-admin-wide:fixed max-admin-wide:inset-0 max-admin-wide:z-30 admin-wide:sticky admin-wide:top-3 admin-wide:max-w-1/2 admin-wide:shrink-0 admin-wide:overflow-hidden admin-wide:border flex"
+      className="bg-surface text-text admin-wide:border-line admin-wide:rounded-panel admin-wide:shadow-card admin-wide:admin-panel-h max-admin-wide:fixed max-admin-wide:inset-0 max-admin-wide:z-30 admin-wide:sticky admin-wide:admin-panel-top admin-wide:max-w-1/2 admin-wide:shrink-0 admin-wide:overflow-hidden admin-wide:border flex"
       data-kasl-side-panel=""
     >
       {/* 폭 조절(APG Window Splitter). 랜드마크 안, 패널의 시작 쪽 가장자리에 둔다. 좁은 화면에서는 없다 */}

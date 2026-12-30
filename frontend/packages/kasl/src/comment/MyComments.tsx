@@ -27,10 +27,10 @@ import { BodyText, type CommentClassNames } from './parts.tsx';
 import { ToneIcon } from '../ui/Alert.tsx';
 
 /**
- * 내 정보의 "내가 쓴 댓글": 내가 쓴 댓글을 최근 것부터 보이고 하나씩 지운다. 회원 모듈의 내 정보 화면이 모듈 구역
+ * 내 정보의 "내가 작성한 댓글": 내가 작성한 댓글을 최근 것부터 보이고 하나씩 지운다. 회원 모듈의 내 정보 화면이 모듈 구역
  * (`memberSections`)으로 그린다.
  *
- * - 글의 제목과 링크는 지금 그 글을 볼 수 있을 때만 온다. 아니면(권한을 잃음, 글이 비공개·삭제됨) "볼 수 없는 글에 쓴 댓글"이라고만 적고
+ * - 글의 제목과 링크는 지금 그 글을 볼 수 있을 때만 온다. 아니면(권한을 잃음, 글이 비공개·삭제됨) "볼 수 없는 글에 작성한 댓글"이라고만 적고
  *   "공개"로 표시하지 않는다.
  *   그래도 지울 수는 있다: 자기가 쓴 글을 지우는 일은 그 글을 볼 수 있는지와 관계없다.
  * - 지우기는 확인 대화상자를 거친다. 지운 뒤에는 목록의 제목으로 초점을 옮기고 결과를 알리며 제목 아래에도 글로 남긴다.
@@ -147,7 +147,7 @@ export function MyComments({
                     {comment.reply && (
                       <span className={classNames.tag}>{t('kasl.comment.mine.reply')}</span>
                     )}{' '}
-                    {/* 볼 수 없는 글에 쓴 댓글은 공개로 표시하지 않는다: 글이 없으면 댓글도 보이지 않는다 */}
+                    {/* 볼 수 없는 글에 작성한 댓글은 공개로 표시하지 않는다: 글이 없으면 댓글도 보이지 않는다 */}
                     {(comment.target !== null || comment.state !== 'PUBLISHED') && (
                       <span className={classNames.tag}>
                         {comment.state === 'BLOCKED' && legalBlockBasis(comment.blockBasis) !== null

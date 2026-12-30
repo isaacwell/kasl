@@ -8,14 +8,20 @@ KASL의 코어와 선택 모듈을 얹은 데모 사이트입니다. 새 사이�
 | 정렬 목록형(순서를 정하는 목록) | `ordered` | `exampleordered` |
 | 단일 페이지형(한 쪽짜리 내용) | `page` | `examplepage` |
 | 문의 폼 | 공개 폼 | `contact` |
+| 견적 요청서 만들기(비회원의 답으로 파일을 만들어 돌려주기) | 비회원 쓰기, 저장하지 않음 | `estimatesheet` |
+| "이 페이지가 도움이 됐나요?"(비회원의 투표) | 비회원 쓰기, 개인정보 없음 | `helpfulvote` |
+| 세미나 참가 신청(날짜·인원 항목, 정원 확인. 사이트 소개에서 연결) | 공개 폼 | `seminar` |
 | 회원 글(화면의 이름은 "동호회 게시판") | 회원 모듈 | `member`, `memberpost` |
 | 주문의 거래 기록 연결(화면 없음) | 판매하는 사이트 | `sampleorder` |
+| 모임방 출입 번호(화면 없음. 사이트 설정의 값, 공개 준비 단계, 예약 작업, 암호화한 열, AI 도구) | 설정으로 활성화하는 기능. `demo.club-room.enabled: true`일 때만 동작 | `clubroom` |
+| 첫 화면의 최근 공지사항 | 게시판 모듈의 글 | `home` |
+| 테스트용 소셜 로그인 제공자 | 테스트 소스에만 있음 | `sociallogin` |
 
 "동호회 게시판"은 **회원이 글을 쓰는 기능**의 견본입니다. 로그인한 회원만 글을 읽고 쓰며, 목록·글 하나·글 쓰기·글 수정이 저마다 다른 화면입니다. 공지사항처럼 관리자가 관리자 화면에서 글을 쓰는 게시판은 게시판 모듈(`kasl-board`)이 맡고 이 견본과 관계가 없습니다.
 
 공지사항·자료실·보도자료는 게시판 모듈의 설정(`application.yaml`의 `kasl.board.boards`)만으로 만든 게시판이고 코드가 없습니다. "행사 안내"는 게시판에 없는 항목(행사 날짜, 장소)이 필요해 직접 만든 기능입니다. 제목·본문·첨부로 충분하면 게시판을 추가하고, 자기 항목이 필요하면 기능을 만듭니다.
 
-사이트 저장소에서는 `./kasl new feature <기능> --type post|ordered|page`가 이 견본을 복사해 이름을 바꿉니다. 방법은 [docs/recipes/](../../docs/recipes/README.md)에 있습니다.
+사이트 프로젝트에서는 `./kasl new feature <기능> --type post|ordered|page`가 이 견본을 복사해 이름을 바꿉니다. 방법은 [docs/recipes/](../../docs/recipes/README.md)에 있습니다.
 
 ## 실행해 보기
 
@@ -23,7 +29,7 @@ KASL 저장소 루트에서 실행합니다(개발 환경 준비는 [docs/dev-se
 
 | 하려는 일 | 명령 |
 | --- | --- |
-| 데모를 실행해 두고 화면 보기 | `./kasl-repo demo start`, 주소는 `./kasl-repo demo status`, 멈추기 `./kasl-repo demo stop`, 데이터까지 지우기 `./kasl-repo demo reset` |
+| 데모를 실행해 두고 화면 보기 | `./kasl-repo demo start`, 주소는 `./kasl-repo demo status`, 멈추기 `./kasl-repo demo stop`, 데이터까지 삭제 `./kasl-repo demo reset` |
 | 고치면서 보기(Ctrl+C로 끝냅니다) | `./kasl-repo demo dev` |
 | 실제로 띄워 브라우저 테스트 | `./kasl-repo test e2e demo` |
 

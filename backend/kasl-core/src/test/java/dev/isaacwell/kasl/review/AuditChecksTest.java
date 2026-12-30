@@ -341,7 +341,7 @@ class AuditChecksTest {
 
             // When
             MockHttpServletResponse response = reviewer.postJson(AUDIT_LOGS + "/" + id + "/explanation-requests",
-                    ReviewTestSupport.json(ReviewTestSupport.body("note", "늦은 시각에 상세를 연 까닭을 적어 주세요.")));
+                    ReviewTestSupport.json(ReviewTestSupport.body("note", "늦은 시각에 상세를 연 까닭을 기재해 주세요.")));
 
             // Then
             assertThat(response.getStatus()).isEqualTo(201);

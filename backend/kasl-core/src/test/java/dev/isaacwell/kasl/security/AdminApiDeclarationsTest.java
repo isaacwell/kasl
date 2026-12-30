@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.isaacwell.kasl.auth.AdminMenus;
 import dev.isaacwell.kasl.core.ForbiddenException;
 import dev.isaacwell.kasl.security.internal.PermissionInterceptor;
+import dev.isaacwell.kasl.security.internal.PublicWriteEndpoints;
 import dev.isaacwell.kasl.security.internal.ReauthRequiredException;
 import dev.isaacwell.kasl.security.internal.SecurityStartupValidator;
 import jakarta.servlet.http.HttpServletRequest;
@@ -13,6 +14,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.example.site.SiteOutsideApiControllers;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -360,6 +362,34 @@ class AdminApiDeclarationsTest {
         }
 
         @Test
+        @DisplayName("사이트가 /api 밖에 둔 쓰기 핸들러와 메소드를 정하지 않은 핸들러는 걸린다")
+        void findViolations_siteWriteOutsideApi_reports() {
+            // Given
+            RequestMappingHandlerMapping mapping = createMapping(SiteOutsideApiControllers.Write.class,
+                    SiteOutsideApiControllers.AnyMethod.class);
+
+            // When
+            List<String> violations = AdminApiDeclarations.findViolations(mapping, EMPTY_REGISTRY, MENUS);
+
+            // Then
+            assertThat(violations).satisfiesExactly(violation -> assertThat(violation).contains("/callback"),
+                    violation -> assertThat(violation).contains("/export", "@GetMapping"));
+        }
+
+        @Test
+        @DisplayName("사이트가 /api 밖에 둔 읽기 핸들러는 통과한다")
+        void findViolations_siteReadOutsideApi_passes() {
+            // Given
+            RequestMappingHandlerMapping mapping = createMapping(SiteOutsideApiControllers.Read.class);
+
+            // When
+            List<String> violations = AdminApiDeclarations.findViolations(mapping, EMPTY_REGISTRY, MENUS);
+
+            // Then
+            assertThat(violations).isEmpty();
+        }
+
+        @Test
         @DisplayName("API가 아닌 화면 핸들러는 검사 대상이 아니다")
         void findViolations_pageHandler_passes() {
             // Given
@@ -380,7 +410,8 @@ class AdminApiDeclarationsTest {
         private static SecurityStartupValidator createValidator(DefaultListableBeanFactory beanFactory) {
             return new SecurityStartupValidator(beanFactory.getBeanProvider(SecurityFilterChain.class),
                     beanFactory.getBeanProvider(WebSecurityCustomizer.class),
-                    beanFactory.getBeanProvider(RequestMappingHandlerMapping.class), EMPTY_REGISTRY, () -> MENUS);
+                    beanFactory.getBeanProvider(RequestMappingHandlerMapping.class), EMPTY_REGISTRY,
+                    new PublicWriteEndpoints(new PublicEndpointRegistry(List.of())), () -> MENUS);
         }
 
         private static SecurityFilterChain createChain() {

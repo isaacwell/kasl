@@ -207,7 +207,8 @@ public final class CommentTarget {
                 LongFunction<Optional<Long>> noticeTo) {
             if (!TYPE.matcher(type)
                     .matches()) {
-                throw new IllegalArgumentException("댓글 대상의 종류(type)는 소문자로 시작하고 소문자, 숫자, 붙임표만 50자까지 쓸 수 있습니다: " + type);
+                throw new IllegalArgumentException(
+                        "댓글 대상의 종류(type)는 소문자로 시작하고 소문자, 숫자, 붙임표만 50자까지 사용할 수 있습니다: " + type);
             }
             this.type = type;
             this.menu = menu;

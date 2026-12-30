@@ -15,6 +15,7 @@ import { formatBytes, formatDate, isoDate } from '../i18n/format.ts';
 import { useLocale } from '../i18n/react.tsx';
 import { usePublicCount } from '../ui/public-count.tsx';
 import { useBoardT } from './messages/index.ts';
+import { pageNavState } from '../routing/page-nav.ts';
 import {
   PageHeading,
   pageNumberOf,
@@ -23,10 +24,7 @@ import {
   usePagedTitle,
   useSearchTitle,
 } from '../routing/RouterShell.tsx';
-import { type PublicRoute, dataTitle } from '../routing/routes.ts';
 import {
-  BOARD_PATH,
-  BOARD_POST_PATH,
   boardPath,
   boardPostPath,
   boardPostUrl,
@@ -122,10 +120,11 @@ function isBeyondLastPage(list: PageResponse<unknown>): boolean {
 
 /**
  * 게시판의 글 목록 (`/boards/:slug`). 쪽 번호(`?page=`), 분류(`?category=`), 검색어(`?q=`)는 주소에 둔다.
- * 분류를 고르거나 쪽을 넘기는 것은 같은 페이지 안의 변화다: 초점을 옮기지 않고 결과를 `aria-live`로 알린다.
+ * 분류를 고르거나 검색하는 것은 같은 페이지 안의 변화다: 초점을 옮기지 않고 결과를 `aria-live`로 알린다. 쪽을 넘기면 목록의 처음(글 수를
+ * 적은 줄)으로 스크롤과 초점을 옮긴다.
  * 고정 글은 목록 맨 위에 오고 "공지"라고 글자로 적는다.
  */
-function BoardListPage({
+export function BoardListPage({
   loading: Loading,
   failed: Failed,
   notFound: NotFound,
@@ -138,6 +137,7 @@ function BoardListPage({
   const navigate = useNavigate();
   const { slug = '' } = useParams();
   const [searchParams] = useSearchParams();
+  const listId = useId();
   const page = pageNumberOf(searchParams);
   const category = categoryOf(searchParams.get('category'));
   const q = searchParams.get('q') ?? '';
@@ -272,7 +272,7 @@ function BoardListPage({
           {t('kasl.board.public.searchSubmit')}
         </button>
       </form>
-      <p className={classNames.total}>
+      <p id={listId} className={classNames.total}>
         {q.trim() === ''
           ? t('kasl.board.public.total', { count: totalItems })
           : t('kasl.board.public.searchTotal', { q: q.trim(), count: totalItems })}
@@ -321,6 +321,7 @@ function BoardListPage({
         renderLink={(props) => (
           <Link
             to={props.href}
+            state={pageNavState(listId)}
             aria-label={props['aria-label']}
             aria-current={props['aria-current']}
             className={props.className}
@@ -432,7 +433,7 @@ export function BoardPostArticle({ post, classNames = {} }: BoardPostArticleProp
 }
 
 /** 게시글 상세 (`/boards/:slug/:id`). 다른 게시판의 주소로는 닿지 않는다(같은 글이 여러 주소로 보이지 않게) */
-function BoardPostPage({
+export function BoardPostPage({
   loading: Loading,
   failed: Failed,
   notFound: NotFound,
@@ -466,36 +467,4 @@ function BoardPostPage({
       </p>
     </>
   );
-}
-
-/**
- * 기본 게시판의 공개 라우트 둘(`/boards/:slug`, `/boards/:slug/:id`)을 만든다. 사이트의 공개 라우트 목록에 펼쳐 넣는다.
- * 둘 다 데이터 페이지(`render: 'server'`)이고 제목은 서버의 것과 같다(게시판 이름, 글 제목).
- */
-export function createBoardRoutes(options: BoardOptions): PublicRoute[] {
-  const List = () => <BoardListPage {...options} />;
-  const Post = () => <BoardPostPage {...options} />;
-  return [
-    {
-      path: BOARD_PATH,
-      page: List,
-      render: 'server',
-      title: dataTitle<BoardView>({
-        api: (params) => boardUrl(params['slug']),
-        from: (board) => board.name,
-      }),
-    },
-    {
-      path: BOARD_POST_PATH,
-      page: Post,
-      render: 'server',
-      title: dataTitle<BoardPostDetail>({
-        api: (params) => {
-          const id = params['id'];
-          return boardPostUrl(id !== undefined && /^[0-9]{1,18}$/.test(id) ? Number(id) : id);
-        },
-        from: (post) => post.title,
-      }),
-    },
-  ];
 }

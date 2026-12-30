@@ -10,6 +10,8 @@ export const enForms: Dictionary<typeof koForms> = {
   'kasl.publicForm.error.tooLong':
     '{label}: enter up to {max} characters. You have {length}. Shorten the text.',
   'kasl.publicForm.error.email': 'Check the email address. Example: name@example.org',
+  'kasl.publicForm.error.fourteenOrOlder':
+    'Tick this box if you are 14 or older. If you are under 14, please do not send this form. Contact us with a parent or guardian instead. {contact}',
   'kasl.publicForm.error.collection':
     'You need to agree to the collection and use of personal information to send this form. If you do not agree, please contact us another way. {contact}',
   'kasl.publicForm.error.transfer':
@@ -33,6 +35,9 @@ export const enForms: Dictionary<typeof koForms> = {
   'kasl.publicForm.transfer.retention': 'Retention period by the recipient',
   'kasl.publicForm.policyChanged':
     'The privacy policy changed after you opened this form. What you entered is still here. Please read the information below again and agree to it.',
+  'kasl.publicForm.consent.fourteenOrOlder': 'I am 14 or older',
+  'kasl.publicForm.consent.fourteenOrOlder.help':
+    'We need the consent of a parent or guardian to receive personal information from anyone under 14. This form cannot collect that consent, so we ask your age here. If you are under 14, please do not send this form. Contact us with a parent or guardian instead. {contact}',
   'kasl.publicForm.consent.collection':
     'I agree to the collection and use of my personal information',
   'kasl.publicForm.consent.transfer': 'I agree to the overseas transfer of my personal information',

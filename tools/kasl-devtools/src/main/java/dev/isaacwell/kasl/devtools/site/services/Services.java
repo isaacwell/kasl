@@ -27,6 +27,7 @@ import dev.isaacwell.kasl.devtools.core.Proc;
 import dev.isaacwell.kasl.devtools.core.ProcResult;
 import dev.isaacwell.kasl.devtools.core.Secrets;
 import dev.isaacwell.kasl.devtools.core.Sink;
+import dev.isaacwell.kasl.devtools.core.Workspace;
 import dev.isaacwell.kasl.newsite.text.GuideText;
 
 /**
@@ -53,6 +54,9 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
 public final class Services {
 
     static final String USAGE = "하위 명령: up | down [--purge] | status | env";
+
+    /** DB 컨테이너 안에서 DB 관리자 비밀번호 파일의 자리. */
+    static final String PGPASS = "/run/pgpass";
 
     private static final int DB_PORT_BASE = 15432;
     private static final int IMAGING_PORT_BASE = 18080;
@@ -81,11 +85,20 @@ public final class Services {
         Podman podman = Podman.require();
         ServicesSettings settings = settingsOf.apply(context);
         Services services = new Services(settings, podman, context.out(), context.err());
+        // 이름을 정한 기록은 사이트만 남긴다: KASL 저장소의 이름은 늘 작업 트리 id로 정해져 이어 쓸 옛 이름이 없다
+        DevDataNames names = context.workspace()
+                .kind() == Workspace.Kind.SITE ? DevDataNames.of(context.root(), settings) : null;
         String command = args.isEmpty() ? "" : args.getFirst();
         String option = args.size() > 1 ? args.get(1) : "";
         switch (command) {
-            case "up" -> services.up();
-            case "down" -> services.down(option.equals("--purge"));
+            case "up" -> services.up(names != null && names.begin(settings.names(), context.out()));
+            case "down" -> {
+                boolean purge = option.equals("--purge");
+                services.down(purge);
+                if (purge && names != null) {
+                    names.purged(settings.names());
+                }
+            }
             case "status" -> services.status();
             case "env" -> services.env();
             default -> throw DevToolException.fail(USAGE);
@@ -93,12 +106,18 @@ public final class Services {
         return Exit.OK;
     }
 
-    void up() {
+    /**
+     * 띄운다.
+     *
+     * @param renewPasswords
+     *            DB 역할(app, migrator)의 비밀번호를 새로 정할지. 상태 파일의 값이 맞는지 알 수 없을 때(여러 작업 트리가 함께 쓰던 DB를 이어 쓸 때)
+     */
+    void up(boolean renewPasswords) {
         createDirectories(settings.stateDir());
 
         EnvFile previous = EnvFile.readIfExists(settings.stateFile());
         String dbPassword = previous.getOrDefault("KASL_DEV_DB_SUPERUSER_PASSWORD", "");
-        String appPassword = previous.getOrDefault("SPRING_DATASOURCE_PASSWORD", "");
+        String appPassword = renewPasswords ? "" : previous.getOrDefault("SPRING_DATASOURCE_PASSWORD", "");
         String migratorPassword = previous.getOrDefault("KASL_MIGRATE_PASSWORD", "");
         String sourcePort = previous.getOrDefault("KASL_IMAGING_SOURCEPORT", "");
 
@@ -177,7 +196,7 @@ public final class Services {
                 mailImage = imageOf("IMAGE_DEV_MAIL");
             }
             if (!mailImage.contains("@sha256:")) {
-                throw DevToolException.fail("이메일 수신 이미지는 다이제스트까지 적어야 합니다: " + mailImage);
+                throw DevToolException.fail("이메일 수신 이미지는 다이제스트까지 지정해야 합니다: " + mailImage);
             }
             podman.removeContainers(mail);
             int smtp = Ports.freeFrom(MAIL_SMTP_PORT_BASE);
@@ -344,8 +363,8 @@ public final class Services {
         return List.of("run", "--detach", "--arch", hostArch(), "--name", settings.dbContainer(), "--label",
                 settings.label(), "--publish",
                 "127.0.0.1:" + hostPort + ":5432", "--volume", settings.dbVolume() + ":/var/lib/postgresql", "--volume",
-                settings.pgpassFile() + ":/run/pgpass:ro,Z", "--env", "POSTGRES_DB=" + settings.site(), "--env",
-                "POSTGRES_PASSWORD_FILE=/run/pgpass", "--env",
+                settings.pgpassFile() + ":" + PGPASS + ":ro,Z", "--env", "POSTGRES_DB=" + settings.site(), "--env",
+                "POSTGRES_PASSWORD_FILE=" + PGPASS, "--env",
                 "POSTGRES_INITDB_ARGS=--encoding=UTF8 --locale-provider=builtin --locale=C.UTF-8", image);
     }
 

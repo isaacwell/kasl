@@ -342,6 +342,7 @@ function ResultForm({ auditLogId }: { auditLogId: number }) {
             {...(index === 0 ? { inputRef: followUpRef } : {})}
             error={errors.followUps}
             errorAt={followUpErrorId}
+            announceError={index === 0}
             onChange={(checked) => {
               setFollowUps((current) => {
                 const next = new Set(current);

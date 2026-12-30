@@ -4802,6 +4802,7 @@ export interface components {
             terms: components["schemas"]["MemberTermsAgreement"];
             /** Format: date-time */
             twoStepEnabledAt: null | string;
+            unreadableExtensions: string[];
             /** Format: int64 */
             version: number;
         };
@@ -4824,11 +4825,25 @@ export interface components {
         MemberEmailRequest: {
             email: string;
         };
+        MemberExtensionChoice: {
+            label: string;
+            value: string;
+        };
         MemberExtensionField: {
             label: string;
+            /** Format: int64 */
+            max: number | null;
+            /** Format: int32 */
+            maxLength: number | null;
+            /** Format: int64 */
+            min: number | null;
             name: string;
+            options: components["schemas"]["MemberExtensionChoice"][];
             required: boolean;
+            requiredToSave: boolean;
             sensitive: boolean;
+            /** @enum {string} */
+            type: "TEXT" | "MULTILINE" | "SELECT" | "DATE" | "CHECKBOX" | "NUMBER";
         };
         MemberExtensionOption: {
             fields: components["schemas"]["MemberExtensionField"][];
@@ -5002,6 +5017,7 @@ export interface components {
             status: "APPROVAL_PENDING" | "ACTIVE" | "SUSPENDED" | "GUARDIAN_REQUIRED";
             terms: components["schemas"]["MemberTermsState"];
             twoStep: components["schemas"]["MemberTwoStepState"];
+            unreadableExtensions: string[];
             /** Format: int64 */
             version: number;
         };
@@ -5597,8 +5613,10 @@ export interface components {
             externalIntrusion: "YES" | "NO" | "UNKNOWN";
             /** Format: int64 */
             id: number;
+            /** Format: int64 */
+            intrusionIncidentId: number | null;
             /** Format: date-time */
-            intrusionReportDeadline: string;
+            intrusionReportDeadline: null | string;
             intrusionReportNote: null | string;
             /** @enum {null|string} */
             intrusionReportStatus: "REPORTED" | "PENDING" | "COVERED" | "NOT_APPLICABLE" | null;

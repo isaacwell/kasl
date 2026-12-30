@@ -10,6 +10,7 @@ import { koBoardAdmin } from '../src/board/admin/messages/ko.ts';
 import { koBoard } from '../src/board/messages/ko.ts';
 import { koMemberAdmin } from '../src/member/admin/messages/ko.ts';
 import { koMember } from '../src/member/messages/ko.ts';
+import { en } from '../src/i18n/messages/en.ts';
 // 플러그인은 빌드된 패키지(dist)로 돈다. 견본 사이트가 패키지 이름으로 가져오기 때문이다.
 import type { KaslManifest } from '../src/vite/index.ts';
 
@@ -152,6 +153,9 @@ describe('kasl 플러그인: 정상 빌드', () => {
     // 검사가 헛돌지 않는지: 코어 사전의 문구는 있다
     expect(quoted('kasl.route.loading').some((literal) => code.includes(literal))).toBe(true);
     expect(quoted('kasl.admin.name').some((literal) => code.includes(literal))).toBe(true);
+    // 영어를 켠 사이트의 묶음에는 영어 사전이 있다
+    expect(code).toContain(en['kasl.route.loading']);
+    expect(code).toContain(en['kasl.a11y.skipToMain']);
   });
 
   it('번들에 든 npm 패키지의 고지(/assets/licenses.txt)와 SBOM을 쓰고 JS 번들 머리에 안내 한 줄을 붙인다', async () => {

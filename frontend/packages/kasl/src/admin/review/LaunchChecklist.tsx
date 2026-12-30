@@ -2,7 +2,12 @@ import { useShowFailure } from '../Failure.tsx';
 import { useKaslAdminT } from '../messages/index.ts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
-import type { LaunchChecklistView, LaunchStepView, PolicyKind } from '../../api/types.ts';
+import type {
+  LaunchChecklistView,
+  LaunchStepView,
+  PolicyKind,
+  ReviewAlertView,
+} from '../../api/types.ts';
 import { focusByCode, useFocusAfterRender } from '../../headless/a11y/focus.tsx';
 import { announce } from '../../headless/a11y/live-region.tsx';
 import { formatDate } from '../../i18n/format.ts';
@@ -33,7 +38,8 @@ import {
 } from './launch-api.ts';
 import { dashboardLinkPath } from './ReviewAlerts.tsx';
 import { useLaunchTrail } from './launch-trail-context.tsx';
-import { REVIEW_ALERTS_URL } from './review-api.ts';
+import { RECENT_ACTIVITY_URL, REVIEW_ALERTS_URL } from './review-api.ts';
+import { forgetSeenTodos } from './seen-todos.ts';
 
 /** 대시보드의 사이트 공개 준비 구역 제목의 id */
 export const LAUNCH_SECTION_ID = 'kasl-launch-checklist';
@@ -168,6 +174,11 @@ export function LaunchChecklist() {
   const onlyDeferred = active.every((step) => step.state === 'DONE');
   const numberOf = (step: LaunchStepView) => checklist.steps.indexOf(step) + 1;
 
+  const alertKinds = () =>
+    (queryClient.getQueryData<ReviewAlertView[]>([REVIEW_ALERTS_URL]) ?? []).map(
+      (alert) => alert.kind,
+    );
+
   const changeDeferral = (step: LaunchStepView, defer: boolean) => {
     if (busy) return;
     setBusy(true);
@@ -176,7 +187,16 @@ export function LaunchChecklist() {
       .then(async (next) => {
         // 목록이 접히고 펴지면 서버가 할 일 알림에서 빼는 종류도 달라진다. 알림을 먼저 다시 받아 함께 바꾼다: 목록만 먼저 접으면
         // 그 사이 남은 일이 없는 것으로 보인다. 받지 못해도 미룬 결과는 보인다(실패는 할 일 구역이 알린다)
+        const before = alertKinds();
         await queryClient.refetchQueries({ queryKey: [REVIEW_ALERTS_URL] });
+        const after = alertKinds();
+        // 목록이 다시 맡아 사라진 알림은 처리한 것이 아니다
+        forgetSeenTodos(
+          me.session.loginAt,
+          before.filter((kind) => !after.includes(kind)),
+        );
+        // 미루거나 되돌린 것도 감사 로그에 남는다. 최근 활동은 기다리지 않고 따로 바뀐다
+        void queryClient.invalidateQueries({ queryKey: [RECENT_ACTIVITY_URL] });
         return next;
       })
       .then(

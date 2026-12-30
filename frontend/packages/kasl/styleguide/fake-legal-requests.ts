@@ -636,7 +636,7 @@ export function routeLegalRequests(
   need('UPDATE');
   if (action === '/files' && method === 'POST') {
     if (stored.view.status === 'CLOSED') {
-      throw conflict('끝난 요청에는 서류를 더할 수 없습니다.');
+      throw conflict('끝난 요청에는 서류를 추가할 수 없습니다.');
     }
     const kind = (url.searchParams.get('kind') ?? 'ATTACHMENT') as FileKind;
     storeFiles(
@@ -690,7 +690,7 @@ export function routeLegalRequests(
     if (moved.length === 0 || moved.length === stored.view.targets.length) {
       throw fieldError(
         'targetIds',
-        '옮길 글을 하나 이상 선택하고, 이 요청에 글을 하나 이상 남겨 주세요.',
+        '이동할 글을 하나 이상 선택하고, 이 요청에 글을 하나 이상 남겨 주세요.',
       );
     }
     splitOff(state, stored, moved, host);

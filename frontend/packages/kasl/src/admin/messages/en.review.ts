@@ -364,9 +364,9 @@ export const enReview = {
   'kasl.review.alerts.restored': 'Hidden alerts are shown again.',
   'kasl.review.alerts.dueSoon': 'Due soon',
   'kasl.review.alerts.progress':
-    'Of the {total} kinds of to-do first seen this sign-in, {done} are done.',
+    'Of the {total} kinds of to-do seen this sign-in, {done} are done.',
   'kasl.review.alerts.progressLabel': 'To-do progress',
-  'kasl.review.alerts.allDone': 'Everything first seen this sign-in is done.',
+  'kasl.review.alerts.allDone': 'Everything seen this sign-in is done.',
   'kasl.review.alerts.showAll': 'Show all ({count})',
   'kasl.review.alerts.showLess': 'Show only the first {count}',
   'kasl.dashboard.summary.title': 'Summary',
@@ -920,7 +920,7 @@ export const enReview = {
   'kasl.review.usageNotice.guide.method':
     'How (paragraph 4): mail, email, phone, text message, or another way the data subject can easily check. A pop-up may be used only to tell how to reach a screen that shows the history.',
   'kasl.review.usageNotice.guide.excluded':
-    'Who is excluded (paragraph 2): people who refused the notice (members can refuse in My account), your own staff and contacts at other organizations processed for work, and data subjects whose information was used or provided under a specific law or legal obligation, or by a public institution for its duties.',
+    'Who is excluded (paragraph 2): people who refused the notice (members can refuse in My account), your own staff and the contacts of staff at other public institutions, corporations or organizations or of individuals, processed for work, and data subjects whose information was used or provided under a specific law or legal obligation, or by a public institution for its duties.',
   'kasl.review.usageNotice.guide.noContact':
     'You need not notify data subjects whose contact details you did not collect (for example, submitters of a form without email). If you collected contact details of non-members (form submitters, guest commenters), notify them outside the site and record it below.',
   'kasl.review.usageNotice.guide.noContact.basis.article': 'Article 20-2 (1), proviso',

@@ -112,12 +112,12 @@ test.describe('근무 시간 외 판정의 기준', () => {
     await expect(main(page)).toContainText('시작은 끝보다 앞이어야 합니다.');
   });
 
-  test('기관 전체를 끄면 사유를 받고, 접속기록 점검에 꺼진 상태와 다른 이상 징후는 그대로라는 안내가 보인다', async ({
+  test('모든 계정의 판정을 끄면 사유를 받고, 접속기록 점검에 꺼진 상태와 다른 이상 징후는 그대로라는 안내가 보인다', async ({
     page,
   }) => {
     await openLoggedIn(page, '/reviews/access/work-hours');
     await openForm(page);
-    await main(page).getByLabel('기관 전체에서 판정하지 않습니다').check();
+    await main(page).getByLabel('모든 계정을 판정하지 않습니다').check();
     await main(page).getByRole('button', { name: '새 기준 저장' }).click();
     await expect(main(page).getByLabel('판정하지 않는 사유')).toBeFocused();
     await main(page).getByLabel('판정하지 않는 사유').fill('24시간 상담 센터 운영');
@@ -127,7 +127,7 @@ test.describe('근무 시간 외 판정의 기준', () => {
 
     await page.goto('/reviews/access');
     await expect(main(page)).toContainText(
-      '기관 전체의 근무 시간 외 판정이 꺼져 있습니다(사유: 24시간 상담 센터 운영)',
+      '모든 계정의 근무 시간 외 판정이 비활성화되어 있습니다(사유: 24시간 상담 센터 운영)',
     );
     await expect(main(page)).toContainText('반복 실패, 대량 조회, 새 IP');
   });
@@ -172,7 +172,7 @@ test.describe('근무 시간 외 판정의 기준', () => {
     await expectSaved(page, `${nextYear}. 2. 1.`);
     await openForm(page);
     await main(page).getByLabel('적용 시작일').fill(`${nextYear}-04-01`);
-    await main(page).getByLabel('휴일(공휴일·기관 휴무일)은 종일 근무 시간 외로 봅니다').uncheck();
+    await main(page).getByLabel('휴일(공휴일·자체 휴무일)은 종일 근무 시간 외로 봅니다').uncheck();
     await main(page).getByRole('button', { name: '새 기준 저장' }).click();
     // 본인 확인은 방금 했다
     await expectSaved(page, `${nextYear}. 4. 1.`);

@@ -42,7 +42,7 @@ class PolicyPublicTest {
 
     private static final String INQUIRY_BODY = """
             {"values":{"name":"김가상","email":"visitor@example.com","message":"견학 일정을 문의합니다."},
-             "consent":{"collection":true,"transfer":true,"policyVersion":"1"}}
+             "consent":{"fourteenOrOlder":true,"collection":true,"transfer":true,"policyVersion":"1"}}
             """;
 
     @Autowired

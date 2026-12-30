@@ -111,7 +111,7 @@ test('회원이 댓글을 쓰는 사이 로그인이 끝나면 쓴 글을 남기
   await memberLogin(secondTab, second.email);
   await expect(h1(secondTab, '내 정보')).toBeVisible();
   await expect(writing.locator('[data-kasl-comments]')).toContainText(
-    '앞서 로그인한 회원이 이 화면에서 작성하던 내용을 지웠습니다.',
+    '앞서 로그인한 회원이 이 화면에서 작성하던 내용을 삭제했습니다.',
   );
   await expect(commentBox(writing)).toHaveValue('');
   await expect(articles(writing)).toHaveCount(1);
@@ -148,7 +148,7 @@ test('비회원이 쓰는 사이 회원만 쓰는 글이 되면 거절된 자리
     await dialog.getByRole('button', { name: '등록', exact: true }).click();
     await expect(dialog).toHaveCount(0);
     const blocked = newForm(writing).locator('[data-kasl-comment-blocked]');
-    await expect(blocked).toContainText('이 글에는 회원만 댓글을 쓸 수 있습니다.');
+    await expect(blocked).toContainText('이 글에는 회원만 댓글을 작성할 수 있습니다.');
     await expect(blocked).toContainText('이 화면으로 돌아와 [댓글 등록]을 눌러 주세요.');
     await expect(commentBox(writing)).toHaveValue(text);
 

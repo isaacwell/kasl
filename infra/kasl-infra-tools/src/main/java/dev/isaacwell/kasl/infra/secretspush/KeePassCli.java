@@ -65,7 +65,7 @@ record KeePassCli(List<String> command, Path database, @Nullable String yubikey,
             return List.of(MAC_APP);
         }
         throw DevToolException.fail("오류: keepassxc-cli를 찾지 못했습니다. KeePassXC를 설치하거나, 설치한 자리를 "
-                + OperatorConf.DISPLAY_PATH + "의 KEEPASSXC_CLI에 적으세요(예: KEEPASSXC_CLI=flatpak run"
+                + OperatorConf.DISPLAY_PATH + "의 KEEPASSXC_CLI에 입력하세요(예: KEEPASSXC_CLI=flatpak run"
                 + " --command=keepassxc-cli org.keepassxc.KeePassXC)");
     }
 
@@ -148,6 +148,6 @@ record KeePassCli(List<String> command, Path database, @Nullable String yubikey,
                         + "의 KEEPASS_YUBIKEY=2",
                 "  키 파일을 건 보관소면: --key-file <파일> 또는 " + OperatorConf.DISPLAY_PATH + "의 KEEPASS_KEY_FILE=<파일>",
                 "  YubiKey를 꽂았는지, 키가 깜박일 때 터치했는지 확인하세요.",
-                "  보관소가 열렸는데 항목이 없다는 알림이면 그룹과 항목 이름을 확인하세요(keepassxc-cli가 위에 까닭을 찍었습니다).");
+                "  보관소가 열렸는데 항목이 없다는 알림이면 그룹과 항목 이름을 확인하세요(keepassxc-cli가 위에 이유를 출력했습니다).");
     }
 }

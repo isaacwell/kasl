@@ -91,7 +91,7 @@ public record ImageSlot(String name, int displayWidth, HeightRule rule, @Nullabl
         variantWidths = List.copyOf(variantWidths);
         if (!NAME.matcher(name)
                 .matches()) {
-            throw new IllegalArgumentException("이미지 슬롯 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 쓸 수 있습니다: " + name);
+            throw new IllegalArgumentException("이미지 슬롯 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 사용할 수 있습니다: " + name);
         }
         if (displayWidth < 1 || displayWidth > MAX_STORE_WIDTH) {
             throw new IllegalArgumentException(
@@ -121,8 +121,8 @@ public record ImageSlot(String name, int displayWidth, HeightRule rule, @Nullabl
         int previous = 0;
         for (int width : variantWidths) {
             if (!CORE_VARIANT_WIDTHS.contains(width) || width > storeWidth || width <= previous) {
-                throw new IllegalArgumentException("이미지 슬롯 " + name + "의 사본 폭은 " + CORE_VARIANT_WIDTHS
-                        + " 가운데 보관 최대 폭(" + storeWidth + ") 이하인 값을 오름차순으로 적으세요: " + variantWidths);
+                throw new IllegalArgumentException("이미지 슬롯 " + name + "의 사본 너비는 " + CORE_VARIANT_WIDTHS
+                        + " 가운데 보관 최대 너비(" + storeWidth + ") 이하인 값을 오름차순으로 지정하세요: " + variantWidths);
             }
             previous = width;
         }

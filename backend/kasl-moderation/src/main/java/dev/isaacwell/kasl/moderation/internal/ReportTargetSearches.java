@@ -101,9 +101,9 @@ public class ReportTargetSearches {
         List<String> missing = unsearchable();
         if (!missing.isEmpty()) {
             throw new IllegalStateException("신고 대상 " + String.join(", ", missing)
-                    + "의 글을 찾는 방법이 없습니다. 관리자가 기관·법적 요청의 대상 글을 번호 대신 찾아 고르도록"
+                    + "의 글을 찾는 방법이 없습니다. 관리자가 기관·법적 요청의 대상 글을 번호 대신 찾아 선택하도록"
                     + " ReportTarget.targetSearch()를 재정의하세요(RetentionHoldTargetSearch.sql(jdbcClient, SQL))."
-                    + " 같은 이름의 자동 삭제 보류 종류(RetentionHoldType)나 콘텐츠 종류가 있으면 그 찾기를 씁니다(재인증을 받는 종류는 빼고)");
+                    + " 같은 이름의 자동 삭제 보류 종류(RetentionHoldType)나 콘텐츠 종류가 있으면 그 찾기를 사용합니다(재인증을 받는 종류는 제외하고)");
         }
         for (String type : reports.targetTypes()) {
             ReportTarget target = reports.target(type);
@@ -114,7 +114,7 @@ public class ReportTargetSearches {
             try {
                 own.verify();
             } catch (IllegalStateException e) {
-                throw new IllegalStateException("신고 대상 " + type + "의 ReportTarget.targetSearch()를 쓸 수 없습니다. "
+                throw new IllegalStateException("신고 대상 " + type + "의 ReportTarget.targetSearch()를 사용할 수 없습니다. "
                         + e.getMessage(), e);
             }
         }

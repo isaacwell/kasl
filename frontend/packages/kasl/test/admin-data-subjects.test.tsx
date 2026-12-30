@@ -215,7 +215,7 @@ describe('정보주체 찾기 부품', () => {
     const box = dialog.getByRole('searchbox', { name: '검색어(필수)' });
     expect(document.activeElement).toBe(box);
     expect(status()?.getAttribute('role')).toBe('status');
-    expect(status()?.textContent).toBe('검색어를 입력하고 [검색]을 누르면 결과가 표로 나옵니다.');
+    expect(status()?.textContent).toBe('검색어를 입력하고 [검색]을 누르면 결과가 표로 표시됩니다.');
     expect(dialog.queryByRole('table')).toBeNull();
 
     searchPicker(dialog, '김');
@@ -417,7 +417,7 @@ describe('정보주체 찾기 부품', () => {
     searchPicker(dialog, '없는 사람');
     await waitFor(() => {
       expect(status()?.textContent).toContain(
-        '지금은 "회원"에서만 찾았습니다. 찾는 사람이 없으면 [찾을 종류]를 바꿔 다시 검색해 주세요.',
+        '지금은 "회원"에서만 찾았습니다. 찾는 사람이 없으면 [찾을 종류]를 변경해 다시 검색해 주세요.',
       );
     });
   });

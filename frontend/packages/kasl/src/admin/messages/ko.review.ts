@@ -2,7 +2,7 @@
 export const koReview = {
   'kasl.forms.title': '폼 접수',
   'kasl.forms.description':
-    '방문자가 공개 폼으로 보낸 내용을 폼별로 확인하고 처리 상태를 기록합니다. 볼 수 있는 폼만 보입니다.',
+    '방문자가 공개 폼으로 보낸 내용을 폼별로 확인하고 처리 상태를 기록합니다. 볼 수 있는 폼만 표시됩니다.',
   'kasl.forms.caption': '공개 폼',
   'kasl.forms.summary':
     '폼 이름을 누르면 접수 목록으로 이동합니다. 상태별 접수 수와 보유 기간을 표시합니다.',
@@ -38,7 +38,7 @@ export const koReview = {
     '답변은 문의와 함께 보유 기간이 지나면 파기됩니다. 답변하고 수정한 기록(누가, 언제)은 감사 로그에 남습니다.',
   'kasl.forms.reply.notifyAgain': '문의자에게 다시 알리기',
   'kasl.forms.reply.notifyAgain.help':
-    '내용이 크게 바뀌었을 때만 선택합니다. 선택하지 않으면 알림 없이 수정한 답변이 보입니다.',
+    '내용이 크게 변경되었을 때만 선택합니다. 선택하지 않으면 알림 없이 수정한 답변이 표시됩니다.',
   'kasl.forms.reply.save': '답변 등록',
   'kasl.forms.reply.update': '답변 수정',
   'kasl.forms.reply.none': '아직 답변이 없습니다.',
@@ -55,9 +55,9 @@ export const koReview = {
   'kasl.forms.submissions.heading': '{form} 접수',
   'kasl.forms.submissions.caption': '접수 목록',
   'kasl.forms.submissions.summary':
-    '모두 {total}건. 최근에 받은 것부터 보입니다. 접수 번호를 누르면 내용을 봅니다.',
+    '모두 {total}건. 최근에 받은 것부터 표시됩니다. 접수 번호를 누르면 내용을 봅니다.',
   'kasl.forms.submissions.empty': '아직 접수된 내용이 없습니다',
-  'kasl.forms.submissions.empty.body': '방문자가 이 폼으로 보내면 여기에 보입니다.',
+  'kasl.forms.submissions.empty.body': '방문자가 이 폼으로 보내면 여기에 표시됩니다.',
   'kasl.forms.submissions.emptyStatus': '이 상태의 접수가 없습니다',
   'kasl.forms.retention':
     '보유 기간: {retention}. 기간이 지나면 처리 상태와 관계없이 자동으로 파기됩니다. 답변하지 않은 접수도 파기되므로 기간 안에 처리합니다.',
@@ -81,23 +81,23 @@ export const koReview = {
   'kasl.forms.list.hidden.ADMIN': '가린 {label} (관리자가 가림)',
   'kasl.forms.list.hidden.PERSONAL_DATA': '가린 {label} (개인정보로 보이는 내용이 있음)',
   'kasl.forms.list.note':
-    '목록에는 접수를 구분하는 데 필요한 항목만 보입니다. 개인정보로 보이는 내용(전화번호, 이메일 등)이 있거나 관리자가 가린 값은 가리고, 원문은 접수 상세에서 봅니다.',
+    '목록에는 접수를 구분하는 데 필요한 항목만 표시됩니다. 개인정보로 보이는 내용(전화번호, 이메일 등)이 있거나 관리자가 가린 값은 가리고, 원문은 접수 상세에서 봅니다.',
   'kasl.forms.section.list': '목록에서 가리기',
-  'kasl.forms.list.state.shown': '지금 접수 목록에 {columns}이(가) 보입니다.',
+  'kasl.forms.list.state.shown': '지금 접수 목록에 {columns}이(가) 표시됩니다.',
   'kasl.forms.list.state.hidden': '지금 접수 목록에서 {columns}을(를) 가리고 있습니다.',
   'kasl.forms.list.state.auto':
     '{columns}에 개인정보로 보이는 내용이 있어 접수 목록에서 자동으로 가립니다.',
   'kasl.forms.list.hint':
-    '목록에서만 가립니다. 내용은 보유 기간까지 그대로 보관되고 이 화면에서는 그대로 보입니다. 주민등록번호처럼 보관하면 안 되는 내용이 들어 있으면 가리지 말고 파기합니다.',
+    '목록에서만 가립니다. 내용은 보유 기간까지 그대로 보관되고 이 화면에서는 그대로 표시됩니다. 주민등록번호처럼 보관하면 안 되는 내용이 들어 있으면 가리지 말고 파기합니다.',
   'kasl.forms.list.hide': '목록에서 {columns} 가리기',
-  'kasl.forms.list.show': '목록에 {columns} 다시 보이기',
+  'kasl.forms.list.show': '목록에 {columns} 다시 표시',
   'kasl.forms.list.hidden.done': '{name}의 {columns}을(를) 목록에서 가렸습니다.',
-  'kasl.forms.list.shown.done': '{name}의 {columns}을(를) 목록에 다시 보이게 했습니다.',
+  'kasl.forms.list.shown.done': '{name}의 {columns}을(를) 목록에 다시 표시하도록 변경했습니다.',
   'kasl.forms.field.locale': '제출한 화면의 언어',
   'kasl.forms.field.consentedAt': '동의한 시각',
   'kasl.forms.field.policyVersion': '개인정보 처리방침 버전 번호',
   'kasl.forms.consentText.show': '동의 문구 보기',
-  'kasl.forms.field.consentText': '동의 당시 보여 준 동의 문구',
+  'kasl.forms.field.consentText': '동의 당시 표시한 동의 문구',
   'kasl.forms.field.status': '처리 상태',
   'kasl.forms.field.status.help':
     '상태를 선택한 뒤 [상태 변경]을 눌러야 변경됩니다. 변경한 사실이 감사 로그에 남습니다.',
@@ -131,7 +131,7 @@ export const koReview = {
   'kasl.forms.purge.done': '{name}을(를) 파기했습니다.',
   'kasl.audit.title': '감사 로그',
   'kasl.audit.description':
-    '관리자 화면에서 한 작업과 접속의 기록입니다. 최근 것부터 보입니다. 위·변조를 막기 위해 기록은 수정하거나 삭제할 수 없습니다. 이 화면에서 조회한 것도 기록에 남습니다.',
+    '관리자 화면에서 한 작업과 접속의 기록입니다. 최근 것부터 표시됩니다. 위·변조를 방지하기 위해 기록은 수정하거나 삭제할 수 없습니다. 이 화면에서 조회한 것도 기록에 남습니다.',
   'kasl.audit.caption': '감사 로그 기록',
   'kasl.audit.summary':
     '모두 {total}건. 같은 관리자가 같은 목록의 페이지를 5분 안에 여러 번 넘겨 본 기록은 한 행으로 묶어 표시합니다.',
@@ -228,11 +228,11 @@ export const koReview = {
   'kasl.audit.detail.number': '번호 {id}',
   'kasl.audit.seals.title': '감사 로그 위·변조 검증',
   'kasl.audit.seals.description':
-    '하루치 감사 로그를 일일 기록 하나로 묶고, 내용이 바뀌었는지 비교할 검증값을 저장합니다. 서버가 매일 파기하지 않은 일일 기록의 검증값을 모두 다시 계산해, 저장한 뒤로 기록이 바뀌지 않았는지 확인합니다. 검증 결과 열에는 일일 기록마다 마지막 검증의 결과와 날짜가 보입니다.',
+    '하루치 감사 로그를 일일 기록 하나로 묶고, 내용이 변경되었는지 비교할 검증값을 저장합니다. 서버가 매일 파기하지 않은 일일 기록의 검증값을 모두 다시 계산해, 저장한 뒤로 기록이 변경되지 않았는지 확인합니다. 검증 결과 열에는 일일 기록마다 마지막 검증의 결과와 날짜가 표시됩니다.',
   'kasl.audit.seals.retention': '기록은 {years}년 동안 보관한 뒤 일일 기록 단위로 파기합니다.',
   'kasl.audit.seals.caption': '일일 기록 목록',
   'kasl.audit.seals.summary':
-    '최근 일일 기록부터 보입니다. 검증 결과 열에는 마지막 검증의 결과와 날짜가 글자로 보입니다.',
+    '최근 일일 기록부터 표시됩니다. 검증 결과 열에는 마지막 검증의 결과와 날짜가 글자로 표시됩니다.',
   'kasl.audit.seals.empty': '아직 일일 기록이 없습니다',
   'kasl.audit.seals.empty.body': '첫 일일 기록은 다음 날 0시 10분에 만들어집니다.',
   'kasl.audit.seals.mismatch.title.short': '위·변조 의심',
@@ -251,11 +251,11 @@ export const koReview = {
   'kasl.audit.seals.result.notYet': '아직 검증하지 않음',
   'kasl.audit.seals.verifyAll': '전체 검증',
   'kasl.audit.seals.verifyAll.help':
-    '파기하지 않은 모든 일일 기록의 검증값을 오래된 것부터 차례로 다시 계산해 기록이 바뀌지 않았는지 확인합니다. 서버가 진행하므로 이 화면에서 나가도 계속되고, 검증한 사실은 실행 한 번에 한 행으로 감사 로그에 남습니다. 서버는 매일 0시 10분에 일일 기록을 저장한 뒤에도 같은 검증을 합니다.',
+    '파기하지 않은 모든 일일 기록의 검증값을 오래된 것부터 차례로 다시 계산해 기록이 변경되지 않았는지 확인합니다. 서버가 진행하므로 이 화면에서 나가도 계속되고, 검증한 사실은 실행 한 번에 한 행으로 감사 로그에 남습니다. 서버는 매일 0시 10분에 일일 기록을 저장한 뒤에도 같은 검증을 합니다.',
   'kasl.audit.seals.verifyAll.progress': '일일 기록 {total}개 가운데 {done}개를 검증했습니다.',
   'kasl.audit.seals.verifyAll.started':
     '전체 검증을 시작했습니다. 일일 기록 {total}개를 차례로 검증합니다.',
-  'kasl.audit.seals.verifyAll.running': '전체 검증이 진행 중입니다. 끝나면 결과가 표에 나옵니다.',
+  'kasl.audit.seals.verifyAll.running': '전체 검증이 진행 중입니다. 끝나면 결과가 표에 표시됩니다.',
   'kasl.audit.seals.verifyAll.busy':
     '진행 중인 검증이 끝나면 다시 시작할 수 있습니다. 같은 일일 기록을 겹쳐 검증하지 않기 위해서입니다.',
   'kasl.audit.seals.verifyAll.done':
@@ -287,7 +287,7 @@ export const koReview = {
   'kasl.review.retention.change':
     '이 기간은 시스템 설정에서 정합니다. 변경하려면 사이트 개발자에게 요청해 주세요.',
   'kasl.review.retention.change.more':
-    '관리자 계정을 다른 사람이 사용하게 되더라도 보관 기간을 줄여 기록을 지울 수 없게 하려는 것입니다. 설정 이름: kasl.legal.review-records-retention-years(햇수), kasl.legal.review-records-retention-reason(이유).',
+    '관리자 계정을 다른 사람이 사용하게 되더라도 보관 기간을 줄여 기록을 삭제할 수 없게 하려는 것입니다. 설정 이름: kasl.legal.review-records-retention-years(햇수), kasl.legal.review-records-retention-reason(이유).',
   'kasl.review.retention.records.label': '점검 기록',
   'kasl.review.retention.records': '{years}년',
   'kasl.review.retention.records.floored':
@@ -298,18 +298,18 @@ export const koReview = {
   'kasl.review.retention.floor.basis.summary':
     '권한 부여, 변경 또는 말소에 대한 내역을 기록하고, 그 기록을 최소 3년간 보관하여야 합니다.',
   'kasl.review.retention.shortest':
-    '다음 점검 기한이 되는 날 직전 기록이 지워집니다. 기한 안에 점검하지 않으면 지난 답과 미흡 항목·조치 기한을 이어 볼 수 없습니다. 해야 할 점검의 알림은 계속 표시됩니다.',
+    '다음 점검 기한이 되는 날 직전 기록이 삭제됩니다. 기한 안에 점검하지 않으면 지난 답변과 미흡 항목·조치 기한을 이어 볼 수 없습니다. 해야 할 점검의 알림은 계속 표시됩니다.',
   'kasl.review.retention.auditFollow.label':
     '감사 기록의 확인 결과·소명, 장기 미사용 계정 유지 사유',
   'kasl.review.retention.auditFollow':
-    '{years}년. 내용이 감사 로그에도 남아 감사 로그와 같이 지웁니다.',
+    '{years}년. 내용이 감사 로그에도 남아 감사 로그와 같이 삭제합니다.',
   'kasl.review.retention.auditLog.label': '감사 로그',
   'kasl.review.retention.auditLog': '{years}년',
   'kasl.review.retention.auditLog.note':
-    '감사 로그와 감사 기록의 확인 결과는 {years}년이 지나면 지워집니다. 점검 기록의 기간을 {years}년보다 길게 선택해도 감사 로그는 {years}년에 지워집니다.',
+    '감사 로그와 감사 기록의 확인 결과는 {years}년이 지나면 삭제됩니다. 점검 기록의 기간을 {years}년보다 길게 선택해도 감사 로그는 {years}년에 삭제됩니다.',
   'kasl.review.retention.lastChange': '마지막 변경: {time}. 이전 값 {before}, 새 값 {after}',
   'kasl.review.retention.lastChange.empty': '없음',
-  'kasl.review.retention.lastChange.none': '처음 정한 뒤로 바뀐 적이 없습니다.',
+  'kasl.review.retention.lastChange.none': '처음 정한 뒤로 변경된 적이 없습니다.',
   'kasl.review.retention.basis.subject': '점검 기록 보관 기간의 근거',
   'kasl.review.retention.basis':
     '법령에 정해진 기간이 없어 사이트를 만들 때 직접 정한 기간입니다. 점검 기록은 안전조치를 했다는 증빙입니다.',
@@ -317,7 +317,7 @@ export const koReview = {
   'kasl.review.retention.basis.summary':
     '손해배상에서 개인정보처리자는 고의 또는 과실이 없음을 입증하지 않으면 책임을 면할 수 없습니다. 유출 시 과징금은 안전조치(제29조)를 다한 경우에는 부과하지 않습니다.',
   'kasl.review.retention.basis.more':
-    '이 기록에는 대부분 점검한 관리자의 이름이 들어 있어 필요한 기간이 지나면 지웁니다. 한편 너무 짧으면 나중에 이행을 보일 수 없습니다. 기간을 정할 때 참고한 기한: 3년(정기 권한 점검의 권한 내역 하한, 개인정보의 안전성 확보조치 기준 제5조 ③. 손해배상 청구권은 손해와 가해자를 안 날부터 3년, 민법 제766조 ①), 5년(과태료 제척기간, 질서위반행위규제법 제19조 ①), 10년(불법행위를 한 날부터, 민법 제766조 ②).',
+    '이 기록에는 대부분 점검한 관리자의 이름이 들어 있어 필요한 기간이 지나면 삭제합니다. 한편 너무 짧으면 나중에 이행을 입증할 수 없습니다. 기간을 정할 때 참고한 기한: 3년(정기 권한 점검의 권한 내역 하한, 개인정보의 안전성 확보조치 기준 제5조 ③. 손해배상 청구권은 손해와 가해자를 안 날부터 3년, 민법 제766조 ①), 5년(과태료 제척기간, 질서위반행위규제법 제19조 ①), 10년(불법행위를 한 날부터, 민법 제766조 ②).',
   'kasl.review.retention.note': '점검 기록은 {years}년 보관한 뒤 자동으로 삭제합니다.',
   'kasl.review.retention.note.floored':
     '점검 기록은 {years}년(정기 권한 점검은 법에 따라 {floor}년) 보관한 뒤 자동으로 삭제합니다.',
@@ -349,14 +349,14 @@ export const koReview = {
   'kasl.review.alerts.laterOf': '{label} 나중에',
   'kasl.review.alerts.postponed': '{label} 알림을 이번 로그인 동안 숨겼습니다.',
   'kasl.review.alerts.hidden':
-    '나중에 하기로 한 알림이 {count}개 있습니다. 다음에 로그인하면 다시 보입니다.',
+    '나중에 하기로 한 알림이 {count}개 있습니다. 다음에 로그인하면 다시 표시됩니다.',
   'kasl.review.alerts.showAgain': '지금 다시 보기',
-  'kasl.review.alerts.restored': '숨긴 알림을 다시 보입니다.',
+  'kasl.review.alerts.restored': '숨긴 알림을 다시 표시합니다.',
   'kasl.review.alerts.dueSoon': '기한 임박',
   'kasl.review.alerts.progress':
-    '이번 로그인에서 처음 본 할 일 {total}종류 가운데 {done}종류가 끝났습니다.',
+    '이번 로그인에서 본 할 일 {total}종류 가운데 {done}종류가 끝났습니다.',
   'kasl.review.alerts.progressLabel': '할 일 처리 정도',
-  'kasl.review.alerts.allDone': '처음 본 할 일이 모두 끝났습니다.',
+  'kasl.review.alerts.allDone': '이번 로그인에서 본 할 일이 모두 끝났습니다.',
   'kasl.review.alerts.showAll': '모두 보기({count}건)',
   'kasl.review.alerts.showLess': '앞의 {count}건만 보기',
   'kasl.dashboard.summary.title': '요약',
@@ -412,7 +412,7 @@ export const koReview = {
     '{typeName} "{title}" ({id}번): {at}에 공개 실패, 설명이 필요한 이미지 {images}개',
   'kasl.review.slots.title': '이미지 슬롯 변경',
   'kasl.review.slots.body':
-    '정의가 바뀐 이미지 슬롯입니다. 운영 담당자가 서버에서 이미지 사본을 다시 만들어야 새 크기로 보입니다.',
+    '정의가 변경된 이미지 슬롯입니다. 운영 담당자가 서버에서 이미지 사본을 다시 만들어야 새 크기로 표시됩니다.',
   'kasl.review.slots.item': '{slot}: {at}에 변경됨',
   'kasl.review.anomaly.offHoursLogin': '근무 시간 외 로그인',
   'kasl.review.anomaly.repeatedFailure': '반복 실패',
@@ -429,7 +429,7 @@ export const koReview = {
   'kasl.review.column.accounts': '계정 수',
   'kasl.review.column.subjects': '정보주체 수',
   'kasl.review.column.requests': '요청 수',
-  'kasl.review.column.firstSeenAt': '처음 보인 시각',
+  'kasl.review.column.firstSeenAt': '처음 표시된 시각',
   'kasl.review.column.lastSeenAt': '마지막 기록',
   'kasl.review.column.menu': '메뉴',
   'kasl.review.column.domestic': '국내 여부',
@@ -463,7 +463,7 @@ export const koReview = {
   'kasl.review.access.upToDate.next':
     '지난달까지의 접속기록을 모두 점검했습니다. 이번 달의 접속기록은 {date}부터 점검합니다.',
   'kasl.review.access.upToDate.period':
-    '이번 달이 끝나기 전에 점검하려면 기간을 선택하고 [적용]을 누릅니다. 선택한 기간의 이상 징후와 점검을 저장하는 입력란이 보입니다.',
+    '이번 달이 끝나기 전에 점검하려면 기간을 선택하고 [적용]을 누릅니다. 선택한 기간의 이상 징후와 점검을 저장하는 입력란이 표시됩니다.',
   'kasl.review.access.count.people': '{count}명',
   'kasl.review.access.count.accounts': '{count}개',
   'kasl.review.access.unreviewed': '접속기록을 아직 점검하지 않은 달: {months}',
@@ -479,7 +479,7 @@ export const koReview = {
   'kasl.review.access.column.count': '건수',
   'kasl.review.access.foreignUnchecked':
     '국내 IP 목록이 없어 해외 IP를 판정하지 못했습니다. 운영 담당자에게 확인해 주세요.',
-  'kasl.review.access.limited': '최근 {limit}건까지만 보입니다. 건수는 전체를 집계한 값입니다.',
+  'kasl.review.access.limited': '최근 {limit}건까지만 표시됩니다. 건수는 전체를 집계한 값입니다.',
   'kasl.review.access.blocked.help':
     '같은 IP가 차단된 기록은 한 시간에 한 건만 남깁니다. 실제로 차단된 횟수는 이보다 많을 수 있습니다.',
   'kasl.review.access.bulkView.subjects': '열람 건수(같은 사람을 다시 본 것 포함)',
@@ -504,20 +504,20 @@ export const koReview = {
     '의견을 입력해 주세요. 이상이 없으면 "이상 없음"이라고 입력합니다.',
   'kasl.review.access.serverChecked': '서버 접속기록을 운영 보고로 확인했습니다',
   'kasl.review.access.serverChecked.help':
-    '운영 담당자의 서버 접속기록(SSH 등)은 이 화면에 보이지 않습니다. 운영 보고로 확인했을 때 표시합니다.',
+    '운영 담당자의 서버 접속기록(SSH 등)은 이 화면에 표시되지 않습니다. 운영 보고로 확인했을 때 표시합니다.',
   'kasl.review.access.save.action': '점검 저장',
   'kasl.review.access.saved': '접속기록 점검을 저장했습니다.',
   'kasl.review.access.records': '최근 접속기록 점검',
   'kasl.review.records.none': '보관 중인 기록이 없습니다.',
   'kasl.review.records.failed': '{name}을(를) 불러오지 못했습니다',
   'kasl.review.records.recent':
-    '최근 {count}건까지 보입니다. 전체는 점검 기록 내보내기로 받습니다.',
+    '최근 {count}건까지 표시됩니다. 전체는 점검 기록 내보내기로 받습니다.',
   'kasl.review.accounts.title': '정기 권한 점검',
   'kasl.review.accounts.description':
     '정지되지 않은 모든 계정에 유지, 권한 변경, 정지 가운데 하나와 사유를 입력해 저장합니다. 권한 변경과 정지는 저장과 함께 적용됩니다.',
   'kasl.review.accounts.description.basis.article': '제5조 ①·②',
   'kasl.review.accounts.description.basis.summary':
-    '접근 권한은 업무 수행에 필요한 최소한의 범위로 차등 부여하고, 개인정보취급자나 그 업무가 바뀌면 지체 없이 변경하거나 말소해야 합니다.',
+    '접근 권한은 업무 수행에 필요한 최소한의 범위로 차등 부여하고, 개인정보취급자나 그 업무가 변경되면 지체 없이 변경하거나 말소해야 합니다.',
   'kasl.review.accounts.due.datePassed':
     '정기 권한 점검일({date})이 되었습니다. 모든 계정의 권한을 점검해 주세요.',
   'kasl.review.accounts.due.maxInterval':
@@ -539,7 +539,7 @@ export const koReview = {
   'kasl.review.accounts.facts':
     '마지막 로그인: {lastLogin} · 만든 날: {created} · 사용 기한: {expires} · 패스키 {passkeys}개',
   'kasl.review.accounts.self':
-    '스스로 권한을 변경하는 것을 막기 위해 자기 계정의 역할을 변경하거나 자기 계정을 정지할 수는 없습니다.',
+    '스스로 권한을 변경하는 것을 방지하기 위해 자기 계정의 역할을 변경하거나 자기 계정을 정지할 수는 없습니다.',
   'kasl.review.accounts.decision.keep': '유지',
   'kasl.review.accounts.decision.changeRole': '권한 변경',
   'kasl.review.accounts.decision.suspend': '정지',
@@ -550,7 +550,7 @@ export const koReview = {
   'kasl.review.accounts.role.required': '변경할 역할을 선택해 주세요.',
   'kasl.review.accounts.opinion': '점검 의견',
   'kasl.review.accounts.reason.help':
-    '그렇게 정한 이유를 입력합니다. 점검 기록에 남습니다. 예: 문의 답변을 계속 맡음, 퇴사함',
+    '그렇게 정한 이유를 입력합니다. 점검 기록에 남습니다. 예: 문의 답변을 계속 담당함, 퇴사함',
   'kasl.review.accounts.opinion.help': '전체에 대한 의견이 있으면 입력합니다. 비워도 됩니다.',
   'kasl.review.accounts.save': '점검 저장',
   'kasl.review.accounts.saved':
@@ -560,13 +560,13 @@ export const koReview = {
   'kasl.review.accounts.done.title': '저장한 점검 결과',
   'kasl.review.accounts.done.caption': '{at}에 저장한 계정별 결정',
   'kasl.review.schedule.title': '점검 날짜',
-  'kasl.review.schedule.current': '해마다 {dates}에 점검 알림이 뜹니다.',
+  'kasl.review.schedule.current': '해마다 {dates}에 점검 알림이 표시됩니다.',
   'kasl.review.schedule.default': '기본 날짜를 사용하고 있습니다.',
   'kasl.review.schedule.customized': '직접 정한 날짜입니다. 기본 날짜는 {dates}입니다.',
   'kasl.review.schedule.edit': '점검 날짜 변경',
   'kasl.review.schedule.dates': '점검 날짜',
   'kasl.review.schedule.dates.help':
-    '날짜를 모두 지우면 기본 날짜로 돌아갑니다. 해마다 반복하는 날짜라 2월은 28일까지 선택할 수 있습니다.',
+    '날짜를 모두 삭제하면 기본 날짜로 돌아갑니다. 해마다 반복하는 날짜라 2월은 28일까지 선택할 수 있습니다.',
   'kasl.review.schedule.save': '날짜 저장',
   'kasl.review.schedule.saved': '점검 날짜를 저장했습니다.',
   'kasl.review.schedule.cancelled': '점검 날짜 변경을 취소했습니다.',
@@ -575,14 +575,14 @@ export const koReview = {
     '{days}일 넘게 로그인하지 않은 계정과, 초대 링크가 만료됐는데 설정을 마치지 않은 계정입니다. 계정마다 정지하거나 유지하는 사유를 입력해 주세요. 고시는 기간을 정하지 않으며, 기본 90일은 이 사이트의 권장값입니다.',
   'kasl.review.dormant.description.basis.article': '제5조 ②',
   'kasl.review.dormant.description.basis.summary':
-    '개인정보취급자나 그 업무가 바뀌면 지체 없이 개인정보처리시스템의 접근 권한을 변경하거나 말소해야 합니다.',
+    '개인정보취급자나 그 업무가 변경되면 지체 없이 개인정보처리시스템의 접근 권한을 변경하거나 말소해야 합니다.',
   'kasl.review.dormant.autoSuspend':
-    '자동 정지가 켜져 있습니다. 유지 사유를 입력하지 않은 장기 미사용 계정은 밤사이 자동으로 정지됩니다.',
+    '자동 정지가 활성화되어 있습니다. 유지 사유를 입력하지 않은 장기 미사용 계정은 밤사이 자동으로 정지됩니다.',
   'kasl.review.dormant.caption': '안내 대상 계정',
   'kasl.review.dormant.summary': '모두 {total}명. 관리 메뉴에서 유지나 정지를 선택합니다.',
   'kasl.review.dormant.empty': '안내할 계정이 없습니다',
   'kasl.review.dormant.empty.body':
-    '오래 사용하지 않은 계정이나 설정을 마치지 않은 계정이 생기면 여기에 보입니다.',
+    '오래 사용하지 않은 계정이나 설정을 마치지 않은 계정이 생기면 여기에 표시됩니다.',
   'kasl.review.dormant.column.kind': '구분',
   'kasl.review.dormant.column.since': '기준 시각',
   'kasl.review.dormant.kind.dormant': '장기 미사용',
@@ -593,7 +593,7 @@ export const koReview = {
   'kasl.review.dormant.keep.done': '{name} 계정을 유지합니다. {next}까지 다시 안내하지 않습니다.',
   'kasl.review.plan.title': '내부 관리계획 이행 점검',
   'kasl.review.plan.description':
-    '기관이 정한 내부 관리계획대로 하고 있는지 한 해에 한 번 이상 확인해 기록합니다. 개인정보 보호책임자가 하거나 보호책임자의 책임 아래 합니다. 저장한 기록은 수정하거나 삭제할 수 없습니다.',
+    '내부 관리계획대로 하고 있는지 한 해에 한 번 이상 확인해 기록합니다. 개인정보 보호책임자가 하거나 보호책임자의 책임 아래 합니다. 저장한 기록은 수정하거나 삭제할 수 없습니다.',
   'kasl.review.plan.description.basis.article': '제4조 ④',
   'kasl.review.plan.description.basis.summary':
     '개인정보 보호책임자는 접근 권한 관리, 접속기록 보관·점검, 암호화 조치 등 내부 관리계획의 이행 실태를 연 1회 이상 점검·관리해야 합니다.',
@@ -604,88 +604,88 @@ export const koReview = {
     '점검일은 오늘이거나 그 앞이어야 합니다. 날짜를 확인해 주세요.',
   'kasl.review.plan.item.organization.basis.article': '제4조 ① 제1호',
   'kasl.review.plan.item.organization.basis.summary':
-    '내부 관리계획에 "개인정보 보호 조직의 구성 및 운영에 관한 사항"을 넣어야 합니다.',
+    '내부 관리계획에 "개인정보 보호 조직의 구성 및 운영에 관한 사항"을 추가해야 합니다.',
   'kasl.review.plan.item.officer.basis.article': '제4조 ① 제2호',
   'kasl.review.plan.item.officer.basis.summary':
-    '내부 관리계획에 "개인정보 보호책임자의 자격요건 및 지정에 관한 사항"을 넣어야 합니다.',
+    '내부 관리계획에 "개인정보 보호책임자의 자격요건 및 지정에 관한 사항"을 추가해야 합니다.',
   'kasl.review.plan.item.roles.basis.article': '제4조 ① 제3호',
   'kasl.review.plan.item.roles.basis.summary':
-    '내부 관리계획에 "개인정보 보호책임자와 개인정보취급자의 역할 및 책임에 관한 사항"을 넣어야 합니다.',
+    '내부 관리계획에 "개인정보 보호책임자와 개인정보취급자의 역할 및 책임에 관한 사항"을 추가해야 합니다.',
   'kasl.review.plan.item.supervision-training.basis.article': '제4조 ① 제4호, ②',
   'kasl.review.plan.item.supervision-training.basis.summary':
-    '내부 관리계획에 "개인정보취급자에 대한 관리·감독 및 교육에 관한 사항"을 넣고, 교육 목적·대상, 내용, 일정·방법을 정해 정기적으로 교육해야 합니다.',
+    '내부 관리계획에 "개인정보취급자에 대한 관리·감독 및 교육에 관한 사항"을 추가하고, 교육 목적·대상, 내용, 일정·방법을 정해 정기적으로 교육해야 합니다.',
   'kasl.review.plan.item.access-rights.basis.article': '제4조 ① 제5호, 제5조',
   'kasl.review.plan.item.access-rights.basis.summary':
-    '내부 관리계획에 접근 권한의 관리를 넣어야 합니다. 권한은 업무에 필요한 만큼만 주고, 업무가 바뀌면 지체 없이 바꾸거나 없애며, 주고 바꾼 내역을 3년 이상 보관합니다.',
+    '내부 관리계획에 접근 권한의 관리를 추가해야 합니다. 권한은 업무에 필요한 만큼만 부여하고, 업무가 변경되면 지체 없이 변경하거나 없애며, 부여하고 변경한 내역을 3년 이상 보관합니다.',
   'kasl.review.plan.item.access-control.basis.article': '제4조 ① 제6호, 제6조',
   'kasl.review.plan.item.access-control.basis.summary':
-    '내부 관리계획에 접근통제를 넣어야 합니다. 허가받지 않은 접근을 막고, 개인정보가 유출되는 시도를 탐지·대응하는 조치를 합니다.',
+    '내부 관리계획에 접근통제를 추가해야 합니다. 허가받지 않은 접근을 차단하고, 개인정보가 유출되는 시도를 탐지·대응하는 조치를 합니다.',
   'kasl.review.plan.item.encryption.basis.article': '제4조 ① 제7호, 제7조',
   'kasl.review.plan.item.encryption.basis.summary':
-    '내부 관리계획에 개인정보의 암호화 조치를 넣어야 합니다. 비밀번호, 고유식별정보 등은 안전한 방법으로 암호화해 저장·전송합니다.',
+    '내부 관리계획에 개인정보의 암호화 조치를 추가해야 합니다. 비밀번호, 고유식별정보 등은 안전한 방법으로 암호화해 저장·전송합니다.',
   'kasl.review.plan.item.access-logs.basis.article': '제4조 ① 제8호, 제8조',
   'kasl.review.plan.item.access-logs.basis.summary':
-    '내부 관리계획에 접속기록 보관 및 점검을 넣어야 합니다. 접속기록을 보관하고, 계획에 정한 주기로 점검하며, 이상이 있으면 확인하고 조치합니다.',
+    '내부 관리계획에 접속기록 보관 및 점검을 추가해야 합니다. 접속기록을 보관하고, 계획에 정한 주기로 점검하며, 이상이 있으면 확인하고 조치합니다.',
   'kasl.review.plan.item.malware.basis.article': '제4조 ① 제9호, 제9조',
   'kasl.review.plan.item.malware.basis.summary':
-    '내부 관리계획에 악성프로그램 등 방지를 넣어야 합니다. 백신을 설치하고 하루 1회 이상 갱신하며, 보안 업데이트 공지가 있으면 바로 적용합니다.',
+    '내부 관리계획에 악성프로그램 등 방지를 추가해야 합니다. 백신을 설치하고 하루 1회 이상 갱신하며, 보안 업데이트 공지가 있으면 바로 적용합니다.',
   'kasl.review.plan.item.vulnerability.basis.article': '제4조 ① 제10호',
   'kasl.review.plan.item.vulnerability.basis.summary':
-    '내부 관리계획에 "개인정보의 유출, 도난 방지 등을 위한 취약점 점검에 관한 사항"을 넣어야 합니다.',
+    '내부 관리계획에 "개인정보의 유출, 도난 방지 등을 위한 취약점 점검에 관한 사항"을 추가해야 합니다.',
   'kasl.review.plan.item.physical.basis.article': '제4조 ① 제11호, 제10조',
   'kasl.review.plan.item.physical.basis.summary':
-    '내부 관리계획에 물리적 안전조치를 넣어야 합니다. 개인정보가 들어 있는 서류와 보조저장매체는 잠금장치가 있는 곳에 보관하고, 반출·입을 통제합니다.',
+    '내부 관리계획에 물리적 안전조치를 추가해야 합니다. 개인정보가 들어 있는 서류와 보조저장매체는 잠금장치가 있는 곳에 보관하고, 반출·입을 통제합니다.',
   'kasl.review.plan.item.output-copy.basis.article': '제4조 ① 제12호, 제12조',
   'kasl.review.plan.item.output-copy.basis.summary':
-    '내부 관리계획에 출력·복사 시 안전조치를 넣어야 합니다. 개인정보를 출력할 때 용도를 정하고, 용도에 맞게 항목을 최소화합니다.',
+    '내부 관리계획에 출력·복사 시 안전조치를 추가해야 합니다. 개인정보를 출력할 때 용도를 정하고, 용도에 맞게 항목을 최소화합니다.',
   'kasl.review.plan.item.destruction.basis.article': '제4조 ① 제13호, 제13조',
   'kasl.review.plan.item.destruction.basis.summary':
-    '내부 관리계획에 개인정보의 파기를 넣어야 합니다. 파기할 때는 복구·재생할 수 없게 합니다.',
+    '내부 관리계획에 개인정보의 파기를 추가해야 합니다. 파기할 때는 복구·재생할 수 없게 합니다.',
   'kasl.review.plan.item.breach-response.basis.article': '제4조 ① 제14호',
   'kasl.review.plan.item.breach-response.basis.summary':
-    '내부 관리계획에 "개인정보 유출사고 대응 계획 수립·시행에 관한 사항"을 넣어야 합니다.',
+    '내부 관리계획에 "개인정보 유출사고 대응 계획 수립·시행에 관한 사항"을 추가해야 합니다.',
   'kasl.review.plan.item.risk.basis.article': '제4조 ① 제15호',
   'kasl.review.plan.item.risk.basis.summary':
-    '내부 관리계획에 "위험 분석 및 관리에 관한 사항"을 넣어야 합니다.',
+    '내부 관리계획에 "위험 분석 및 관리에 관한 사항"을 추가해야 합니다.',
   'kasl.review.plan.item.trustees.basis.article': '제4조 ① 제16호',
   'kasl.review.plan.item.trustees.basis.summary':
-    '내부 관리계획에 "개인정보 처리업무를 위탁하는 경우 수탁자에 대한 관리 및 감독에 관한 사항"을 넣어야 합니다.',
+    '내부 관리계획에 "개인정보 처리업무를 위탁하는 경우 수탁자에 대한 관리 및 감독에 관한 사항"을 추가해야 합니다.',
   'kasl.review.plan.item.plan-upkeep.basis.article': '제4조 ① 제17호, ③',
   'kasl.review.plan.item.plan-upkeep.basis.summary':
-    '내부 관리계획에 "개인정보 내부 관리계획의 수립, 변경 및 승인에 관한 사항"을 넣어야 합니다. 중요한 변경이 있으면 즉시 반영해 고쳐 시행하고 수정 이력을 관리합니다.',
+    '내부 관리계획에 "개인정보 내부 관리계획의 수립, 변경 및 승인에 관한 사항"을 추가해야 합니다. 중요한 변경이 있으면 즉시 반영하여 수정해 시행하고 수정 이력을 관리합니다.',
   'kasl.review.plan.item.others.basis.article': '제4조 ① 제18호',
   'kasl.review.plan.item.others.basis.summary':
-    '내부 관리계획에 "그 밖에 개인정보 보호를 위하여 필요한 사항"을 넣을 수 있습니다.',
+    '내부 관리계획에 "그 밖에 개인정보 보호를 위하여 필요한 사항"을 추가할 수 있습니다.',
   'kasl.review.plan.checklist.lead':
-    '법이 내부 관리계획에 넣도록 정한 18가지를 다섯 묶음으로 나눠 묻습니다. 묶음마다 지금 값과 확인할 것을 보고 답합니다. 기록에는 18가지가 하나씩 남습니다.',
+    '법이 내부 관리계획에 포함하도록 정한 18가지를 다섯 묶음으로 나누어 묻습니다. 묶음마다 지금 값과 확인할 것을 보고 답합니다. 기록에는 18가지가 하나씩 남습니다.',
   'kasl.review.plan.checklist.lead.basis.article': '제4조 ①·④',
   'kasl.review.plan.checklist.lead.basis.summary':
-    '내부 관리계획에는 제4조 제1항 제1호부터 제18호까지의 사항을 넣어야 하고, 개인정보 보호책임자는 그 이행 실태를 연 1회 이상 점검·관리해야 합니다. 묶어서 묻고 답하는 이 화면의 모양은 법이 정한 양식이 아니라 이 사이트의 기록 방식입니다.',
+    '내부 관리계획에는 제4조 제1항 제1호부터 제18호까지의 사항을 추가해야 하고, 개인정보 보호책임자는 그 이행 실태를 연 1회 이상 점검·관리해야 합니다. 묶어서 묻고 답하는 이 화면의 모양은 법이 정한 양식이 아니라 이 사이트의 기록 방식입니다.',
   'kasl.review.plan.checklist.viewPlan': '시행 중인 내부 관리계획 보기',
   'kasl.review.plan.noPlan.title': '시행 중인 내부 관리계획이 없습니다',
   'kasl.review.plan.noPlan.body':
     '점검할 계획이 없어 이행 점검을 기록할 수 없습니다. 내부 관리계획을 만들어 시행해 주세요. 정보주체가 1만 명 미만인 소상공인·개인·단체는 생략할 수 있고, 생략하면 그 화면에서 기록합니다.',
   'kasl.review.plan.revisionChanged':
-    '지난 점검 뒤 내부 관리계획에 넣을 항목이 법 개정으로 바뀌었습니다. 지금 항목으로 묻습니다.',
+    '지난 점검 뒤 내부 관리계획에 추가할 항목이 법 개정으로 변경되었습니다. 지금 항목으로 묻습니다.',
   'kasl.review.plan.item.status.label': '{number}. {title} 점검 결과',
   'kasl.review.plan.status.COMPLIANT': '지키고 있음',
   'kasl.review.plan.status.INSUFFICIENT': '미흡',
   'kasl.review.plan.status.NOT_APPLICABLE': '해당 없음',
-  'kasl.review.plan.insufficient.title': '고칠 것이 있습니다',
+  'kasl.review.plan.insufficient.title': '조치할 것이 있습니다',
   'kasl.review.plan.insufficient.body':
-    '정한 기한까지 고치고, 피해가 클 수 있는 문제는 개인정보 보호책임자가 대표자에게 점검 결과를 보고해 대책을 정해 주세요.',
+    '정한 기한까지 조치하고, 피해가 클 수 있는 문제는 개인정보 보호책임자가 대표자에게 점검 결과를 보고해 대책을 정해 주세요.',
   'kasl.review.plan.insufficient.source':
     '개인정보의 안전성 확보조치 기준 안내서(2026.11.) 58페이지: 개인정보 보호책임자는 이행 실태 점검·관리 결과에 따라 적절한 조치를 취해야 하며, 중대한 영향을 초래하거나 해를 끼칠 수 있는 사안 등에 대해서는 사업주 또는 대표자에게 점검결과를 보고하고 의사결정 절차를 거쳐 적절한 대책을 마련해야 합니다. 법령의 문장이 아니라 안내서의 해설입니다.',
   'kasl.review.plan.summary': '종합 의견',
   'kasl.review.plan.summary.help':
-    '점검에 참여한 사람, 점검 방법, 대표자에게 보고했는지처럼 위의 답에 담기지 않는 것을 입력합니다. 비워도 됩니다.',
-  'kasl.review.plan.answer.clear': '답 삭제',
-  'kasl.review.plan.answer.clearOf': '{label}: 답 삭제',
-  'kasl.review.plan.answer.cleared': '답을 지웠습니다. 저장하려면 다시 답해야 합니다.',
+    '점검에 참여한 사람, 점검 방법, 대표자에게 보고했는지처럼 위의 답변에 담기지 않는 것을 입력합니다. 비워도 됩니다.',
+  'kasl.review.plan.answer.clear': '답변 삭제',
+  'kasl.review.plan.answer.clearOf': '{label}: 답변 삭제',
+  'kasl.review.plan.answer.cleared': '답변을 삭제했습니다. 저장하려면 다시 답해야 합니다.',
   'kasl.review.plan.errors.summary': '확인할 입력란이 {count}개 있습니다',
   'kasl.review.plan.errors.other': '그 밖의 항목',
   'kasl.review.plan.save.note':
-    '이 버튼은 위의 다섯 묶음의 답과 종합 의견을 함께 저장합니다. 저장한 뒤에는 수정하거나 삭제할 수 없습니다.',
+    '이 버튼은 위의 다섯 묶음의 답변과 종합 의견을 함께 저장합니다. 저장한 뒤에는 수정하거나 삭제할 수 없습니다.',
   'kasl.review.plan.column.result': '결과 요약',
   'kasl.review.plan.result.counts':
     '지키고 있음 {compliant} · 미흡 {insufficient} · 해당 없음 {notApplicable}',
@@ -711,9 +711,9 @@ export const koReview = {
   'kasl.review.plan.change.changed': '지난 점검: {before} → 이번: {after}',
   'kasl.review.plan.change.new': '새 항목',
   'kasl.review.plan.change.none': '지난 점검 없음',
-  'kasl.review.plan.followUp.title': '지난 이행 점검에서 고치기로 한 것',
+  'kasl.review.plan.followUp.title': '지난 이행 점검에서 조치하기로 한 것',
   'kasl.review.plan.followUp.lead':
-    '{date} 이행 점검에서 그렇지 않다고 답한 것입니다. 고치면 조치 완료를 기록해 주세요. 기한 14일 전부터 대시보드에 알림이 보입니다. 기한과 조치 완료 기록은 점검·관리를 놓치지 않게 돕는 이 사이트의 기록 방식이고, 법이 정한 양식은 아닙니다.',
+    '{date} 이행 점검에서 그렇지 않다고 답한 것입니다. 조치를 마치면 조치 완료를 기록해 주세요. 기한 14일 전부터 대시보드에 알림이 표시됩니다. 기한과 조치 완료 기록은 점검·관리를 놓치지 않게 돕는 이 사이트의 기록 방식이고, 법이 정한 양식은 아닙니다.',
   'kasl.review.plan.followUp.none':
     '{date} 이행 점검에서 그렇지 않다고 답한 것이 없습니다. 남은 조치가 없습니다.',
   'kasl.review.plan.followUp.currentDue': '지금 기한',
@@ -729,7 +729,7 @@ export const koReview = {
   'kasl.review.plan.followUpCounts.carried': '다음 점검에서 다시 판단 {count}',
   'kasl.review.plan.followUpCounts.none': '없음',
   'kasl.review.plan.column.followUp': '조치 상태',
-  'kasl.review.plan.column.followUpCounts': '고치기로 한 것',
+  'kasl.review.plan.column.followUpCounts': '조치하기로 한 것',
   'kasl.review.plan.actionKind.DONE': '조치 완료',
   'kasl.review.plan.actionKind.DUE_CHANGED': '기한 변경',
   'kasl.review.plan.actionKind.REOPENED': '완료 취소',
@@ -746,44 +746,44 @@ export const koReview = {
   'kasl.review.plan.actionKind.DUE_CHANGED.confirm': '기한 변경 기록',
   'kasl.review.plan.actionKind.REOPENED.confirm': '완료 취소 기록',
   'kasl.review.plan.actionKind.DONE.saved': '{item}의 조치 완료를 기록했습니다.',
-  'kasl.review.plan.actionKind.DUE_CHANGED.saved': '{item}의 조치 기한을 바꿨습니다.',
+  'kasl.review.plan.actionKind.DUE_CHANGED.saved': '{item}의 조치 기한을 변경했습니다.',
   'kasl.review.plan.actionKind.REOPENED.saved': '{item}의 조치 완료를 취소했습니다.',
   'kasl.review.plan.actionKind.DONE.note': '한 일',
   'kasl.review.plan.actionKind.DONE.note.help':
-    '어떻게 고쳤는지 입력합니다. 다음 점검 때 무엇이 고쳐졌는지 알 수 있게 묻습니다. 개인의 이름·연락처 같은 개인정보는 입력하지 마세요.',
+    '어떻게 조치했는지 입력합니다. 다음 점검 때 무엇을 조치했는지 알 수 있게 묻습니다. 개인의 이름·연락처 같은 개인정보는 입력하지 마세요.',
   'kasl.review.plan.actionKind.DONE.note.required': '한 일을 입력해 주세요.',
   'kasl.review.plan.actionKind.DUE_CHANGED.note': '사유',
   'kasl.review.plan.actionKind.DUE_CHANGED.note.help':
-    '기한 안에 마치지 못한 이유를 적습니다. 나중에 점검 자료로 볼 때 왜 바뀌었는지 알 수 있게 묻습니다.',
+    '기한 안에 마치지 못한 이유를 입력합니다. 나중에 점검 자료로 볼 때 왜 변경되었는지 알 수 있게 묻습니다.',
   'kasl.review.plan.actionKind.DUE_CHANGED.note.required': '사유를 입력해 주세요.',
   'kasl.review.plan.actionKind.REOPENED.note': '사유',
   'kasl.review.plan.actionKind.REOPENED.note.help':
-    '완료로 적은 것이 잘못됐거나 다시 모자라게 된 이유를 적습니다. 나중에 점검 자료로 볼 때 왜 바뀌었는지 알 수 있게 묻습니다.',
+    '완료로 기록한 것이 잘못됐거나 다시 모자라게 된 이유를 입력합니다. 나중에 점검 자료로 볼 때 왜 변경되었는지 알 수 있게 묻습니다.',
   'kasl.review.plan.actionKind.REOPENED.note.required': '사유를 입력해 주세요.',
   'kasl.review.plan.actionKind.DONE.doneOn': '완료일',
   'kasl.review.plan.actionKind.DONE.doneOn.help':
-    '조치를 실제로 마친 날입니다. 점검일부터 오늘까지에서 고릅니다.',
+    '조치를 실제로 마친 날입니다. 점검일부터 오늘까지에서 선택합니다.',
   'kasl.review.plan.actionKind.DONE.doneOn.required': '완료일을 입력해 주세요.',
   'kasl.review.plan.actionKind.DONE.doneOn.future': '완료일은 오늘이거나 그 전이어야 합니다.',
   'kasl.review.plan.actionKind.DONE.doneOn.before': '완료일은 점검일이거나 그 뒤여야 합니다.',
   'kasl.review.plan.actionKind.DONE.doneBy': '조치한 사람이나 부서',
   'kasl.review.plan.actionKind.DONE.doneBy.help':
-    '비우면 이 기록을 적는 관리자가 한 것으로 봅니다. 이름 대신 부서나 직책으로 적어도 됩니다.',
+    '비우면 이 기록을 입력하는 관리자가 한 것으로 봅니다. 이름 대신 부서나 직책으로 입력해도 됩니다.',
   'kasl.review.plan.actionKind.DONE.evidence': '증빙이 있는 곳',
   'kasl.review.plan.actionKind.DONE.evidence.help':
-    '결재 문서 번호처럼 증빙이 어디에 있는지만 적습니다. 파일은 업로드하지 않습니다(증빙에 개인정보가 들어 있을 수 있어 이 사이트에 쌓지 않습니다). 비워도 됩니다.',
+    '결재 문서 번호처럼 증빙이 어디에 있는지만 입력합니다. 파일은 업로드하지 않습니다(증빙에 개인정보가 들어 있을 수 있어 이 사이트에 쌓지 않습니다). 비워도 됩니다.',
   'kasl.review.plan.actionKind.DUE_CHANGED.newDueOn': '새 기한',
   'kasl.review.plan.actionKind.DUE_CHANGED.newDueOn.help':
-    '오늘부터 점검일 뒤 1년 안에서 고릅니다. 더 걸리는 조치는 다음 점검에서 다시 판단합니다. 기한 14일 전부터 대시보드에 알림이 보입니다.',
+    '오늘부터 점검일 뒤 1년 안에서 선택합니다. 더 걸리는 조치는 다음 점검에서 다시 판단합니다. 기한 14일 전부터 대시보드에 알림이 표시됩니다.',
   'kasl.review.plan.actionKind.DUE_CHANGED.past': '새 기한은 오늘이거나 그 뒤여야 합니다.',
   'kasl.review.plan.actionKind.DUE_CHANGED.same': '지금 기한과 다른 날짜를 선택해 주세요.',
   'kasl.review.plan.actionKind.DONE.saveNote':
-    '저장한 뒤에는 수정하거나 삭제할 수 없습니다. 잘못 적었으면 완료 취소를 기록합니다.',
+    '저장한 뒤에는 수정하거나 삭제할 수 없습니다. 잘못 입력했으면 완료 취소를 기록합니다.',
   'kasl.review.plan.actionKind.DUE_CHANGED.saveNote':
-    '저장한 뒤에는 수정하거나 삭제할 수 없습니다. 잘못 적었으면 기한을 다시 변경합니다.',
+    '저장한 뒤에는 수정하거나 삭제할 수 없습니다. 잘못 입력했으면 기한을 다시 변경합니다.',
   'kasl.review.plan.actionKind.REOPENED.saveNote':
     '저장한 뒤에는 수정하거나 삭제할 수 없습니다. 잘못 취소했으면 조치 완료를 다시 기록합니다.',
-  'kasl.review.plan.history.title': '고치기로 한 것의 조치 기록',
+  'kasl.review.plan.history.title': '조치하기로 한 것의 조치 기록',
   'kasl.review.plan.history.none': '아직 조치 기록이 없습니다.',
   'kasl.review.plan.history.by': '{at}, {name}',
   'kasl.review.plan.history.doneOn': '완료일: {date}',
@@ -794,7 +794,7 @@ export const koReview = {
   'kasl.review.plan.history.doneBy': '조치한 사람이나 부서: {doneBy}',
   'kasl.review.plan.history.evidence': '증빙이 있는 곳: {evidence}',
   'kasl.review.plan.reviewedOn.beforeLast':
-    '이 날짜보다 뒤의 점검 기록({date})이 있습니다. 이 점검에서 고치기로 한 것은 알림 대상이 아닙니다.',
+    '이 날짜보다 뒤의 점검 기록({date})이 있습니다. 이 점검에서 조치하기로 한 것은 알림 대상이 아닙니다.',
   'kasl.review.plan.detail.summary': '종합 의견',
   'kasl.review.plan.detail.summary.none': '종합 의견이 없습니다.',
   'kasl.review.plan.detail.pageTitle': '이행 점검 기록',
@@ -803,7 +803,7 @@ export const koReview = {
   'kasl.review.plan.state.never':
     '보관 중인 이행 점검 기록이 없습니다. 내부 관리계획을 시행한 뒤 한 해에 한 번 이상 합니다.',
   'kasl.review.plan.state.last': '마지막 점검일은 {date}입니다. 한 해에 한 번 이상 합니다.',
-  'kasl.review.plan.save': '이행 점검 답 저장',
+  'kasl.review.plan.save': '이행 점검 답변 저장',
   'kasl.review.plan.saved': '내부 관리계획 이행 점검을 저장했습니다.',
   'kasl.review.plan.records': '지난 이행 점검',
   'kasl.review.plan.column.version': '점검한 버전',
@@ -812,9 +812,9 @@ export const koReview = {
     '점검 항목을 불러오지 못해 점검을 기록할 수 없습니다. 다시 시도해 주세요.',
   'kasl.review.plan.reload': '값 다시 불러오기',
   'kasl.review.plan.reload.help':
-    '다른 화면에서 값을 고친 뒤 누르면 아래의 값과 확인할 것이 새로 바뀝니다. 이미 선택하거나 입력한 답은 그대로 있습니다.',
+    '다른 화면에서 값을 수정한 뒤 누르면 아래의 값과 확인할 것이 새로 갱신됩니다. 이미 선택하거나 입력한 답변은 그대로 있습니다.',
   'kasl.review.plan.reload.done':
-    '{time}에 값을 다시 불러왔습니다. 선택하거나 입력한 답은 그대로 있습니다.',
+    '{time}에 값을 다시 불러왔습니다. 선택하거나 입력한 답변은 그대로 있습니다.',
   'kasl.review.plan.reload.failed':
     '값을 다시 불러오지 못했습니다. 아래의 값은 앞서 불러온 것입니다.',
   'kasl.review.plan.group.values': '지금 값',
@@ -824,12 +824,12 @@ export const koReview = {
   'kasl.review.plan.group.name': '{group}: 위의 확인할 것이 모두 사실인가요?',
   'kasl.review.plan.group.ALL_TRUE': '모두 그렇습니다',
   'kasl.review.plan.group.SOME_NOT': '그렇지 않은 것이 있습니다',
-  'kasl.review.plan.group.SOME_NOT.help': '확인하지 못한 것이 있어도 이 답을 선택합니다.',
+  'kasl.review.plan.group.SOME_NOT.help': '확인하지 못한 것이 있어도 이 답변을 선택합니다.',
   'kasl.review.plan.group.required':
     '"모두 그렇습니다"와 "그렇지 않은 것이 있습니다" 가운데 하나를 선택해 주세요.',
   'kasl.review.plan.group.which': '그렇지 않은 것',
   'kasl.review.plan.group.which.lead':
-    '그렇지 않거나 확인하지 못한 것을 모두 선택하고, 어떻게 고칠지와 기한을 입력합니다. 확인하지 못한 것에는 누구에게 어떻게 확인할지와 기한을 입력합니다. 선택하지 않은 것은 사실이라고 답한 것으로 기록합니다.',
+    '그렇지 않거나 확인하지 못한 것을 모두 선택하고, 어떻게 조치할지와 기한을 입력합니다. 확인하지 못한 것에는 누구에게 어떻게 확인할지와 기한을 입력합니다. 선택하지 않은 것은 사실이라고 답한 것으로 기록합니다.',
   'kasl.review.plan.group.which.required': '그렇지 않은 것을 하나 이상 선택해 주세요.',
   'kasl.review.plan.accounts': '관리자 계정을 가진 사람(정지한 계정은 제외)',
   'kasl.review.plan.accounts.name': '이름',
@@ -843,29 +843,29 @@ export const koReview = {
   'kasl.review.plan.check.memo.help':
     '지금 실제가 어떻게 다른지 입력합니다. 개인의 이름·연락처 같은 개인정보는 입력하지 마세요.',
   'kasl.review.plan.check.memo.required': '무엇이 다른지 입력해 주세요.',
-  'kasl.review.plan.check.action': '어떻게 고칠까요',
+  'kasl.review.plan.check.action': '어떻게 조치할까요',
   'kasl.review.plan.check.action.help':
     '누가 무엇을 할지 입력합니다. 이름 대신 부서나 직책으로 입력해도 됩니다.',
-  'kasl.review.plan.check.action.required': '어떻게 고칠지 입력해 주세요.',
-  'kasl.review.plan.check.dueOn': '언제까지 고칠까요',
+  'kasl.review.plan.check.action.required': '어떻게 조치할지 입력해 주세요.',
+  'kasl.review.plan.check.dueOn': '언제까지 조치할까요',
   'kasl.review.plan.check.dueOn.help':
-    '점검일부터 1년 안으로 정합니다. 기한 14일 전부터 대시보드에 알림이 보입니다.',
-  'kasl.review.plan.check.dueOn.required': '언제까지 고칠지 선택해 주세요.',
+    '점검일부터 1년 안으로 정합니다. 기한 14일 전부터 대시보드에 알림이 표시됩니다.',
+  'kasl.review.plan.check.dueOn.required': '언제까지 조치할지 선택해 주세요.',
   'kasl.review.plan.check.dueOn.before': '기한은 점검일이거나 그 뒤여야 합니다.',
   'kasl.review.plan.check.dueOn.tooLate':
     '기한은 점검일부터 1년 안으로 정해 주세요. 더 걸리는 조치는 다음 점검에서 다시 입력합니다.',
-  'kasl.review.plan.check.fixed': '어떻게 고쳤나요',
+  'kasl.review.plan.check.fixed': '어떻게 조치했나요',
   'kasl.review.plan.check.fixed.help':
-    '지난 점검에서 고치기로 했는데 조치 완료를 기록하지 않은 것입니다. 무엇을 해서 고쳤는지 입력합니다. 개인의 이름·연락처 같은 개인정보는 입력하지 마세요.',
-  'kasl.review.plan.check.fixed.required': '어떻게 고쳤는지 입력해 주세요.',
-  'kasl.review.plan.check.last': '지난 점검({date})에서 고치기로 한 것: {action} (기한 {due})',
+    '지난 점검에서 조치하기로 했는데 조치 완료를 기록하지 않은 것입니다. 무엇을 해서 조치했는지 입력합니다. 개인의 이름·연락처 같은 개인정보는 입력하지 마세요.',
+  'kasl.review.plan.check.fixed.required': '어떻게 조치했는지 입력해 주세요.',
+  'kasl.review.plan.check.last': '지난 점검({date})에서 조치하기로 한 것: {action} (기한 {due})',
   'kasl.review.plan.check.last.state': '조치 상태',
   'kasl.review.plan.check.name': '{numbers}호 {title}',
-  'kasl.review.plan.sections.summary': '계획에 적은 문장 보기',
+  'kasl.review.plan.sections.summary': '계획에 기재한 문장 보기',
   'kasl.review.plan.sections.name': '내부 관리계획 {number}번. {title}',
   'kasl.review.plan.sections.missing':
     '시행 중인 내부 관리계획에서 {number}번 제목을 찾지 못했습니다. 내부 관리계획 화면에서 확인해 주세요.',
-  'kasl.review.plan.link.policy-contacts': '개인정보 처리방침에 적는 정보 열기',
+  'kasl.review.plan.link.policy-contacts': '개인정보 처리방침에 기재하는 정보 열기',
   'kasl.review.plan.link.accounts': '계정 관리 열기',
   'kasl.review.plan.link.account-review': '정기 권한 점검 열기',
   'kasl.review.plan.link.privacy-training': '개인정보취급자 교육 열기',
@@ -876,22 +876,22 @@ export const koReview = {
   'kasl.review.plan.link.retention-holds': '자동 삭제 보류 열기',
   'kasl.review.plan.link.privacy-incidents': '유출 사고 기록 열기',
   'kasl.review.plan.link.internal-plan': '내부 관리계획 열기',
-  'kasl.review.plan.link.policy-questions': '초안 작성 도우미의 답 열기',
+  'kasl.review.plan.link.policy-questions': '초안 작성 도우미의 답변 열기',
   'kasl.review.plan.omitted.title': '내부 관리계획을 생략해 이행 점검은 하지 않습니다',
   'kasl.review.plan.omitted.body':
-    '{date}에 {name}이(가) 내부 관리계획을 생략한다고 기록했습니다(정보주체 1만 명 미만인 소상공인·개인·단체). 점검할 계획이 없어 이 점검은 묻지 않습니다. 생략해도 우리 기관은 아래 일을 그대로 해야 합니다.',
+    '{date}에 {name}이(가) 내부 관리계획을 생략한다고 기록했습니다(정보주체 1만 명 미만인 소상공인·개인·단체). 점검할 계획이 없어 이 점검은 묻지 않습니다. 생략해도 아래 일은 그대로 해야 합니다.',
   'kasl.review.plan.omitted.training': '개인정보취급자 교육: 정기적으로 하고 기록합니다.',
   'kasl.review.plan.omitted.access': '접속기록 점검: 달마다 합니다.',
-  'kasl.review.plan.omitted.accounts': '정기 권한 점검: 대시보드에 알림이 뜨면 합니다.',
-  'kasl.review.plan.omitted.dormant': '장기 미사용 계정 정리: 대시보드에 알림이 뜨면 합니다.',
+  'kasl.review.plan.omitted.accounts': '정기 권한 점검: 대시보드에 알림이 표시되면 합니다.',
+  'kasl.review.plan.omitted.dormant': '장기 미사용 계정 정리: 대시보드에 알림이 표시되면 합니다.',
   'kasl.review.plan.omitted.link': '생략 기록 보기·취소',
   'kasl.review.plan.noPlan.link': '내부 관리계획으로',
   'kasl.review.plan.column.checkText': '확인한 문장',
   'kasl.review.plan.followUp.memo': '다른 점',
-  'kasl.review.plan.followUp.action': '고칠 방법',
+  'kasl.review.plan.followUp.action': '조치 방법',
   'kasl.review.usageNotice.title': '개인정보 이용·제공 내역 통지',
   'kasl.review.usageNotice.description':
-    '기관이 아주 많은 사람의 개인정보를 다루면, 그 개인정보를 어디에 이용했고 누구에게 제공했는지를 한 해에 한 번 이상 개인정보의 주인(정보주체)에게 알려야 합니다. 작은 기관은 대부분 해당하지 않습니다. 우리 기관이 해당하는지를 해마다 여기서 선택하고, 해당하면 정보주체에게 알린 뒤 기록합니다.',
+    '아주 많은 사람의 개인정보를 다루면, 그 개인정보를 어디에 이용했고 누구에게 제공했는지를 한 해에 한 번 이상 개인정보의 주인(정보주체)에게 알려야 합니다. 규모가 작으면 대부분 해당하지 않습니다. 해당하는지를 해마다 여기서 선택하고, 해당하면 정보주체에게 알린 뒤 기록합니다.',
   'kasl.review.usageNotice.description.subject': '통지 대상',
   'kasl.review.usageNotice.description.basis.article': '제20조의2 ①',
   'kasl.review.usageNotice.description.basis.summary':
@@ -905,7 +905,7 @@ export const koReview = {
   'kasl.review.usageNotice.guide.method':
     '방법(제4항): 서면·전자우편·전화·문자 등 정보주체가 쉽게 확인할 수 있는 방법. 알림창은 이용·제공 내역을 확인할 수 있는 화면에 접속하는 방법을 알릴 때만 사용할 수 있습니다.',
   'kasl.review.usageNotice.guide.excluded':
-    '제외하는 사람(제2항): 통지를 거부한 사람(회원은 내 정보에서 거부할 수 있습니다), 업무 때문에 처리한 소속 임직원과 다른 기관 임직원의 연락처, 법률의 특별한 규정이나 법령상 의무를 지키려고 이용·제공한 개인정보의 정보주체, 공공기관이 소관 업무를 수행하려고 이용·제공한 개인정보의 정보주체.',
+    '제외하는 사람(제2항): 통지를 거부한 사람(회원은 내 정보에서 거부할 수 있습니다), 업무 때문에 처리한 소속 임직원의 개인정보와 다른 공공기관·법인·단체의 임직원이나 개인의 연락처, 법률의 특별한 규정이나 법령상 의무를 지키려고 이용·제공한 개인정보의 정보주체, 공공기관이 소관 업무를 수행하려고 이용·제공한 개인정보의 정보주체.',
   'kasl.review.usageNotice.guide.noContact':
     '연락처를 받지 않은 정보주체(예: 이메일을 받지 않는 폼의 제출자)에게는 알리지 않아도 됩니다. 회원이 아닌 정보주체의 연락처를 받았다면(폼 제출자, 비회원 댓글 작성자 등) 사이트 밖에서 알리고 아래에 기록합니다.',
   'kasl.review.usageNotice.guide.noContact.basis.article': '제20조의2 ① 단서',
@@ -931,7 +931,7 @@ export const koReview = {
   'kasl.review.usageNotice.method.SMS': '문자',
   'kasl.review.usageNotice.method.PHONE': '전화',
   'kasl.review.usageNotice.method.POPUP': '알림창(내역 확인 화면의 접속 방법을 알릴 때만)',
-  'kasl.review.usageNotice.method.OTHER': '그 밖의 방법(내용 요약에 방법을 적습니다)',
+  'kasl.review.usageNotice.method.OTHER': '그 밖의 방법(내용 요약에 방법을 입력합니다)',
   'kasl.review.usageNotice.method.channel': '{method}(사이트가 보냄)',
   'kasl.review.usageNotice.recipientCount': '알린 사람 수',
   'kasl.review.usageNotice.recipientCount.help':
@@ -956,30 +956,30 @@ export const koReview = {
     '가장 최근에 이메일로 보낸 통지 가운데 {count}통을 정보주체에게 끝내 전송하지 못했습니다. 누구에게 전송하지 못했는지는 이 화면에 표시되지 않습니다. 실패한 수가 많으면 이메일 발송 설정을 확인한 뒤 다시 보내 주세요. 다시 보내면 이미 전송된 사람에게도 한 번 더 전송됩니다. 문자·전화·서면으로 알렸으면 [통지 기록 추가]로 기록해 주세요.',
   'kasl.review.usageNotice.records': '지난 통지 기록',
   'kasl.review.usageNotice.omitted':
-    '내부 관리계획 생략 기록에서 우리 기관이 다루는 정보주체가 1만 명 미만이라고 답했습니다. 그 답이 맞으면 우리 기관은 이 의무에 해당하지 않습니다.',
-  'kasl.review.usageNotice.target.title': '{year}년에 우리 기관이 알릴 의무가 있는지',
+    '내부 관리계획 생략 기록에서 다루는 정보주체가 1만 명 미만이라고 답했습니다. 그 답변이 맞으면 이 의무에 해당하지 않습니다.',
+  'kasl.review.usageNotice.target.title': '{year}년에 정보주체에게 알릴 의무가 있는지',
   'kasl.review.usageNotice.target.question':
-    '{year}년 10월부터 12월까지 하루 평균으로, 우리 기관이 개인정보를 다룬 사람이 100만 명 이상이었거나, 주민등록번호 같은 고유식별정보나 건강 정보 같은 민감정보를 다룬 사람이 5만 명 이상이었나요?',
+    '{year}년 10월부터 12월까지 하루 평균으로, 개인정보를 다룬 사람이 100만 명 이상이었거나, 주민등록번호 같은 고유식별정보나 건강 정보 같은 민감정보를 다룬 사람이 5만 명 이상이었나요?',
   'kasl.review.usageNotice.target.subject': '알릴 의무가 있는지',
   'kasl.review.usageNotice.target.lead':
-    '이 사이트에 있는 것만이 아니라 우리 기관이 다루는 모든 개인정보(다른 시스템과 종이 명부 포함)를 합쳐 셉니다. 해당하면 {year}년 안에 한 번 이상 정보주체에게 알려야 합니다.',
+    '이 사이트에 있는 것만이 아니라 다루는 모든 개인정보(다른 시스템과 종이 명부 포함)를 합쳐 셉니다. 해당하면 {year}년 안에 한 번 이상 정보주체에게 알려야 합니다.',
   'kasl.review.usageNotice.target.more':
     '고유식별정보는 주민등록번호, 여권번호, 운전면허번호, 외국인등록번호입니다. 민감정보는 사상·신념, 노동조합·정당의 가입·탈퇴, 정치적 견해, 건강, 성생활에 관한 정보와 유전정보, 범죄경력자료, 얼굴·지문처럼 사람을 알아보려고 만든 생체인식정보, 인종·민족 정보입니다. 교인·당원 명부, 노동조합 조합원 명부, 환자 기록은 민감정보가 들어 있는 명부입니다. 수는 해마다 달라지므로 해마다 다시 선택합니다. 알리지 않으면 3천만 원 이하의 과태료 대상입니다(개인정보 보호법 제75조 ② 제3호).',
   'kasl.review.usageNotice.target.NOT_TARGET': '아닙니다',
   'kasl.review.usageNotice.target.NOT_TARGET.help':
-    '둘 다 해당하지 않습니다. {year}년에는 우리 기관이 알릴 의무가 없습니다.',
+    '둘 다 해당하지 않습니다. {year}년에는 알릴 의무가 없습니다.',
   'kasl.review.usageNotice.target.TARGET': '그렇습니다',
   'kasl.review.usageNotice.target.TARGET.help':
     '하나 이상 해당합니다. {year}년 안에 한 번 이상 정보주체에게 알리고 이 화면에 기록합니다.',
   'kasl.review.usageNotice.target.required':
     '"아닙니다"와 "그렇습니다" 가운데 하나를 선택해 주세요.',
   'kasl.review.usageNotice.target.current':
-    '{year}년의 답은 "{answer}"입니다. 달라졌으면 다시 선택해 저장합니다. 앞의 답도 기록에 남습니다.',
-  'kasl.review.usageNotice.target.save': '{year}년의 답 저장',
-  'kasl.review.usageNotice.target.saved': '{time}에 {year}년의 답을 저장했습니다.',
-  'kasl.review.usageNotice.target.answers': '지난 답',
+    '{year}년의 답변은 "{answer}"입니다. 달라졌으면 다시 선택해 저장합니다. 앞의 답변도 기록에 남습니다.',
+  'kasl.review.usageNotice.target.save': '{year}년의 답변 저장',
+  'kasl.review.usageNotice.target.saved': '{time}에 {year}년의 답변을 저장했습니다.',
+  'kasl.review.usageNotice.target.answers': '지난 답변',
   'kasl.review.usageNotice.target.year': '연도',
-  'kasl.review.usageNotice.target.answer': '답',
+  'kasl.review.usageNotice.target.answer': '답변',
   'kasl.review.usageNotice.target.answeredBy': '답한 관리자',
   'kasl.review.usageNotice.target.answeredAt': '답한 날',
   'kasl.review.usageNotice.counts.title': '이 사이트가 개인정보를 보관하는 사람',
@@ -990,15 +990,15 @@ export const koReview = {
   'kasl.review.usageNotice.counts.total': '합계',
   'kasl.review.usageNotice.counts.total.value': '최대 {count}명',
   'kasl.review.usageNotice.counts.note':
-    '같은 사람이 여러 곳에 있으면 여러 번 셉니다. 우리 기관이 이 사이트 밖에서 다루는 개인정보(다른 시스템, 종이 명부)는 들어 있지 않습니다. 지금의 수이고, 기준은 지난해 10월부터 12월까지의 하루 평균입니다.',
+    '같은 사람이 여러 곳에 있으면 여러 번 셉니다. 이 사이트 밖에서 다루는 개인정보(다른 시스템, 종이 명부)는 들어 있지 않습니다. 지금의 수이고, 기준은 지난해 10월부터 12월까지의 하루 평균입니다.',
   'kasl.review.usageNotice.counts.none':
     '이 사이트에는 방문자의 개인정보를 보관하는 기능이 없습니다(관리자 계정은 세지 않습니다).',
   'kasl.review.usageNotice.tell.title': '정보주체에게 알리기',
   'kasl.review.usageNotice.tell.notTarget':
-    '우리 기관이 알릴 의무가 있다고 답한 해에 사용합니다. 의무가 없어도 알린 적이 있으면 아래의 지난 통지 기록에 추가할 수 있습니다.',
+    '알릴 의무가 있다고 답한 해에 사용합니다. 의무가 없어도 알린 적이 있으면 아래의 지난 통지 기록에 추가할 수 있습니다.',
   'kasl.review.usageNotice.tell.open': '알리는 방법 보기',
   'kasl.review.usageNotice.tell.noChannel':
-    '이 화면에서 바로 보낼 수 있는 방법이 없습니다. 우리 기관이 가진 연락처로 직접 이메일·문자·우편·전화로 정보주체에게 알린 뒤, 아래에 알린 날과 방법, 받은 사람 수를 기록해 주세요. 알림을 받지 않겠다고 한 사람은 제외하고 보냅니다. 연락처가 없는 사람에게는 알리지 않아도 됩니다.',
+    '이 화면에서 바로 보낼 수 있는 방법이 없습니다. 따로 가지고 있는 연락처로 직접 이메일·문자·우편·전화로 정보주체에게 알린 뒤, 아래에 알린 날과 방법, 받은 사람 수를 기록해 주세요. 알림을 받지 않겠다고 한 사람은 제외하고 보냅니다. 연락처가 없는 사람에게는 알리지 않아도 됩니다.',
   'kasl.review.usageNotice.tell.noChannel.basis.article': '제15조의3 ②·④',
   'kasl.review.usageNotice.tell.noChannel.basis.summary':
     '통지를 거부한 정보주체 등은 통지에서 제외하고, 통지는 서면·전자우편·전화·문자전송 등 정보주체가 통지 내용을 쉽게 확인할 수 있는 방법으로 연 1회 이상 합니다.',
@@ -1007,20 +1007,20 @@ export const koReview = {
     '이용·제공 내역 통지 대상은 전년도 말 기준 직전 3개월간 일일평균으로 5만명 이상의 민감정보·고유식별정보를 처리하거나 100만명 이상의 개인정보를 처리하는 개인정보처리자입니다.',
   'kasl.review.training.title': '개인정보취급자 교육',
   'kasl.review.training.description':
-    '기관이 회원과 신청자의 개인정보를 다루는 관리자(개인정보취급자)를 언제, 어떻게 교육할지 정하고, 교육한 날짜와 교육받은 관리자를 기록하는 화면입니다.',
+    '회원과 신청자의 개인정보를 다루는 관리자(개인정보취급자)를 언제, 어떻게 교육할지 정하고, 교육한 날짜와 교육받은 관리자를 기록하는 화면입니다.',
   'kasl.review.training.description.basis.article': '제28조 ②',
   'kasl.review.training.description.basis.summary':
     '개인정보처리자는 개인정보의 적정한 취급을 보장하기 위해 개인정보취급자에게 정기적으로 필요한 교육을 해야 합니다.',
   'kasl.review.training.duty.REQUIRED.title': '법이 정한 의무입니다',
   'kasl.review.training.duty.REQUIRED':
-    '기관은 규모와 관계없이 개인정보를 다루는 관리자를 정기적으로 교육해야 합니다. 내부 관리계획을 생략할 수 있는 기관도 교육은 생략할 수 없습니다.',
+    '규모와 관계없이 개인정보를 다루는 관리자를 정기적으로 교육해야 합니다. 내부 관리계획을 생략할 수 있어도 교육은 생략할 수 없습니다.',
   'kasl.review.training.duty.DEPENDS.title':
     '직원이나 함께 운영하는 사람이 있으면 법이 정한 의무입니다',
   'kasl.review.training.duty.DEPENDS':
-    '기관은 규모와 관계없이 개인정보를 다루는 직원을 정기적으로 교육해야 합니다. 직원 없이 대표자 혼자 운영하면 의무는 아니지만 대표자도 교육을 받기를 권합니다.',
+    '규모와 관계없이 개인정보를 다루는 직원을 정기적으로 교육해야 합니다. 직원 없이 대표자 혼자 운영하면 의무는 아니지만 대표자도 교육을 받기를 권합니다.',
   'kasl.review.training.duty.RECOMMENDED.title': '대표자 혼자 운영하면 의무는 아니지만 권장합니다',
   'kasl.review.training.duty.RECOMMENDED':
-    '교육할 직원이 없어도 대표자가 개인정보를 다루는 방법을 익혀 두면 사고를 줄일 수 있습니다. 직원이나 다른 관리자가 생기면 기관은 그 사람을 꼭 교육해야 합니다.',
+    '교육할 직원이 없어도 대표자가 개인정보를 다루는 방법을 익혀 두면 사고를 줄일 수 있습니다. 직원이나 다른 관리자가 생기면 그 사람을 꼭 교육해야 합니다.',
   'kasl.review.training.how.title': '진행 순서',
   'kasl.review.training.how.check':
     '아래 "관리자별 교육 현황"에서 교육을 받아야 하는 관리자와 기한을 확인합니다.',
@@ -1053,7 +1053,7 @@ export const koReview = {
   'kasl.review.training.state.DONE': '교육받음',
   'kasl.review.training.add': '교육 기록 추가',
   'kasl.review.training.add.description':
-    '교육이 끝난 뒤 추가합니다. 기관이 교육했다는 증빙이므로 저장한 기록은 수정하거나 삭제할 수 없습니다. 잘못 저장했으면 올바른 내용으로 새로 추가해 주세요.',
+    '교육이 끝난 뒤 추가합니다. 교육했다는 증빙이므로 저장한 기록은 수정하거나 삭제할 수 없습니다. 잘못 저장했으면 올바른 내용으로 새로 추가해 주세요.',
   'kasl.review.training.waiting': '교육을 받아야 하는 관리자가 {count}명 있습니다',
   'kasl.review.training.waiting.body':
     '{names}. 아직 교육을 받지 않았으면 먼저 교육을 받게 한 뒤 이 화면에서 기록해 주세요. 온라인 강의는 개인정보배움터에서 들을 수 있습니다.',
@@ -1067,7 +1067,7 @@ export const koReview = {
     '교육한 날짜는 오늘이거나 그 앞이어야 합니다. 날짜를 확인해 주세요.',
   'kasl.review.training.attendees': '교육받은 관리자',
   'kasl.review.training.attendees.help':
-    '선택한 관리자마다 마지막 교육 날짜가 바뀌고, 그 관리자의 교육 알림이 사라집니다. 관리자 계정이 없는 사람만 교육했으면 비워 둡니다.',
+    '선택한 관리자마다 마지막 교육 날짜가 변경되고, 그 관리자의 교육 알림이 사라집니다. 관리자 계정이 없는 사람만 교육했으면 비워 둡니다.',
   'kasl.review.training.attendees.all': '교육 대상 관리자 모두 선택',
   'kasl.review.training.attendees.allDone': '교육 대상 관리자 {count}명을 모두 선택했습니다.',
   'kasl.review.training.attendees.notHandler': '개인정보를 다루는 권한 없음',
@@ -1080,13 +1080,13 @@ export const koReview = {
   'kasl.review.training.summary.help':
     '무엇을 어떤 방법으로 교육했는지 짧게 입력합니다. 예: 개인정보배움터의 개인정보취급자 과정, 온라인 강의',
   'kasl.review.training.summary.help.more':
-    '내부 관리계획의 이행 점검이나 감독기관의 자료 요청이 있을 때 기관이 무엇을 교육했는지 보이는 근거가 됩니다. 개인정보의 안전성 확보조치 기준 안내서는 교육 일시, 내용, 참석자를 기록하라고 합니다.',
+    '내부 관리계획의 이행 점검이나 감독기관의 자료 요청이 있을 때 무엇을 교육했는지 증명하는 근거가 됩니다. 개인정보의 안전성 확보조치 기준 안내서는 교육 일시, 내용, 참석자를 기록하라고 합니다.',
   'kasl.review.training.summary.required': '교육 내용을 짧게 입력해 주세요.',
   'kasl.review.training.recorder': '기록한 관리자는 현재 로그인한 계정으로 기록에 함께 남습니다.',
   'kasl.review.training.save': '교육 기록 저장',
   'kasl.review.training.schedule.title': '교육 일정',
   'kasl.review.training.schedule.description':
-    '기관이 관리자를 언제, 어떻게 교육할지 정합니다. 관리자별 교육 기한과 할 일 알림이 이 일정을 따릅니다.',
+    '관리자를 언제, 어떻게 교육할지 정합니다. 관리자별 교육 기한과 할 일 알림이 이 일정을 따릅니다.',
   'kasl.review.training.schedule.interval': '정기 교육 주기',
   'kasl.review.training.schedule.interval.help':
     '관리자마다 마지막 교육 날짜부터 이 기간이 지나기 한 달 전에 할 일로 알립니다. 법은 "정기적으로"라고만 정하고, 개인정보의 안전성 확보조치 기준 안내서는 연 1회 이상을 권합니다.',
@@ -1094,13 +1094,13 @@ export const koReview = {
   'kasl.review.training.schedule.interval.HALF_YEARLY': '6개월마다',
   'kasl.review.training.schedule.firstTraining': '새 관리자의 첫 교육 시기',
   'kasl.review.training.schedule.firstTraining.help':
-    '새 관리자가 다루는 방법을 모른 채 개인정보를 열람하거나 다운로드하면 사고가 날 수 있어, 첫 교육을 언제까지 받게 할지 정합니다. 교육을 받지 않아도 이 사이트가 관리자의 권한을 막지는 않습니다.',
+    '새 관리자가 다루는 방법을 모른 채 개인정보를 열람하거나 다운로드하면 사고가 날 수 있어, 첫 교육을 언제까지 받게 할지 정합니다. 교육을 받지 않아도 이 사이트가 관리자의 권한을 차단하지는 않습니다.',
   'kasl.review.training.schedule.firstTraining.BEFORE_ACCESS': '개인정보를 다루기 전(기본)',
   'kasl.review.training.schedule.firstTraining.WITHIN_7_DAYS': '계정을 만든 날부터 7일 안',
   'kasl.review.training.schedule.firstTraining.WITHIN_30_DAYS': '계정을 만든 날부터 30일 안',
   'kasl.review.training.schedule.methods': '교육 방법',
   'kasl.review.training.schedule.methods.help':
-    '기관이 주로 사용하는 방법을 모두 선택합니다. 기관은 교육 방법을 미리 정해 두어야 하고, 안내서는 기관의 사정에 맞는 방법을 선택할 수 있다고 합니다.',
+    '주로 사용하는 방법을 모두 선택합니다. 교육 방법을 미리 정해 두어야 하고, 안내서는 사정에 맞는 방법을 선택할 수 있다고 합니다.',
   'kasl.review.training.schedule.methods.ONLINE': '개인정보배움터 온라인 강의(기본)',
   'kasl.review.training.schedule.methods.HANDOUT': '교육 자료 회람',
   'kasl.review.training.schedule.methods.IN_PERSON': '모여서 하는 교육',
@@ -1120,7 +1120,7 @@ export const koReview = {
   'kasl.review.training.invite.link': '개인정보취급자 교육 화면 열기',
   'kasl.review.operatorTasks.title': '운영 담당자 정기 작업',
   'kasl.review.operatorTasks.description':
-    '서버 운영 담당자가 하는 정기 작업의 마지막 실시일입니다. 서버 접속기록 점검은 매월 지난달분을, 복원 연습은 매년 합니다. 운영 담당자가 작업한 뒤 서버에서 결과를 기록하면 여기에 보입니다. 기한이 지났거나 기록이 없으면 운영 담당자에게 알려 주세요.',
+    '서버 운영 담당자가 하는 정기 작업의 마지막 실시일입니다. 서버 접속기록 점검은 매월 지난달분을, 복원 연습은 매년 합니다. 운영 담당자가 작업한 뒤 서버에서 결과를 기록하면 여기에 표시됩니다. 기한이 지났거나 기록이 없으면 운영 담당자에게 알려 주세요.',
   'kasl.review.operatorTasks.description.basis.article': '제8조 ②',
   'kasl.review.operatorTasks.description.basis.summary':
     '개인정보취급자의 접속기록과 개인정보 다운로드 상황을 확인·점검하는 주기·방법·사후조치절차 등을 내부 관리계획으로 정하고 이행해야 합니다.',
@@ -1166,24 +1166,24 @@ export const koReview = {
   'kasl.review.records.done': '{name} 파일을 다운로드했습니다.',
   'kasl.access.title': 'IP 접근 제어',
   'kasl.access.description':
-    '관리자 화면에 들어올 수 있는 곳을 사무실 등으로 제한하거나, 문제를 일으키는 접속을 막을 때 사용합니다. 관리자 화면과 사이트에 접속할 수 있는 IP를 정합니다. 모든 변경은 사유와 함께 감사 로그에 남습니다. 현재 접속한 IP가 차단되는 변경은 관리자가 스스로 접속하지 못하게 되므로 저장되지 않습니다.',
+    '관리자 화면에 들어올 수 있는 곳을 사무실 등으로 제한하거나, 문제를 일으키는 접속을 차단할 때 사용합니다. 관리자 화면과 사이트에 접속할 수 있는 IP를 정합니다. 모든 변경은 사유와 함께 감사 로그에 남습니다. 현재 접속한 IP가 차단되는 변경은 관리자가 스스로 접속하지 못하게 되므로 저장되지 않습니다.',
   'kasl.access.status.title': '현재 상태',
   'kasl.access.status.currentIp': '현재 접속한 IP',
   'kasl.access.domestic.title': '관리자 접속은 국내 IP만',
   'kasl.access.domestic.on': '사용',
   'kasl.access.domestic.off': '사용하지 않음',
-  'kasl.access.domestic.enable': '국내만 켜기',
-  'kasl.access.domestic.disable': '국내만 끄기',
+  'kasl.access.domestic.enable': '국내 IP만 허용',
+  'kasl.access.domestic.disable': '국내 IP만 허용 해제',
   'kasl.access.domestic.enable.body':
-    '관리자 화면을 국내 IP에서만 열 수 있게 합니다. 해외에서 접속해야 하는 사람은 예외 허용 규칙을 먼저 추가해 주세요. 국내에 있는 관리자도 iPhone이나 Mac의 iCloud 비공개 릴레이, VPN, 해외 통신사의 로밍을 사용하면 해외 IP로 보여 막힐 수 있습니다. 막힌 사람에게는 이유 없이 "페이지를 찾을 수 없습니다"만 보이므로, 이런 기능을 끄고 다시 접속하라고 관리자들에게 미리 알려 주세요.',
+    '관리자 화면을 국내 IP에서만 열 수 있게 합니다. 해외에서 접속해야 하는 사람은 예외 허용 규칙을 먼저 추가해 주세요. 국내에 있는 관리자도 iPhone이나 Mac의 iCloud 비공개 릴레이, VPN, 해외 통신사의 로밍을 사용하면 해외 IP로 인식되어 차단될 수 있습니다. 차단된 사람에게는 이유 없이 "페이지를 찾을 수 없습니다"만 표시되므로, 이런 기능을 비활성화하고 다시 접속하라고 관리자들에게 미리 알려 주세요.',
   'kasl.access.domestic.disable.body':
-    '해외 IP에서도 관리자 화면을 열 수 있게 됩니다. 꼭 필요한 경우에만 끄고 사유를 입력해 주세요.',
-  'kasl.access.domestic.enabled': '"관리자 접속은 국내 IP만"을 켰습니다.',
-  'kasl.access.domestic.disabled': '"관리자 접속은 국내 IP만"을 껐습니다.',
+    '해외 IP에서도 관리자 화면을 열 수 있게 됩니다. 꼭 필요한 경우에만 비활성화하고 사유를 입력해 주세요.',
+  'kasl.access.domestic.enabled': '"관리자 접속은 국내 IP만"을 활성화했습니다.',
+  'kasl.access.domestic.disabled': '"관리자 접속은 국내 IP만"을 비활성화했습니다.',
   'kasl.access.domestic.notEnforced.title': '"국내만" 규칙이 적용되지 않고 있습니다',
   'kasl.access.domestic.notEnforced.body':
     '국내 IP 목록을 사용할 수 없어 해외 IP도 차단되지 않습니다. 차단과 전용 허용 규칙은 그대로 적용됩니다. 운영 담당자에게 확인해 주세요.',
-  'kasl.access.allowOnly.none': '없음(다른 규칙에 막히지 않으면 어느 IP에서나 접속할 수 있음)',
+  'kasl.access.allowOnly.none': '없음(다른 규칙에 차단되지 않으면 어느 IP에서나 접속할 수 있음)',
   'kasl.access.allowOnly.active': '{count}건 적용 중(만료되지 않는 규칙 있음)',
   'kasl.access.allowOnly.activeUntil':
     '{count}건 적용 중({at}까지 적용되고 모두 만료되면 다른 IP에서도 접속할 수 있음)',
@@ -1203,7 +1203,7 @@ export const koReview = {
   'kasl.access.rules.title': '규칙 목록',
   'kasl.access.rules.caption': 'IP 규칙',
   'kasl.access.rules.summary':
-    '모두 {total}건. 최근에 추가한 것부터 보입니다. 만료된 규칙은 매일 새벽에 자동으로 삭제되고, 추가하고 삭제한 이력은 감사 로그에 남습니다.',
+    '모두 {total}건. 최근에 추가한 것부터 표시됩니다. 만료된 규칙은 매일 새벽에 자동으로 삭제되고, 추가하고 삭제한 이력은 감사 로그에 남습니다.',
   'kasl.access.rules.empty': '규칙이 없습니다. 위의 [규칙 추가]에서 추가할 수 있습니다.',
   'kasl.access.filter.all': '전체',
   'kasl.access.filter.includeExpired': '만료된 규칙도 보기',
@@ -1256,15 +1256,15 @@ export const koReview = {
   'kasl.retention.description':
     '수사기관의 보전 요청이나 분쟁처럼 자료를 삭제하면 안 되는 이유가 생겼을 때 대상을 등록합니다. 근거가 영장·법원 명령이나 법령상 보존 의무이면 등록하는 순간의 내용을 따로 보관하고, 근거가 "기타"이면 자동 삭제에서 일시적으로 제외합니다.',
   'kasl.retention.description.more':
-    '영장·법원 명령이나 법령상 보존 의무의 보류는 등록할 때 대상(회원이면 그 회원이 쓴 것까지)을 그때 그대로 따로 보관합니다. 그 뒤 본인이 고치거나 지우거나 탈퇴해도, 관리자가 삭제해도 평소대로 처리되고, 따로 보관한 내용은 보류 상세의 "보관한 사본"에 남습니다. 보류가 끝나면(해제·만료) 따로 보관한 내용을 바로 파기합니다. 근거가 "기타"인 보류는 따로 보관하지 않고 자동 삭제만 건너뛰며, 관리자가 삭제할 때 경고하고 사유를 입력받습니다.',
+    '영장·법원 명령이나 법령상 보존 의무의 보류는 등록할 때 대상(회원이면 그 회원이 작성한 것까지)을 그때 그대로 따로 보관합니다. 그 뒤 본인이 수정하거나 삭제하거나 탈퇴해도, 관리자가 삭제해도 평소대로 처리되고, 따로 보관한 내용은 보류 상세의 "보관한 사본"에 남습니다. 보류가 끝나면(해제·만료) 따로 보관한 내용을 바로 파기합니다. 근거가 "기타"인 보류는 따로 보관하지 않고 자동 삭제만 건너뛰며, 관리자가 삭제할 때 경고하고 사유를 입력받습니다.',
   'kasl.retention.list.title': '보류 목록',
   'kasl.retention.list.caption': '법적 보류',
-  'kasl.retention.list.summary': '모두 {total}건. 만료일이 가까운 것부터 보입니다.',
+  'kasl.retention.list.summary': '모두 {total}건. 만료일이 가까운 것부터 표시됩니다.',
   'kasl.retention.list.empty': '보류가 없습니다.',
   'kasl.retention.filter.form': '법적 보류 목록 검색 조건',
   'kasl.retention.includeEnded': '해제했거나 만료된 보류도 보기',
   'kasl.retention.ended.purge':
-    '끝난 보류는 끝난 날부터 7일 뒤에 자동으로 삭제됩니다. 끝난 뒤에 기록을 고쳤으면 마지막으로 고친 날부터 7일입니다. 본인에게 알린 기록이 없거나 답하지 않은 열람 요구가 남아 있으면 그 일을 마칠 때까지 남습니다. 삭제한 뒤에도 등록·해제와 통지의 기록은 감사 로그에서 볼 수 있습니다.',
+    '끝난 보류는 끝난 날부터 7일 뒤에 자동으로 삭제됩니다. 끝난 뒤에 기록을 수정했으면 마지막으로 수정한 날부터 7일입니다. 본인에게 알린 기록이 없거나 답하지 않은 열람 요구가 남아 있으면 그 일을 마칠 때까지 남습니다. 삭제한 뒤에도 등록·해제와 통지의 기록은 감사 로그에서 볼 수 있습니다.',
   'kasl.retention.target': '{typeName} {id}번',
   'kasl.retention.target.log': '{typeName}(보류 {id}번)',
   'kasl.retention.period': '기간: {from} ~ {to}',
@@ -1276,7 +1276,7 @@ export const koReview = {
   'kasl.retention.state.expired': '만료됨',
   'kasl.retention.field.type': '대상의 종류',
   'kasl.retention.field.type.help':
-    '회원을 선택하면 그 회원의 정보와, 그 회원이 쓴 댓글·로그인해 제출한 폼·접수한 신고에 함께 적용합니다.',
+    '회원을 선택하면 그 회원의 정보와, 그 회원이 작성한 댓글·로그인해 제출한 폼·접수한 신고에 함께 적용합니다.',
   'kasl.retention.field.type.help.more':
     '자동 삭제 작업이 보류를 적용하는 종류만 선택할 수 있습니다.',
   'kasl.retention.search.query': '보류할 대상',
@@ -1284,9 +1284,9 @@ export const koReview = {
   'kasl.retention.field.periodFrom': '기간 시작',
   'kasl.retention.field.periodTo': '기간 끝',
   'kasl.retention.field.period.help':
-    '회원이 쓴 댓글·접수한 신고 가운데 어느 기간의 것을 함께 보류할지 선택합니다. 기간은 오늘까지만 정할 수 있습니다. 회원 정보 자체는 기간과 관계없이 보류합니다.',
+    '회원이 작성한 댓글·접수한 신고 가운데 어느 기간의 것을 함께 보류할지 선택합니다. 기간은 오늘까지만 정할 수 있습니다. 회원 정보 자체는 기간과 관계없이 보류합니다.',
   'kasl.retention.field.periodMode': '함께 보류할 기간',
-  'kasl.retention.field.periodMode.all': '지금까지 쓴 것 전부',
+  'kasl.retention.field.periodMode.all': '지금까지 작성한 것 전부',
   'kasl.retention.field.periodMode.range': '기간 정함',
   'kasl.retention.field.period.required': '기간의 시작과 끝 날짜를 입력해 주세요.',
   'kasl.retention.field.period.order': '기간의 끝은 시작과 같거나 그 뒤여야 합니다.',
@@ -1339,9 +1339,9 @@ export const koReview = {
   'kasl.retention.type.comment.note':
     '댓글에 설정한 보류는 해당 댓글에만 적용됩니다. 원글은 평소처럼 삭제될 수 있고, 원글이 삭제되면 댓글에는 원글의 번호·게시판·주소·삭제 시각만 남습니다. 원글도 보존해야 하면 원글에 보류를 따로 설정해 주세요.',
   'kasl.retention.type.access-log.note':
-    '서버의 접속 로그에서 선택한 시각 사이의 기록을 따로 떼어 보존합니다. 대상의 번호는 받지 않습니다. 보존한 기록은 이 화면에서 보거나 다운로드할 수 없고, 수사기관에 제출할 때 운영 담당자가 서버에서 꺼냅니다.',
+    '서버의 접속 로그에서 선택한 시각 사이의 기록을 따로 떼어 보존합니다. 대상의 번호는 받지 않습니다. 보존한 기록은 이 화면에서 보거나 다운로드할 수 없고, 수사기관에 제출할 때 운영 담당자가 서버에서 추출합니다.',
   'kasl.retention.type.access-log.unavailable':
-    '이 사이트의 서버는 방문자 접속 로그를 남기지 않는 구성이라(기관의 프록시 등이 남깁니다) 여기서 접속 로그를 보존할 수 없습니다. 접속 로그의 보전이 필요하면 접속 로그를 남기는 곳의 담당자에게 기간·IP와 근거를 알려 보존을 요청해 주세요.',
+    '이 사이트의 서버는 방문자 접속 로그를 남기지 않는 구성이라(따로 둔 프록시 등이 남깁니다) 여기서 접속 로그를 보존할 수 없습니다. 접속 로그의 보전이 필요하면 접속 로그를 남기는 곳의 담당자에게 기간·IP와 근거를 알려 보존을 요청해 주세요.',
   'kasl.retention.field.logFrom': '로그 시작 시각',
   'kasl.retention.field.logTo': '로그 끝 시각',
   'kasl.retention.field.log.help': '끝은 시작보다 뒤여야 합니다.',
@@ -1391,7 +1391,7 @@ export const koReview = {
   'kasl.retention.secrecy.yes': '있음',
   'kasl.retention.secrecy.no': '없음',
   'kasl.retention.statutory.help':
-    '보전요청은 60일 안에서 보전하고, 법원의 허가를 받아 한 번 30일 안에서 연장할 수 있습니다. 만료일은 요청서에 적힌 기간에 맞춥니다.',
+    '보전요청은 60일 안에서 보전하고, 법원의 허가를 받아 한 번 30일 안에서 연장할 수 있습니다. 만료일은 요청서에 기재된 기간에 맞춥니다.',
   'kasl.retention.statutory.help.basis.article': '제215조의2 ①·③',
   'kasl.retention.statutory.help.basis.summary':
     '검사는 정보통신서비스 제공자에게 사건과 관계있는 전자정보를 60일 범위에서 보전하라고 서면으로 요청할 수 있고, 법원의 허가를 받아 30일 범위에서 한 차례 연장을 요청할 수 있습니다.',
@@ -1421,16 +1421,16 @@ export const koReview = {
   'kasl.retention.field.text.required': '이 항목을 입력해 주세요.',
   'kasl.retention.field.consentItems': '영장·요청서에 포함된 동의 항목',
   'kasl.retention.field.consentItems.help':
-    '동의로 받은 항목은 영장·요청서의 "필요한 정보의 범위"에 들어 있을 때만 표시합니다. 표시한 항목만 따로 보관하는 내용에 넣습니다.',
+    '동의로 받은 항목은 영장·요청서의 "필요한 정보의 범위"에 들어 있을 때만 표시합니다. 표시한 항목만 따로 보관하는 내용에 포함합니다.',
   'kasl.retention.consentItem.SENSITIVE': '민감정보 동의와 그 값',
   'kasl.retention.consentItem.OPTIONAL': '그 밖의 선택 항목 동의와 그 값',
   'kasl.retention.consentItem.MARKETING': '광고성 정보 수신 동의와 그 연락처',
   'kasl.retention.choice.title': '법이 정하지 않은 자리의 선택',
   'kasl.retention.choice.intro':
-    '아래는 법령과 판례가 답을 정하지 않은 자리입니다. 사이트가 대신 정하지 않습니다. 법조문과 두 해석, 선택에 따라 무엇이 달라지는지를 보고 사이트가 선택합니다. 선택한 내용과 사유는 감사 로그에 남습니다.',
+    '아래는 법령과 판례가 답을 정하지 않은 사항입니다. 사이트가 대신 정하지 않습니다. 법조문과 두 해석, 선택에 따라 무엇이 달라지는지를 보고 사이트가 선택합니다. 선택한 내용과 사유는 감사 로그에 남습니다.',
   'kasl.retention.field.disclosure': '본인에게 드러낼지',
   'kasl.retention.disclosure.law':
-    '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 적어 두시기 바랍니다.',
+    '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 입력해 두시기 바랍니다.',
   'kasl.retention.disclosure.law.more':
     '형사소송법 제215조의2 제8항은 보전요청을 받은 자가 그 사실을 "외부에 공개하거나 누설하여서는 아니 된다"고 정하고 기한을 두지 않습니다. 정보주체 본인이 "외부"인지는 정해지지 않았습니다. 한 해석은 본인도 외부라서 알리면 안 된다고 보고(대법원은 통신비밀보호법 제11조 제2항을 정보주체에게도 적용했습니다: 2010다79206, 2011다76617), 다른 해석은 본인은 외부가 아니라 열람권(개인정보 보호법 제35조)대로 알려야 한다고 봅니다.',
   'kasl.retention.disclosure.HIDE_WHILE_HELD': '숨김(보전 중만)',
@@ -1445,7 +1445,7 @@ export const koReview = {
   'kasl.retention.field.disclosure.required': '본인에게 드러낼지 선택해 주세요.',
   'kasl.retention.field.consentNotice': '보관 중인 동의를 본인이 철회하면',
   'kasl.retention.consentNotice.law':
-    '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 적어 두시기 바랍니다.',
+    '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 입력해 두시기 바랍니다.',
   'kasl.retention.consentNotice.law.more':
     '개인정보 보호법 제37조 제4항은 처리를 정지하지 않을 때 그 사유를 알리라고 정합니다. 같은 법 제6조는 다른 법률에 특별한 규정이 있으면 그것을 따르게 하고, 형사소송법 제215조의2 제8항은 보전요청을 외부에 알리지 못하게 합니다. 어느 쪽이 앞서는지는 정해지지 않았습니다.',
   'kasl.retention.consentNotice.NONE':
@@ -1479,7 +1479,7 @@ export const koReview = {
   'kasl.retention.notice.title': '본인 통지',
   'kasl.retention.notice.help':
     '비밀유지 요청이 없는 보류만 본인에게 알릴 수 있습니다. 통지는 자동으로 전송되지 않습니다. 본인에게 통지해도 되는지 수사기관에 확인하여 그 결과를 입력한 뒤, 이 화면에서 직접 전송합니다.',
-  'kasl.retention.field.noticeAnswer': '수사기관의 답',
+  'kasl.retention.field.noticeAnswer': '수사기관의 답변',
   'kasl.retention.field.noticeAnswer.help':
     '본인에게 통지해도 되는지 물었을 때 수사기관이 한 답(누가 언제 답했는지)을 입력합니다.',
   'kasl.retention.field.noticePermitted': '수사기관이 통지해도 된다고 확인했습니다',
@@ -1502,10 +1502,10 @@ export const koReview = {
     '보류가 끝났습니다. 이 보류는 본인에게 알리지 않기로 정했거나 비밀유지 요청이 있어 통지를 기록하지 않습니다.',
   'kasl.retention.notice.afterEnd.title': '본인에게 알릴 차례입니다',
   'kasl.retention.notice.afterEnd.body':
-    '보류가 끝났고 본인에게 알리기로 정했습니다. 본인에게 알린 뒤 "통지 기록"에 방법과 날짜를 입력해 주세요. 입력할 때까지 대시보드에 알림이 뜹니다.',
+    '보류가 끝났고 본인에게 알리기로 정했습니다. 본인에게 알린 뒤 "통지 기록"에 방법과 날짜를 입력해 주세요. 입력할 때까지 대시보드에 알림이 표시됩니다.',
   'kasl.retention.field.answeredOn': '답한 날',
   'kasl.retention.field.answeredOn.help':
-    '열람통지서를 보낸 날을 입력합니다. 입력하면 이 요구는 종결되고 대시보드의 열람 기한 알림이 꺼집니다.',
+    '열람통지서를 보낸 날을 입력합니다. 입력하면 이 요구는 종결되고 대시보드의 열람 기한 알림이 사라집니다.',
   'kasl.retention.field.answeredOn.invalid': '답한 날은 받은 날과 오늘 사이여야 합니다.',
   'kasl.retention.access.answered': '{received}에 받아 {answered}에 답했습니다.',
   'kasl.retention.access.overdue':
@@ -1514,12 +1514,12 @@ export const koReview = {
     '보류가 끝나도 열린 열람 요구에 답할 의무는 남습니다. 끝난 보류에는 새 요구를 기록하지 않습니다. 받은 날은 답변 기한의 기준이라 변경할 수 없고, 답한 날과 메모만 입력합니다.',
   'kasl.retention.release.after.title': '해제한 뒤에 할 일',
   'kasl.retention.release.after.notice':
-    '본인에게 알리기로 정한 보류입니다. 해제한 뒤 본인에게 알리고 이 보류의 상세에서 "통지 기록"을 입력해 주세요. 입력할 때까지 대시보드에 알림이 뜹니다.',
+    '본인에게 알리기로 정한 보류입니다. 해제한 뒤 본인에게 알리고 이 보류의 상세에서 "통지 기록"을 입력해 주세요. 입력할 때까지 대시보드에 알림이 표시됩니다.',
   'kasl.retention.release.after.access':
     '답하지 않은 열람 요구가 있습니다. 보류를 해제해도 {deadline}까지 답해야 합니다. 답한 뒤 "답한 날"을 입력해 주세요.',
   'kasl.retention.access.title': '본인의 열람 요구',
   'kasl.retention.access.help':
-    '보류 중에 본인이 개인정보 열람을 요구하면 [열람 요구 추가]에서 받은 날을 입력합니다. 10일 안에 답해야 합니다. 보류를 숨기는 경우에도 "정보가 없다"고 답하지 마세요. 숨기는 부분만 제외하고 열람통지서로 답하며, 일부를 제외한 사유는 일반 문구로 적습니다.',
+    '보류 중에 본인이 개인정보 열람을 요구하면 [열람 요구 추가]에서 받은 날을 입력합니다. 10일 안에 답해야 합니다. 보류를 숨기는 경우에도 "정보가 없다"고 답하지 마세요. 숨기는 부분만 제외하고 열람통지서로 답하며, 일부를 제외한 사유는 일반 문구로 기재합니다.',
   'kasl.retention.access.help.basis.article': '제41조 ④',
   'kasl.retention.access.help.basis.summary':
     '열람을 요구받으면 10일 안에 정보주체가 열람할 수 있게 해야 합니다(개인정보 보호법 제35조 ③ 전단이 대통령령에 맡긴 기간).',
@@ -1560,11 +1560,12 @@ export const koReview = {
     '영장 없이 제공한 사유와, 선택한 근거에 해당하는 법률의 조문을 입력합니다. 다른 법률의 특별한 규정이 근거이면 그 법률의 조문을 꼭 입력합니다. 주민등록번호 등 신분증의 번호는 입력하지 않습니다.',
   'kasl.retention.field.visibility': '본인이 열람을 요구할 때 표시 여부',
   'kasl.retention.visibility.law':
-    '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 적어 두시기 바랍니다.',
+    '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 입력해 두시기 바랍니다.',
   'kasl.retention.visibility.law.more':
     '법은 수사기관에 제공한 사실을 본인의 열람에서 제외해도 되는지 정하지 않았습니다. 통신사의 사례에서 법원은, 비밀유지를 정한 규정이 없으면 공개를 거부한 것을 위법하다고 보았고, 비밀유지 규정이 있으면 거부를 허용했습니다.',
-  'kasl.retention.visibility.SHOWN': '보임',
-  'kasl.retention.visibility.SHOWN.help': '본인이 열람하면 "제3자 제공 현황"에 이 제공이 보입니다.',
+  'kasl.retention.visibility.SHOWN': '표시',
+  'kasl.retention.visibility.SHOWN.help':
+    '본인이 열람하면 "제3자 제공 현황"에 이 제공이 표시됩니다.',
   'kasl.retention.visibility.HIDDEN': '숨김',
   'kasl.retention.visibility.HIDDEN.help':
     '숨기는 법적 근거(비밀유지를 정한 규정)를 꼭 입력합니다.',
@@ -1579,7 +1580,7 @@ export const koReview = {
   'kasl.retention.provision.saved': '수사기관에 제공한 자료를 추가했습니다.',
   'kasl.retention.access.caption': '이 보류에 이어진 열람 요구',
   'kasl.retention.access.summary':
-    '받은 날, 받은 경로, 처리 상태와 정보주체 요구 기록으로 가는 링크를 보입니다.',
+    '받은 날, 받은 경로, 처리 상태와 정보주체 요구 기록으로 가는 링크를 표시합니다.',
   'kasl.retention.access.empty': '이어진 열람 요구가 없습니다.',
   'kasl.retention.access.column.state': '처리 상태',
   'kasl.retention.access.column.record': '요구 기록',
@@ -1607,9 +1608,9 @@ export const koReview = {
     '선택 항목입니다. 담당자의 직통 번호 같은 업무 연락처를 입력해 두면 나중에 제공 사실을 확인할 때 사용합니다.',
   'kasl.retention.field.purpose': '제공 목적',
   'kasl.retention.field.purpose.help':
-    '수사기관이 요청서에 밝힌 목적을 입력합니다. 대장에 꼭 적는 항목입니다. 예: 요청서에 적힌 ○○ 사건의 수사',
+    '수사기관이 요청서에 밝힌 목적을 입력합니다. 대장에 꼭 기재하는 항목입니다. 예: 요청서에 기재된 ○○ 사건의 수사',
   'kasl.retention.field.items.help':
-    '본인이 열람을 요구하면 이 항목이 보일 수 있으니 개인정보 원문이 아니라 항목 이름과 기간을 입력합니다. 대장에 꼭 적는 항목입니다.',
+    '본인이 열람을 요구하면 이 항목이 표시될 수 있으니 개인정보 원문이 아니라 항목 이름과 기간을 입력합니다. 대장에 꼭 기재하는 항목입니다.',
   'kasl.retention.field.provisionBasis': '근거(개인정보 보호법 제18조 제2항)',
   'kasl.retention.field.provisionBasis.help':
     '영장 없이 목적 외로 제공할 수 있는 것은 「개인정보 보호법」 제18조 제2항의 경우뿐입니다. 5호부터 9호까지(7호 범죄 수사 포함)는 공공기관에만 적용되어 목록에 없습니다. 요청서가 7호를 들었더라도 2호 등 다른 근거가 있어야 합니다.',
@@ -1636,7 +1637,7 @@ export const koReview = {
   'kasl.retention.provision.add': '제공한 자료 추가',
   'kasl.retention.provision.new': '수사기관에 제공한 자료 추가',
   'kasl.retention.provision.new.help':
-    '영장이나 임의제출로 수사기관에 제공한 자료를 기록합니다. 본인이 개인정보 열람을 요구했을 때 "제3자 제공 현황"에 이 제공을 보일지도 함께 선택합니다.',
+    '영장이나 임의제출로 수사기관에 제공한 자료를 기록합니다. 본인이 개인정보 열람을 요구했을 때 "제3자 제공 현황"에 이 제공을 표시할지도 함께 선택합니다.',
   'kasl.retention.provision.notForOther':
     '근거가 "기타"인 보류에는 수사기관에 제공한 자료를 추가하지 않습니다.',
   'kasl.retention.detail.none': '없음',
@@ -1649,22 +1650,22 @@ export const koReview = {
   'kasl.retention.preview.files': '함께 보관할 파일 {count}개({size})',
   'kasl.retention.preview.noFiles': '함께 보관할 파일 없음',
   'kasl.retention.preview.why':
-    '영장·명령이나 법령이 보존하라고 한 정보가 나중에 고쳐지거나 지워져도 남도록 지금 내용을 따로 보관합니다. 등록한 뒤에 고치거나 새로 쓴 것은 보관하지 않으니, 필요하면 그때 새 보류를 등록합니다.',
+    '영장·명령이나 법령이 보존하라고 한 정보가 나중에 수정되거나 삭제되어도 남도록 지금 내용을 따로 보관합니다. 등록한 뒤에 수정하거나 새로 작성한 것은 보관하지 않으니, 필요하면 그때 새 보류를 등록합니다.',
   'kasl.retention.preview.why.more':
     '따로 보관한 내용은 운영 데이터와 나눠 두고(파일은 암호화) 최고관리자만 보류 상세에서 열 수 있으며, 열 때마다 기록됩니다. 보류가 끝나면(해제·만료) 바로 파기합니다. 보류 중에 만든 백업에는 백업 보관 기간 동안 남았다가 삭제됩니다.',
   'kasl.retention.snapshot.title': '보관한 사본',
   'kasl.retention.snapshot.help':
-    '보류를 등록한 {at}의 내용을 그대로 따로 보관했습니다. 그 뒤에 고치거나 지운 것은 반영되지 않습니다. 열 때마다 감사 로그와 개인정보 열람 기록에 남습니다.',
+    '보류를 등록한 {at}의 내용을 그대로 따로 보관했습니다. 그 뒤에 수정하거나 삭제한 것은 반영되지 않습니다. 열 때마다 감사 로그와 개인정보 열람 기록에 남습니다.',
   'kasl.retention.snapshot.help.more':
     '최고관리자만 볼 수 있습니다. 보류가 끝나면(해제·만료) 바로 파기하고 파기 기록에 남깁니다. 수사기관에 제출할 때는 아래 "수사기관 제출용 내보내기"를 사용합니다.',
   'kasl.retention.snapshot.loadFailed': '보관한 사본의 목록을 불러오지 못했습니다.',
   'kasl.retention.snapshot.empty': '보관한 사본이 없습니다.',
   'kasl.retention.snapshot.destroyed': '보류가 끝나 보관한 사본을 파기했습니다.',
   'kasl.retention.snapshot.caption': '보관한 사본',
-  'kasl.retention.snapshot.summary': '모두 {count}건. 내용은 [열기]를 눌러야 보입니다.',
+  'kasl.retention.snapshot.summary': '모두 {count}건. 내용은 [열기]를 눌러야 표시됩니다.',
   'kasl.retention.snapshot.column.via': '보관한 이유',
   'kasl.retention.snapshot.via.DIRECT': '보류 대상',
-  'kasl.retention.snapshot.via.MEMBER': '보류한 회원이 쓴 것',
+  'kasl.retention.snapshot.via.MEMBER': '보류한 회원이 작성한 것',
   'kasl.retention.snapshot.column.capturedAt': '보관 일시',
   'kasl.retention.snapshot.column.size': '크기',
   'kasl.retention.snapshot.size': '항목 {fields}개, 파일 {files}개({bytes})',
@@ -1675,11 +1676,11 @@ export const koReview = {
   'kasl.retention.snapshot.open': '열기',
   'kasl.retention.snapshot.open.named': '{target}의 보관한 내용 열기',
   'kasl.retention.snapshot.reason':
-    '불법촬영물 등 신고로 열람을 제한한 내용입니다. 여는 사유를 입력해 주세요. 사유와 연 사람이 감사 로그에 남고, 그림은 처음에 흐리게 보입니다.',
+    '불법촬영물 등 신고로 열람을 제한한 내용입니다. 여는 사유를 입력해 주세요. 사유와 연 사람이 감사 로그에 남고, 그림은 처음에 흐리게 표시됩니다.',
   'kasl.retention.snapshot.restricted.title.short': '열람을 제한한 사본',
   'kasl.retention.snapshot.restricted.title': '열람을 제한한 사본이 있습니다',
   'kasl.retention.snapshot.restricted':
-    '불법촬영물 등 신고로 삭제한 글의 사본입니다. 이런 촬영물은 가지고 있거나 보는 것만으로도 죄가 될 수 있습니다. 사유를 입력해야 열리고, 그림은 처음에 흐리게 보입니다. 수사기관에 제출할 때는 아래 "수사기관 제출용 내보내기"만 사용합니다.',
+    '불법촬영물 등 신고로 삭제한 글의 사본입니다. 이런 촬영물은 가지고 있거나 보는 것만으로도 죄가 될 수 있습니다. 사유를 입력해야 열리고, 그림은 처음에 흐리게 표시됩니다. 수사기관에 제출할 때는 아래 "수사기관 제출용 내보내기"만 사용합니다.',
   'kasl.retention.snapshot.restricted.basis.article': '제14조 ④',
   'kasl.retention.snapshot.restricted.basis.summary':
     '불법으로 촬영한 촬영물이나 그 복제물을 소지·구입·저장하거나 시청한 사람은 3년 이하의 징역 또는 3천만원 이하의 벌금에 처합니다.',
@@ -1687,18 +1688,18 @@ export const koReview = {
   'kasl.retention.snapshot.opened.help': '{at}에 보관한 그대로입니다.',
   'kasl.retention.snapshot.opened.close': '내용 닫기',
   'kasl.retention.snapshot.record.help':
-    '시스템에 저장된 형식 그대로의 기록입니다. 항목 이름이 영문으로 적혀 있고, 제출용 파일에도 이대로 들어갑니다.',
+    '시스템에 저장된 형식 그대로의 기록입니다. 항목 이름이 영문으로 기재되어 있고, 제출용 파일에도 이대로 들어갑니다.',
   'kasl.retention.snapshot.files': '보관한 파일',
   'kasl.retention.snapshot.file.open': '파일 열기',
   'kasl.retention.snapshot.file.open.named': '{name} 파일 열기',
   'kasl.retention.snapshot.file.imageAlt': '보관한 파일 {name}',
   'kasl.retention.snapshot.file.notImage':
-    '그림이 아닌 파일이라 화면에 보이지 않습니다. 다운로드해 확인해 주세요.',
+    '그림이 아닌 파일이라 화면에 표시되지 않습니다. 다운로드해 확인해 주세요.',
   'kasl.retention.snapshot.file.drawFailed':
     '이 그림은 화면에 그리지 못했습니다. 원본을 꼭 확인해야 할 때만 다운로드해 주세요.',
   'kasl.retention.snapshot.file.save': '파일 다운로드',
   'kasl.retention.snapshot.file.blurred':
-    '흐리게 보이고 있습니다. 원본을 꼭 확인해야 할 때만 눌러 주세요.',
+    '흐리게 표시하고 있습니다. 원본을 꼭 확인해야 할 때만 눌러 주세요.',
   'kasl.retention.snapshot.file.reveal': '원본 보기',
   'kasl.retention.snapshot.file.close': '파일 닫기',
   'kasl.retention.snapshot.export.title': '수사기관 제출용 내보내기',
@@ -1708,7 +1709,7 @@ export const koReview = {
   'kasl.retention.snapshot.export.reason':
     '내보내는 사유를 입력해 주세요(예: ○○경찰서 공문 2026-123호에 따른 제출).',
   'kasl.retention.snapshot.export.done': '{name}을(를) 다운로드했습니다.',
-  'kasl.retention.accessResponse.title': '개인정보 열람 요구에 답변할 때 넣는 안내 문구',
+  'kasl.retention.accessResponse.title': '개인정보 열람 요구에 답변할 때 추가하는 안내 문구',
   'kasl.retention.accessResponse.help.right':
     '개인정보 보호법 제35조에 따라 누구나 자신의 개인정보를 이 사이트가 어떻게 보관하고 있고 누구에게 제공했는지 보여 달라고 요구할 수 있습니다(개인정보 열람 요구). 요구하는 방법은 이 사이트의 개인정보 처리방침에서 안내합니다.',
   'kasl.retention.accessResponse.help.secrecy':
@@ -1731,7 +1732,7 @@ export const koReview = {
   'kasl.retention.accessResponse.places.auto':
     '자동으로 들어가는 곳: 새로 만드는 개인정보 처리방침 초안, 회원의 "내 정보" 화면(회원 기능이 있는 사이트)',
   'kasl.retention.accessResponse.places.manual':
-    '직접 적을 곳: 이메일이나 서면으로 보내는 답변(위 문구를 복사해 붙입니다)',
+    '직접 입력할 곳: 이메일이나 서면으로 보내는 답변(위 문구를 복사해 붙입니다)',
   'kasl.retention.accessResponse.text.edit': '안내 문구 수정',
   'kasl.retention.accessResponse.text.cancel': '수정 취소',
   'kasl.retention.accessResponse.text.help': '이의를 제기하는 방법을 함께 기재해 주세요.',
@@ -1741,6 +1742,6 @@ export const koReview = {
   'kasl.retention.accessResponse.save': '안내 문구 설정 저장',
   'kasl.retention.accessResponse.saved': '{time}에 안내 문구 설정을 저장했습니다.',
   'kasl.retention.accessResponse.undecidedWarning':
-    '개인정보 열람 요구에 답변할 때 넣는 안내 문구를 어떻게 표시할지 아직 정하지 않았습니다. 보류를 본인에게 숨기는 경우에 대비해 미리 정해 주세요. 정해야 초안 작성 도우미로 개인정보 처리방침 초안을 만들 수 있습니다.',
+    '개인정보 열람 요구에 답변할 때 추가하는 안내 문구를 어떻게 표시할지 아직 정하지 않았습니다. 보류를 본인에게 숨기는 경우에 대비해 미리 정해 주세요. 정해야 초안 작성 도우미로 개인정보 처리방침 초안을 만들 수 있습니다.',
   'kasl.retention.accessResponse.settingsLink': '사이트 설정의 개인정보 처리방침 탭에서 정하기',
 } as const;

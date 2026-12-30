@@ -68,7 +68,7 @@ public enum InternalPlanItem {
     /** 17호: 내부 관리계획의 수립·변경·승인. */
     PLAN_UPKEEP(17, "plan-upkeep", false),
 
-    /** 18호: 그 밖에 개인정보 보호를 위해 필요한 사항. 기관이 스스로 정하는 칸이라 "해당 없음"이 있다. */
+    /** 18호: 그 밖에 개인정보 보호를 위해 필요한 사항. 운영 주체가 스스로 정하는 칸이라 "해당 없음"이 있다. */
     OTHERS(18, "others", true);
 
     private final int number;
@@ -94,8 +94,8 @@ public enum InternalPlanItem {
     }
 
     /**
-     * "해당 없음"을 고를 수 있는지. 조문 스스로 조건을 둔 16호(위탁하는 경우)와 18호(그 밖에)만 참이다. 기관의 종류·규모는 사유가 되지 않는다({@code README.md} "KASL의 핵심
-     * 가치"의 2).
+     * "해당 없음"을 고를 수 있는지. 조문 스스로 조건을 둔 16호(위탁하는 경우)와 18호(그 밖에)만 참이다. 운영 주체의 종류·규모는 사유가 되지 않는다({@code README.md} "KASL의
+     * 핵심 가치"의 2).
      */
     public boolean notApplicableAllowed() {
         return notApplicableAllowed;

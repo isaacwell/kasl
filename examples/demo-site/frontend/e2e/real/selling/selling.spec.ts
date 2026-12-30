@@ -55,7 +55,7 @@ async function draftTermsByHelper(page: Page): Promise<void> {
     .getByRole('radio', { name: /^구매자에게 돌려주지 않습니다/ })
     .check();
   await fillVisibleFields(page);
-  await page.getByRole('button', { name: '저장하고 초안에 넣기' }).click();
+  await page.getByRole('button', { name: '저장하고 초안에 반영' }).click();
   await page.getByRole('radio', { name: /^전체 변경/ }).check();
   await page.getByRole('dialog').getByRole('button', { name: '다음', exact: true }).click();
   await page.getByRole('button', { name: '전체 변경', exact: true }).click();
@@ -151,7 +151,7 @@ test('이용약관: 청약철회 기간과 배송비를 답하면 판매의 조�
   await expect(date).toHaveValue(koreanDate(7));
   await date.fill(koreanDate(6));
   await confirmPolicy(page);
-  const reason = page.getByRole('textbox', { name: '약관을 바꾸는 이유' });
+  const reason = page.getByRole('textbox', { name: '약관을 변경하는 이유' });
   await reason.fill('상품의 판매를 시작합니다.');
   await page.getByRole('button', { name: '시행 예약', exact: true }).click();
   await expect(main(page)).toContainText('시행일 7일 전부터 구매자에게 알려야 합니다. 시행일을');
@@ -159,10 +159,10 @@ test('이용약관: 청약철회 기간과 배송비를 답하면 판매의 조�
   const version = await enforce(page, '이용약관', true);
 
   await page.goto('/terms');
-  await expect(main(page)).toContainText('바꾸는 이유: 상품의 판매를 시작합니다.');
+  await expect(main(page)).toContainText('변경하는 이유: 상품의 판매를 시작합니다.');
   await main(page).getByRole('link', { name: '시행 예정인 약관 보기' }).click();
   await expect(page).toHaveURL(new RegExp(`/terms/${String(version)}$`));
-  await expect(main(page)).toContainText('바꾸는 이유: 상품의 판매를 시작합니다.');
+  await expect(main(page)).toContainText('변경하는 이유: 상품의 판매를 시작합니다.');
   await expect(main(page)).toContainText('문서를 받은 날부터 14일 안에');
   await expect(main(page)).toContainText('사이트에서 판매하는 상품의 판매자는 운영자입니다.');
   await main(page).getByRole('link', { name: /비교/ }).click();

@@ -19,7 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 에디터 본문을 다루는 한 곳: 저장({@link #save}), 편집 화면에 넣기({@link #forEdit}), 화면용 출력({@link #render}, {@link #renderPreview})
- * ({@code docs/recipes/README.md} "코어가 해 주는 것").
+ * ({@code docs/recipes/README.md} "코어가 제공하는 기능").
  *
  * <pre>
  * // 글을 저장하는 트랜잭션 안에서 (글은 이미 저장돼 id가 있어야 한다)

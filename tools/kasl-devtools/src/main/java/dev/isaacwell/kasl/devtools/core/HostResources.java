@@ -19,8 +19,8 @@ import com.sun.management.OperatingSystemMXBean;
  *
  * <p>
  * 이 파일 하나를 Gradle 플러그인(테스트 JVM의 예산, {@code TestJvms})이 빌드 때 그대로 복사해 컴파일한다(backend/gradle-plugin/build.gradle.kts
- * {@code hostResourcesSource}). 메모리를 재는 방법을 두 곳에 따로 적지 않기 위해서다. 그래서 JDK 밖의 것(JSpecify, 다른 devtools 부품)에 기대지 않고 null을
- * 돌려주지 않는다. 명령은 부르는 쪽이 준 함수로 돌린다(Gradle은 {@code providers.exec}, devtools는 {@link Proc}).
+ * {@code devtoolsSource}). 메모리를 재는 방법을 두 곳에 따로 적지 않기 위해서다. 그래서 JDK 밖의 것(JSpecify, 다른 devtools 부품)에 기대지 않고 null을 돌려주지
+ * 않는다. 명령은 부르는 쪽이 준 함수로 돌린다(Gradle은 {@code providers.exec}, devtools는 {@link Proc}).
  *
  * <p>
  * OS별 "쓸 수 있는 메모리":

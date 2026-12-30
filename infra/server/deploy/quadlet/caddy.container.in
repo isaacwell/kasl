@@ -1,6 +1,6 @@
 # @SITE@-caddy.container — 앞단 (점검 모드, 앱 장애 안내, 방문자 접속 로그)
 # docs/environment/roles/proxy.md
-# 앞단 프록시를 기관 웹서버가 맡으면(PROXY=external) 이 유닛을 만들지 않는다
+# 앞단 프록시를 자체 웹서버가 맡으면(PROXY=external) 이 유닛을 만들지 않는다
 # kasl-render-if: PROXY=recommended
 [Unit]
 Description=KASL @SITE@ 리버스 프록시 (Caddy)

@@ -22,6 +22,10 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>
  * 헤더 값이 IP 주소가 아니거나 여러 개이면 버리고 원격 주소를 쓴다. 판정은 요청마다 한 번만 하고 요청 속성에 둔다.
+ *
+ * <p>
+ * <b>웹 서버가 뜰 때만 있는 빈이다.</b> 서버 명령({@code --kasl.ops=…})을 실행하는 앱에는 요청이 없어 이 빈도 없다. 생성자로 받는 컨트롤러에는
+ * {@code @ConditionalOnWebApplication}을 붙인다. 붙이지 않으면 첫 관리자의 설정 링크 발급 같은 서버 명령이 모두 시작하지 못한다(사이트의 시작 계약 테스트가 찾는다).
  */
 public final class ClientIpResolver {
 

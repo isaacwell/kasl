@@ -6,6 +6,8 @@ export const enPrivacyIncidents = {
   'kasl.privacyIncidents.formNotice.title': 'Notify form submitters by email',
   'kasl.privacyIncidents.description':
     'Records of personal data breaches (or possible breaches) from the moment you became aware through notification, reporting and closing. Each incident keeps its reports and deadlines, and can hold several notices per channel. Super administrators only.',
+  'kasl.privacyIncidents.scope':
+    'Also record the loss, theft, forgery, alteration or damage of personal data here, the same way as a leak ("leak, etc." in Article 23 (2) of the Personal Information Protection Act).',
   'kasl.privacyIncidents.retention':
     'Records of closed incidents are destroyed automatically after {years} years. Your organization chose this period when the site was built, and it is stated in the privacy policy.',
   'kasl.privacyIncidents.retention.more':
@@ -215,14 +217,28 @@ export const enPrivacyIncidents = {
   // User notice of intrusions (Network Act Article 48-3 (4), Enforcement Decree Article 58-9)
   'kasl.privacyIncidents.intrusion.userNotice.subject': 'Notifying users of an intrusion',
   'kasl.privacyIncidents.intrusion.userNotice':
-    'For intrusions where user information was or may have been leaked, or where the service failed or stopped for two hours or more, also notify the users without delay. If you cannot reach them, post it on the website for at least 30 days.',
+    'For intrusions where user information was or may have been lost, stolen, leaked, altered, damaged or misused, or where the service failed or stopped for two hours or more, also notify the users without delay. If you cannot reach them, post it on the website for at least 30 days.',
   'kasl.privacyIncidents.intrusion.userNotice.voluntary':
-    'This may not be a legal duty for this organization, but for intrusions where user information was or may have been leaked, also notify the users without delay in the same way. If you cannot reach them, post it on the website for at least 30 days.',
+    'This may not be a legal duty for this organization, but for intrusions where user information was or may have been lost, stolen, leaked, altered, damaged or misused, also notify the users without delay in the same way. If you cannot reach them, post it on the website for at least 30 days.',
   'kasl.privacyIncidents.intrusion.userNotice.more':
-    'Tell users when and why it happened and what was affected, what you have done, what they can do to reduce harm, the remedies offered, and the department and contact for remedy requests. If you have not confirmed when it happened yet, tell them what you know first and the rest as soon as you confirm it. Use letter, phone, email, fax, text message, or similar (Article 58-9 of the Enforcement Decree of the Act on Promotion of Information and Communications Network Utilization and Information Protection). A notice already given under another law counts as this notice (latter part of Article 48-3(4) of the same Act).',
+    'Tell users when and why it happened and what was affected, what you have done, what they can do to reduce harm, the remedies offered, and the department and contact for remedy requests. If you have not confirmed when it happened yet, tell them what you know first and the rest as soon as you confirm it. Use letter, phone, email, fax, text message, or similar (Article 58-9 of the Enforcement Decree of the Act on Promotion of Information and Communications Network Utilization and Information Protection). A notice already given under another law counts as this notice (latter part of Article 48-3(4) of the same Act). Check whether the personal data breach notice you gave also covered this notice (what users can do, the remedies, and the department for requests); whether that notice takes its place is for the site operator to judge.',
   'kasl.privacyIncidents.intrusion.userNotice.basis.article': 'Article 48-3 (4)',
   'kasl.privacyIncidents.intrusion.userNotice.basis.summary':
     'An information and communications service provider must notify the affected users without delay when an intrusion prescribed by Presidential Decree occurs. A notice already given under another law counts as this notice.',
+  // Relief report after reporting an intrusion (Network Act Article 48-10 (2), Enforcement Decree Article 60-16)
+  'kasl.privacyIncidents.intrusion.relief.subject': 'Submitting the user relief report',
+  'kasl.privacyIncidents.intrusion.relief':
+    'Within 14 days of the day you reported the intrusion, submit what you did to relieve users, who and how much it covered, and the results to the Minister of Science and ICT. If unavoidable, you can apply for one extension of up to 14 days.',
+  'kasl.privacyIncidents.intrusion.relief.voluntary':
+    'This may not be a legal duty for this organization. An information and communications service provider must submit what it did to relieve users, who and how much it covered, and the results to the Minister of Science and ICT within 14 days of the day it reported the intrusion.',
+  'kasl.privacyIncidents.intrusion.relief.basis.article': 'Article 60-16',
+  'kasl.privacyIncidents.intrusion.relief.basis.summary':
+    'An information and communications service provider must submit the content, scope and results of its user relief measures to the Minister of Science and ICT within 14 days of the day it reported the intrusion (Article 48-10 (2) of the Act). If the Minister accepts an unavoidable reason, the period is extended once, by up to 14 days, on application.',
+  'kasl.privacyIncidents.intrusion.conflict.COMMERCIAL':
+    'The legal profile says "Not an information and communications service provider" for the chief information security officer, but the organization is for-profit, so this screen treats intrusion reports and user notices as legal duties. If you have confirmed that it is not a provider, choose "Not applicable" and enter the reason.',
+  'kasl.privacyIncidents.intrusion.conflict.TELECOM':
+    'An operator that has reported a value-added telecommunications business, or is exempt from reporting it, is an information and communications service provider (Article 2 (1) 3 of the Act on Promotion of Information and Communications Network Utilization and Information Protection). This does not match the answer for the chief information security officer ("Not an information and communications service provider"), so ask the site developer to check the settings.',
+  'kasl.privacyIncidents.intrusion.conflict.link': 'View the legal profile',
   'kasl.privacyIncidents.intrusion.none': 'Not chosen yet',
   'kasl.privacyIncidents.field.intrusionReportStatus': 'Intrusion report',
   'kasl.privacyIncidents.field.intrusionReportStatus.help':
@@ -242,7 +258,7 @@ export const enPrivacyIncidents = {
     'A report under another law takes its place. You must say which report.',
   'kasl.privacyIncidents.intrusionStatus.NOT_APPLICABLE': 'Not applicable',
   'kasl.privacyIncidents.intrusionStatus.NOT_APPLICABLE.help':
-    'Confirmed not to be an intrusion. You must give the reason.',
+    'You confirmed that it is not an intrusion, or decided not to report because the operator is not an information and communications service provider. You must give the reason.',
   'kasl.privacyIncidents.field.intrusionReportedAt': 'Intrusion reported at',
   'kasl.privacyIncidents.field.intrusionReportNote.REPORTED': 'Receipt number or note',
   'kasl.privacyIncidents.field.intrusionReportNote.PENDING': 'Note',
@@ -604,6 +620,8 @@ export const enPrivacyIncidents = {
     'The intrusion report is "Not yet". Report, then edit the reports.',
   'kasl.privacyIncidents.close.action': 'Close',
   'kasl.privacyIncidents.close.done': 'The incident has been closed.',
+  'kasl.privacyIncidents.close.relief':
+    'An information and communications service provider that reported an intrusion must submit the content, scope and results of its user relief measures to the Minister of Science and ICT within 14 days of the day it reported. Closing this incident does not change that deadline, so check that you have submitted it.',
   'kasl.privacyIncidents.close.mailPending':
     '{count} emails to the people affected are still being sent. They keep being sent after you close the incident. If they are late or fail, the to-do list on the dashboard tells the administrators.',
   'kasl.privacyIncidents.close.coverage.notice':

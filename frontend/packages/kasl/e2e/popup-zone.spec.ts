@@ -146,7 +146,7 @@ test.describe('목록', () => {
     await tabTo(page, page.getByRole('button', { name: '여름 강좌 접수 안내 위로' }));
     await page.keyboard.press('Enter');
 
-    await expect(liveRegion(page)).toHaveText('여름 강좌 접수 안내: 6개 중 1번째로 옮겼습니다.');
+    await expect(liveRegion(page)).toHaveText('여름 강좌 접수 안내: 6개 중 1번째로 이동했습니다.');
     await expect
       .poll(async () => (await items(page)).map((item) => item.id).slice(0, 2))
       .toEqual([2, 1]);
@@ -159,12 +159,12 @@ test.describe('목록', () => {
 
     await tabTo(page, page.getByRole('button', { name: '지난 겨울 휴관 안내 휴지통으로' }));
     await page.keyboard.press('Enter');
-    const dialog = dialogTitled(page, 'alertdialog', '휴지통으로 옮기기');
+    const dialog = dialogTitled(page, 'alertdialog', '휴지통으로 이동');
     await expect(dialog).toBeVisible();
-    await dialog.getByRole('button', { name: '휴지통으로 옮기기' }).press('Enter');
+    await dialog.getByRole('button', { name: '휴지통으로 이동' }).press('Enter');
 
     await expect(notices(page)).toContainText(
-      '"지난 겨울 휴관 안내" 공지를 휴지통으로 옮겼습니다.',
+      '"지난 겨울 휴관 안내" 공지를 휴지통으로 이동했습니다.',
     );
     await expect(row(page, '지난 겨울 휴관 안내')).toHaveCount(0);
     expect((await items(page)).some((item) => item.title === '지난 겨울 휴관 안내')).toBe(false);

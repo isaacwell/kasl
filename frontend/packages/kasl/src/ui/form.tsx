@@ -10,7 +10,12 @@ import {
   useState,
 } from 'react';
 import { SelectCombobox } from '../headless/SelectCombobox.tsx';
-import { type CharacterCount, useCharacterCount, useField } from '../headless/form.ts';
+import {
+  type CharacterCount,
+  groupedErrorProps,
+  useCharacterCount,
+  useField,
+} from '../headless/form.ts';
 import { useKaslT } from '../i18n/react.tsx';
 import { IconButton, TextLink } from './Button.tsx';
 import { CheckIcon, ChevronDownIcon, ErrorIcon, QuestionIcon } from './icons.tsx';
@@ -95,7 +100,7 @@ const READABLE_WIDTH = 'max-w-3xl';
  * 제출 버튼은 입력 칸 뒤에 둔다 (KWCAG 5.3.2).
  * 스크립트가 준비되기 전에 브라우저가 폼을 직접 보내도 입력한 값이 주소에 실리지 않게 `method`의 기본값은 `post`다.
  *
- * 폼 안의 부품이 띄운 대화상자(본문 에디터의 "이미지 넣기" 등)는 문서에서는 폼 밖(포털)에 그려지지만, 그 대화상자의 폼이 낸 `submit`은 React 트리를 따라 이 폼까지 올라온다.
+ * 폼 안의 부품이 띄운 대화상자(본문 에디터의 "이미지 추가" 등)는 문서에서는 폼 밖(포털)에 그려지지만, 그 대화상자의 폼이 낸 `submit`은 React 트리를 따라 이 폼까지 올라온다.
  * 그 제출은 이 폼의 것이 아니므로 넘기지 않는다 (넘기면 대화상자의 [넣기]가 글 전체를 저장해 버린다).
  */
 export function Form({ className = '', children, onSubmit, wide = false, ...rest }: FormProps) {
@@ -962,6 +967,11 @@ export interface CheckboxFieldProps
    * (체크박스 묶음의 "하나 이상 선택" 오류가 첫 항목 바로 뒤에 끼지 않게, `CheckboxGroupError`와 함께 쓴다)
    */
   errorAt?: string;
+  /**
+   * `errorAt`을 준 묶음에서 이 항목이 오류를 화면 낭독기에 알릴지. 기본 참. 오류가 났을 때 초점을 옮길 항목 하나만 참으로 두고 나머지는
+   * 끈다: 모두 알리면 같은 오류가 항목 수만큼 되풀이해 읽힌다. 끈 항목도 오류 모양은 같다
+   */
+  announceError?: boolean;
 }
 
 /** 체크박스 하나. 레이블 글자도 누르는 영역이다. */
@@ -978,19 +988,27 @@ export function CheckboxField({
   inputRef,
   id,
   errorAt,
+  announceError = true,
   subject = label,
   className = '',
   ...rest
 }: CheckboxFieldProps) {
   const field = useField({ id, error, hasHelp: help !== undefined, required });
   const more = useMoreHelp(subject, moreHelp);
-  const describedBy = field.controlProps['aria-describedby'];
+  const invalid = field.controlProps['aria-invalid'] === true;
+  const inGroup =
+    errorAt === undefined ? {} : groupedErrorProps(invalid ? errorAt : undefined, announceError);
+  const describedBy = [inGroup['aria-describedby'], help === undefined ? null : field.helpProps.id]
+    .filter((each) => typeof each === 'string')
+    .join(' ');
   const controlProps =
     errorAt === undefined
       ? field.controlProps
       : {
-          ...field.controlProps,
-          'aria-describedby': describedBy?.replace(field.errorProps.id, errorAt),
+          id: field.controlProps.id,
+          required: field.controlProps.required,
+          ...inGroup,
+          'aria-describedby': describedBy === '' ? undefined : describedBy,
         };
   return (
     <div className="flex flex-col gap-1.5" data-kasl-field="">
@@ -1023,7 +1041,8 @@ export function CheckboxField({
 }
 
 /**
- * 체크박스 묶음(`fieldset`)의 끝에 두는 오류 문구. 모든 항목에 `error`·`errorAt={id}`를 주면 항목마다 오류 모양이 되고 이 문구를 가리킨다.
+ * 체크박스 묶음(`fieldset`)의 끝에 두는 오류 문구. 모든 항목에 `error`·`errorAt={id}`를 주면 항목마다 오류 모양이 된다. 초점을 옮길 항목을
+ * 뺀 나머지에는 `announceError={false}`를 준다: 오류가 한 번만 읽힌다.
  * 오류가 없으면 그리지 않는다.
  */
 export function CheckboxGroupError({ id, error }: { id: string; error: string | undefined }) {
@@ -1087,13 +1106,14 @@ export function CheckboxChoiceField({
       {more.panel}
       <HelpRow label={label} help={lead} helpId={leadId} basis={basis} count={null} />
       {options.map((option, index) => (
-        // group 역할은 필수·오류 상태를 받지 않아 오류는 체크박스마다 알린다
+        // group 역할은 필수·오류 상태를 받지 않아 오류는 초점을 옮길 체크박스 하나가 알린다
         <CheckboxField
           key={option.value}
           label={option.label}
           value={option.value === value}
           error={error}
           errorAt={errorId}
+          announceError={index === refIndex}
           {...(index === refIndex && inputRef !== undefined ? { inputRef } : {})}
           onChange={(checked) => {
             onChange(checked ? option.value : '');
@@ -1313,7 +1333,7 @@ export function SwitchField({
           type="checkbox"
           role="switch"
           checked={value}
-          className={`kasl-switch border-line-strong bg-surface before:bg-line-strong checked:border-primary-fill checked:bg-primary-fill checked:before:bg-on-primary-fill relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border-2 before:absolute before:top-0.5 before:left-0.5 before:size-4 before:rounded-full checked:before:left-5.5 motion-safe:before:transition-all ${className}`.trim()}
+          className={`kasl-switch border-line-strong bg-surface before:bg-line-strong checked:border-primary-fill checked:bg-primary-fill checked:before:bg-on-primary-fill relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full border-2 before:absolute before:top-0.5 before:left-0.5 before:size-4 before:rounded-full checked:before:left-5.5 motion-safe:before:transition-all print:checked:border-current ${className}`.trim()}
           onChange={(event) => {
             onChange(event.target.checked);
           }}

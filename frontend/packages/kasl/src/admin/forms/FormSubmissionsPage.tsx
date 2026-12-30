@@ -31,6 +31,7 @@ import {
   submissionsUrl,
   useFormsApi,
 } from './forms-api.ts';
+import { fieldValueText } from './field-value.ts';
 import { FilterApplyButton, FilterBar, FilterBarControls } from '../FilterBar.tsx';
 import { keepSize, paginationOf, usePagingParams } from '../paging.ts';
 import { useFilterDraft } from '../filter-draft.ts';
@@ -215,6 +216,7 @@ export function FormSubmissionsPage() {
  */
 function ListValue({ item, column }: { item: FormSubmissionSummary; column: FormListColumn }) {
   const t = useKaslAdminT();
+  const locale = useLocale();
   const shown = item.listValues.find((value) => value.name === column.name);
   const hidden = shown?.hidden ?? null;
   if (hidden !== null) {
@@ -226,8 +228,5 @@ function ListValue({ item, column }: { item: FormSubmissionSummary; column: Form
   }
   const value = shown?.value ?? null;
   if (value === null) return <span className="text-text-muted">{t('kasl.forms.value.empty')}</span>;
-  if (column.type === 'CHECKBOX') {
-    return <>{value === 'true' ? t('kasl.forms.value.yes') : t('kasl.forms.value.no')}</>;
-  }
-  return <span className="break-words">{value}</span>;
+  return <span className="break-words">{fieldValueText(column.type, value, t, locale)}</span>;
 }

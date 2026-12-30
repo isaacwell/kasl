@@ -34,5 +34,5 @@ frontend tls
 
 @OUTBOUND_SNI_BACKENDS@
 
-# 고정 포트: 포트마다 목적지 하나 (알림·앱 메일, 외부 DB, 기관 clamd)
+# 고정 포트: 포트마다 목적지 하나 (알림·앱 메일, 외부 DB, 자체 clamd)
 @OUTBOUND_PORT_SECTIONS@

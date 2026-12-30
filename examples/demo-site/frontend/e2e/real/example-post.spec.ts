@@ -61,16 +61,16 @@ test('쓰기 → 이미지·첨부 → 미리 보기 → 공개 → 공개 화�
   await loginAsAdmin(page, signedIn);
   await createDraft(page, title, bodyText);
 
-  // 본문에 이미지 넣기: 실제 올리기 API → imgproxy가 보관본과 사본을 만든다
+  // 본문에 이미지 추가: 실제 올리기 API → imgproxy가 보관본과 사본을 만든다
   await toolbar(page).getByRole('button', { name: '이미지', exact: true }).click();
-  const imageDialog = page.getByRole('dialog', { name: '이미지 넣기' });
+  const imageDialog = page.getByRole('dialog', { name: '이미지 추가' });
   await imageDialog
     .locator('input[type="file"]')
     .setInputFiles({ name: 'hall-2026.png', mimeType: 'image/png', buffer: png(1200, 800) });
   await expect(imageDialog.getByText(/hall-2026\.png, 가로 1200px, 세로 800px/)).toBeVisible();
   await imageDialog.getByLabel('대체 텍스트 입력').check();
   await imageDialog.getByRole('textbox', { name: /^대체 텍스트/ }).fill('회색 강당 전경 사진');
-  await imageDialog.getByRole('button', { name: '넣기' }).click();
+  await imageDialog.getByRole('button', { name: '추가' }).click();
   await expect(imageDialog).toBeHidden();
   await expect(editorArea(page).locator('figure.kasl-image img')).toBeVisible();
 
@@ -125,7 +125,7 @@ test('쓰기 → 이미지·첨부 → 미리 보기 → 공개 → 공개 화�
   // 공개
   await publishPanel(page).getByRole('button', { name: '공개', exact: true }).click();
   await expect(statusLine(page)).toHaveText(/공개\s*게시 시각/);
-  await expect(notices(page)).toContainText('공개했습니다. 방문자에게 보입니다.');
+  await expect(notices(page)).toContainText('공개했습니다. 방문자에게 표시됩니다.');
 
   // 공개 화면: 로그인하지 않은 새 브라우저로 본다
   const visitorContext = await browser.newContext({ locale: 'ko-KR' });
@@ -199,8 +199,8 @@ test('쓰기 → 이미지·첨부 → 미리 보기 → 공개 → 공개 화�
   // 휴지통으로: 공개 화면에서 사라진다(404 상태 코드)
   await page.getByRole('button', { name: '휴지통으로' }).click();
   await page
-    .getByRole('alertdialog', { name: '휴지통으로 옮기기' })
-    .getByRole('button', { name: '휴지통으로 옮기기' })
+    .getByRole('alertdialog', { name: '휴지통으로 이동' })
+    .getByRole('button', { name: '휴지통으로 이동' })
     .click();
   await expect(h1(page, '행사 안내')).toBeVisible();
   await expect(notices(page)).toContainText(`"${edited}"을 휴지통으로 옮겼습니다.`);
@@ -223,8 +223,8 @@ test('쓰기 → 이미지·첨부 → 미리 보기 → 공개 → 공개 화�
     .click();
   await page.getByRole('menuitem', { name: '휴지통으로' }).click();
   await page
-    .getByRole('alertdialog', { name: '휴지통으로 옮기기' })
-    .getByRole('button', { name: '휴지통으로 옮기기' })
+    .getByRole('alertdialog', { name: '휴지통으로 이동' })
+    .getByRole('button', { name: '휴지통으로 이동' })
     .click();
   await expect(notices(page)).toContainText(`"${edited}"을 휴지통으로 옮겼습니다.`);
   await (await menuLink(page, '휴지통')).click();

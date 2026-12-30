@@ -31,9 +31,9 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * 관리 사본과 KASL이 관리하는 npm 버전을 그 버전의 원본과 비교하고({@link #plan}) 덮어쓴다({@link #apply}). 비교할 때 글 파일의 CR은 뗀다(Windows에서 CRLF로 받은
- * 사본도 같게 본다). POSIX 파일 시스템에서는 실행해야 하는 관리 사본({@code gradlew}, {@code kasl})의 실행 비트가 빠진 것도 다름으로 본다: Windows에서 만든 사이트가 리눅스
- * CI에서 {@code ./kasl: Permission denied}로 멈추는 실수를 {@code upgrade --check}가 먼저 잡는다.
+ * KASL이 관리하는 파일과 KASL이 관리하는 npm 버전을 그 버전의 원본과 비교하고({@link #plan}) 덮어쓴다({@link #apply}). 비교할 때 글 파일의 CR은 뗀다(Windows에서
+ * CRLF로 받은 사본도 같게 본다). POSIX 파일 시스템에서는 실행해야 하는 KASL이 관리하는 파일({@code gradlew}, {@code kasl})의 실행 비트가 빠진 것도 다름으로 본다:
+ * Windows에서 만든 사이트가 리눅스 CI에서 {@code ./kasl: Permission denied}로 멈추는 실수를 {@code upgrade --check}가 먼저 잡는다.
  *
  * <p>
  * 덮어쓰기는 같은 폴더의 임시 파일에 쓰고 원자적으로 바꾼다: 쓰다가 멈춰도 반쯤 쓰인 실행 스크립트가 남지 않는다. 실행 중인 실행 스크립트({@code kasl}, {@code kasl.cmd})도 바꿀 수
@@ -55,7 +55,7 @@ final class SiteSync {
      * @param version
      *            맞출 버전
      * @param files
-     *            덮어쓸 관리 사본
+     *            덮어쓸 KASL이 관리하는 파일
      * @param packageJson
      *            고친 {@code frontend/package.json}의 글. 고칠 것이 없으면 null
      * @param npmChanges
@@ -66,7 +66,7 @@ final class SiteSync {
      * @param ci
      *            사이트가 고른 CI({@code kaslCi})
      * @param otherCi
-     *            지울 파일: 고르지 않은 CI의 관리 사본(첫 줄에 표시가 있는 것만. 표시가 없으면 사이트가 직접 쓴 파일이라 두고, 관리 사본이 아니므로 비교하지도 않는다)
+     *            지울 파일: 고르지 않은 CI의 KASL 파일(첫 줄에 표시가 있는 것만. 표시가 없으면 사이트가 직접 쓴 파일이라 두고, KASL이 관리하는 파일이 아니므로 비교하지도 않는다)
      */
     record Plan(String version, List<SiteFile> files, @Nullable String packageJson, List<String> npmChanges,
             List<String> removed, SiteCi ci, List<String> otherCi) {
@@ -119,7 +119,7 @@ final class SiteSync {
                 otherCi(root, ci));
     }
 
-    /** 고르지 않은 CI의 관리 사본(표시가 있는 것, 경로 순). */
+    /** 고르지 않은 CI의 KASL 파일(표시가 있는 것, 경로 순). */
     static List<String> otherCi(Path root, SiteCi ci) throws IOException {
         List<String> found = new ArrayList<>();
         for (String path : SiteCi.allManagedPaths()) {
@@ -157,7 +157,7 @@ final class SiteSync {
         return found;
     }
 
-    /** POSIX 파일 시스템에서 실행해야 하는 관리 사본의 실행 비트(소유자)가 빠졌는가. Windows처럼 실행 비트가 없는 파일 시스템에서는 늘 false다. */
+    /** POSIX 파일 시스템에서 실행해야 하는 KASL이 관리하는 파일의 실행 비트(소유자)가 빠졌는가. Windows처럼 실행 비트가 없는 파일 시스템에서는 늘 false다. */
     static boolean missingExecutable(Path path, SiteFile expected) {
         if (!expected.executable() || !posix(path)) {
             return false;

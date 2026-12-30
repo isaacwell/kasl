@@ -21,6 +21,15 @@ export function scrollKey(location: { key: string; pathname: string; search: str
   return `${location.key} ${location.pathname}${location.search}`;
 }
 
+/**
+ * 이 문서를 연 방법이 앞에서 보던 위치를 되살릴 방법인지: 새로 고침과 뒤로·앞으로 가기만이다. 주소를 다시 입력하거나 링크로 새로 열면
+ * 맨 위에서 시작한다. 여는 방법을 알 수 없는 브라우저에서는 되살린다.
+ */
+export function restoresScroll(): boolean {
+  const [entry] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  return entry === undefined || entry.type === 'reload' || entry.type === 'back_forward';
+}
+
 export function createScrollMemory(): ScrollMemory {
   let positions: Record<string, number> | undefined;
 

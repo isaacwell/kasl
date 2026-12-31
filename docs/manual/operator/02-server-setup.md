@@ -250,7 +250,7 @@ AWS 방화벽(Lightsail 방화벽 또는 EC2 보안 그룹)은 WireGuard UDP 포
    WireGuard 서버 공개 키: <공개 키>
    ```
 
-   이 파일이 없으면 시작 스크립트가 끝까지 실행되지 않은 것입니다. `sudo cat /root/kasl-user-data-error.txt`로 이유를 확인합니다. 두 파일이 모두 없으면 아직 실행 중이거나 스크립트가 실행되지 않은 것이므로 `sudo tail /var/log/cloud-init-output.log`를 확인합니다.
+   시작 스크립트는 이 파일을 마지막에 만듭니다. 이 파일이 없으면 끝까지 실행되지 않은 것입니다. `cloud-init status`로는 판단하지 않습니다. 스크립트가 실패한 서버도 재부팅하면 `done`으로 바뀝니다. `sudo cat /root/kasl-user-data-error.txt`로 이유를 확인합니다. 두 파일이 모두 없으면 아직 실행 중이거나 스크립트가 실행되지 않은 것이므로 `sudo tail /var/log/cloud-init-output.log`를 확인합니다.
 
 3. 자기 계정의 sudo 비밀번호를 정합니다(예: 계정이 `kim`이면). 자기만 아는 값으로 하고 다른 운영자에게 알리지 않습니다. SSH 로그인에는 사용하지 않고 root 작업에만 사용합니다.
 
@@ -299,7 +299,7 @@ AWS 방화벽(Lightsail 방화벽 또는 EC2 보안 그룹)은 WireGuard UDP 포
    sudo reboot
    ```
 
-4. **다시 접속해 업그레이드합니다.**
+4. **다시 접속해 업그레이드합니다.** 메모리 4GB 서버에서 14분쯤 걸립니다(3번의 갱신과 재부팅 제외).
 
    ```
    sudo do-release-upgrade
@@ -329,7 +329,7 @@ AWS 방화벽(Lightsail 방화벽 또는 EC2 보안 그룹)은 WireGuard UDP 포
    systemctl --failed
    ```
 
-   버전이 `Ubuntu 26.04`로 시작하고, Podman의 `Candidate`가 5 이상이고, WireGuard 포트가 업그레이드 전과 같고, 방화벽 규칙이 표시되고, `UID_MAX`와 `GID_MAX`가 `19999`이고, `ubuntu.com`의 주소가 표시되고, 실패한 서비스가 `0 loaded units listed`이면 정상입니다. 브라우저 SSH로도 들어가지는지 확인하고 4절로 넘어갑니다.
+   버전이 `Ubuntu 26.04`로 시작하고, Podman의 `Candidate`가 5 이상이고, WireGuard 포트가 업그레이드 전과 같고, 방화벽 규칙이 표시되고, `UID_MAX`와 `GID_MAX`가 `19999`이고, `ubuntu.com`의 주소가 표시되고, 실패한 서비스가 `0 loaded units listed`이면 정상입니다. 브라우저 SSH로도 접속되는지 **반드시** 확인하고 4절로 넘어갑니다. AWS가 Ubuntu 26.04의 브라우저 SSH를 지원한다고 명시한 문서를 찾지 못했기 때문입니다.
 
 **접속이 끊겼을 때**: 업그레이드는 서버의 `screen` 안에서 실행되므로 접속이 끊겨도 계속됩니다. 다시 접속해 아래 명령으로 같은 화면에 연결합니다. `do-release-upgrade`를 다시 실행하지 않습니다. 업그레이드 중에는 `Please install all available updates…`라며 거부합니다.
 
@@ -350,9 +350,14 @@ WireGuard의 키와 주소가 같으므로 운영자 PC의 설정은 변경하�
 
 출처: [Ubuntu Server: Upgrade your release](https://ubuntu.com/server/docs/how-to/software/upgrade-your-release/), [Lightsail: Create an instance from a snapshot](https://docs.aws.amazon.com/lightsail/latest/userguide/lightsail-how-to-create-instance-from-snapshot.html)
 
-> **주의**: 실제 Lightsail 서버에서는 업그레이드해 보지 않았습니다. 개발 환경의 Ubuntu 24.04 컨테이너에서 시작 스크립트를 실행한 뒤 26.04로 업그레이드해, 운영자 계정과 WireGuard, 방화벽, SSH 설정이 유지되는 것만 확인했습니다. 재시작한 뒤 이름 풀이 서비스(`systemd-resolved`)가 컨테이너에서 시작되지 않았는데, 컨테이너의 제한 때문인지는 확인하지 못했습니다. 커널과 부팅, 브라우저 SSH도 확인하지 못했으므로 검증용 서버에서 먼저 해 봅니다.
+**확인한 범위**
 
-<!-- 확인 필요: 실제 Lightsail에서 업그레이드한 뒤 부팅되는지, 브라우저 SSH와 그 CA 파일(/etc/ssh/lightsail_instance_ca.pub)이 유지되는지, 표시되는 질문의 목록과 걸리는 시간, 스냅샷으로 만든 서버의 SSH 호스트 키가 변경되는지. 1022번 질문은 업그레이드 도구의 소스로만 확인했다 -->
+- 실제 Lightsail 서버(메모리 4GB, 24.04.5 → 26.04.1): KASL을 설치하지 않은 서버를 질문이 표시되지 않는 방식으로 업그레이드했습니다. 약 14분이 걸렸고, 재부팅한 뒤 실패한 서비스는 0개였습니다. `/etc/ssh/sshd_config`는 질문 없이 기존 파일이 유지되었고, 브라우저 SSH의 인증서 CA 파일과 접속도 그대로였습니다.
+- 개발 환경의 컨테이너: 시작 스크립트를 실행한 24.04를 업그레이드해 운영자 계정과 WireGuard, 방화벽, SSH 설정이 유지되는 것을 확인했습니다.
+
+> **주의**: 시작 스크립트나 KASL의 서버 도구를 설치한 실제 서버의 업그레이드는 아직 확인하지 않았습니다. 위 표의 질문도 실제 서버의 화면으로 확인하지 않았습니다. 검증용 서버에서 먼저 해 봅니다.
+
+<!-- 확인 필요: 시작 스크립트를 실행한 실제 Lightsail의 업그레이드(WireGuard와 방화벽 유지, 표시되는 질문의 목록), KASL을 설치한 서버의 업그레이드, 스냅샷으로 만든 서버의 SSH 호스트 키가 변경되는지. 1022번 질문은 업그레이드 도구의 소스로만 확인했다 -->
 
 ## 4. 서버 파일과 본 설정 (`server-setup`)
 
@@ -544,7 +549,7 @@ Lightsail의 비상 접속은 브라우저 SSH입니다. 본 설정은 브라우
 
 `Lightsail의 인증서 CA 파일(…)을 읽을 수 없어 브라우저 SSH의 비상 접속을 설정하지 않았습니다`라는 경고가 표시되면 비상 접속을 할 수 없는 상태입니다. 서버를 공개하지 않고 `/etc/ssh/lightsail_instance_ca.pub`이 있는지 확인합니다.
 
-<!-- 확인 필요: 재부팅한 서버와 스냅샷으로 만든 서버에 CA 파일이 유지되는 것은 실제 Lightsail(24.04)에서 확인했다. 본 설정을 적용한 뒤의 브라우저 SSH(비밀번호 입력, 접속 뒤의 화면)와 26.04로 업그레이드한 뒤의 CA 파일은 확인하지 않았다 -->
+<!-- 확인 필요: 재부팅한 서버와 스냅샷으로 만든 서버에 CA 파일이 유지되는 것은 실제 Lightsail(24.04)에서, 26.04로 업그레이드한 뒤에도 유지되고 접속되는 것은 KASL을 설치하지 않은 실제 서버에서 확인했다. 본 설정을 적용한 뒤의 브라우저 SSH(비밀번호 입력, 접속 뒤의 화면)는 확인하지 않았다 -->
 
 ### EC2: 비상 접속(SSM)과 `ssm-user`의 sudo
 

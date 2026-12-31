@@ -13,7 +13,7 @@ import {
   menuLink,
 } from './auth-helpers.ts';
 import { searchBox } from './picker-helpers.ts';
-import { textContrast } from './axe.ts';
+import { expectNoViolationsInThemes, textContrast } from './axe.ts';
 import { chooseOption, expectChosen, optionsOf } from './select-helpers.ts';
 
 /**
@@ -473,6 +473,27 @@ test.describe('axe 접근성 검사 (위반 0건): 감사 로그', () => {
       await expectNoViolations(page);
     });
   }
+
+  test('조건 없는 첫 쪽(50행)에서 확인 결과를 입력한 자세히 대화상자: 두 테마', async ({
+    page,
+  }) => {
+    await openForAxe(page, '/audit-logs');
+    await present(page, 'main table tbody tr:nth-child(40)');
+    await page
+      .locator('main table tbody tr')
+      .filter({ hasText: '로그인' })
+      .first()
+      .locator('button')
+      .click();
+    await page.locator('[role="menuitem"]').first().click();
+    await present(page, '[role="dialog"] input[name="kasl-audit-check-verdict"]');
+    const dialog = page.locator('[role="dialog"]');
+    await dialog.locator('input[name="kasl-audit-check-verdict"]').first().check();
+    await dialog.locator('textarea').first().fill('담당자에게 확인했습니다.');
+    await dialog.locator('input[type="checkbox"]').first().check();
+
+    await expectNoViolationsInThemes(page);
+  });
 
   for (const [name, path, ready] of [
     ['목록', '/audit-logs', 'main table tbody tr'],

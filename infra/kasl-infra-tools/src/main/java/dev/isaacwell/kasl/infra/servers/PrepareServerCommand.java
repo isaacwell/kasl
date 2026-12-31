@@ -180,6 +180,7 @@ public final class PrepareServerCommand implements Command {
     private static GuideText done(String alias, Map<String, String> values) {
         String port = ServersConf.get(values, StartScript.PORT);
         String number = ServersConf.get(values, StartScript.NUMBER);
+        boolean otp = StartScript.Login.of(ServersConf.get(values, StartScript.SSH_KEY)) == StartScript.Login.OTP;
         return new GuideText().line("시작 스크립트를 만들었습니다.")
                 .blank()
                 .item("시작 스크립트", StartScript.display(alias))
@@ -191,9 +192,13 @@ public final class PrepareServerCommand implements Command {
                 .text("1. 클라우드에서 Ubuntu 26.04(x86_64) 서버를 만들 때 이 파일의 내용을 모두 시작 스크립트(user data)에 입력합니다."
                         + " 26.04를 선택할 수 없으면 24.04로 만들고 서버 도구를 설치하기 전에 26.04로 업그레이드합니다.")
                 .text("2. 서버의 WireGuard 공개 키를 이 PC에 등록하고 접속되는지 확인합니다."
-                        + (StartScript.Login.of(ServersConf.get(values, StartScript.SSH_KEY)) == StartScript.Login.OTP
+                        + (otp
                                 ? " OTP는 서버 도구를 처음 설치할 때 등록합니다. 휴대폰에 인증 앱을 설치해 두세요."
-                                : ""))
+                                : "")
+                        + " 이 PC에 SSH 키가 여러 개여서 Too many authentication failures가 표시되면 ~/.ssh/config에 다음을 추가합니다.")
+                .command("Host 10.88." + number + ".1")
+                .command("    IdentityFile ~/.ssh/" + (otp ? "id_ed25519" : "id_ed25519_sk"))
+                .command("    IdentitiesOnly yes")
                 .text("3. 서버 파일을 만듭니다. 여기서 답한 서버 번호, 계정, 포트를 이어서 사용합니다.")
                 .command("./kasl ops add server " + alias);
     }

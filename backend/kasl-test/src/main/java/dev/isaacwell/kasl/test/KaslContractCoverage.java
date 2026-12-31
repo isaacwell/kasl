@@ -41,6 +41,9 @@ import org.springframework.util.ClassUtils;
  * {@link AdvertisementRecordContractTest}의 하위 클래스도 된다. 둘 다 없으면 실패한다. 하위 클래스의 {@code sourceKey()}로 맞춘다.
  * <li>회원이 편집기로 쓰는 본문({@code withMemberBody}를 붙인 {@link FileOwnerType} 빈): 정화한 본문만 저장하고 내보내는지는
  * {@link MemberBodyContractTest}의 하위 클래스가 확인한다. 하위 클래스가 없으면 실패한다. 하위 클래스의 {@code ownerType()}으로 맞춘다.
+ * <li>비회원에게 공개하는 회원 글(위의 본문 가운데 같은 이름의 {@code ReportTarget}이 {@code ContentVisibility.publicContent()}인 것): 글을 숨기는 모든
+ * 경로가 이미지 주소까지 차단하는지는 {@link MemberPublicContentContractTest}의 하위 클래스가 확인한다. 하위 클래스가 없으면 실패한다. 하위 클래스의
+ * {@code ownerType()}으로 맞춘다.
  * <li>개인정보 노출 점검에 글을 내주는 종류({@link ExposureSource} 빈): 숨긴 글의 자리에 숨긴 사실만 남기고 내용을 내보내지 않는지는
  * {@link ExposureHiddenContractTest}의 하위 클래스가 확인한다. 하위 클래스가 없으면 실패한다.
  * <li>정보주체의 종류({@link DataSubjectKind} 빈): 기록을 맞게 찾고 세고 파기를 알리는지는 {@link DataSubjectKindContractTest}의 하위 클래스가 확인한다. 하위
@@ -75,6 +78,11 @@ public final class KaslContractCoverage {
                 : Map.of();
         Map<String, String> tradeRecords = siteTradeRecords(context);
         Map<String, String> memberBodies = siteMemberBodies(context);
+        Map<String, String> publicBodies = new TreeMap<>(memberBodies);
+        publicBodies.keySet()
+                .retainAll(ClassUtils.isPresent(REPORT_TARGET, context.getClassLoader())
+                        ? ModerationTargets.publicTypes(context)
+                        : Set.of());
         Map<String, String> exposures = siteExposureSources(context);
         Map<String, String> subjects = siteDataSubjectKinds(context);
         Map<String, String> signedCalls = siteInboundCalls(context, false);
@@ -118,11 +126,12 @@ public final class KaslContractCoverage {
         Set<String> subjectContracts = new LinkedHashSet<>();
         Set<String> exposureContracts = new LinkedHashSet<>();
         Set<String> bodyContracts = new LinkedHashSet<>();
+        Set<String> publicContracts = new LinkedHashSet<>();
         Set<String> tradeContracts = new LinkedHashSet<>();
         Set<String> advertisementContracts = new LinkedHashSet<>();
         Set<String> holdContracts = new LinkedHashSet<>();
         Set<String> reportContracts = new LinkedHashSet<>();
-        for (Class<?> found : contractClasses(context, packages)) {
+        for (Class<?> found : contractClasses(context, packages, !publicBodies.isEmpty())) {
             Object instance = new SpringObjenesis().newInstance(found);
             if (instance instanceof HoldSnapshotContractTest hold) {
                 holdContracts.add(hold.targetType());
@@ -135,6 +144,9 @@ public final class KaslContractCoverage {
             }
             if (instance instanceof MemberBodyContractTest body) {
                 bodyContracts.add(body.ownerType());
+            }
+            if (!publicBodies.isEmpty() && instance instanceof MemberPublicContentContractTest content) {
+                publicContracts.add(content.ownerType());
             }
             if (instance instanceof ExposureHiddenContractTest exposure) {
                 exposureContracts.add(exposure.targetType());
@@ -156,6 +168,7 @@ public final class KaslContractCoverage {
         problems.addAll(tradeProblems(tradeRecords, recordsWithoutBuyer(context), tradeContracts,
                 advertisementContracts));
         problems.addAll(memberBodyProblems(memberBodies, bodyContracts));
+        problems.addAll(publicContentProblems(publicBodies, publicContracts));
         problems.addAll(exposureProblems(exposures, exposureContracts));
         problems.addAll(subjectProblems(subjects, subjectContracts));
         problems.addAll(inboundProblems(signedCalls, signedContracts, InboundCallContractTest.class));
@@ -282,6 +295,27 @@ public final class KaslContractCoverage {
                 problems.add("회원이 쓰는 본문 '" + type + "'(" + owner
                         + ")의 계약 테스트가 없습니다: MemberBodyContractTest를 상속하고 ownerType()이 '" + type
                         + "'을 돌려주는 테스트를 사이트 패키지 아래에 두세요");
+            }
+        });
+        return problems;
+    }
+
+    /**
+     * 계약 테스트가 없는 공개 회원 글을 설명하는 문장들.
+     *
+     * @param publicBodies
+     *            계약 테스트가 있어야 할 소유자 종류: 이름 → 선언한 클래스
+     * @param publicContracts
+     *            찾은 {@link MemberPublicContentContractTest} 하위 클래스의 종류 이름
+     */
+    static List<String> publicContentProblems(Map<String, String> publicBodies, Set<String> publicContracts) {
+        List<String> problems = new ArrayList<>();
+        new TreeMap<>(publicBodies).forEach((type, owner) -> {
+            if (!publicContracts.contains(type)) {
+                problems.add("비회원에게 공개하는 회원 글 '" + type + "'(" + owner
+                        + ")의 계약 테스트가 없습니다: 숨긴 글의 이미지 주소가 차단되는지 확인해야 합니다. MemberPublicContentContractTest를 상속하고 ownerType()이 '"
+                        + type + "'을 돌려주는 테스트를 사이트 패키지 아래에 두세요. 회원만 열람하는 글이면 ReportTarget의 visibility()를 "
+                        + "ContentVisibility.membersOnly(…)로 선언하세요");
             }
         });
         return problems;
@@ -432,7 +466,8 @@ public final class KaslContractCoverage {
     }
 
     /** 사이트 패키지 아래의 계약 테스트의 하위 클래스(추상이 아닌 것). */
-    private static List<Class<?>> contractClasses(ApplicationContext context, Set<String> packages) {
+    private static List<Class<?>> contractClasses(ApplicationContext context, Set<String> packages,
+            boolean publicContent) {
         ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false,
                 context.getEnvironment());
         scanner.setResourceLoader(context);
@@ -441,6 +476,10 @@ public final class KaslContractCoverage {
         scanner.addIncludeFilter(new AssignableTypeFilter(TradeRecordContractTest.class));
         scanner.addIncludeFilter(new AssignableTypeFilter(AdvertisementRecordContractTest.class));
         scanner.addIncludeFilter(new AssignableTypeFilter(MemberBodyContractTest.class));
+        if (publicContent) {
+            // 회원 모듈의 타입을 사용하는 계약이라, 회원 모듈이 없는 사이트에서는 읽지 않는다
+            scanner.addIncludeFilter(new AssignableTypeFilter(MemberPublicContentContractTest.class));
+        }
         scanner.addIncludeFilter(new AssignableTypeFilter(ExposureHiddenContractTest.class));
         scanner.addIncludeFilter(new AssignableTypeFilter(DataSubjectKindContractTest.class));
         scanner.addIncludeFilter(new AssignableTypeFilter(InboundCallContractTest.class));
@@ -476,6 +515,19 @@ public final class KaslContractCoverage {
                         .getName();
                 if (!owner.startsWith(FRAMEWORK_PACKAGE) && target.editPolicy() instanceof ReportEditPolicy.Guarded) {
                     found.put(target.type(), owner);
+                }
+            }
+            return found;
+        }
+
+        /** 비회원에게 공개하는 신고 대상의 종류. */
+        static Set<String> publicTypes(ApplicationContext context) {
+            Set<String> found = new LinkedHashSet<>();
+            for (ReportTarget target : context.getBeansOfType(ReportTarget.class)
+                    .values()) {
+                if (!target.visibility()
+                        .membersOnly()) {
+                    found.add(target.type());
                 }
             }
             return found;

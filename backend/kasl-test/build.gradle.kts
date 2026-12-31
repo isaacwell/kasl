@@ -19,6 +19,8 @@ dependencies {
     implementation("org.jsoup:jsoup")
     // 시작 계약 테스트가 사이트의 신고 대상에 계약 테스트가 있는지 본다(KaslContractCoverage). 신고 모듈이 없는 사이트에서는 그 부분을 읽지 않는다.
     compileOnly(project(":kasl-moderation"))
+    // 비회원에게 공개하는 회원 글의 계약 테스트(MemberPublicContentContractTest)가 탈퇴와 보호자 동의의 처리를 호출한다. 회원 모듈이 없는 사이트는 읽지 않는다.
+    compileOnly(project(":kasl-member"))
 }
 
 // 테스트 때만 쓰는 모듈이라 의존성이 사이트의 실행 jar에 들어가지 않는다: 고지에 실을 원문이 필요 없다

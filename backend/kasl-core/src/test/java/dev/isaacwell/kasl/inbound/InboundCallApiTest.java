@@ -1,5 +1,10 @@
 package dev.isaacwell.kasl.inbound;
 
+import org.slf4j.LoggerFactory;
+import org.junit.jupiter.api.AfterEach;
+import dev.isaacwell.kasl.inbound.internal.InboundCallFilter;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.Level;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -678,6 +683,19 @@ class InboundCallApiTest {
     @Nested
     @DisplayName("기록과 알림 테스트")
     class LogTest {
+
+        private final Logger filterLogger = (Logger) LoggerFactory.getLogger(InboundCallFilter.class);
+
+        /** 같은 JVM의 다른 테스트가 로그 수준을 변경했을 수 있어, 처리 기록이 나오는 수준을 직접 지정한다. */
+        @BeforeEach
+        void enableInfo() {
+            filterLogger.setLevel(Level.INFO);
+        }
+
+        @AfterEach
+        void restoreLevel() {
+            filterLogger.setLevel(null);
+        }
 
         @Test
         @DisplayName("처리, 거부, 실패의 로그와 응답에 본문과 비밀 값이 없다")

@@ -21,8 +21,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
 /**
- * 단일 페이지형 기능의 처음 내용 견본({@code docs/recipes/page.md} "처음 내용 등록하기"). 사이트에서는 아래 {@code ExamplePageInitialContent}를 기능 패키지에
- * {@code @Component}로 둔다. 데모 사이트는 저장하지 않은 페이지의 404도 보여 주므로 테스트에서만 등록한다.
+ * 배포 직후부터 공개할 처음 내용({@code docs/recipes/page.md} "처음 내용 등록하기"). 아래 {@code ExamplePageInitialContent}를 기능 패키지에
+ * {@code @Component}로 두면 앱이 시작할 때 등록한다. 지금은 이 테스트에서만 등록한다.
  */
 @KaslIntegrationTest(classes = DemoApplication.class)
 @Import(ExamplePageInitialContentTest.Registration.class)

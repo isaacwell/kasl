@@ -33,8 +33,10 @@ public class MemberUploadRepository {
 
     /** 회원이 쓴 용량(바이트). */
     public long usedBytes(long memberId) {
-        return jdbcClient.sql("SELECT COALESCE(sum(size_bytes), 0) FROM kasl.member_upload "
-                + "WHERE member_id = :memberId AND account IS NULL")
+        return jdbcClient.sql("""
+                SELECT COALESCE(sum(size_bytes), 0) FROM kasl.member_upload
+                 WHERE member_id = :memberId AND account IS NULL
+                """)
                 .param("memberId", memberId)
                 .query(Long.class)
                 .single();

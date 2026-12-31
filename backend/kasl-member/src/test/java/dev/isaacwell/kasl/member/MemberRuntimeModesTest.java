@@ -169,7 +169,7 @@ class MemberRuntimeModesTest {
         }
 
         @Test
-        @DisplayName("스케줄러를 켠 앱에는 회원 모듈의 예약 작업 일곱과 예약 정지, 신고 모듈(kasl-moderation)의 정리 작업, 기관 요청의 매시 작업, 잠가 둔 삭제의 매일 점검이 정해진 시각으로 등록된다")
+        @DisplayName("스케줄러를 켠 앱에는 회원 모듈의 예약 작업 일곱과 예약 정지, 신고 모듈(kasl-moderation)의 정리 작업과 즉시 숨김 알림, 기관 요청의 매시 작업, 잠가 둔 삭제의 매일 점검이 정해진 시각으로 등록된다")
         void scheduling_enabled_registersMemberCronTasks() {
             // Given
             String[] expected = {"runPurgeExpired 0 17 * * * *", "runPurgeUnprocessedApprovals 0 20 3 * * *",
@@ -177,7 +177,7 @@ class MemberRuntimeModesTest {
                     "runPurge 0 40 * * * *", "runFinishMissedDeletions 0 50 4 * * *",
                     "runSendResetNotices 0 */5 * * * *", "runSendGuardianNotices 0 */5 * * * *",
                     "runPurgeGuardianRequired 0 50 * * * *", "runApply 0 7 * * * *",
-                    "runLegalRequests 0 45 * * * *"};
+                    "runLegalRequests 0 45 * * * *", "sendAutoBlockAlerts 40 */5 * * * *"};
 
             // When
             List<String> tasks = memberCronTasks();

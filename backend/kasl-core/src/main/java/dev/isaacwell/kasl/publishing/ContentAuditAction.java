@@ -35,7 +35,10 @@ public enum ContentAuditAction implements AuditActionType {
     PURGE_HOLD("content.purge-hold"),
 
     /** 번역 글(임시)을 만들었다 ("번역 만들기"). */
-    TRANSLATE("content.translate");
+    TRANSLATE("content.translate"),
+
+    /** 앱을 시작할 때 저장한 적이 없는 페이지의 처음 내용을 등록했다({@link InitialContent}). */
+    INITIAL("content.initial");
 
     private final String code;
 

@@ -385,6 +385,9 @@ final class TermsTemplates {
         if (PolicyTemplates.enabled(facts, PolicyTemplates.MEMBER_UPLOAD)) {
             posts.add("upload");
         }
+        if (PolicyTemplates.enabled(facts, PolicyTemplates.MEMBER_UPLOAD_DOCUMENTS)) {
+            posts.add("upload-document");
+        }
         String kinds = names("definitions.post-kind.", posts);
         article("definitions").items(withSales(List.of(message("definitions.item.member"),
                 message("definitions.item.account"), message("definitions.item.post", kinds),
@@ -434,6 +437,9 @@ final class TermsTemplates {
         }
         if (PolicyTemplates.enabled(facts, PolicyTemplates.MEMBER_UPLOAD)) {
             features.add("upload");
+        }
+        if (PolicyTemplates.enabled(facts, PolicyTemplates.MEMBER_UPLOAD_DOCUMENTS)) {
+            features.add("upload-document");
         }
         return names("service.feature.", features);
     }

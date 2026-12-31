@@ -25,7 +25,7 @@ import { MoveToTrashDialog } from '../content/edit.tsx';
 import { useReorderSave } from '../content/reorder.ts';
 import { useNotify } from '../Notice.tsx';
 import { EmptyState, ErrorState, PageHeader, WhenSettled } from '../parts.tsx';
-import { ReorderList } from '../ReorderList.tsx';
+import { ReorderList } from '../../ui/ReorderList.tsx';
 import { StatusBadge, type Tone } from '../StatusBadge.tsx';
 import {
   POPUP_ZONE_ITEMS_URL,

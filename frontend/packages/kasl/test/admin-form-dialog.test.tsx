@@ -181,7 +181,7 @@ describe('공개된 부품으로 만든 수정 대화상자', () => {
     await open();
     fireEvent.click(await screen.findByRole('button', { name: '수채화 수정' }));
     fireEvent.change(nameField(), { target: { value: '유화' } });
-    server.courses = [{ id: 1, name: '판화', version: 2 }];
+    server.courses = [{ id: 1, name: '도예', version: 2 }];
     fireEvent.submit(nameField().closest('form')!);
 
     const reload = await within(dialog()).findByRole('button', {
@@ -189,17 +189,17 @@ describe('공개된 부품으로 만든 수정 대화상자', () => {
     });
     expect(nameField().value).toBe('유화');
     // 누르기 직전에 한 번 더 바뀌었다: 화면이 받아 둔 버전이 아니라 다시 받은 내용을 쓴다
-    server.courses = [{ id: 1, name: '목판화', version: 3 }];
+    server.courses = [{ id: 1, name: '목도예', version: 3 }];
     fireEvent.click(reload);
     await waitFor(() => {
-      expect(nameField().value).toBe('목판화');
+      expect(nameField().value).toBe('목도예');
     });
     // 새로 만든 대화상자의 첫 입력란에 있고 뒤의 본문으로 가지 않는다
     expect(document.activeElement).toBe(nameField());
 
-    fireEvent.change(nameField(), { target: { value: '동판화' } });
+    fireEvent.change(nameField(), { target: { value: '동도예' } });
     fireEvent.submit(nameField().closest('form')!);
-    expect(await screen.findByRole('button', { name: '동판화 수정' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: '동도예 수정' })).toBeDefined();
     expect(server.sent.map((sent) => sent.version)).toEqual([1, 3]);
   });
 });
@@ -247,7 +247,7 @@ describe('useReloadLatest', () => {
       );
     }
     await open(Page);
-    server.courses = [{ id: 1, name: '판화', version: 2 }];
+    server.courses = [{ id: 1, name: '도예', version: 2 }];
     fireEvent.click(screen.getByRole('button', { name: '다시' }));
 
     await waitFor(() => {

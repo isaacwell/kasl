@@ -126,6 +126,8 @@ JEUS, WebLogic, WebSphere 같은 WAS에 war로 올리는 배포는 지원하지 
 | `kasl.security.previous-master-keys.<라벨>` | 변경하기 전의 마스터 키(라벨은 소문자와 숫자). 앱이 그 키로 암호화한 값을 지금 키로 다시 암호화하고, 끝나면 삭제해도 된다고 운영 알림으로 알립니다. 그 키로 암호화한 값이 남아 있는데 없으면 운영 환경에서 앱이 시작하지 않습니다 | (변경한 뒤) |
 | `kasl.security.rate-limit.callers.<이름>.secret` | 공개 API의 횟수를 따로 집계하는 서버 호출자의 비밀 값, 32자 이상([다른 서버에서 공개 API 호출하기](../recipes/public-api-clients.md)) | ●(호출자를 등록한 사이트) |
 | `kasl.security.rate-limit.callers.<이름>.previous-secret` | 교체하는 동안 함께 허용할 이전 값 | (교체하는 동안) |
+| `kasl.inbound.callers.<이름>.secret` | 사이트를 호출하는 외부 서버를 확인하는 비밀 값, 32자 이상(업체가 발급한 값이면 16자 이상)([외부 서버가 보내는 요청 받기](../recipes/inbound-calls.md)) | ●(비밀 값으로 확인하는 호출자가 있는 사이트) |
+| `kasl.inbound.callers.<이름>.previous-secret` | 교체하는 동안 함께 허용할 이전 값 | (교체하는 동안) |
 | `kasl.media.signing-key` | 비공개 파일의 서명된 임시 주소 키, 32자 이상 | ● |
 | `kasl.cache-purge.cloudflare.api-token` | 캐시 퍼지 권한만 가진 토큰(`provider=cloudflare`일 때) | ● |
 | `spring.mail.username`, `spring.mail.password` | SMTP 자격 증명(발송 권한만) | ● |

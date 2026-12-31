@@ -4,8 +4,10 @@ import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.legal.LegalProperties;
 import dev.isaacwell.kasl.legal.RetentionChoices;
 import dev.isaacwell.kasl.legal.RetentionSettingSource;
+import dev.isaacwell.kasl.legal.SalesLookup;
 import dev.isaacwell.kasl.legal.SiteLegalProfiles;
 import dev.isaacwell.kasl.autoconfigure.internal.OnAppModeCondition;
+import dev.isaacwell.kasl.legal.internal.DeclaredSales;
 import dev.isaacwell.kasl.legal.internal.LegalProfileController;
 import dev.isaacwell.kasl.legal.internal.LegalProfileRecorder;
 import dev.isaacwell.kasl.legal.internal.LegalReviewAlertType;
@@ -53,6 +55,13 @@ class KaslLegalAutoConfiguration {
     @Bean
     SiteLegalProfiles siteLegalProfiles(LegalProperties properties) {
         return new SiteLegalProfiles(properties.profile());
+    }
+
+    /** 사이트의 코드가 조회하는 판매 선언. */
+    @Bean
+    SalesLookup salesLookup(SiteLegalProfiles profiles) {
+        return new DeclaredSales(profiles.current()
+                .sales());
     }
 
     /**

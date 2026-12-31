@@ -307,6 +307,13 @@ export const koMember = {
   'kasl.member.me.withdraw.content.keepNotice':
     '남긴 글과 댓글은 작성자 정보가 삭제되어, 나중에 삭제를 요청하셔도 본인이 작성한 것인지 확인할 수 없습니다. 삭제하고 싶은 것이 있으면 탈퇴하기 전에 직접 삭제하거나 "모두 삭제합니다"를 선택해 주세요. 탈퇴한 뒤에 남긴 글이나 댓글의 삭제를 원하시면 개인정보 처리방침의 연락처로 요청해 주세요. 담당자가 내용을 보고 판단해 알려 드립니다.',
   'kasl.member.me.withdraw.content.delete': '모두 삭제합니다',
+  'kasl.member.me.withdraw.content.deleteExcept': '아래에 안내한 것을 제외하고 모두 삭제합니다',
+  'kasl.member.me.withdraw.kept.title':
+    '아래의 내용은 위의 선택과 관계없이 남습니다. 작성자 정보는 삭제됩니다.',
+  'kasl.member.me.withdraw.kept.item': '{name} {count}건: {text}',
+  'kasl.member.me.withdraw.notices.failed':
+    '탈퇴한 뒤에도 남는 내용이 있는지 확인하지 못했습니다. 다시 확인하거나 잠시 뒤에 탈퇴해 주세요.',
+  'kasl.member.me.withdraw.notices.retry': '남는 내용 다시 확인',
   'kasl.member.me.withdraw.submit': '탈퇴하기',
   // 보류 중의 탈퇴도 같은 문구다
   'kasl.member.me.withdraw.confirm.title': '정말 탈퇴할까요?',
@@ -314,6 +321,8 @@ export const koMember = {
   'kasl.member.me.withdraw.confirm.keep':
     '내가 작성한 글과 댓글은 남기고 작성자 정보만 삭제합니다.',
   'kasl.member.me.withdraw.confirm.delete': '내가 작성한 글과 댓글도 모두 삭제합니다.',
+  'kasl.member.me.withdraw.confirm.deleteExcept':
+    '내가 작성한 글과 댓글도 아래에 안내한 것을 제외하고 모두 삭제합니다.',
   'kasl.member.me.withdraw.confirm.code':
     '다음 단계에서 {email} 주소로 받은 인증 코드를 입력하면 탈퇴됩니다.',
   'kasl.member.me.withdraw.checkStep': '인증 코드를 입력하면 탈퇴됩니다',
@@ -550,6 +559,57 @@ export const koMember = {
   'kasl.member.body.loadFailed.help':
     '인터넷 연결을 확인하고 [편집기 다시 불러오기]를 눌러 주세요. 계속되면 다른 입력란의 내용을 복사해 둔 뒤 이 화면을 새로 고쳐 주세요.',
   'kasl.member.body.reload': '편집기 다시 불러오기',
+  'kasl.member.image.loading': '이미지 입력란을 불러오는 중입니다.',
+  'kasl.member.image.notReady':
+    '이미지 입력란을 아직 불러오지 못했습니다. 입력란이 나타난 뒤 다시 저장해 주세요.',
+  'kasl.member.image.loadFailed': '이미지 입력란을 불러오지 못했습니다.',
+  'kasl.member.image.loadFailed.help':
+    '인터넷 연결을 확인하고 [이미지 입력란 다시 불러오기]를 눌러 주세요.',
+  'kasl.member.image.reload': '이미지 입력란 다시 불러오기',
+  'kasl.member.image.unavailable': '지금은 이 사이트에 이미지를 업로드할 수 없습니다.',
+  'kasl.member.image.required': '이미지를 선택해 업로드해 주세요.',
+  'kasl.member.image.busy': '이미지를 업로드하는 중입니다. 업로드가 끝난 뒤 다시 저장해 주세요.',
+  'kasl.member.document.loading': '업로드할 수 있는 문서의 형식과 용량을 확인하는 중입니다.',
+  'kasl.member.document.loadFailed': '업로드할 수 있는 문서의 형식과 용량을 확인하지 못했습니다.',
+  'kasl.member.document.reload': '다시 확인하기',
+  'kasl.member.document.disabled': '이 사이트는 회원의 문서 업로드를 받지 않습니다.',
+  'kasl.member.document.choose': '{label} 선택',
+  'kasl.member.document.help':
+    '한 번에 하나씩 업로드합니다. 형식은 {formats}, 문서 하나의 크기는 {limit} 이하입니다.',
+  'kasl.member.document.remaining': '남은 용량: {remaining}(전체 {quota})',
+  'kasl.member.document.personalData':
+    '문서에 주민등록번호, 계좌번호, 연락처 같은 개인정보가 들어 있지 않은지 확인해 주세요. 업로드한 문서의 내용은 자동으로 검사하지 않습니다.',
+  'kasl.member.document.metadata':
+    '문서 파일의 속성에는 작성자 이름이나 회사 이름이 저장되어 있을 수 있고, 다운로드한 사람이 볼 수 있습니다. 문서에 남아 있는 수정 기록과 메모도 함께 확인해 주세요.',
+  'kasl.member.document.accessible':
+    '문서의 핵심 내용은 본문에도 입력해 주세요. 문서를 열 수 없는 사람도 내용을 알 수 있어야 합니다. 종이를 스캔한 PDF는 글자가 이미지로 저장되어 화면 낭독기로 읽을 수 없습니다.',
+  'kasl.member.document.uploading': '{name}을(를) 업로드하고 보안 검사를 하는 중입니다.',
+  'kasl.member.document.uploaded': '{name}을(를) 업로드했습니다.',
+  'kasl.member.document.cancel': '업로드 취소',
+  'kasl.member.document.cancelled': '업로드를 취소했습니다.',
+  'kasl.member.document.list': '{label} 목록',
+  'kasl.member.document.remove': '{name} 제외',
+  'kasl.member.document.removed': '{name}을(를) 목록에서 제외했습니다. 저장하면 반영됩니다.',
+  'kasl.member.document.full':
+    '문서는 {max}개까지 첨부할 수 있습니다. 다른 문서를 첨부하려면 목록에서 하나를 제외해 주세요.',
+  'kasl.member.document.error.empty':
+    '{name}은(는) 내용이 없는 파일입니다. 다른 파일을 선택해 주세요.',
+  'kasl.member.document.error.unsupported':
+    '{name}은(는) 받지 않는 형식이거나 확장자와 내용이 다른 파일입니다. {formats} 파일을 선택해 주세요.',
+  'kasl.member.document.error.tooLarge':
+    '{name}이(가) 너무 큽니다. {limit} 이하의 파일을 선택해 주세요.',
+  'kasl.member.document.error.blocked':
+    '{name}은(는) 보안 검사에서 차단되어 업로드하지 않았습니다.',
+  'kasl.member.document.error.scanUnavailable':
+    '보안 검사를 할 수 없어 {name}을(를) 업로드하지 않았습니다. 잠시 뒤 다시 시도해 주세요.',
+  'kasl.member.document.error.unscannable':
+    '{name}은(는) 암호가 걸려 있거나 구조가 복잡해 보안 검사를 할 수 없습니다. 암호를 해제한 뒤 다시 업로드해 주세요.',
+  'kasl.member.document.error.macro':
+    '{name}에 매크로가 있어 업로드하지 않았습니다. 매크로를 삭제하고 저장한 뒤 다시 업로드해 주세요.',
+  'kasl.member.document.error.quota':
+    '업로드할 수 있는 총 용량을 넘어 {name}을(를) 업로드하지 않았습니다. 사용하지 않는 글의 파일을 삭제한 뒤 다시 업로드해 주세요.',
+  'kasl.member.document.caution':
+    '회원이 첨부한 파일입니다. 업로드할 때 보안 검사를 했지만 안전을 보장하지는 않습니다. 작성자를 신뢰할 수 있을 때만 다운로드하고, 파일이 개인정보나 비밀번호를 요구하면 입력하지 마세요.',
   'kasl.member.error.under14Unavailable': '이 사이트는 만 14세 미만의 가입을 받지 않습니다.',
   'kasl.member.error.under14Invite':
     '초대 가입으로는 만 14세 미만이 가입할 수 없습니다. 사이트 관리자에게 문의해 주세요.',

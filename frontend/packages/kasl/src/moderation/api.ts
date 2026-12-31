@@ -13,8 +13,17 @@ export const REPORTS_URL = '/api/public/reports';
 /** 정식 신고·삭제요청서 접수 주소 */
 export const REPORT_FORMAL_URL = '/api/public/reports/formal';
 
+/** 종류마다 받는 신고 사유의 주소 */
+export const REPORT_OPTIONS_URL = '/api/public/reports/options';
+
 /** 연락처를 받는 신고 화면의 국외 이전 안내 주소 */
 export const REPORT_TRANSFERS_URL = '/api/public/reports/overseas-transfers';
+
+/** 이메일의 링크로 의견을 제출하는 주소(로그인 없이. 회원 게시자의 링크이면 그 회원의 로그인이 필요하다) */
+export const REPORT_OBJECTIONS_URL = '/api/public/report-objections';
+
+/** 로그인한 회원이 자신의 글에 적용된 조치에 대한 의견을 제출하는 주소 */
+export const MEMBER_REPORT_OBJECTIONS_URL = '/api/member/report-objections';
 
 /** 신고 사유 */
 export type ReportReason = Schemas['ReportRequest']['reason'];
@@ -58,12 +67,27 @@ export type ReportFormalReceipt = Schemas['ReportFormalReceipt'];
  */
 export type ReportTransfers = Schemas['ReportTransfersView'];
 
+/** 신고 화면이 표시할 것: 그 종류가 받는 신고 사유 */
+export type ReportOptions = Schemas['ReportOptionsView'];
+
+/** 이메일의 링크로 제출하는 의견. `token`은 링크의 값 */
+export type ReportObjectionRequest = Schemas['ReportObjectionRequest'];
+
+/** 로그인한 회원이 자신의 글에 대해 제출하는 의견 */
+export type ReportMemberObjectionRequest = Schemas['ReportMemberObjectionRequest'];
+
 /** 신고 공개 API */
 export interface ReportApi {
   report: (request: ReportRequest) => Promise<ReportReceipt>;
   reportFormal: (request: ReportFormalRequest) => Promise<ReportFormalReceipt>;
+  /** 그 종류가 받는 신고 사유를 읽는다 */
+  options: (targetType: string) => Promise<ReportOptions>;
   /** 국외 이전 안내를 그 언어로 읽는다 */
   transfers: (locale: string) => Promise<ReportTransfers>;
+  /** 이메일의 링크로 의견을 제출한다. 사용할 수 없는 링크이면 검증 오류(`token`), 로그인이 필요하면 422 */
+  objection: (request: ReportObjectionRequest) => Promise<void>;
+  /** 로그인한 게시자가 의견을 제출한다. 지금 제출할 수 있는 조치가 없으면 409 */
+  memberObjection: (request: ReportMemberObjectionRequest) => Promise<void>;
 }
 
 /** 신고 공개 API를 만든다. 클라이언트를 주지 않으면 코어의 기본 클라이언트(CSRF 포함)를 쓴다 */
@@ -71,7 +95,17 @@ export function createReportApi(client: ApiClient = api): ReportApi {
   return {
     report: (request) => client.post<ReportReceipt>(REPORTS_URL, request),
     reportFormal: (request) => client.post<ReportFormalReceipt>(REPORT_FORMAL_URL, request),
+    options: (targetType) =>
+      client.get<ReportOptions>(
+        `${REPORT_OPTIONS_URL}?targetType=${encodeURIComponent(targetType)}`,
+      ),
     transfers: (locale) =>
       client.get<ReportTransfers>(`${REPORT_TRANSFERS_URL}?locale=${encodeURIComponent(locale)}`),
+    objection: async (request) => {
+      await client.post<undefined>(REPORT_OBJECTIONS_URL, request);
+    },
+    memberObjection: async (request) => {
+      await client.post<undefined>(MEMBER_REPORT_OBJECTIONS_URL, request);
+    },
   };
 }

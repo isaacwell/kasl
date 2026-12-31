@@ -6,6 +6,7 @@ import dev.isaacwell.kasl.autoconfigure.internal.OnSellingSiteCondition;
 import dev.isaacwell.kasl.core.internal.ProblemResponseWriter;
 import dev.isaacwell.kasl.files.ImageSlots;
 import dev.isaacwell.kasl.i18n.KaslLocales;
+import dev.isaacwell.kasl.inbound.internal.InboundEndpoints;
 import dev.isaacwell.kasl.security.AdminPermissionEvaluator;
 import dev.isaacwell.kasl.security.ClientIpResolver;
 import dev.isaacwell.kasl.security.CsrfTokenIssuer;
@@ -97,7 +98,8 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  */
 @AutoConfiguration(after = {KaslCoreAutoConfiguration.class, KaslI18nAutoConfiguration.class,
         KaslWebAutoConfiguration.class,
-        KaslRateLimitAutoConfiguration.class}, before = {ServletWebSecurityAutoConfiguration.class,
+        KaslRateLimitAutoConfiguration.class, KaslInboundAutoConfiguration.class}, before = {
+                ServletWebSecurityAutoConfiguration.class,
                 UserDetailsServiceAutoConfiguration.class,
                 SessionAutoConfiguration.class})
 public class KaslSecurityAutoConfiguration {
@@ -436,14 +438,16 @@ public class KaslSecurityAutoConfiguration {
             ApiPathRuleFilter pathRuleFilter = new ApiPathRuleFilter(registry, member != null, problems,
                     encodedPathRejections);
             http.addFilterBefore(pathRuleFilter, CsrfFilter.class);
-            http.addFilterAfter(new PublicApiCorsFilter(cors), ApiPathRuleFilter.class);
+            // 셋 다 CSRF 검사 앞의 같은 자리에 추가한 순서대로 둔다. addFilterAfter를 이어서 사용하면 순서가 하나씩 밀려, 횟수 제한이 CSRF 검사
+            // 뒤로 가고 CSRF에서 거부한 로그인 시도를 집계하지 못한다
+            http.addFilterBefore(new PublicApiCorsFilter(cors), CsrfFilter.class);
             KaslProperties.RateLimit rateLimit = properties.security()
                     .rateLimit();
             if (rateLimit.enabled()) {
-                http.addFilterAfter(new RateLimitFilter(registry, rateLimiter, clientIpResolver,
+                http.addFilterBefore(new RateLimitFilter(registry, rateLimiter, clientIpResolver,
                         RateLimitPolicy.of("public-api", rateLimit.publicApiLimit(), rateLimit.publicApiWindow()),
                         searchPolicy(rateLimit), apiCallers, problems),
-                        PublicApiCorsFilter.class);
+                        CsrfFilter.class);
             } else if (properties.environment() == KaslEnvironment.PRODUCTION) {
                 throw new IllegalStateException("운영 환경에서는 kasl.security.rate-limit.enabled를 비활성화할 수 없습니다");
             }
@@ -483,9 +487,9 @@ public class KaslSecurityAutoConfiguration {
         SecurityStartupValidator securityStartupValidator(ObjectProvider<SecurityFilterChain> filterChains,
                 ObjectProvider<WebSecurityCustomizer> webSecurityCustomizers,
                 ObjectProvider<RequestMappingHandlerMapping> handlerMappings, PublicEndpointRegistry registry,
-                PublicWriteEndpoints publicWrites, ObjectProvider<AdminMenus> menus) {
+                PublicWriteEndpoints publicWrites, InboundEndpoints inboundCalls, ObjectProvider<AdminMenus> menus) {
             return new SecurityStartupValidator(filterChains, webSecurityCustomizers, handlerMappings, registry,
-                    publicWrites, () -> {
+                    publicWrites, inboundCalls, () -> {
                         AdminMenus found = menus.getIfAvailable();
                         return found == null ? null : found.actionsByKey();
                     });

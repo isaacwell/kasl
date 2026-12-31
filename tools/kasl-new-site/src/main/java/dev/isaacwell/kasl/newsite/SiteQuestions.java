@@ -386,8 +386,8 @@ public final class SiteQuestions {
                     .about("방문자가 여는 주소입니다. 백엔드의 Java 패키지도 이 도메인에서 만듭니다.")
                     .build(),
             SiteQuestion.of(MEDIA_DOMAIN, "media 도메인", new Input.Text("도메인, 예: media.example.or.kr", DOMAIN_MAX))
-                    .about("업로드 파일을 내주는 주소입니다. 회원이 파일을 올리는 사이트는 본 사이트의 하위 도메인이 아니라 따로 등록한 도메인(예: example-media.or.kr)을 입력합니다. "
-                            + "회원이 올린 파일이 본 사이트의 로그인 쿠키에 영향을 주지 못하게 하기 위해서이며, 하위 도메인이면 회원 업로드를 활성화할 때 앱이 시작하지 않습니다.")
+                    .about("업로드 파일을 내주는 주소입니다. 회원이 파일을 업로드하는 사이트는 본 사이트의 하위 도메인이 아니라 따로 등록한 도메인(예: example-media.or.kr)을 입력합니다. "
+                            + "회원이 업로드한 파일이 본 사이트의 로그인 쿠키에 영향을 주지 못하게 하기 위해서이며, 하위 도메인이면 회원 업로드를 활성화할 때 앱이 시작하지 않습니다.")
                     .defaultAnswer("media.{" + SITE_DOMAIN + "}")
                     .build(),
             SiteQuestion.of(ADMIN_PATH, "관리자 화면의 주소",

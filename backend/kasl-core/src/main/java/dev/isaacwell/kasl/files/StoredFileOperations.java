@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -179,7 +180,13 @@ public class StoredFileOperations implements StoredFiles {
     @Override
     @Transactional(readOnly = true)
     public List<PublicImage> publicImages(Owner owner, String role) {
-        return images(owner, role, false);
+        return List.copyOf(images(owner, role, false).values());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, PublicImage> publicImagesByFile(Owner owner, String role) {
+        return Collections.unmodifiableMap(images(owner, role, false));
     }
 
     @Override
@@ -193,13 +200,15 @@ public class StoredFileOperations implements StoredFiles {
             links.computeIfAbsent(link.owner(), key -> new ArrayList<>())
                     .add(link);
         }
-        return images(links, false);
+        Map<Owner, List<PublicImage>> images = new LinkedHashMap<>();
+        images(links, false).forEach((owner, found) -> images.put(owner, List.copyOf(found.values())));
+        return images;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<PublicImage> previewImages(Owner owner, String role) {
-        return images(owner, role, true);
+        return List.copyOf(images(owner, role, true).values());
     }
 
     @Override
@@ -217,7 +226,7 @@ public class StoredFileOperations implements StoredFiles {
     @Override
     @Transactional(readOnly = true)
     public List<PublicImage> signedImages(Owner owner, String role) {
-        return images(owner, role, true);
+        return List.copyOf(images(owner, role, true).values());
     }
 
     @Override
@@ -247,13 +256,13 @@ public class StoredFileOperations implements StoredFiles {
                 : mediaUrls.url(storageKey);
     }
 
-    private List<PublicImage> images(Owner owner, String role, boolean preview) {
+    private Map<String, PublicImage> images(Owner owner, String role, boolean preview) {
         return images(Map.of(owner, repository.links(owner, role)), preview)
-                .getOrDefault(owner, List.of());
+                .getOrDefault(owner, Map.of());
     }
 
-    /** 글마다의 연결을 공개 응답의 이미지로 바꾼다. 사본은 모든 글의 것을 한 번에 읽는다. */
-    private Map<Owner, List<PublicImage>> images(Map<Owner, List<FileLink>> linksByOwner, boolean preview) {
+    /** 글마다의 연결을 공개 응답의 이미지로 바꾼다. 사본은 모든 글의 것을 한 번에 읽는다. 글마다 파일 id로 찾을 수 있고 연결의 순서를 유지한다. */
+    private Map<Owner, Map<String, PublicImage>> images(Map<Owner, List<FileLink>> linksByOwner, boolean preview) {
         List<FileLink> links = linksByOwner.values()
                 .stream()
                 .flatMap(List::stream)
@@ -268,9 +277,9 @@ public class StoredFileOperations implements StoredFiles {
                 .map(link -> link.file()
                         .id())
                 .toList());
-        Map<Owner, List<PublicImage>> images = new LinkedHashMap<>();
+        Map<Owner, Map<String, PublicImage>> images = new LinkedHashMap<>();
         for (Owner owner : linksByOwner.keySet()) {
-            images.put(owner, new ArrayList<>());
+            images.put(owner, new LinkedHashMap<>());
         }
         for (FileLink link : links) {
             StoredFile file = link.file();
@@ -290,8 +299,8 @@ public class StoredFileOperations implements StoredFiles {
             PublicImage.FocalPoint focalPoint = focalX == null || focalY == null
                     ? null
                     : new PublicImage.FocalPoint(focalX.doubleValue(), focalY.doubleValue());
-            images.computeIfAbsent(link.owner(), key -> new ArrayList<>())
-                    .add(new PublicImage(address(file.storageKey(), preview), width, height, sized, alt,
+            images.computeIfAbsent(link.owner(), key -> new LinkedHashMap<>())
+                    .put(file.id(), new PublicImage(address(file.storageKey(), preview), width, height, sized, alt,
                             link.longDescription(), focalPoint));
         }
         return images;

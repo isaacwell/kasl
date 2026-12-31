@@ -42,7 +42,8 @@ class SiteProcessingFactsTest {
                     MemberNickname.NOT_SHOWN)), createMessages(
                             Map.of("name", "상담 신청", "purpose", "상담", "items",
                                     "이름, 전화번호", "retention", "상담이 끝난 날부터 1년", "law", "쓰지 않는 글", "nickname.shown",
-                                    "쓰지 않는 글", "child.purpose", "상담을 해 드려요.")));
+                                    "쓰지 않는 글", "child.purpose", "상담을 해 드려요.")),
+                    null);
 
             // When
             List<PolicyFact> result = facts.facts();
@@ -65,7 +66,8 @@ class SiteProcessingFactsTest {
             SiteProcessingFacts facts = new SiteProcessingFacts(List.of(createDeclaration(
                     ProcessingBasis.LEGAL_OBLIGATION, MemberNickname.SHOWN_TO_OTHERS)), createMessages(
                             Map.of("law",
-                                    "「소득세법」 제160조의3", "nickname.audience", "로그인한 회원", "nickname.shown", "닉네임")));
+                                    "「소득세법」 제160조의3", "nickname.audience", "로그인한 회원", "nickname.shown", "닉네임")),
+                    null);
 
             // When
             List<PolicyFact> result = facts.facts();

@@ -5,18 +5,23 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * 자동 삭제 보류의 예약 작업: 만료가 다가온 보류의 운영 알림 메일, 끝난 보류의 사본과 기록의 파기, 방문자 접속 로그 보전 요청 파일의 갱신.
+ * 자동 삭제 보류의 예약 작업: 만료가 다가온 보류의 운영 알림 메일, 끝난 보류의 사본과 기록의 파기, 방문자 접속 로그 보전 요청 파일의 갱신, 기능이 선언한 기한 삭제.
  */
 public class RetentionScheduledJobs {
 
     private final RetentionHoldOperations holds;
 
+    private final RetentionSchedules schedules;
+
     /**
      * @param holds
      *            자동 삭제 보류
+     * @param schedules
+     *            기한 삭제 선언의 실행
      */
-    public RetentionScheduledJobs(RetentionHoldOperations holds) {
+    public RetentionScheduledJobs(RetentionHoldOperations holds, RetentionSchedules schedules) {
         this.holds = holds;
+        this.schedules = schedules;
     }
 
     /**
@@ -56,5 +61,15 @@ public class RetentionScheduledJobs {
     @SchedulerLock(name = "kasl.retention.access-log-requests", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
     public void writeAccessLogRequests() {
         holds.writeAccessLogRequests();
+    }
+
+    /**
+     * 매시 50분: 기능이 선언한 기한 삭제({@code RetentionSchedule})를 모두 실행한다. 보관 기간의 상한은 이 간격(1시간)만큼 앞당겨 계산하므로 간격을 변경하면
+     * {@link RetentionSchedules#INTERVAL}도 함께 변경한다.
+     */
+    @Scheduled(cron = "0 50 * * * *", zone = "Asia/Seoul")
+    @SchedulerLock(name = "kasl.retention.schedules", lockAtMostFor = "PT50M", lockAtLeastFor = "PT1M")
+    public void purgeExpired() {
+        schedules.purge();
     }
 }

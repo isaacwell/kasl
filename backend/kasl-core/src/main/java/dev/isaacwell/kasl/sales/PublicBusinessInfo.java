@@ -1,9 +1,9 @@
-package dev.isaacwell.kasl.sales.internal;
+package dev.isaacwell.kasl.sales;
 
 import org.jspecify.annotations.Nullable;
 
 /**
- * 방문자에게 표시하는 사업자 정보(전자상거래법 제10조 ①, 제13조 ①).
+ * 방문자에게 표시하는 사업자 정보(전자상거래법 제10조 ①, 제13조 ①). 사이트의 코드는 {@link BusinessInfoLookup}으로 조회한다.
  *
  * @param tradeName
  *            상호. 정하지 않았으면(개발 환경) {@code null}

@@ -30,6 +30,9 @@ import dev.isaacwell.kasl.forms.FormReplies;
 import dev.isaacwell.kasl.forms.internal.FormSubmissionService;
 import dev.isaacwell.kasl.forms.internal.FormPurgeAlerts;
 import dev.isaacwell.kasl.forms.internal.FormScheduledJobs;
+import dev.isaacwell.kasl.inbound.internal.InboundEventRepository;
+import dev.isaacwell.kasl.inbound.internal.InboundFailureAlerts;
+import dev.isaacwell.kasl.inbound.internal.InboundScheduledJobs;
 import dev.isaacwell.kasl.intrusion.internal.IntrusionIncidents;
 import dev.isaacwell.kasl.intrusion.internal.IntrusionScheduledJobs;
 import dev.isaacwell.kasl.mail.MailOutbox;
@@ -47,6 +50,7 @@ import dev.isaacwell.kasl.publishing.internal.ScheduledPublisher;
 import dev.isaacwell.kasl.replay.internal.ReplayScheduledJobs;
 import dev.isaacwell.kasl.retention.RetentionHoldOperations;
 import dev.isaacwell.kasl.retention.internal.RetentionScheduledJobs;
+import dev.isaacwell.kasl.retention.internal.RetentionSchedules;
 import dev.isaacwell.kasl.review.WorkCalendar;
 import dev.isaacwell.kasl.review.internal.DormantAccounts;
 import dev.isaacwell.kasl.review.internal.HolidayScheduledJobs;
@@ -96,7 +100,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
         KaslAuthAutoConfiguration.class,
         KaslFilesAutoConfiguration.class, KaslContentAutoConfiguration.class, KaslAccessAutoConfiguration.class,
         KaslPolicyAutoConfiguration.class, KaslReviewAutoConfiguration.class, KaslStatusAutoConfiguration.class,
-        KaslPrivacyAutoConfiguration.class})
+        KaslPrivacyAutoConfiguration.class, KaslInboundAutoConfiguration.class})
 @ConditionalOnBean(AuditSeals.class)
 @ConditionalOnProperty(name = "kasl.scheduling.enabled", matchIfMissing = true)
 @Conditional(OnAppModeCondition.class)
@@ -150,6 +154,14 @@ public class KaslSchedulingAutoConfiguration {
     @ConditionalOnBean(RateLimiter.class)
     RateLimitScheduledJobs rateLimitScheduledJobs(RateLimiter rateLimiter) {
         return new RateLimitScheduledJobs(rateLimiter);
+    }
+
+    @Bean
+    @ConditionalOnBean(InboundEventRepository.class)
+    InboundScheduledJobs inboundScheduledJobs(InboundEventRepository events, InboundFailureAlerts alerts,
+            KaslProperties properties, Clock clock) {
+        return new InboundScheduledJobs(events, alerts, properties.inbound()
+                .eventRetention(), clock);
     }
 
     /** 마스터 키를 변경한 뒤 예전 키로 잠근 값을 매시 다시 잠근다. */
@@ -209,8 +221,8 @@ public class KaslSchedulingAutoConfiguration {
 
     @Bean
     @ConditionalOnBean(RetentionHoldOperations.class)
-    RetentionScheduledJobs retentionScheduledJobs(RetentionHoldOperations holds) {
-        return new RetentionScheduledJobs(holds);
+    RetentionScheduledJobs retentionScheduledJobs(RetentionHoldOperations holds, RetentionSchedules schedules) {
+        return new RetentionScheduledJobs(holds, schedules);
     }
 
     /** 거래 기록의 매일 파기. 물건이나 유료 서비스를 파는 사이트에만 있다. */

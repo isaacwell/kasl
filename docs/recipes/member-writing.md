@@ -95,3 +95,115 @@ body.current?.saved();
 - 작성하던 본문은 `draftTitle`로 넘긴 제목과 함께 이 탭에 자동으로 보관합니다. 제목이 있는 글이면 `draftTitle`과 `onRestoreTitle`을 모두 줍니다. 주지 않으면 복구할 때 제목이 사라집니다. 세션이 끝나 다시 로그인하고 돌아오면 복구할지 묻고, 저장하거나 로그아웃하거나 다른 화면으로 떠나면 삭제합니다. 같은 탭에서 다른 회원이 로그인해도 앞 회원의 것을 삭제합니다. 글을 저장한 뒤 `saved()`를 호출합니다. 떠나기 전에 묻는 `useLeaveConfirm`에는 `keptAfterSession: true`를 지정합니다: 세션이 끝나 로그인 화면으로 갈 때는 묻지 않습니다.
 - 본문을 표시할 때는 서버가 준 `RenderedHtml`을 `BodyHtml`로 그립니다. 모양은 관리자가 작성한 글과 같습니다.
 - 미리보기나 대화상자를 사이트가 따로 만들지 않습니다. 이미지·표·동영상·링크의 입력 자리는 편집기에 있습니다.
+
+## 본문 밖의 이미지
+
+대표 이미지나 사진첩의 사진처럼 본문 밖에 두는 이미지는 화면의 `MemberImageField`로 받고 서버의 `MemberImages`로 저장합니다. 입력란은 관리자 화면의 이미지 입력란과 같은 부품이고, 파일 선택과 끌어 놓기, 형식·크기 검사, 미리보기, 이미지 설명을 함께 처리합니다. 규칙은 본문의 이미지와 같습니다. 이미지마다 대체 텍스트를 입력하거나 장식용을 선택해야 하고, "설명 요청"은 없습니다. 설명은 글, 자리, 파일의 연결마다 저장합니다.
+
+```tsx
+const cover = useRef<MemberImageFieldHandle>(null);
+
+<MemberImageField
+  label={t('site.club-post.field.cover')}
+  slot="card"
+  initialValue={post?.cover}
+  handleRef={cover}
+  error={coverError}
+  onChange={() => setChanged(true)}
+/>;
+
+// 저장할 때
+const read = cover.current?.read();
+if (read === null || read === undefined) return; // 입력란이 이유를 보이고 초점을 옮겼습니다
+await api.put(url, { title, cover: read.image });
+```
+
+- `slot`은 회원에게 허용한 이미지 슬롯(`kasl.member.upload.slots`)이어야 합니다. 허용하지 않은 슬롯이면 업로드할 수 없다고 표시하고 브라우저 콘솔에 설정 이름을 알립니다.
+- `read()`는 이미지가 없으면 `{ image: null }`을 돌려줍니다. 업로드가 끝나지 않았거나, 이미지 설명을 정하지 않았거나, `required`인데 이미지가 없으면 `null`입니다. `check()`는 이유만 표시하고 초점을 옮기지 않습니다.
+- 회원 업로드를 비활성화한 사이트에서는 업로드할 수 없다고 표시하고, 이미 붙어 있던 이미지는 그대로 저장합니다.
+
+- 단체의 용량으로 집계하려면 `scope`를 지정합니다([단체의 용량으로 집계하기](#단체의-용량으로-집계하기)).
+- 이미지가 여러 장이면 이미지마다 이 부품을 하나씩 두고 `label`을 서로 다르게 정합니다(예: "사진 2"). 저장할 때 값이 있는 이미지만 순서대로 모아 보냅니다.
+
+서버는 요청의 값을 `@Valid @Nullable ImageDescriptionRequest cover`로 받습니다. 여러 장이면 `@Size(max = 20) List<@Valid @NotNull ImageDescriptionRequest> photos`로 받습니다.
+
+```java
+// 컨트롤러: 본문이 없는 기능이면 쓰기 횟수를 직접 센다(MemberBodies.save를 호출하는 기능은 본문에서 이미 센다)
+bodies.countWrite(member);
+
+// 글을 저장하는 트랜잭션 안에서, 이 회원이 이 글을 수정해도 되는지 확인한 뒤
+ImageDescriptionRequest cover = request.cover();
+images.save(member, owner, "cover", "cover", cover == null ? List.of() : List.of(cover));
+```
+
+| 필요한 것 | 호출 |
+| --- | --- |
+| 누구나 열람하는 글의 응답 | `storedFiles.publicImages(owner, "cover")`. 대체 텍스트와 크기별 주소가 있는 `PublicImage`이고, 화면은 `ResponsiveImage`로 표시합니다. 목록은 글마다 호출하지 않고 `storedFiles.publicImages(글들의 owner, "cover")`로 한 번에 읽습니다 |
+| 회원만 열람하는 글의 응답 | 접근 권한을 확인한 뒤 `storedFiles.signedImages(owner, "cover")`. 서명된 임시 주소로 내보냅니다 |
+| 사진마다 기능의 행(촬영일, 순서 등)이 따로 있을 때 | `storedFiles.publicImagesByFile(owner, "photo")`. 파일 id로 찾습니다 |
+| 글쓴이의 수정 화면 | `images.forEdit(owner, "cover")`. 항목을 `MemberImageField`의 `initialValue`로 넘깁니다. 그 글을 수정할 수 있는 회원에게만 내보냅니다 |
+
+- `save`는 그 자리의 이미지를 목록과 같게 맞춥니다. 목록에 없는 이미지는 연결이 끊기고, 빈 목록이면 모두 끊깁니다.
+- 새로 붙이는 이미지는 저장하는 회원이 올린 것만 받습니다. 이미 붙어 있던 이미지는 다른 회원이 올린 것이어도 유지합니다. 다른 회원이 올린 이미지의 미리보기는 입력란에 표시되지 않습니다.
+- `StoredFiles.link`로만 연결해 온 글에는 설명이 없습니다. 이미지는 그대로 표시되고, 글쓴이가 글을 수정할 때 설명을 입력해야 저장됩니다.
+- 이미지의 대체 텍스트와 이미지 내용도 회원이 작성한 글이므로 개인정보 노출 검사(`Exposures`)에 넘기는 값에 포함합니다.
+
+## 문서 첨부
+
+회원의 글에 PDF 같은 문서를 첨부하려면 다음을 설정합니다. 기본은 비활성화이고, 회원 업로드(`kasl.member.upload.enabled`)를 활성화한 사이트에서만 사용할 수 있습니다.
+
+| 설정(`kasl.member.upload.documents.…`) | 기본값 | 내용 |
+| --- | --- | --- |
+| `enabled` | `false` | 회원의 문서 업로드. 활성화하면 이용약관 초안의 게시물 종류와 기능에 문서가 추가되고, 이용약관에 "갱신 필요"가 표시됩니다 |
+| `max-size` | `10MB` | 문서 하나의 크기. `kasl.files.document-max-size`보다 크면 시작하지 않습니다 |
+| `types` | `pdf,hwpx,docx,xlsx,pptx,txt` | 받는 형식. `hwp`, `doc`, `xls`, `ppt`는 추가할 수 있습니다. `zip`은 사이트 전체에서 허용했어도 회원에게는 받지 않습니다 |
+
+관리자의 첨부와 같은 악성프로그램 검사, 매크로 확인, 형식 판정을 거칩니다. 검사기가 응답하지 않으면 저장하지 않습니다. 업로드 횟수는 이미지와 합산합니다. **다음은 확인하지 않습니다.**
+
+- HWP·HWPX 문서에 있는 스크립트와, 문서 안의 링크
+- 문서의 내용에 있는 개인정보. 저장할 때의 노출 경고와 매일 밤의 점검도 문서의 내용은 읽지 않습니다.
+- 불법촬영물 등의 해시 대조. 이미지에만 적용합니다. 문서를 신고로 삭제할 때는 기능의 삭제 처리에서 `StoredFiles.unlinkAll(owner)`를 호출해야 파일이 함께 삭제됩니다.
+
+```java
+// 글을 저장하는 트랜잭션 안에서, 이 회원이 이 글을 수정해도 되는지 확인한 뒤.
+// 이미 첨부되어 있던 문서는 다른 구성원이 올린 것이어도 유지하고, 새로 첨부하는 것만 본인이 올린 파일인지 확인한다
+Set<String> attached = files.links(owner, "document")
+        .stream()
+        .map(link -> link.file().id())
+        .collect(Collectors.toSet());
+uploads.requireLinkable(member, request.fileIds()
+        .stream()
+        .filter(id -> !attached.contains(id))
+        .toList());
+files.link(owner, "document", request.fileIds());
+```
+
+업로드한 문서는 비공개 임시 파일이고, 글에 첨부하지 않으면 24시간 뒤 삭제됩니다. 누구나 열람하는 글은 `files.publicDocuments(owner, "document")`로, 회원만 열람하는 글은 접근 권한을 확인한 뒤 `files.signedDocuments(owner, "document")`로 내보냅니다. 문서는 브라우저에서 열리지 않고 항상 내려받게 되며, 검색 결과에 나오지 않도록 `X-Robots-Tag: noindex`를 붙입니다.
+
+```tsx
+const [documents, setDocuments] = useState<MemberDocument[]>([]);
+
+<MemberDocumentUpload label={t('site.club.post.documents')} value={documents} onChange={setDocuments} />;
+
+// 저장할 때
+await api.post(url, { fileIds: documents.map((document) => document.fileId) });
+```
+
+글을 읽는 화면에서는 첨부 목록 앞에 `<MemberDocumentCaution />`을 두어 회원이 올린 파일임을 알립니다.
+
+### 단체의 용량으로 집계하기
+
+기본은 올린 회원의 용량(`kasl.member.upload.quota`)으로 집계합니다. 여러 회원이 함께 관리하는 단체의 용량으로 집계하려면 `MemberUploadQuotas` 빈을 등록하고, 화면에서 범위를 지정합니다(`<MemberDocumentUpload scope={`club:${club.id}`} …/>`). 이미지 업로드 API와 사용량 조회도 같은 `scope`를 받습니다.
+
+```java
+@Bean
+MemberUploadQuotas clubUploadQuotas(ClubMembers clubMembers) {
+    return (member, scope) -> scope.type().equals("club") && clubMembers.isManager(scope.id(), member.id())
+            ? Optional.of(new MemberUploadAllowance(scope, DataSize.ofGigabytes(1)))
+            : Optional.empty();
+}
+```
+
+- **범위의 번호는 회원이 보낸 값입니다.** 그 단체에 업로드할 수 있는 회원인지 반드시 확인합니다. 확인하지 않으면 아무 회원이나 다른 단체의 용량을 채울 수 있습니다. 빈 값을 반환하면 403입니다.
+- 구성원이 아닌 회원이 그 범위로 업로드하면 403인지 확인하는 테스트를 작성합니다. KASL은 이 확인이 빠진 것을 찾지 못합니다.
+- 회원이 탈퇴하면 단체의 용량으로 집계한 파일은 회원과의 연결만 끊기고, 파일이 삭제될 때까지 단체의 사용량에 남습니다.

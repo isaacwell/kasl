@@ -61,6 +61,18 @@ public interface StoredFiles {
     List<PublicImage> publicImages(Owner owner, String role);
 
     /**
+     * {@link #publicImages(Owner, String)}와 같은 이미지를 파일 id로 찾을 수 있게 돌려준다. 기능이 자기 행(사진첩의 사진, 상품의 옵션 등)과 이미지를 대응시킬 때 사용한다.
+     * 파일 id는 서버 안에서만 사용하고 공개 응답에는 {@link PublicImage}만 넣는다.
+     *
+     * <p>
+     * 순회하는 순서는 연결의 순서다. {@link #publicImages(Owner, String)}가 제외하는 이미지(격리된 파일, 설명이 정해지지 않은 이미지)와 문서는 여기에도 없으므로, 행의 이미지를
+     * 찾지 못하는 경우를 처리한다.
+     *
+     * @return 파일 id와 이미지. 수정할 수 없다
+     */
+    Map<String, PublicImage> publicImagesByFile(Owner owner, String role);
+
+    /**
      * 여러 글의 같은 자리에 연결된 이미지를 한 번에 읽는다. 목록 응답에 대표 이미지를 넣을 때 글마다 {@link #publicImages(Owner, String)}를 부르면 글 수만큼 조회가
      * 되풀이되므로 목록은 이 메소드를 쓴다. 글마다의 결과는 {@link #publicImages(Owner, String)}와 같다.
      *

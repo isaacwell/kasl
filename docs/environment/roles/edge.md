@@ -69,7 +69,7 @@ or starts_with(http.request.uri.path, "/api/admin/auth/recovery/")
 | --- | --- |
 | 파일 업로드 | `/api/admin/files/*`, `/api/member/uploads/*`, `/api/admin/legal-requests/with-files`, `/api/admin/legal-requests/*/files` |
 | 공개 API와 이를 호출하는 다른 서버 | `/api/public/*`(`X-Kasl-Api-Key` 헤더를 보내는 서버는 브라우저가 아니므로 챌린지를 통과하지 못합니다) |
-| 다른 서비스가 사이트에 결과를 보내는 주소 | 사이트가 만든 주소. 보내는 서버가 국외에 있을 수 있어 국가 조건과 챌린지를 적용하지 않습니다 |
+| 다른 서비스가 사이트에 결과를 보내는 주소 | `/api/inbound/*`. 보내는 서버가 국외에 있을 수 있어 국가 조건과 챌린지를 적용하지 않습니다 |
 | 소셜 로그인에서 돌아오는 주소 | `/member/social/callback/*`, `/api/member/auth/social/*` |
 
 출처: [Custom rules](https://developers.cloudflare.com/waf/custom-rules/), [Rate limiting rules](https://developers.cloudflare.com/waf/rate-limiting-rules/), [Operators](https://developers.cloudflare.com/ruleset-engine/rules-language/operators/), [Challenge Passage](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/challenge-passage/)(2026-12-31 확인)
@@ -88,6 +88,7 @@ or starts_with(http.request.uri.path, "/api/admin/auth/recovery/")
 6. **점검·장애 응답**: 503과 `X-Kasl-State`, `Retry-After`를 변경하지 않고 넘깁니다. 503을 캐시하지 않습니다.
 7. **본문 크기**: 파일을 업로드하는 API(`/api/admin/files/*`, `/api/member/uploads/*`, `/api/admin/legal-requests/with-files`, `/api/admin/legal-requests/*/files`)는 앞단 프록시의 한도(`site.conf`의 `UPLOAD_MAX_MIB`, 기본 27MiB)까지 통과시킵니다(`ops check site-conf`가 알림으로 그 값을 표시합니다).
 8. **들어오는 길**: 웹 요청이 이 역할과 앞단 프록시를 건너뛰고 앱에 닿는 길이 없게 합니다.
+9. **외부 서버의 호출**: `/api/inbound/`를 사용하는 사이트면 이 경로를 봇 차단과 챌린지에서 제외합니다. 외부 업체의 서버는 챌린지를 통과할 수 없어 통지를 받지 못합니다. 업체가 보내는 IP를 공개하면 이 경로를 그 IP만 허용합니다. 요청의 본문과 헤더는 변경하지 않고 전달합니다(서명이 맞지 않게 됩니다).
 
 ## KASL이 보증하지 않는 것
 

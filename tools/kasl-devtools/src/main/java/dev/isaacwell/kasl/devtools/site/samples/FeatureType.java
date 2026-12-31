@@ -54,7 +54,7 @@ public enum FeatureType {
         };
     }
 
-    /** 견본의 백엔드 {@code PublicPageProvider}가 맡는 주소의 패턴(프론트 {@code test/kasl.test.ts}의 {@code sitePatterns}에 적는다). */
+    /** 견본의 백엔드 {@code PublicPageProvider}가 맡는 주소의 패턴. 새 기능의 주소를 정할 때와 안내에 쓴다. */
     public List<String> sitePatterns() {
         return switch (this) {
             case POST -> List.of("/example-posts", "/example-posts/:id", "/example-posts/tags",

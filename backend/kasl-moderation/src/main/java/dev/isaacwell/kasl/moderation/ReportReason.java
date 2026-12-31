@@ -1,7 +1,7 @@
-package dev.isaacwell.kasl.moderation.internal;
+package dev.isaacwell.kasl.moderation;
 
 /**
- * 신고 사유.
+ * 신고 사유. 신고한 사람이나 요청을 등록한 관리자가 선택한 값이다. 이용 환경에 따라 값이 추가될 수 있으므로 {@code switch}에는 {@code default}를 둔다.
  */
 public enum ReportReason {
 

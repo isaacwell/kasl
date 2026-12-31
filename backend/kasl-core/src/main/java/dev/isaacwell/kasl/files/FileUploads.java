@@ -1,5 +1,8 @@
 package dev.isaacwell.kasl.files;
 
+import org.springframework.util.unit.DataSize;
+import java.util.Set;
+import dev.isaacwell.kasl.core.ModuleApi;
 import dev.isaacwell.kasl.audit.AuditEntry;
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.core.InvalidInputException;
@@ -280,6 +283,23 @@ public class FileUploads {
     public StoredFile uploadDocument(Upload upload, String ownerType, String role) {
         return uploadDocument(upload, documentRules.find(ownerType, role)
                 .orElseThrow(() -> InvalidInputException.of("role", "kasl.files.error.unknown-document-rule")));
+    }
+
+    /**
+     * 받을 형식과 크기를 직접 정해 문서를 올린다. 관리자의 자리({@link DocumentRule})가 아니라 자기 설정으로 한도를 정하는 모듈이 사용한다. 악성프로그램 검사와 형식 판정은 같다.
+     *
+     * @param types
+     *            받을 형식
+     * @param maxSize
+     *            크기 한도. 사이트 전체의 한도({@code kasl.files.document-max-size})보다 크면 그 한도를 적용한다
+     * @throws UploadRejectedException
+     *             받지 않을 때
+     */
+    @ModuleApi
+    public StoredFile uploadDocument(Upload upload, Set<DocumentType> types, DataSize maxSize) {
+        return uploadDocument(upload, new DocumentRules.Limits(types, Math.min(maxSize.toBytes(), documentRules
+                .defaults()
+                .maxBytes()), true));
     }
 
     private StoredFile uploadDocument(Upload upload, DocumentRules.Limits limits) {

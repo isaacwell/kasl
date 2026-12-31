@@ -50,13 +50,22 @@ public class ReportDeadlineAlerts {
     /** 남아 있는 동안 운영 알림 메일을 다시 보내는 간격. */
     public static final Duration MAIL_INTERVAL = Duration.ofDays(1);
 
+    /**
+     * 접수하면서 차단하지 않고 알리기로 한 종류의 불법촬영물 등 신고가 남아 있는 동안 다시 알리는 간격. 자동 차단 상한을 넘은 신고({@link #MAIL_INTERVAL})보다 짧은 이유: 상한 안의
+     * 신고는 이미 차단되어 있지만, 이 종류의 신고는 관리자가 판단하기 전에는 하나도 차단되지 않는다.
+     */
+    public static final Duration TARGET_POLICY_MAIL_INTERVAL = Duration.ofHours(1);
+
     /** 운영 알림 메일의 종류: 판단을 기다린 지 오래된 신고. 메일 종류는 {@code ops.report-overdue}다. */
     public static final String OVERDUE_KIND = "report-overdue";
 
     /** 운영 알림 메일의 종류: 결과 통지 기한이 닥친 정식 신고. 메일 종류는 {@code ops.report-notice-due}다. */
     public static final String NOTICE_DUE_KIND = "report-notice-due";
 
-    /** 운영 알림 메일의 종류: 자동 차단 상한을 넘었거나 관리자가 이미 판단한 글이라 막지 않은 불법촬영물 등 신고. 메일 종류는 {@code ops.report-not-blocked}다. */
+    /**
+     * 운영 알림 메일의 종류: 자동 차단 상한을 넘었거나, 관리자가 이미 판단한 글이거나, 차단하지 않고 알리기로 한 종류라 막지 않은 불법촬영물 등 신고. 메일 종류는
+     * {@code ops.report-not-blocked}다.
+     */
     public static final String NOT_BLOCKED_KIND = "report-not-blocked";
 
     /** 운영 알림 메일의 종류: 백업에서 복원해 소송 제기 통보를 확인해야 하는 저작권 게시중단. 메일 종류는 {@code ops.copyright-resume-restored}다. */
@@ -110,16 +119,21 @@ public class ReportDeadlineAlerts {
         return jdbcClient.sql("""
                 SELECT count(*) FILTER (WHERE illegal AND created_at <= :illegalBefore),
                        count(*) FILTER (WHERE NOT illegal AND created_at <= :otherBefore),
-                       min(created_at) FILTER (WHERE (illegal AND created_at <= :illegalBefore)
-                                                  OR (NOT illegal AND created_at <= :otherBefore))
+                       least(min(created_at) FILTER (WHERE (illegal AND created_at <= :illegalBefore)
+                                                        OR (NOT illegal AND created_at <= :otherBefore)),
+                             (SELECT min(submitted_at) FROM kasl.report_objection
+                               WHERE status = 'RECEIVED' AND submitted_at <= :objectionBefore)),
+                       (SELECT count(*) FROM kasl.report_objection
+                         WHERE status = 'RECEIVED' AND submitted_at <= :objectionBefore)
                   FROM kasl.report
                  WHERE %s
                 """.formatted(UNDECIDED))
+                .param("objectionBefore", Timestamp.from(now.minus(ReportObjections.OVERDUE_AFTER)))
                 .param("illegalBefore", Timestamp.from(now.minus(ILLEGAL_FILMING_OVERDUE_AFTER)))
                 .param("otherBefore", Timestamp.from(now.minus(OVERDUE_AFTER)))
                 .query((result, rowNumber) -> {
                     Timestamp oldest = result.getTimestamp(3);
-                    return new Overdue(result.getInt(1), result.getInt(2), oldest == null
+                    return new Overdue(result.getInt(1), result.getInt(2), result.getInt(4), oldest == null
                             ? 0
                             : (int) Duration.between(oldest.toInstant(), now)
                                     .toDays());
@@ -134,18 +148,21 @@ public class ReportDeadlineAlerts {
     public NotBlocked notBlocked() {
         return jdbcClient.sql("""
                 SELECT count(*) FILTER (WHERE r.auto_block_skipped IN (:overLimit)),
-                       count(*) FILTER (WHERE r.auto_block_skipped = :reviewed), max(r.created_at)
+                       count(*) FILTER (WHERE r.auto_block_skipped = :reviewed),
+                       count(*) FILTER (WHERE r.auto_block_skipped = :targetPolicy), max(r.created_at)
                   FROM kasl.report r
-                 WHERE r.status = 'OPEN' AND (r.auto_block_skipped IN (:overLimit) OR r.auto_block_skipped = :reviewed)
+                 WHERE r.status = 'OPEN' AND (r.auto_block_skipped IN (:overLimit)
+                        OR r.auto_block_skipped IN (:reviewed, :targetPolicy))
                    AND NOT EXISTS (SELECT 1 FROM kasl.report b
                                     WHERE b.target_type = r.target_type AND b.target_id = r.target_id
                                       AND b.status = 'BLOCKED')
                 """)
                 .param("overLimit", Reports.SKIPPED_OVER_LIMIT)
                 .param("reviewed", Reports.SKIPPED_REVIEWED)
+                .param("targetPolicy", Reports.SKIPPED_TARGET_POLICY)
                 .query((result, rowNumber) -> {
-                    Timestamp latest = result.getTimestamp(3);
-                    return new NotBlocked(result.getInt(1), result.getInt(2),
+                    Timestamp latest = result.getTimestamp(4);
+                    return new NotBlocked(result.getInt(1), result.getInt(2), result.getInt(3),
                             latest == null ? null : latest.toInstant());
                 })
                 .single();
@@ -190,16 +207,7 @@ public class ReportDeadlineAlerts {
         String at = KstTime.format(clock.instant(), Locale.KOREAN);
         NotBlocked notBlocked = notBlocked();
         Instant latest = notBlocked.latest();
-        if (notBlocked.count() > 0 && latest != null && alerts.sendIfDueOrNew(ReportAuditAction.NOT_BLOCKED_ALERT,
-                "report-not-blocked-alert", NOT_BLOCKED_KIND, MAIL_INTERVAL, ReportContacts.PURGE_INTERVAL, latest,
-                MailTemplate.builder(NOT_BLOCKED_MAIL + "subject")
-                        .paragraph(NOT_BLOCKED_MAIL + "body")
-                        .fact("kasl.mail.ops.common.at", at)
-                        .fact(NOT_BLOCKED_MAIL + "count", String.valueOf(notBlocked.count()))
-                        .fact(NOT_BLOCKED_MAIL + "reviewed", String.valueOf(notBlocked.reviewed()))
-                        .paragraph(NOT_BLOCKED_MAIL + "action")
-                        .build(),
-                Map.of("count", notBlocked.count(), "reviewed", notBlocked.reviewed()))) {
+        if (notBlocked.count() > 0 && latest != null && sendNotBlocked(alerts, notBlocked, latest, at)) {
             sent++;
         }
         Overdue overdue = overdue();
@@ -208,13 +216,18 @@ public class ReportDeadlineAlerts {
             details.put("illegalFilming", overdue.illegalFilming());
             details.put("other", overdue.other());
             details.put("oldestDays", overdue.oldestDays());
+            MailTemplate.Builder mail = MailTemplate.builder(OVERDUE_MAIL + "subject")
+                    .paragraph(OVERDUE_MAIL + "body")
+                    .fact("kasl.mail.ops.common.at", at)
+                    .fact(OVERDUE_MAIL + "illegal-filming", String.valueOf(overdue.illegalFilming()))
+                    .fact(OVERDUE_MAIL + "other", String.valueOf(overdue.other()));
+            if (overdue.objections() > 0) {
+                details.put("objections", overdue.objections());
+                mail.fact(OVERDUE_MAIL + "objections", String.valueOf(overdue.objections()));
+            }
             if (alerts.sendIfDue(ReportAuditAction.OVERDUE_ALERT, "report-overdue-alert", OVERDUE_KIND, MAIL_INTERVAL,
-                    ReportContacts.PURGE_INTERVAL, MailTemplate.builder(OVERDUE_MAIL + "subject")
-                            .paragraph(OVERDUE_MAIL + "body")
-                            .fact("kasl.mail.ops.common.at", at)
-                            .fact(OVERDUE_MAIL + "illegal-filming", String.valueOf(overdue.illegalFilming()))
-                            .fact(OVERDUE_MAIL + "other", String.valueOf(overdue.other()))
-                            .fact(OVERDUE_MAIL + "oldest-days", String.valueOf(overdue.oldestDays()))
+                    ReportContacts.PURGE_INTERVAL,
+                    mail.fact(OVERDUE_MAIL + "oldest-days", String.valueOf(overdue.oldestDays()))
                             .paragraph(OVERDUE_MAIL + "action")
                             .build(),
                     details)) {
@@ -262,20 +275,56 @@ public class ReportDeadlineAlerts {
     }
 
     /**
+     * 차단하지 않고 알리기로 한 종류의 불법촬영물 등 신고나 그 정식 신고서를 접수한 직후에 부른다. 매시 작업과 앞서 보낸 시각을 기다리지 않고 바로 알린다. 그 글을 다른 신고가 이미 차단했으면 보내지
+     * 않는다.
+     *
+     * @return 알렸으면 참
+     */
+    public boolean alertNotBlockedNow() {
+        RepeatedOpsAlerts alerts = opsAlerts;
+        if (alerts == null || !alerts.enabled()) {
+            return false;
+        }
+        Instant now = clock.instant();
+        NotBlocked notBlocked = notBlocked();
+        return notBlocked.targetPolicy() > 0 && sendNotBlocked(alerts, notBlocked, now, KstTime.format(now,
+                Locale.KOREAN));
+    }
+
+    private static boolean sendNotBlocked(RepeatedOpsAlerts alerts, NotBlocked notBlocked, Instant latest,
+            String at) {
+        MailTemplate.Builder mail = MailTemplate.builder(NOT_BLOCKED_MAIL + "subject")
+                .paragraph(NOT_BLOCKED_MAIL + "body")
+                .fact("kasl.mail.ops.common.at", at)
+                .fact(NOT_BLOCKED_MAIL + "count", String.valueOf(notBlocked.count()))
+                .fact(NOT_BLOCKED_MAIL + "reviewed", String.valueOf(notBlocked.reviewed()));
+        if (notBlocked.targetPolicy() > 0) {
+            mail.fact(NOT_BLOCKED_MAIL + "target-policy", String.valueOf(notBlocked.targetPolicy()));
+        }
+        mail.paragraph(NOT_BLOCKED_MAIL + (notBlocked.targetPolicy() > 0 ? "action-hourly" : "action"));
+        return alerts.sendIfDueOrNew(ReportAuditAction.NOT_BLOCKED_ALERT, "report-not-blocked-alert", NOT_BLOCKED_KIND,
+                notBlocked.targetPolicy() > 0 ? TARGET_POLICY_MAIL_INTERVAL : MAIL_INTERVAL,
+                ReportContacts.PURGE_INTERVAL, latest, mail.build(), Map.of("count", notBlocked.count(), "reviewed",
+                        notBlocked.reviewed(), "targetPolicy", notBlocked.targetPolicy()));
+    }
+
+    /**
      * 바로 막지 않은 불법촬영물 등 신고의 요약.
      *
      * @param overLimit
      *            비회원 신고의 자동 차단 상한을 넘은 신고의 수
      * @param reviewed
      *            관리자가 이미 판단한 글의 신고의 수
+     * @param targetPolicy
+     *            차단하지 않고 알리기로 한 종류의 신고의 수
      * @param latest
      *            그 가운데 가장 늦게 접수한 시각. 없으면 {@code null}
      */
-    public record NotBlocked(int overLimit, int reviewed, @Nullable Instant latest) {
+    public record NotBlocked(int overLimit, int reviewed, int targetPolicy, @Nullable Instant latest) {
 
         /** 막지 않은 신고의 수. */
         public int count() {
-            return overLimit + reviewed;
+            return overLimit + reviewed + targetPolicy;
         }
     }
 
@@ -286,14 +335,16 @@ public class ReportDeadlineAlerts {
      *            불법촬영물 등 신고 가운데 {@link #ILLEGAL_FILMING_OVERDUE_AFTER}가 지난 것의 수
      * @param other
      *            그 밖의 신고 가운데 {@link #OVERDUE_AFTER}가 지난 것의 수
+     * @param objections
+     *            접수하고 {@link ReportObjections#OVERDUE_AFTER}가 지나도록 회신하지 않은 게시자의 의견의 수
      * @param oldestDays
-     *            그 가운데 가장 오래된 신고가 접수된 뒤 지난 날수
+     *            그 가운데 가장 오래된 것이 접수된 뒤 지난 날수
      */
-    public record Overdue(int illegalFilming, int other, int oldestDays) {
+    public record Overdue(int illegalFilming, int other, int objections, int oldestDays) {
 
-        /** 늦어진 신고의 수. */
+        /** 늦어진 신고와 의견의 수. */
         public int total() {
-            return illegalFilming + other;
+            return illegalFilming + other + objections;
         }
     }
 

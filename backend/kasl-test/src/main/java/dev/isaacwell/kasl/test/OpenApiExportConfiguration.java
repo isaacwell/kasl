@@ -2,7 +2,10 @@ package dev.isaacwell.kasl.test;
 
 import dev.isaacwell.kasl.auth.CurrentAdmin;
 import dev.isaacwell.kasl.core.PageRequestParams;
+import dev.isaacwell.kasl.inbound.InboundMessage;
+import dev.isaacwell.kasl.security.RequestPaths;
 import dev.isaacwell.kasl.html.RenderedHtml;
+import dev.isaacwell.kasl.web.PublicPageProvider;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
@@ -20,6 +23,7 @@ import io.swagger.v3.oas.models.servers.Server;
 import java.lang.reflect.RecordComponent;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +35,7 @@ import org.jspecify.annotations.Nullable;
 import org.springdoc.core.customizers.GlobalOperationCustomizer;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.MethodParameter;
@@ -57,10 +62,13 @@ import tools.jackson.databind.JavaType;
  * 보고 문자열과 구별되는 타입으로 바꾼다.
  * <li><b>서버가 채워 넣는 인자</b>는 요청의 일부가 아니므로 명세에서 뺀다: {@code @CurrentAdmin}이 붙은 인자(로그인한 관리자)는 통째로 빼고,
  * {@code PageRequestParams}는 쿼리 {@code page}·{@code size} 둘로 풀어 적는다. 그대로 두면 springdoc이 이들을 "쿼리로 받는 객체"나 요청 본문으로 적는다.
+ * <li><b>공개 주소</b>: {@code PublicPageProvider}가 맡는 주소 패턴을 확장 항목 {@code x-kasl-public-pages}에 적는다. 프론트의 타입 생성기가 옮겨 적고,
+ * 사이트의 기본 테스트가 프론트의 라우트와 비교한다.
  * <li><b>멀티파트 요청</b>({@code multipart/form-data})의 {@code @RequestParam}·{@code @RequestPart} 인자는 쿼리가 아니라 요청 본문의 항목으로
  * 적는다(파일은 {@code binary}). 프론트가 생성된 타입으로 {@code FormData}를 만들 수 있다.
  * <li><b>이름이 겹치는 클래스</b>를 찾는다. 명세의 스키마 이름은 클래스의 단순 이름이라, 패키지가 다른 두 클래스의 이름이 같으면 하나만 남고 다른 API의 타입이 틀린다.
  * {@link OpenApiExporter#fetch}가 두 클래스를 알리고 실패한다.
+ * <li><b>외부 서버가 호출하는 주소</b>({@code /api/inbound/})는 제외한다.
  * </ul>
  */
 @TestConfiguration(proxyBeanMethods = false)
@@ -72,13 +80,16 @@ public class OpenApiExportConfiguration {
     /** 이름이 겹치는 클래스의 목록을 {@link OpenApiExporter}에 전달하는 명세의 확장 항목. 겹치지 않으면 없다. */
     static final String SCHEMA_CONFLICTS = "x-kasl-schema-conflicts";
 
+    /** 명세에서 {@code PublicPageProvider}의 주소를 적는 확장 항목. 타입 생성기({@code kasl-gen-api})가 {@code publicPages}로 옮긴다. */
+    static final String PUBLIC_PAGES_EXTENSION = "x-kasl-public-pages";
+
     private static final String MULTIPART = "multipart/form-data";
 
     static {
         // springdoc의 전역 설정이라 한 번만 한다.
         SpringDocUtils.getConfig()
                 .addAnnotationsToIgnore(CurrentAdmin.class)
-                .addRequestWrapperToIgnore(PageRequestParams.class);
+                .addRequestWrapperToIgnore(PageRequestParams.class, InboundMessage.class);
     }
 
     /**
@@ -183,11 +194,40 @@ public class OpenApiExportConfiguration {
     }
 
     /**
+     * 외부 서버가 호출하는 주소는 명세에서 제외한다: 화면이 호출하지 않으므로 프론트의 타입이 필요하지 않다.
+     */
+    @Bean
+    OpenApiCustomizer kaslInboundPathsCustomizer() {
+        return openApi -> {
+            if (openApi.getPaths() != null) {
+                openApi.getPaths()
+                        .keySet()
+                        .removeIf(path -> path.startsWith(RequestPaths.INBOUND_API + "/"));
+            }
+        };
+    }
+
+    /**
      * 서버 주소를 고정한다.
      */
     @Bean
     OpenApiCustomizer kaslFixedServerCustomizer() {
         return openApi -> openApi.setServers(List.of(new Server().url("/")));
+    }
+
+    /**
+     * 공개 주소의 첫 HTML 제공자마다 맡은 패턴과 프론트 라우트가 꼭 있어야 하는지를 적는다. 빈의 순서가 바뀌어도 명세가 바뀌지 않게 패턴으로 정렬한다.
+     */
+    @Bean
+    OpenApiCustomizer kaslPublicPagesCustomizer(ObjectProvider<PublicPageProvider> providers) {
+        return openApi -> openApi.addExtension(PUBLIC_PAGES_EXTENSION, providers.stream()
+                .map(provider -> new PublicPages(provider.patterns(), provider.routeRequired()))
+                .sorted(Comparator.comparing(pages -> String.join(" ", pages.patterns())))
+                .map(pages -> Map.of("patterns", pages.patterns(), "routeRequired", pages.routeRequired()))
+                .toList());
+    }
+
+    private record PublicPages(List<String> patterns, boolean routeRequired) {
     }
 
     /**

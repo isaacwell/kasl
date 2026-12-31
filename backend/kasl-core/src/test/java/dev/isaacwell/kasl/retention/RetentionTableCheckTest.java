@@ -264,7 +264,8 @@ class RetentionTableCheckTest {
             // 코어의 테스트 자원에 있는 사이트 스키마 변경(테스트용 테이블)은 테스트가 선언한다
             List<RetentionTables> testSite = List.of(
                     RetentionTables.notHeld("시험용 테이블", "site.test_article", "site.test_note",
-                            "site.test_member_note", "site.test_member_memo", "site.test_order"));
+                            "site.test_member_note", "site.test_member_memo", "site.test_order",
+                            "site.test_counsel"));
 
             // When
             List<String> problems = RetentionTableCheck.findProblems(

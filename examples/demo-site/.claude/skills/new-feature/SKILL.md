@@ -16,6 +16,7 @@ description: KASL 사이트에 새 기능(게시물형, 정렬 목록형, 단일
 | `.claude/kasl/docs/recipes/public-screen.md` | 공개 화면: 라우트와 `PublicPageProvider`, 초기 데이터의 주소 규칙, 쪽·검색, 404, 제목, 고정 페이지, 팝업존, 공개 폼 |
 | `.claude/kasl/docs/recipes/modules.md` | 선택 모듈(게시판, 회원, 댓글, 신고, AI) 활성화, 회원만 열람하는 콘텐츠 |
 | `.claude/kasl/docs/recipes/external-services.md` | 외부 업체의 API를 호출하는 기능: 외부 주소의 연결 확인, 운영에 꼭 있어야 하는 비밀 값, 업체에 넘기는 개인정보 |
+| `.claude/kasl/docs/recipes/inbound-calls.md` | 외부 업체의 서버가 보내는 요청(웹훅) 받기: 서명이나 조회로 확인하기, 중복 처리 방지, 계약 테스트, 비밀 값 |
 | `.claude/kasl/docs/recipes/public-api-clients.md` | 다른 서버에서 공개 API 호출하기: 서버 호출자의 별도 횟수 제한과 비밀 값, 조회수 |
 | `.claude/kasl/docs/recipes/overrides.md` | KASL 기본값을 변경하는 자리(배치, 토큰, 진입 HTML, 덮어쓸 수 있는 빈), `./kasl site customize` |
 | `.claude/kasl/docs/recipes/checks.md` | API 타입 생성, 검사 순서, 실행해서 확인, E2E |
@@ -110,7 +111,7 @@ description: KASL 사이트에 새 기능(게시물형, 정렬 목록형, 단일
    목록이 검색을 받으면 화면에서 `useSearchTitle(q)`, 백엔드 `…PublicPages`에서 `PageMeta.withSearch(q)`를 함께 호출합니다(제목 "'검색어' 검색 결과 - 목록"과 색인 제외).
    목록의 주소에 자리 값이 있으면(`/groups/:slug` 같은 묶음별 목록) 화면에서 `usePagedTitle()`, 백엔드에서 `PageMeta.withPaging()`을 함께 호출합니다(2페이지부터 제목 "목록 2쪽"). 자리 값이 없는 목록(`/notices`)은 호출하지 않아도 붙습니다.
    파일 끝에서 기능을 `export default defineFeature({ id: '<기능>', routes })`(`@isaacwell/kasl/site`)로 내보냅니다. `id`는 기능 폴더의 이름과 같습니다.
-4. `src/site.ts`의 `features`에 한 줄(`import notice from './features/notice/index.ts'`). 주 메뉴에 넣으려면 목록 라우트에 `menu`(사전의 메뉴 이름)를 지정합니다. `defineSite({ menu })`로 메뉴를 직접 지정하는 사이트는 그 목록에 한 줄(라우트가 지금 언어로 제공하지 않으면 메뉴가 자동으로 제외합니다). `test/kasl.test.ts`의 `kaslSuites({ sitePatterns })`에 새 `server` 라우트의 패턴을 추가합니다(백엔드 `…PublicPages`의 패턴과 같은 글자).
+4. `src/site.ts`의 `features`에 한 줄(`import notice from './features/notice/index.ts'`). 주 메뉴에 넣으려면 목록 라우트에 `menu`(사전의 메뉴 이름)를 지정합니다. `defineSite({ menu })`로 메뉴를 직접 지정하는 사이트는 그 목록에 한 줄(라우트가 지금 언어로 제공하지 않으면 메뉴가 자동으로 제외합니다). `server` 라우트의 `path`는 백엔드 `…PublicPages`의 패턴과 같은 글자로 작성합니다(다르면 `./kasl build`의 KASL 기본 테스트가 실패합니다).
 
 관리자 화면 (`.claude/kasl/docs/recipes/admin-screen.md`):
 

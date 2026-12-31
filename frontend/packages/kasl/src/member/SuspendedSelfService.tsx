@@ -19,6 +19,12 @@ import type {
   MemberSuspendedContentGroup,
   MemberSuspendedContentItem,
 } from './types.ts';
+import {
+  WithdrawalNoticeList,
+  chosenKey,
+  deleteChoiceKey,
+  useWithdrawalNotices,
+} from './withdrawal-notices.tsx';
 
 /*
  * 이용이 정지된 회원의 화면: 로그인 화면(소셜이면 돌아온 화면)에서 본인 확인을 마친 브라우저가 15분 동안 자기 글 삭제와 탈퇴만 한다.
@@ -434,6 +440,11 @@ function SuspendedWithdrawal({
 }) {
   const { api, classNames } = context;
   const t = useMemberT();
+  const notices = useWithdrawalNotices(api.suspendedWithdrawalNotices, (error) => {
+    if (!isSuspendedLoginAgain(error)) return false;
+    onEnded();
+    return true;
+  });
   // 바로 탈퇴하지 않고 고른 것을 다시 보여 확인받는다 (WCAG 3.3.4)
   const [review, setReview] = useState<MemberContentChoice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -476,11 +487,12 @@ function SuspendedWithdrawal({
               label: t('kasl.member.me.withdraw.content.keep'),
               description: t('kasl.member.me.withdraw.content.keepNotice'),
             },
-            { value: 'DELETE', label: t('kasl.member.me.withdraw.content.delete') },
+            { value: 'DELETE', label: t(deleteChoiceKey(notices)) },
           ]}
           {...form.field('contentChoice')}
           classNames={classNames}
         />
+        <WithdrawalNoticeList loaded={notices} classNames={classNames} />
         <p className={classNames.actions}>
           <button type="submit" className={classNames.dangerButton ?? classNames.secondaryButton}>
             {t('kasl.member.me.withdraw.submit')}
@@ -492,12 +504,8 @@ function SuspendedWithdrawal({
         title={t('kasl.member.me.withdraw.confirm.title')}
         body={
           <>
-            {t('kasl.member.me.withdraw.confirm.body')}{' '}
-            {t(
-              review === 'DELETE'
-                ? 'kasl.member.me.withdraw.confirm.delete'
-                : 'kasl.member.me.withdraw.confirm.keep',
-            )}
+            {t('kasl.member.me.withdraw.confirm.body')} {t(chosenKey(notices, review ?? undefined))}
+            <WithdrawalNoticeList loaded={notices} classNames={classNames} confirming />
           </>
         }
         confirmLabel={t('kasl.member.me.withdraw.submit')}

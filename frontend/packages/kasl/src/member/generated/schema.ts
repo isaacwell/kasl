@@ -2424,6 +2424,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/member/auth/suspended/withdrawal-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberWithdrawalNotice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/member/auth/two-step": {
         parameters: {
             query?: never;
@@ -4185,6 +4220,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/member/me/withdrawal-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    member: components["schemas"]["MemberPrincipal"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberWithdrawalNotice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/member/uploads/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        scope?: null | string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberUploadedDocument"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/member/uploads/images": {
         parameters: {
             query?: never;
@@ -4207,6 +4322,7 @@ export interface paths {
                         defaultAlt?: null | string;
                         /** Format: binary */
                         file: string;
+                        scope?: null | string;
                         slot: string;
                     };
                 };
@@ -4279,6 +4395,7 @@ export interface paths {
             parameters: {
                 query: {
                     member: components["schemas"]["MemberPrincipal"];
+                    scope?: null | string;
                 };
                 header?: never;
                 path?: never;
@@ -4468,6 +4585,11 @@ export interface components {
             recommended: string;
             /** Format: date */
             statutory: string;
+        };
+        DocumentLimits: {
+            /** Format: int64 */
+            maxFileBytes: number;
+            types: string[];
         };
         EventView: {
             channel: null | string;
@@ -4931,6 +5053,16 @@ export interface components {
             /** Format: date-time */
             verifiedAt: string;
         };
+        MemberImageSlot: {
+            aspect: null | string;
+            /** Format: int32 */
+            displayWidth: number;
+            /** Format: int32 */
+            maxHeight: number | null;
+            name: string;
+            /** Format: int32 */
+            storeWidth: number;
+        };
         MemberImageSource: {
             /** Format: date-time */
             expiresAt: string;
@@ -5379,12 +5511,25 @@ export interface components {
             methods: string[];
         };
         MemberUploadUsage: {
+            documents: components["schemas"]["DocumentLimits"] | null;
             enabled: boolean;
+            imageSlots: components["schemas"]["MemberImageSlot"][];
             /** Format: int64 */
             maxFileBytes: number;
             /** Format: int64 */
             quotaBytes: number;
             slots: string[];
+            /** Format: int64 */
+            usedBytes: number;
+        };
+        MemberUploadedDocument: {
+            contentType: string;
+            fileId: string;
+            name: string;
+            /** Format: int64 */
+            quotaBytes: number;
+            /** Format: int64 */
+            sizeBytes: number;
             /** Format: int64 */
             usedBytes: number;
         };
@@ -5486,6 +5631,14 @@ export interface components {
             contentChoice: "KEEP" | "DELETE";
             credential?: components["schemas"]["JsonNode"] | null;
             currentPassword?: null | string;
+        };
+        MemberWithdrawalNotice: {
+            /** Format: int64 */
+            count: number;
+            handler: string;
+            kept: boolean;
+            name: string;
+            text: string;
         };
         Notice: {
             audience: null | string;

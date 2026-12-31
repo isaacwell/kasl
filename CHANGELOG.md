@@ -100,6 +100,68 @@
 - 앱이 시작하지 못해 백엔드 테스트가 실패하면, 테스트가 끝날 때 원인을 중복 없이 모아 보여 줍니다.
 - 자리 표시(`{name}`)가 있는 문구가 하나도 없는 사이트에서 없는 문구 키에 값을 주면, 타입 오류가 인자의 개수가 아니라 없는 키를 가리킵니다.
 - 배포, 업그레이드, 테스트처럼 여러 문서에 되풀이되던 절차를 담당 문서 하나에 모으고 다른 문서는 링크로 안내합니다. 문서의 어휘도 국내 IT 업무 문서에 맞게 정리했습니다.
+- 기본 배치의 머리글에서 사이트 이름 앞에 로고를 표시할 수 있습니다: `DefaultLayout`의 `parts.brandMark`. 지정하면 대표 색 띠를 대신합니다. 사이트 이름은 글자로 남고 로고는 화면 낭독기가 읽지 않는 장식입니다.
+- `Table`(`@isaacwell/kasl/ui`)의 열에 `nowrap`을 지정하면 모든 폭에서 줄바꿈하지 않습니다. 그 표의 나머지 열은 한 글자씩 나뉘지 않고 낱말 단위로 줄바꿈합니다.
+- `Carousel`(`@isaacwell/kasl/ui`)에 테두리와 안쪽 여백을 제외하는 `bordered={false}`와 부분별 모양을 변경하는 `classNames`를 추가했습니다. 기본 모양은 `CAROUSEL_CLASS_NAMES`입니다.
+- `kasl-contrast --merge`는 여러 토큰 파일을 적용 순서대로 합쳐 색 대비를 검사합니다.
+- `max-w-prose`(소개, 게시판, 댓글, 폼의 본문 폭)가 토큰 `--container-prose`를 따릅니다. 전에는 토큰과 관계없이 65ch였습니다. 토큰의 기본값은 한글 한 줄이 40자 안팎이 되도록 47.5rem에서 40rem(640px)으로 변경됩니다.
+- 아코디언의 첫 줄과 접힌 마지막 줄에 마우스를 올리면 바탕색이 둥근 모서리 밖으로 나오던 문제를 수정했습니다.
+- `Breadcrumb`에서 주소가 없는 중간 항목이 링크처럼 표시되던 문제를 수정했습니다. 밑줄이 없는 일반 글자로 표시됩니다.
+- 공개 API를 자주 호출하는 다른 서버를 호출자로 등록해 IP 대신 이름으로, 따로 정한 한도까지 집계합니다(`kasl.security.rate-limit.callers`). 호출하는 서버는 `X-Kasl-Api-Key` 헤더에 비밀 값을 넣습니다. 한도는 1분 6,000회까지이고 접근 권한은 늘지 않습니다. 권장 인프라는 `site.conf`의 `API_CALLERS`로 비밀 값을 전달하고, 교체하는 동안 두 값을 함께 허용합니다.
+- 문서를 첨부하는 자리마다 허용할 형식과 크기를 정합니다(`DocumentRule`, 화면은 `AttachmentsField`의 `place`). 사이트 전체에서는 ZIP을 거부하고 한 자리에만 허용할 수 있습니다.
+- 다른 출처의 화면이 읽을 수 있는 공개 조회 API를 정합니다(`kasl.security.cors.allowed-origins`, `paths`). 쿠키 없는 GET만 허용하고, `@SameOriginOnly`를 붙인 API와 CSRF 토큰은 언제나 제외합니다.
+- 한 쪽짜리 내용을 배포 직후부터 공개하는 `InitialContent`(`dev.isaacwell.kasl.publishing`)를 추가했습니다. 내용이 하나도 없을 때만 앱이 시작하면서 정화해 등록하고, 이미 저장한 내용은 변경하지 않습니다. 감사 로그에는 시스템의 작업("처음 내용 등록")으로 남습니다. 방법은 `docs/recipes/page.md` "처음 내용 등록하기"에 있습니다.
+- 여러 소유자의 공개 이미지를 한 번에 조회하는 `StoredFiles.publicImages(소유자 목록, 자리)`를 추가했습니다.
+- 저장한 본문에서 정한 길이의 발췌를 만드는 `BodyExcerpt.of(본문, 최대 길이)`(`dev.isaacwell.kasl.html`)를 추가했습니다.
+- 브라우저가 공개 파일을 보관하는 시간을 줄이는 설정 `kasl.media.browser-max-age`(기본 1일, 0~1일)를 추가했습니다. 지정하지 않으면 전과 같습니다.
+- 사이트의 구조 검사에서 여러 기능이 함께 사용하는 하위 패키지 하나를 선언할 수 있습니다(`SiteArchitectureTest.sharedPackage()`). 공용 패키지가 기능을 참조하는 것은 계속 거부합니다.
+- 사이트의 빈과 KASL의 빈이 이름이 같아 앱이 시작하지 못하면, 이름을 변경할 사이트의 클래스를 알립니다.
+- `./kasl test e2e --only-browser=chromium|firefox|webkit`으로 엔진 하나만 실행할 수 있습니다. 실행하지 않은 엔진은 끝에 표시합니다. `-- --project=…`의 뜻은 그대로입니다.
+- 이메일 주소로 초대하는 기능의 레시피를 추가했습니다(`docs/recipes/member-mail.md`). 회원인지 드러내지 않습니다.
+- `./kasl start --no-app`이 IDE의 앱에 필요한 값을 모두 담은 `build/run-dev/ide.env`를 작성합니다(전에는 접속 정보만 있는 파일을 안내했습니다). `--app-port`를 함께 지정할 수 있습니다.
+- 통합 테스트가 실패할 때 MockMvc의 요청·응답을 출력하지 않습니다. 다시 출력하는 방법은 `docs/site-guide/testing.md`에 있습니다.
+- `@SchedulerLock`을 붙인 메소드가 기본형을 돌려주면 구조 검사가 실패합니다. 그런 메소드는 예약 실행 때 예외로 끝나고 본문이 실행되지 않습니다.
+- API 명세를 내보낼 때 같은 이름의 스키마를 두 클래스가 만들면 두 클래스를 알리고 실패합니다. 전에는 한쪽의 형식이 알림 없이 사라졌습니다.
+- 로그 누출 검사의 메시지에 파일의 줄 번호와 확인하는 방법을 추가했습니다. 검출 범위는 그대로이고 로그의 내용은 출력하지 않습니다.
+- 접근 기록 점검에서 본인의 기록을 직접 확인하지 못하는 이유와, 다른 최고관리자가 없을 때 사유를 작성하는 방법을 화면에 안내합니다.
+- 휴지통의 영구 삭제 확인에 방문자의 브라우저와 앞단에 파일이 남아 있을 수 있는 시간을 안내합니다.
+- 백업을 복원한 뒤 다시 적용하는 처리에서 IP 차단의 추가·해제, 신고된 글의 삭제, 만 14세 미만 처리의 되돌리기 등이 이미 끝난 상태일 때 실패로 기록되던 문제를 수정했습니다.
+- 댓글 처리 요청과 기관 요청의 파일이 API 명세에서 다른 타입과 이름이 겹쳐, 사이트의 API 타입에서 한쪽이 사라지던 문제를 수정했습니다(`CommentActionRequest`, `LegalRequestFileView`).
+- 사이트의 화면에서 회원 가입을 받는지 첫 HTML로 확인하는 `useSignupEntry`와, 가입을 받지 않으면 표시하지 않는 가입 링크 `SignupLink`를 공개했습니다(`@isaacwell/kasl/member`).
+- 내 정보 밖에 로그아웃 버튼을 둘 수 있는 `useMemberLogout`을 공개했습니다(`@isaacwell/kasl/member`). 저장하지 않은 입력의 확인, 로그인 표시와 받아 둔 내 정보의 삭제, 이동과 결과 알림까지 처리합니다.
+- 관리자 화면의 입력 대화상자 `FormDialog`, 처리 실행 `useManageAction`, 첫 조회를 모두 받은 뒤 표시하는 `WhenSettled`와 `useFirstLoadsSettled`를 공개했습니다(`@isaacwell/kasl/admin`). 사용하는 방법은 `docs/recipes/admin-screen.md`에 있습니다.
+- 사유 입력 대화상자(`ReasonDialog`)의 `reasonVisibility`로 사유가 상대방에게 표시되는지, 내부 기록에만 남는지를 안내할 수 있습니다.
+- `useReloadLatest`가 다시 불러온 내용을 화면에 반영한 뒤에 `onLoaded`를 호출하고 조회 결과를 넘깁니다. 목록이 조회한 항목을 수정하는 대화상자에서 이전 버전으로 폼을 만들어 다시 409가 되던 문제를 수정했습니다.
+- 저장 줄(`SaveBar`)에 상세 화면으로 돌아가는 `back="detail"`("상세 화면으로")을 추가했습니다.
+- 문서 확장자를 받지 않는 첨부 입력란(ZIP만 받는 입력란 등)에는 문서에만 해당하는 안내를 표시하지 않습니다. 형식·용량과 개인정보 안내는 그대로 표시합니다.
+- 접근성 검사(`@isaacwell/kasl/testing/axe`)가 Firefox에서 닫힌 `<details>`가 있는 화면의 테마를 변경한 뒤 멈추던 문제를 수정했습니다. 그려지지 않는 요소의 전환은 기다리지 않습니다. 그 밖에 끝나지 않는 애니메이션이 있으면 제한 시간까지 멈춰 있지 않고, 어느 요소의 무엇이 끝나지 않았는지 알리며 실패합니다.
+- 판매하는 사이트의 코드에서 사업자 정보를 조회하는 `BusinessInfoLookup`과 판매 선언(`kasl.legal.sales.*`)을 조회하는 `SalesLookup`을 추가했습니다.
+- 거래 기록의 구매자 이름을 넘기지 않아도 됩니다(`SeparatedTradeRecord`의 이름에 `null`). 관리자 화면은 "받지 않음"으로 표시합니다.
+- 관리자 화면 "분리 보관한 거래 기록"의 상세에 거래 번호가 같은 다른 기록을 함께 표시합니다. 구매자에게 보여 줄 때 그 거래의 기록을 모두 조회하는 `TradeRecords.findAllForBuyer`를 추가했습니다. 분리한 뒤에 생긴 청약철회와 불만을 남기는 방법은 `docs/site-guide/selling.md`에 있습니다.
+- 공휴일과 최고관리자가 등록한 임시공휴일을 제외하고 영업일을 세는 `BusinessDays`를 추가했습니다. 토요일을 영업일로 셀지는 호출할 때 지정합니다.
+- 구매자 정보가 없는 표시·광고 기록을 등록할 수 있고(`items()`를 빈 목록으로), 그 계약 테스트 `AdvertisementRecordContractTest`를 추가했습니다. 데모에 견본이 있습니다.
+- 공개 폼의 다른 연락 방법을 관리자가 저장한 연락처로 안내할 수 있습니다: `PublicForm`의 `alternativeContactFromSettings()`. 사업자 정보의 전화번호나 이메일을 먼저 사용하고, 없으면 개인정보 보호책임자의 연락처를 그 이름과 함께 표시합니다. 둘 다 없거나 처리방침을 시행하기 전이면 "처리방침에 기재된 연락처"로 안내합니다. 판매하지 않아 사업자 정보를 표시하지 않는 사이트도 사용할 수 있습니다.
+- `@isaacwell/kasl/ui`에 `SearchPicker`(대화상자에서 검색해 선택하는 입력란), `ImageFilePreview`(올리기 전 이미지 미리보기), `ReorderList`(키보드로도 순서를 변경하는 목록)를 추가했습니다. `ReorderList`는 `@isaacwell/kasl/admin`에서도 그대로 가져올 수 있습니다.
+- `@isaacwell/kasl/member`에 `MemberImageField`를 추가했습니다. 회원이 본문 밖의 이미지(대표 이미지 등)를 업로드하고 자르고 대체 텍스트를 입력하는 입력란입니다. 서버에서는 `MemberImages.save(…)`로 저장하며, 이미지를 업로드한 회원 본인의 것인지 확인합니다. `scope`를 지정하면 단체의 용량으로 집계합니다.
+- 사이트의 기본 테스트(`kaslSuites`)가 프론트의 공개 주소를 백엔드의 `PublicPageProvider`와 직접 비교합니다. 백엔드의 주소는 `./kasl build`가 `src/generated/site-api.ts`의 `publicPages`에 기록하므로 주소를 테스트에 따로 적지 않습니다. 전에는 앱을 시작할 때에야 드러나던 불일치가 빌드에서 드러납니다.
+- 탈퇴할 때의 선택과 관계없이 남는 내용을 기능이 `MemberContentHandler.withdrawalNotices`로 선언하면 탈퇴 화면(이용이 정지된 회원 포함)과 마지막 확인에 건수와 이유를 표시합니다.
+- 기한이 지난 개인정보의 삭제를 선언하는 `RetentionSchedule`을 추가했습니다. 삭제, 보류된 행의 제외, 감사 기록, 처리방침의 보유 기간 표기까지 처리합니다. 법정 보존 기간은 `keepAtLeast`로 선언하며, 기간이 모두 지나기 전에는 삭제하지 않습니다.
+- 보류 대상이 아닌 테이블(`NOT_HELD`)에 긴 글을 저장하는 열이 있으면 테스트(`KaslRetentionTables.findTextColumnWarnings`)로 확인할 수 있습니다.
+- 회원의 문서 업로드(`kasl.member.upload.documents.enabled`, 기본 비활성화)와 화면 `MemberDocumentUpload`, `MemberDocumentCaution`을 추가했습니다.
+- 회원 업로드의 용량을 단체 같은 범위로 집계할 수 있습니다(`MemberUploadQuotas`, `MemberUploadScope`).
+- 관리자가 올리지 않은 문서는 공개해도 검색 결과에 나오지 않도록 `X-Robots-Tag: noindex`로 제공합니다.
+- 신고 대상(`ReportTarget`)이 차단·해제·삭제의 근거, 사유, 기한, 게시자에게 알려도 되는 범위를 `ReportMeasureContext`로 받을 수 있습니다. 재정의하지 않으면 기존 메소드가 호출됩니다. 테스트에서는 `ReportMeasureContext.forTest`로 만듭니다.
+- 게시자에게 표시할 조치를 조회하는 `ReportLookup.authorMeasures`와 표시하는 컴포넌트 `AuthorMeasureNotice`(`@isaacwell/kasl/moderation`), 사이트의 관리자 화면에 사용하는 `ReportLookup.measures`. 불법촬영물등에 대한 조치는 게시자용 조회에 숨김 처리된 사실만 나옵니다.
+- 신고나 요청이 없어도 관리자가 신고 처리 메뉴에서 게시물에 직접 조치할 수 있습니다. 사이트가 만든 관리자 화면에서는 `OperatorMeasures`(`temporaryBlock`, `remove`, `release`)를 사용합니다. 기록, 게시자 통지, 30일 상한은 신고를 처리할 때와 같습니다.
+- 관리자가 대신 등록한 개인의 삭제요청을 처리할 때, 요청한 사람에게 결과를 알린 날과 경로(또는 알리지 못한 이유)를 입력합니다(정보통신망법 제44조의2 제2항).
+- 신고 대상마다 받는 사유(`reasons()`), 불법촬영물등 신고를 접수한 뒤의 처리(`illegalFilmingIntake()`), 비회원 신고에 따른 자동 숨김 처리의 묶음별 상한(`autoBlockGroup(id)`)을 정할 수 있습니다. 화면에서는 `otherReasonGuide`로 제외한 사유를 어디에 알려야 하는지 안내합니다.
+- 불법촬영물등 신고로 게시물을 바로 숨김 처리하면 운영 담당자에게 이메일로 알립니다. 5분 동안 생긴 것을 한 통으로 묶고, 게시물의 내용이나 신고 내용은 넣지 않습니다.
+- 다른 도메인에 게시된 글의 전체 주소를 신고 기록에 남길 수 있습니다(`publicAddress(id)`, `kasl.report.location-hosts` 또는 `ReportLocationHosts` 빈).
+- 조치에 대한 게시자의 의견을 화면에서 받고 이메일로 회신할 수 있습니다(`kasl.report.objection.page-path`, `moderation({ objectionPath })`). 설정하지 않으면 지금처럼 문의처를 안내합니다. 사용하는 사이트의 개인정보 처리방침 초안에는 의견의 처리 항목이 추가됩니다.
+- 앞에서 정한 `Referrer-Policy`가 있으면 코어가 덮어쓰지 않습니다.
+- 외부 업체의 서버가 보내는 요청(웹훅)을 받는 `@InboundCall`을 추가했습니다. 주소는 `/api/inbound/` 아래에만 둡니다. 코어가 서명과 시각을 확인하고, 같은 이벤트를 한 번만 처리하며, 이벤트의 기록과 처리를 한 트랜잭션에서 저장합니다. 서명을 제공하지 않는 업체는 조회 API로 확인하는 방식으로 선언합니다. 안내는 `docs/recipes/inbound-calls.md`에 있습니다.
+- 요청의 확인을 검증하는 계약 테스트 `InboundCallContractTest`(서명), `InboundLookupContractTest`(조회)를 추가했습니다. `@InboundCall`마다 하위 클래스가 없으면 `SiteStartupTest`가 실패합니다.
+- 요청을 보내는 업체의 비밀 값은 `kasl.inbound.callers.<이름>.secret`·`previous-secret`, 이벤트 기록의 보관 기간은 `kasl.inbound.event-retention`(기본 30일, 7~90일)으로 설정합니다. 권장 인프라에서는 `site.conf`의 `INBOUND_CALLERS`, `INBOUND_CALLERS_ROTATING`에 업체의 이름을 작성합니다.
 
 ### 법령 반영
 

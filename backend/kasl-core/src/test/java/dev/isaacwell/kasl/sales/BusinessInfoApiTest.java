@@ -2,6 +2,9 @@ package dev.isaacwell.kasl.sales;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.isaacwell.kasl.legal.SalesBuyers;
+import dev.isaacwell.kasl.legal.SalesKind;
+import dev.isaacwell.kasl.legal.SalesLookup;
 import dev.isaacwell.kasl.sales.internal.BusinessInfo;
 import dev.isaacwell.kasl.sales.internal.BusinessInfoLayoutData;
 import dev.isaacwell.kasl.settings.SettingChange;
@@ -47,6 +50,12 @@ class BusinessInfoApiTest {
 
     @Autowired
     private BusinessInfoLayoutData layoutData;
+
+    @Autowired
+    private BusinessInfoLookup lookup;
+
+    @Autowired
+    private SalesLookup sales;
 
     @BeforeEach
     void cleanUp() {
@@ -117,6 +126,40 @@ class BusinessInfoApiTest {
                 .map(each -> each.get("state")
                         .asString())
                 .collect(Collectors.joining());
+    }
+
+    private String looked() {
+        return lookup.find()
+                .map(PublicBusinessInfo::representative)
+                .orElse("없음") + " " + lookup.complete();
+    }
+
+    @Test
+    @DisplayName("사이트의 코드가 조회하는 사업자 정보는 입력하기 전에는 비어 있고, 통신판매업 신고까지 마쳐야 완료다")
+    void lookup_eachStage_tellsWhetherComplete() {
+        // Given
+        AdminBrowser admin = admins.loginAsSuperAdmin();
+        Map<String, String> notReported = createSeller();
+        notReported.put("mailOrderReport", "NOT_YET");
+
+        // When
+        String before = looked();
+        save(admin, notReported);
+        String saved = looked();
+        save(admin, createSeller());
+
+        // Then
+        assertThat(List.of(before, saved, looked())).containsExactly("없음 false", "김하늘 false", "김하늘 true");
+    }
+
+    @Test
+    @DisplayName("사이트의 코드가 설정 파일의 판매 선언을 조회한다")
+    void salesLookup_sellingSite_answersDeclaration() {
+        // When / Then
+        assertThat(sales.kinds()).containsExactlyInAnyOrder(SalesKind.GOODS, SalesKind.DIGITAL, SalesKind.SERVICE);
+        assertThat(List.of(sales.sells(), sales.sells(SalesKind.GOODS), sales.sells(SalesKind.NONE))).containsExactly(
+                true, true, false);
+        assertThat(sales.buyers()).contains(SalesBuyers.ANYONE);
     }
 
     @Test

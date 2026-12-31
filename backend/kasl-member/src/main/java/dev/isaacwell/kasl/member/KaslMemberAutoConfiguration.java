@@ -30,6 +30,7 @@ import dev.isaacwell.kasl.files.FileOwnerTypes;
 import dev.isaacwell.kasl.files.FileUploads;
 import dev.isaacwell.kasl.files.HtmlBodies;
 import dev.isaacwell.kasl.files.ImageSlots;
+import dev.isaacwell.kasl.files.LinkedImages;
 import dev.isaacwell.kasl.files.MediaUrls;
 import dev.isaacwell.kasl.files.StoredFileOperations;
 import dev.isaacwell.kasl.forms.FormReplies;
@@ -99,6 +100,7 @@ import dev.isaacwell.kasl.member.internal.MemberUsageNoticeController;
 import dev.isaacwell.kasl.member.internal.MemberUsageNoticeLinkController;
 import dev.isaacwell.kasl.member.internal.MemberUsageNoticeMeController;
 import dev.isaacwell.kasl.member.internal.MemberUsageNotices;
+import dev.isaacwell.kasl.member.internal.MemberWithdrawalNotices;
 import dev.isaacwell.kasl.member.internal.MemberWithdrawals;
 import dev.isaacwell.kasl.member.internal.PasswordHasher;
 import dev.isaacwell.kasl.member.internal.PasswordPolicy;
@@ -343,6 +345,11 @@ class KaslMemberAutoConfiguration {
                     .enabled()) {
                 facts.add(PolicyFact.of("member.upload", "on"));
             }
+            if (properties.upload()
+                    .documents()
+                    .enabled()) {
+                facts.add(PolicyFact.of("member.upload-documents", "on"));
+            }
             List<String> identityProviders = verifiers.orderedStream()
                     .map(IdentityVerifier::provider)
                     .sorted()
@@ -438,6 +445,12 @@ class KaslMemberAutoConfiguration {
                     kaslProperties.files()
                             .imageMaxSize());
         }
+        MemberUploadSizes.verifyDocuments(properties.upload()
+                .enabled(),
+                properties.upload()
+                        .documents(),
+                kaslProperties.files()
+                        .documentMaxSize());
         return new MemberUploadDomainCheck(properties.upload()
                 .enabled());
     }
@@ -739,6 +752,14 @@ class KaslMemberAutoConfiguration {
         };
     }
 
+    /** 탈퇴 화면에 표시하는 기능의 안내. */
+    @Bean
+    MemberWithdrawalNotices memberWithdrawalNotices(ObjectProvider<MemberContentHandler> handlers,
+            MessageSource messages, KaslLocales locales) {
+        return new MemberWithdrawalNotices(handlers.orderedStream()
+                .toList(), messages, locales.locales());
+    }
+
     @Bean
     MemberWithdrawals memberWithdrawals(MemberRepository members, ObjectProvider<MemberContentHandler> handlers,
             MemberExtensions extensions, ReplayLog replayLog, AuditLog auditLog, JdbcClient jdbcClient,
@@ -777,7 +798,8 @@ class KaslMemberAutoConfiguration {
     MemberAccounts memberAccounts(MemberRepository members, MemberTokens tokens, MemberEmailCodes codes,
             MemberSessions sessions, MemberKeepLogins keepLogins,
             PasswordHasher hasher, PasswordPolicy passwordPolicy, MemberMails mails, MemberConsents consents,
-            MemberExtensions extensions, MemberWithdrawals withdrawals, MemberLoginIps loginIps,
+            MemberExtensions extensions, MemberWithdrawals withdrawals, MemberWithdrawalNotices withdrawalNotices,
+            MemberLoginIps loginIps,
             MemberPolicyVersions policyVersions, MemberTermsAgreements termsAgreements, MemberGuardians guardians,
             MemberSuspendedAccess suspendedAccess, MemberTwoStepAccess twoStepAccess, AuditLog auditLog,
             ReplayLog replayLog, RateLimiter rateLimiter,
@@ -787,7 +809,8 @@ class KaslMemberAutoConfiguration {
             Clock clock) {
         return new MemberAccounts(members, tokens, codes, sessions, keepLogins, hasher, passwordPolicy, mails, consents,
                 extensions,
-                withdrawals, loginIps, policyVersions, termsAgreements, guardians, suspendedAccess, twoStepAccess,
+                withdrawals, withdrawalNotices, loginIps, policyVersions, termsAgreements, guardians, suspendedAccess,
+                twoStepAccess,
                 auditLog,
                 replayLog,
                 rateLimiter,
@@ -943,9 +966,9 @@ class KaslMemberAutoConfiguration {
     MemberUploads memberUploads(FileUploads uploads, StoredFileOperations files, ImageSlots slots,
             JdbcClient jdbcClient,
             AuditLog auditLog, PlatformTransactionManager transactionManager, Clock clock,
-            MemberProperties properties, RateLimiter rateLimiter) {
+            MemberProperties properties, RateLimiter rateLimiter, ObjectProvider<MemberUploadQuotas> quotas) {
         return new MemberUploads(uploads, files, slots, jdbcClient, auditLog, transaction(transactionManager), clock,
-                properties.upload(), rateLimiter);
+                properties.upload(), rateLimiter, quotas.getIfAvailable());
     }
 
     /** 회원이 편집기로 쓴 본문의 저장과 출력. */
@@ -953,6 +976,12 @@ class KaslMemberAutoConfiguration {
     MemberBodies memberBodies(HtmlBodies bodies, MemberUploads uploads, RateLimiter rateLimiter,
             MemberProperties properties) {
         return new MemberBodies(bodies, uploads, rateLimiter, properties.writing());
+    }
+
+    /** 회원이 본문 밖에 붙이는 이미지와 그 설명. */
+    @Bean
+    MemberImages memberImages(LinkedImages images, StoredFileOperations files, MemberUploads uploads) {
+        return new MemberImages(images, files, uploads);
     }
 
     /** 예약 작업. 테스트에서는 스케줄러가 꺼져 있어도 빈은 있고 테스트가 메소드를 직접 부른다. */
@@ -1164,6 +1193,7 @@ class KaslMemberAutoConfiguration {
                     PublicEndpoint.get(MemberAuthController.SUSPENDED_CONTENT_PATH, AUTH_POLICY),
                     PublicEndpoint.of(HttpMethod.DELETE, MemberAuthController.SUSPENDED_CONTENT_ITEM_PATH, AUTH_POLICY),
                     PublicEndpoint.of(HttpMethod.POST, MemberAuthController.SUSPENDED_WITHDRAWAL_PATH, AUTH_POLICY),
+                    PublicEndpoint.get(MemberAuthController.SUSPENDED_WITHDRAWAL_NOTICES_PATH, AUTH_POLICY),
                     PublicEndpoint.get(MemberAuthController.SOCIAL_PROVIDERS_PATH, AUTH_POLICY),
                     PublicEndpoint.of(HttpMethod.POST, MemberAuthController.SOCIAL_START_PATH, LOGIN_POLICY),
                     PublicEndpoint.of(HttpMethod.POST, MemberAuthController.SOCIAL_CALLBACK_PATH, LOGIN_POLICY),
@@ -1289,9 +1319,9 @@ class KaslMemberAutoConfiguration {
         MemberAuthController memberAuthController(MemberAccounts accounts, MemberPasskeys passkeys,
                 MemberSocials socials, MemberGuardians guardians, ClientIpResolver clientIpResolver,
                 CsrfTokenIssuer csrfTokenIssuer, KaslLocales locales, MemberSuspendedAccess suspendedAccess,
-                MemberOwnContents ownContents, MemberTwoSteps twoSteps) {
+                MemberOwnContents ownContents, MemberWithdrawalNotices withdrawalNotices, MemberTwoSteps twoSteps) {
             return new MemberAuthController(accounts, passkeys, socials, guardians, suspendedAccess, ownContents,
-                    twoSteps, clientIpResolver,
+                    withdrawalNotices, twoSteps, clientIpResolver,
                     csrfTokenIssuer, locales);
         }
 
@@ -1299,9 +1329,9 @@ class KaslMemberAutoConfiguration {
         MemberMeController memberMeController(MemberAccounts accounts, MemberEmailChanges emailChanges,
                 MemberPasskeys passkeys, MemberIdentities identities, MemberSocials socials,
                 MemberGuardians guardians, MemberTwoSteps twoSteps, MemberSecondChecks secondChecks,
-                ClientIpResolver clientIpResolver) {
+                ClientIpResolver clientIpResolver, MemberWithdrawalNotices withdrawalNotices, KaslLocales locales) {
             return new MemberMeController(accounts, emailChanges, passkeys, identities, socials, guardians, twoSteps,
-                    secondChecks, clientIpResolver);
+                    secondChecks, clientIpResolver, withdrawalNotices, locales);
         }
 
         /** 내 정보의 열람 안내: 제3자 제공 현황과 열람 요구에 답변할 때 넣는 안내 문구. */

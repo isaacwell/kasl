@@ -1110,6 +1110,21 @@ export function routeMember(
       } satisfies CoreApi['ReportReceipt'],
     };
   }
+  if (key === 'GET /api/public/reports/options') {
+    return {
+      status: 200,
+      body: {
+        reasons: [
+          'RIGHTS_INFRINGEMENT',
+          'ILLEGAL_FILMING',
+          'ILLEGAL_CONTENT',
+          'SPAM',
+          'ABUSE',
+          'OTHER',
+        ],
+      } satisfies CoreApi['ReportOptionsView'],
+    };
+  }
   if (key === 'GET /api/public/reports/overseas-transfers') {
     const english = url.searchParams.get('locale') === 'en';
     return {
@@ -1913,6 +1928,7 @@ export function routeMember(
     me.version += 1;
     return view();
   }
+  if (key === 'GET /api/member/me/withdrawal-notices') return { status: 200, body: [] };
   if (key === 'POST /api/member/me/withdrawal') {
     if (body['contentChoice'] !== 'KEEP' && body['contentChoice'] !== 'DELETE') {
       throw fieldError('contentChoice', '내가 쓴 글을 남길지 삭제할지 선택해 주세요.');

@@ -8,6 +8,31 @@ const HEADER = '// 만든 파일이다. 손으로 고치지 않는다.\n\n';
 /** 명세에서 본문 출력본(Java의 `RenderedHtml`)을 가리는 문자열 형식. 백엔드의 `OpenApiExportConfiguration`이 적는다 */
 const RENDERED_HTML_FORMAT = 'kasl-rendered-html';
 
+/** 명세에서 백엔드의 `PublicPageProvider`가 맡는 주소를 적은 확장 항목. 백엔드의 `OpenApiExportConfiguration`이 적는다 */
+const PUBLIC_PAGES_EXTENSION = 'x-kasl-public-pages';
+
+/**
+ * 백엔드의 `PublicPageProvider`가 맡는 공개 주소를 값으로 내보내는 글자. 사이트의 기본 테스트(`kaslSuites`)가 프론트의 라우트와 비교한다.
+ *
+ * @param {object} spec 명세
+ */
+export function publicPagesSource(spec) {
+  const pages = /** @type {Record<string, unknown>} */ (spec)[PUBLIC_PAGES_EXTENSION];
+  if (!Array.isArray(pages)) {
+    throw new Error(
+      `명세에 ${PUBLIC_PAGES_EXTENSION}가 없습니다. 백엔드의 KASL과 프론트의 @isaacwell/kasl-config가 같은 버전인지 확인하세요`,
+    );
+  }
+  const lines = pages.map(
+    ({ patterns, routeRequired }) =>
+      `  { patterns: ${JSON.stringify(patterns)}, routeRequired: ${String(routeRequired)} },\n`,
+  );
+  return (
+    '\n/** 백엔드의 `PublicPageProvider`가 맡는 공개 주소. 기본 테스트(`kaslSuites`)가 프론트의 라우트와 비교한다 */\n' +
+    `export const publicPages = [\n${lines.join('')}] as const;\n`
+  );
+}
+
 /**
  * 본문 출력본은 `string`이 아니라 `RenderedHtml`로 적는다: 정화하지 않은 문자열을 `BodyHtml`에 넣으면 타입 오류가 난다.
  *

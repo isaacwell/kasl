@@ -15,8 +15,19 @@ public enum ReportReviewAlertType implements ReviewAlertType {
     /** 바로 차단했거나 판단할 때까지 차단해 둔 신고(불법촬영물 등)가 관리자의 판단을 기다린다. */
     URGENT("report-urgent"),
 
-    /** 불법촬영물 등 신고를 바로 막지 않았다: 비회원 신고의 자동 차단 상한을 넘었거나, 관리자가 이미 판단한 글이다. 지체 없이 확인해야 한다. */
+    /** 불법촬영물 등 신고를 바로 막지 않았다: 비회원 신고의 자동 차단 상한을 넘었거나, 관리자가 이미 판단한 글이거나, 차단하지 않고 알리기로 한 종류다. 지체 없이 확인해야 한다. */
     AUTO_BLOCK_SKIPPED("report-auto-block-skipped"),
+
+    /**
+     * 불법촬영물 등 신고를 접수하면서 차단하지 않고 알리기로 한 종류가 있는데 운영 알림 메일을 받는 사람이 없다. 그동안은 접수하면서 바로 차단한다.
+     */
+    ALERT_RECIPIENT_UNSET("report-alert-recipient-unset"),
+
+    /** 기능이 준 게시 위치의 전체 주소가 허용한 호스트의 주소가 아니라 위치 없이 접수한 신고가 있다. */
+    LOCATION_REJECTED("report-location-rejected"),
+
+    /** 조치에 대한 게시자의 의견이 회신을 기다린다. */
+    OBJECTION_OPEN("report-objection-open"),
 
     /** 임시조치 기간이 끝났는데 삭제하거나 풀지 않았다. */
     MEASURE_EXPIRED("report-measure-expired"),

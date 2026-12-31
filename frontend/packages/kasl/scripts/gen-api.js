@@ -29,7 +29,8 @@ const CORE = {
   output: 'src/api/generated/schema.ts',
 };
 /** 신고 모듈의 주소. 회원·댓글 모듈의 테스트용 앱도 신고 모듈을 켜므로 그 모듈의 파일에서는 뺀다 */
-const REPORT_PATH = /^\/api\/(public|admin)\/reports(\/|$)/;
+const REPORT_PATH =
+  /^\/api\/(public|admin|member)\/(reports|report-objections|report-objection-settings)(\/|$)/;
 const MODULES = ['board', 'moderation', 'member', 'comment', 'ai'].map((module) => ({
   name: `kasl-${module}`,
   spec: path.join(backendDir, `kasl-${module}/build/openapi/kasl-${module}.json`),

@@ -273,15 +273,6 @@ export const koAdmin = defineMessages({
   'kasl.localeTabs.default': '{language} (기본)',
   'kasl.localeTabs.invalid': '확인 필요',
 
-  'kasl.reorder.moveUp': '{name} 위로',
-  'kasl.reorder.moveDown': '{name} 아래로',
-  'kasl.reorder.position': '{position} / {total}',
-  'kasl.reorder.moved': '{name}: {total}개 중 {position}번째로 이동했습니다.',
-  'kasl.reorder.atTop': '{name}: 이미 맨 위입니다.',
-  'kasl.reorder.atBottom': '{name}: 이미 맨 아래입니다.',
-  'kasl.reorder.help':
-    '위로, 아래로 버튼으로 순서를 변경합니다. 마우스로 끌어서 이동할 수도 있습니다.',
-
   // 영역별 파일
   ...koAuthAdmin,
   ...koAccount,

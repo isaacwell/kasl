@@ -29,8 +29,8 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * {@link NewFeature}가 모두 바꾸고, 새 스키마 변경 파일 번호는 사이트의 다음 번호다. 이미 있는 이름이면(파일, 폴더, 스키마 변경 파일, 테이블) 아무것도 쓰지 않고 멈춘다.
  *
  * <p>
- * 등록 파일(사이트 선언 {@code src/site.ts}, 사전 {@code src/i18n.ts}, KASL 기본 테스트 {@code test/kasl.test.ts})은 고치지 않는다: 사이트마다 모양이
- * 달라 넣을 줄을 알린다. 견본은 이 도구의 jar에서 읽는다({@code ./kasl extract samples}를 먼저 하지 않아도 된다).
+ * 등록 파일(사이트 선언 {@code src/site.ts}, 사전 {@code src/i18n.ts})은 고치지 않는다: 사이트마다 모양이 달라 넣을 줄을 알린다. 견본은 이 도구의 jar에서
+ * 읽는다({@code ./kasl extract samples}를 먼저 하지 않아도 된다).
  */
 public final class NewFeatureCommand implements Command {
 
@@ -239,10 +239,6 @@ public final class NewFeatureCommand implements Command {
         String migration = plan.migration()
                 .substring(plan.migration()
                         .lastIndexOf('/') + 1);
-        String patterns = String.join(", ", plan.sitePatterns()
-                .stream()
-                .map(pattern -> "'" + pattern + "'")
-                .toList());
         out.println(new GuideText().line("남은 일")
                 .item("레시피", ".claude/kasl/docs/recipes/" + type.option() + ".md")
                 .item("스킬", "new-feature")
@@ -255,8 +251,6 @@ public final class NewFeatureCommand implements Command {
                         .sorted()
                         .toList()) + " } from '" + feature + "/messages.ts';")
                 .text("사용하지 않는 언어의 사전은 messages.ts에서 삭제합니다.")
-                .text("frontend/test/kasl.test.ts의 kaslSuites({ sitePatterns })에 아래 값을 추가합니다.")
-                .command(patterns)
                 .blank()
                 .line("2. 글과 필드")
                 .text("아래 문구 파일의 샘플 글(메뉴 이름 등)을 수정합니다.")

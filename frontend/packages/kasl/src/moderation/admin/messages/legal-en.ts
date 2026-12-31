@@ -433,7 +433,7 @@ export const enLegalRequests: Dictionary<typeof koLegalRequests> = {
   'kasl.legalRequests.suspension.done': 'The suspension was notified and scheduled.',
   'kasl.legalRequests.new.title': 'Register an authority request',
   'kasl.legalRequests.new.description':
-    'Register the request or order as received. Choosing a legal basis shows the fields it requires. Removal requests for illegally filmed material from organizations such as sexual violence counseling centers or from individuals are recorded with Register an organization or personal request under Reports instead.',
+    'Register the request or order as received. Choosing a legal basis shows the fields it requires. Removal requests for illegally filmed material from organizations such as sexual violence counseling centers or from individuals are recorded with Register a request or act directly under Reports instead.',
   'kasl.legalRequests.new.blockNotice': 'Registering hides the posts immediately.',
   'kasl.legalRequests.new.submit': 'Register',
   'kasl.legalRequests.new.done': 'The request was registered.',

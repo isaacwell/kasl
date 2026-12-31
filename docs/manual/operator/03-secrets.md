@@ -27,6 +27,7 @@ title: 비밀 값 넣기와 변경하기
 | `kasl.security.master-key` | 앱: 마스터 키(32자 이상). 암호화해 두는 값의 키를 모두 여기서 파생합니다 | **잃으면 되돌릴 수 없습니다.** 신고인·요청자 연락처, 기관 요청 서류와 저작권 요청 서류, 보류한 자료의 사본, 비회원 댓글의 이메일과 비밀번호, 관리자 복구 코드, 노출 점검의 허용 값을 모두 열 수 없게 됩니다. 보관소에 사본이 있는지 꼭 확인합니다 |
 | `kasl.security.previous-master-keys.<라벨>` | 앱: 변경하기 전의 마스터 키. 변경한 뒤 앱이 삭제해도 된다고 알릴 때까지 둡니다. `site.conf`의 `PREVIOUS_MASTER_KEYS`에 라벨을 지정한 사이트에만 있습니다 | 아직 다시 암호화하지 않은 값을 열 수 없게 됩니다 |
 | `kasl.security.rate-limit.callers.<이름>.secret` | 앱: 공개 API를 호출하는 다른 서버의 비밀 값(32자 이상). `site.conf`의 `API_CALLERS`에 이름을 지정한 사이트에만 있습니다. 교체하는 동안에는 이전 값(`….previous-secret`)도 있습니다 | 새로 정해 등록하고, 호출하는 서버의 값도 변경합니다 |
+| `kasl.inbound.callers.<이름>.secret` | 앱: 이 사이트를 호출하는 외부 서버를 확인하는 비밀 값. `site.conf`의 `INBOUND_CALLERS`에 이름을 지정한 사이트에만 있습니다. 교체하는 동안에는 이전 값(`….previous-secret`)도 있습니다 | 업체의 관리 화면에서 다시 발급받거나 새로 정해 양쪽에 등록합니다 |
 | `kasl.media.signing-key` | 앱: 비공개 파일 임시 주소의 서명 키(32자 이상) | 발급한 임시 주소만 무효가 됩니다 |
 | `kasl.cache-purge.cloudflare.api-token` | 앱: Cloudflare 캐시 퍼지 토큰 | Cloudflare에서 다시 만듭니다 |
 | `backup.restic-password` | 백업: restic 서버용 키 | 운영자용·고객용 키로 복원은 됩니다([백업과 복원](06-backup-restore.md)) |
@@ -174,6 +175,7 @@ Enter password to unlock /Users/<운영자>/vaults/demo.kdbx:
 | `kasl.security.master-key` | 아래 "마스터 키 변경하기"의 순서로 합니다. 값만 덮어쓰면 앱이 시작하지 않습니다 |
 | `kasl.member.password-pepper` | (회원 모듈) 아래 "회원 비밀번호 페퍼 변경하기"의 순서로 합니다. 값만 덮어쓰면 앱이 시작하지 않습니다 |
 | `kasl.security.rate-limit.callers.<이름>.secret` | 아래 "서버 호출자의 비밀 값 등록하고 교체하기"의 순서로 합니다. 값만 덮어쓰면 호출하는 서버의 값을 변경할 때까지 그 서버의 호출이 적은 한도로 제한됩니다 |
+| `kasl.inbound.callers.<이름>.secret` | 아래 "외부 서버를 확인하는 비밀 값 등록하고 교체하기"의 순서로 합니다. 값만 덮어쓰면 업체가 새 값을 사용할 때까지 업체의 요청을 모두 거부합니다 |
 | `kasl.media.signing-key`, `kasl.cache-purge.cloudflare.api-token`, AI 서비스 업체 키, 사이트 기능의 값(`SITE_SECRETS`) | 앱을 다시 시작합니다 |
 | `backup.*`, `audit.*` | 다음 실행부터 새 값을 사용합니다. 바로 확인하려면 [백업과 복원](06-backup-restore.md)·[감사 로그 내보내기와 보관](07-audit-export.md)의 수동 실행 |
 | `backup.restic-password` | **먼저** restic 저장소에 새 키를 추가한 뒤([백업과 복원의 "백업 저장소 만들기"](06-backup-restore.md#백업-저장소-만들기-사이트를-열-때-한-번) 3번) 등록합니다. 저장소에 없는 키로 변경하면 백업이 실패합니다 |
@@ -256,6 +258,22 @@ Enter password to unlock /Users/<운영자>/vaults/demo.kdbx:
 값이 유출됐으면 이전 값을 함께 두지 않습니다. 새 값만 등록하고 앱을 다시 시작한 뒤 호출하는 서버의 값을 변경합니다.
 
 Cloudflare의 로그 설정이나 규칙에 `X-Kasl-Api-Key` 헤더를 추가하지 않습니다. 비밀 값이 Cloudflare의 로그에 남습니다. 서버의 접속 로그에는 이 헤더가 남지 않습니다.
+
+## 외부 서버를 확인하는 비밀 값 등록하고 교체하기
+
+결제대행 업체처럼 외부 업체의 서버가 이 사이트로 통지를 보내는 기능에서, 업체가 보낸 요청인지 확인하는 값입니다. 앱과 업체가 같은 값을 갖습니다. 아래 순서는 실제 서버에서 아직 확인하지 않았습니다.
+
+위의 "서버 호출자의 비밀 값 등록하고 교체하기"와 순서가 같고 다음만 다릅니다.
+
+| 항목 | 값 |
+| --- | --- |
+| `site.conf`의 이름 | `INBOUND_CALLERS`. 교체하는 동안에는 `INBOUND_CALLERS_ROTATING`에도 지정합니다. 이름은 개발자가 알려 준 호출자의 이름입니다 |
+| 비밀 값의 이름 | `kasl.inbound.callers.<이름>.secret`, 교체하는 동안 `kasl.inbound.callers.<이름>.previous-secret` |
+| 값 | 업체가 발급하면 그 값을, 직접 정하면 새 무작위 값(64자)을 사용하고 업체의 관리 화면에도 등록합니다 |
+
+- **값을 먼저 등록하고 배포합니다.** 이 기능이 포함된 버전은 값이 없으면 시작하지 않습니다.
+- 업체가 새 값을 발급하는 즉시 이전 값을 사용하지 않으면, 교체하는 동안 온 통지는 거부되고 업체가 다시 보낼 때 처리됩니다. 교체한 뒤 업체의 관리 화면에서 실패한 통지가 남아 있는지 확인합니다.
+- 통지가 하루에 5번 이상 실패하고 정상으로 처리한 것이 없으면 운영 알림 이메일이 옵니다. 앱 로그에서 호출자의 이름으로 이유를 확인합니다.
 
 ## 마스터 키 변경하기
 

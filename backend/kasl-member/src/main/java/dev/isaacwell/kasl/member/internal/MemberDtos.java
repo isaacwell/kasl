@@ -258,6 +258,23 @@ public final class MemberDtos {
     }
 
     /**
+     * 탈퇴 화면에 표시할 기능의 안내.
+     *
+     * @param handler
+     *            기능의 이름({@code MemberContentHandler.key})
+     * @param name
+     *            화면에 표시하는 기능 이름
+     * @param text
+     *            안내 문구
+     * @param kept
+     *            회원의 선택과 관계없이 남는 것의 안내인지
+     * @param count
+     *            남는 것의 수. {@code kept}가 거짓이면 0
+     */
+    public record MemberWithdrawalNotice(String handler, String name, String text, boolean kept, long count) {
+    }
+
+    /**
      * 이용이 정지된 회원의 탈퇴. 본인 확인은 바로 앞의 로그인이 했다.
      *
      * @param contentChoice

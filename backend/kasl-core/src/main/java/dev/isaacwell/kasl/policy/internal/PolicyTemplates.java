@@ -83,6 +83,9 @@ public class PolicyTemplates {
     /** 불법촬영물 심의 요청 때 신고서 정보를 제공하는 곳(신고 모듈). {@code kcsc}면 방송미디어통신심의위원회다. 부가통신사업자인 사이트만 낸다. */
     static final String MEMBER_REVIEW_PROVISION = "report.review-provision";
 
+    /** 조치에 대한 게시자의 의견을 화면에서 받는지(신고 모듈). 값은 신고 기록의 보관 기간이다(예: {@code P3Y}). 문의처로 안내하는 사이트에는 없다. */
+    static final String REPORT_OBJECTIONS = "report.objections";
+
     /**
      * 권리침해 신고에서 비회원 신고인의 이메일을 받는지(신고 모듈). 값은 {@code <처리 완료 뒤의 보유 기간>;consent-<동의서 버전>}(예: {@code PT120H;consent-1}). 받지
      * 않으면 없다.
@@ -109,6 +112,12 @@ public class PolicyTemplates {
 
     /** 회원 업로드를 켰는지(회원 모듈). 켰으면 {@code on}. */
     public static final String MEMBER_UPLOAD = "member.upload";
+
+    /**
+     * 회원의 문서 업로드를 활성화했는지(회원 모듈). 활성화했으면 {@code on}이고, {@link #MEMBER_UPLOAD}도 함께 있다. 처리방침의 업로드 항목은 이미지와 문서에 공통이라 이용약관만
+     * 읽는다.
+     */
+    public static final String MEMBER_UPLOAD_DOCUMENTS = "member.upload-documents";
 
     /** 초대 가입의 초대 기한(회원 모듈). 가입 방식이 {@code invite}일 때만 있다. 초대받는 사람의 이메일은 가입하거나 기한이 지나면 지운다. */
     static final String MEMBER_INVITE_RETENTION = "member.invite-retention";
@@ -386,7 +395,7 @@ public class PolicyTemplates {
      * 이용약관의 내용과 이어지는 사실. 바뀌면 이용약관에 "갱신 필요"가 뜬다. 그 밖의 사실(폼, 기록 보관, 관리자 설정 등)은 약관과 상관없다.
      */
     public static final Set<String> TERMS_FACTS = Set.of(MEMBER_SIGNUP_MODE, MEMBER_UNDER_14,
-            MEMBER_APPROVAL_RETENTION, MEMBER_DORMANT_PURGE, MEMBER_UPLOAD, COMMENT_MEMBER,
+            MEMBER_APPROVAL_RETENTION, MEMBER_DORMANT_PURGE, MEMBER_UPLOAD, MEMBER_UPLOAD_DOCUMENTS, COMMENT_MEMBER,
             RetentionChoices.FACT_BACKUP_DAYS, PolicyContacts.FACT_PROCESSOR_NAME, PolicyContacts.FACT_SITE_NAME,
             PolicyContacts.FACT_OFFICER, PolicyContacts.FACT_OFFICER_CONTACT, PolicyContacts.FACT_OFFICER_DEPARTMENT,
             wordingFact(PolicyKind.TERMS), REPORT_TARGETS, COMMENT_GUEST,
@@ -1222,6 +1231,25 @@ public class PolicyTemplates {
                             : "processing.report.basis")),
                             text(PRIVACY + "processing.report.purpose"), text(PRIVACY + "processing.report.items"),
                             reportRetention(reports, facts))));
+        }
+        if (enabled(facts, REPORT_OBJECTIONS)) {
+            // 화면에서 받은 의견. 의견을 받는 절차는 이용약관에 따른 것이고, 신고 기록에 연결되어 함께 지워진다
+            Set<Subject> authors = EnumSet.noneOf(Subject.class);
+            if (member) {
+                authors.add(Subject.MEMBER);
+            }
+            if (enabled(facts, COMMENT_GUEST)) {
+                authors.add(Subject.GUEST_COMMENTER);
+            }
+            String retention = retentionOf(facts.get(REPORT_OBJECTIONS));
+            rows.add(new ProcessingRow(authors.isEmpty() ? Set.of(Subject.VISITOR) : authors,
+                    List.of(text(PRIVACY + "processing.objection.basis"),
+                            text(PRIVACY + "processing.objection.purpose"), text(PRIVACY + (member
+                                    ? "processing.objection.items-member"
+                                    : "processing.objection.items")),
+                            retention == null
+                                    ? placeholder(PRIVACY + "processing.report.retention-blank")
+                                    : text(PRIVACY + "processing.objection.retention", retention))));
         }
         rows.add(ProcessingRow.of(Subject.PRIVACY_REQUESTER, text(PRIVACY + "processing.privacy-records.basis"),
                 text(PRIVACY + "processing.privacy-records.purpose"),

@@ -39,6 +39,7 @@ import dev.isaacwell.kasl.repotools.linuxcheck.LocalBoxFs;
  * <li>②-7 아웃바운드 프록시: 인터넷에 닿는 컨테이너는 아웃바운드 프록시와 터널뿐, edge는 인터넷 없음, 허용 목록·AddHost·connect-to, OUTBOUND_EXTRA와 포트 겹침의 거부
  * <li>②-8 예전 마스터 키(PREVIOUS_MASTER_KEYS): 라벨마다 앱 유닛에만 Secret= 줄 하나, 틀린 라벨과 겹치는 라벨의 거부
  * <li>②-8-1 공개 API의 서버 호출자(API_CALLERS): 이름마다 앱 유닛에만 Secret= 줄 하나, 교체 중이면 이전 값도, 서버와 운영자 PC의 판정 일치
+ * <li>②-8-2 외부 서버를 확인하는 비밀 값(INBOUND_CALLERS): ②-8-1과 같다
  * <li>②-9 사이트 기능의 비밀 값(SITE_SECRETS): 이름마다 앱 유닛에만 Secret= 줄 하나, 틀린 형식과 예약된 이름의 거부, 서버와 운영자 PC의 판정 일치
  * <li>②-10 kasl-render가 받는 것: 배포 폴더와 server.conf의 심볼릭 링크·FIFO, sudo로 부른 경로 옵션, 유닛의 구조를 바꾸는 값의 거부
  * <li>②-11 무중단 배포(DEPLOY_STRATEGY=blue-green): 기본값의 결과가 그대로인지, 색 유닛과 두 대상의 Caddyfile, 거부하는 규모와

@@ -16,7 +16,7 @@ KASL은 PostgreSQL 18만 사용합니다. 다른 DBMS(Oracle, Tibero, CUBRID, My
 
 | 영역 | 규모(근거) | 분류 |
 | --- | --- | --- |
-| 1. 스키마 변경 SQL(DDL) | 모듈마다 `V1` 하나와 코어의 `V2`·`V3`, 게시판의 `V2`~`V4`, 데모 사이트의 기능별 파일: `timestamptz`, `IDENTITY`, 부분 색인, `jsonb`, `bytea`, `inet` 1, GIN 식 색인 1 | 대부분 (a), 부분 색인·`inet`·배열은 (b) |
+| 1. 스키마 변경 SQL(DDL) | 모듈마다 `V1` 하나와 코어의 `V2`~`V4`, 게시판의 `V2`~`V4`, 데모 사이트의 기능별 파일: `timestamptz`, `IDENTITY`, 부분 색인, `jsonb`, `bytea`, `inet` 1, GIN 식 색인 1 | 대부분 (a), 부분 색인·`inet`·배열은 (b) |
 | 2. 부트스트랩과 권한 | `bootstrap.sql`(역할 4개, 스키마 4개(보존 스키마 `kasl_retained` 포함), `ALTER DEFAULT PRIVILEGES`(`app`·`ops`·`backup`), `TEMPORARY` 회수, 카탈로그에서 센 스키마마다 `ops`의 읽기와 쓰기 권한 회수(`pg_namespace` 순회), 역할별 `search_path`), 덤프에서 제외하는 테이블(`kasl.backup_exclude`, `MAINTAIN` 권한), 감사 테이블의 열 단위 INSERT 권한 | (b) |
 | 3. 감사 봉인·파기 | `SECURITY DEFINER` PL/pgSQL 함수(`db/kasl/V1__core.sql`), `LOCK TABLE … EXCLUSIVE`, `jsonb_build_array`·`sha256`으로 만든 봉인 형식 1, SQLSTATE `55P03` 재시도 | (b) |
 | 4. Java의 직접 SQL | 코어·모듈의 `*.internal` 저장소 클래스, `kasl-test`, 데모: `RETURNING`, `ON CONFLICT`, `LIMIT/OFFSET`, `::` 형변환, 행 잠금, 카탈로그, `jsonb`, `inet`, `ILIKE`, `FILTER`, 배열, advisory lock, `SKIP LOCKED`(파일별로는 부록) | 대부분 (a), advisory lock·`inet` 연산은 (b) |
@@ -32,13 +32,13 @@ KASL은 PostgreSQL 18만 사용합니다. 다른 DBMS(Oracle, Tibero, CUBRID, My
 
 ## 1. 스키마 변경 SQL (DDL)
 
-위치: 모듈마다 처음 하나(`backend/kasl-core/src/main/resources/db/kasl/V1__core.sql`, `kasl-moderation`·`kasl-member`·`kasl-board`·`kasl-ai`·`kasl-comment`·`kasl-comment-member`(위치 `db/kasl-comment-member`, 모듈은 `kasl-comment`)의 `V1`). 첫 릴리스 뒤의 변경은 `V2`부터 새 파일로 추가합니다(목록은 부록). 코어 `V1`에는 덤프에서 제외하는 테이블의 목록과 함수 `kasl.backup_exclude`(`MAINTAIN` 권한, plpgsql, `regclass`. 회원 `V1`이 그 함수를 호출합니다)와 감사 스키마의 열 단위 GRANT가 있습니다. 데모 사이트의 샘플마다 하나(`db/example-post`·`db/example-ordered`·`db/example-page`·`db/member-post`·`db/sample-order`·`db/club-profile`·`db/club-grade`의 `V1`부터), 부트스트랩 `db/bootstrap/bootstrap.sql`. 사이트 템플릿(`tools/kasl-new-site/src/main/site-template`)에는 SQL이 없습니다(`db/site/README.md`만). 업그레이드 테스트의 샘플 데이터 `scripts/upgrade/seed.sql`은 11번에 포함했습니다.
+위치: 모듈마다 처음 하나(`backend/kasl-core/src/main/resources/db/kasl/V1__core.sql`, `kasl-moderation`·`kasl-member`·`kasl-board`·`kasl-ai`·`kasl-comment`·`kasl-comment-member`(위치 `db/kasl-comment-member`, 모듈은 `kasl-comment`)의 `V1`). 첫 릴리스 뒤의 변경은 `V2`부터 새 파일로 추가합니다(목록은 부록). 코어 `V1`에는 덤프에서 제외하는 테이블의 목록과 함수 `kasl.backup_exclude`(`MAINTAIN` 권한, plpgsql, `regclass`. 회원 `V1`이 그 함수를 호출합니다)와 감사 스키마의 열 단위 GRANT가 있습니다. 데모 사이트의 샘플마다 하나(`db/example-post`·`db/example-ordered`·`db/example-page`·`db/member-post`·`db/sample-order`·`db/club-profile`·`db/club-grade`·`db/partner-visit`의 `V1`부터), 부트스트랩 `db/bootstrap/bootstrap.sql`. 사이트 템플릿(`tools/kasl-new-site/src/main/site-template`)에는 SQL이 없습니다(`db/site/README.md`만). 업그레이드 테스트의 샘플 데이터 `scripts/upgrade/seed.sql`은 11번에 포함했습니다.
 
 | 항목 | 사용하는 곳 | 분류 | 다른 DBMS에서 |
 | --- | --- | --- | --- |
 | `timestamptz` | 모든 파일 | (a) | Oracle·Tibero `TIMESTAMP WITH TIME ZONE`, MySQL은 `DATETIME(6)`에 UTC로 저장(`TIMESTAMP`는 2038년 한계). 모든 시각을 UTC로 다루므로(9번) 의미는 지켜집니다 |
 | `text`, `varchar(n)` | 거의 모든 파일 | (a) | Oracle `VARCHAR2(4000 BYTE/CHAR)`·`CLOB`. **Oracle·Tibero는 빈 문자열이 NULL입니다**: `NOT NULL` 열에 `''`를 저장하는 곳, `<> ''` 같은 CHECK가 깨집니다(전수 확인 필요) |
-| `bigint GENERATED ALWAYS AS IDENTITY` | 모든 파일(50곳) | (a) | Oracle 12c+·MySQL `AUTO_INCREMENT`. `ALWAYS`(앱이 id를 넣지 못함)는 감사 테이블에서 보안 성질입니다: MySQL에는 없어 열 권한으로 대신합니다. Tibero·CUBRID의 IDENTITY 지원은 (미확인) |
+| `bigint GENERATED ALWAYS AS IDENTITY` | 모든 파일(51곳) | (a) | Oracle 12c+·MySQL `AUTO_INCREMENT`. `ALWAYS`(앱이 id를 넣지 못함)는 감사 테이블에서 보안 성질입니다: MySQL에는 없어 열 권한으로 대신합니다. Tibero·CUBRID의 IDENTITY 지원은 (미확인) |
 | `boolean` | 5개 파일 | (a) | Oracle 23ai 전과 Tibero는 없음 → `NUMBER(1)` + CHECK. JPA는 변환기로 |
 | `bytea` | 코어·회원(해시, 비밀 값, 패스키 공개키) | (a) | `BLOB`·`RAW(n)`·`VARBINARY` |
 | `jsonb` | 코어(감사 `detail`, 설정 값, 폼 제출, 처리방침) | (a) | Oracle 21c+ `JSON`, MySQL `JSON`. 연산자(`->>`, `@>`)는 4번 |
@@ -94,7 +94,7 @@ KASL은 PostgreSQL 18만 사용합니다. 다른 DBMS(Oracle, Tibero, CUBRID, My
 | 표현 | 파일 수 | 분류 | 다른 DBMS에서 |
 | --- | --- | --- | --- |
 | `INSERT … RETURNING` | 27 | (a) | 한 행이면 JDBC `getGeneratedKeys`(대부분의 드라이버). Oracle `RETURNING INTO`(여러 행은 PL/SQL), SQL Server `OUTPUT`, MySQL은 없음(MariaDB는 있음) → 다시 SELECT. `UPDATE … RETURNING`으로 "바꾼 행을 받는" 곳은 `SELECT … FOR UPDATE` 후 `UPDATE`로 나눕니다. `DELETE … RETURNING`으로 삭제한 행을 받는 곳(업로드 차단 알림 `UploadBlockAlerts`)도 같은 트랜잭션의 `SELECT … FOR UPDATE` 후 `DELETE`로 나눕니다. `WITH … AS (UPDATE … RETURNING …) UPDATE`로 두 표를 한 문장에서 수정하는 곳(메일 결과를 묶음에 세는 `MailOutboxRepository`)도 같은 트랜잭션의 두 문장으로 나눕니다 |
-| `ON CONFLICT DO NOTHING / DO UPDATE` | 26 | (a) | `MERGE`(Oracle, Tibero, SQL Server, CUBRID (미확인)), MySQL `INSERT … ON DUPLICATE KEY UPDATE`/`INSERT IGNORE`. 부분 고유 색인을 대상으로 한 `ON CONFLICT (…) WHERE …`는 1번의 흉내와 함께 변경됩니다 |
+| `ON CONFLICT DO NOTHING / DO UPDATE` | 27 | (a) | `MERGE`(Oracle, Tibero, SQL Server, CUBRID (미확인)), MySQL `INSERT … ON DUPLICATE KEY UPDATE`/`INSERT IGNORE`. 부분 고유 색인을 대상으로 한 `ON CONFLICT (…) WHERE …`는 1번의 흉내와 함께 변경됩니다 |
 | `LIMIT`/`OFFSET` | 26 | (a) | Oracle 12c+ `OFFSET … FETCH FIRST n ROWS ONLY`. MySQL·CUBRID는 그대로 |
 | `::` 형변환(`?::jsonb`, `::text`, `::regclass`) | 14 | (a) | `CAST`. `regclass`는 카탈로그 조회라 아래 줄 |
 | `FOR UPDATE` / `FOR SHARE` / `FOR NO KEY UPDATE` | 12 | (a) | `FOR UPDATE`는 표준. `FOR SHARE`·`NO KEY`는 Oracle에 없어 `FOR UPDATE`로 |
@@ -106,7 +106,7 @@ KASL은 PostgreSQL 18만 사용합니다. 다른 DBMS(Oracle, Tibero, CUBRID, My
 | 집계 `FILTER (WHERE …)` | 9 | (a) | `SUM(CASE WHEN … THEN 1 END)` |
 | 배열(`ANY(?)`, `ARRAY[…]`, `unnest`, `string_to_array … @>`, `text[]` 열의 `&&`·`@>`) | 6 | (a)~(b) | `IN (…)` 펼치기, 임시 표. 정보주체 참조 검색은 1번 GIN 색인과 함께 다시 설계 |
 | `interval` 인자·연산 | 4 | (a) | 앱에서 시각을 계산해 넘기거나 `NUMTODSINTERVAL`, `DATE_ADD` |
-| advisory lock(`pg_advisory_xact_lock`, `pg_try_advisory_lock`/`unlock`) | 5 (`InitialContents`: 처음 내용을 앱 하나만 저장하기, `AiUsageRepository`: 관리자 하루 요청 수 줄 세우기, `ImagingGate`: 세션 잠금, `ReviewRecordRepository`: 이행 점검 조치 기록과 이용·제공 내역 통지 보내기 줄 세우기, `Reports`: 같은 글의 신고 접수와 처리 줄 세우기) | (b) | Oracle `DBMS_LOCK`(권한 필요), MySQL `GET_LOCK`. 없으면 잠금 전용 행을 `FOR UPDATE`로. 세션 잠금은 연결 풀과의 관계를 다시 확인합니다 |
+| advisory lock(`pg_advisory_xact_lock`, `pg_try_advisory_lock`/`unlock`) | 6 (`InitialContents`: 처음 내용을 앱 하나만 저장하기, `AiUsageRepository`: 관리자 하루 요청 수 줄 세우기, `ImagingGate`: 세션 잠금, `ReviewRecordRepository`: 이행 점검 조치 기록과 이용·제공 내역 통지 보내기 줄 세우기, `Reports`: 같은 글의 신고 접수와 처리 줄 세우기, `MemberUploadRepository`: 같은 단체의 용량으로 집계하는 업로드 줄 세우기) | (b) | Oracle `DBMS_LOCK`(권한 필요), MySQL `GET_LOCK`. 없으면 잠금 전용 행을 `FOR UPDATE`로. 세션 잠금은 연결 풀과의 관계를 다시 확인합니다 |
 | `FOR UPDATE SKIP LOCKED`(작업 큐) | 3 (`FileRepository`, `FilePurgeJobs`, `SealedColumnRows`: 마스터 키를 변경한 뒤 다시 암호화할 행) | (a) | Oracle·MySQL 8 있음. Tibero (미확인), CUBRID 없음(미확인) → ShedLock이 이미 한 인스턴스만 돌게 하므로 `SKIP LOCKED` 없이도 동작은 합니다 |
 | `LOCK TABLE` | 2 (`ImageSlotState`, `ExposureRepository`: 같은 허용 값을 동시에 추가하는 것을 막음) | (a)~(b) | Oracle 같음, MySQL은 3번과 같은 문제 |
 | 세션 설정(`SET lock_timeout`, `statement_timeout`) | 2 (`KaslMigrator`, `SchemaInspector`) | (b) | 6번 |
@@ -267,6 +267,8 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/files/internal/OgImageJobs.java` | internal | RETURNING, ON CONFLICT, LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/files/internal/UploadBlockAlerts.java` | internal | RETURNING |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/forms/internal/FormSubmissionRepository.java` | internal | RETURNING, ON CONFLICT, ::형변환, jsonb, LIMIT/OFFSET, interval, timestamptz |
+| `backend/kasl-core/src/main/java/dev/isaacwell/kasl/inbound/internal/InboundEventRepository.java` | internal | ON CONFLICT |
+| `backend/kasl-core/src/main/java/dev/isaacwell/kasl/inbound/internal/InboundHandlingException.java` | — | SQLSTATE |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/intrusion/internal/IntrusionIncidentRepository.java` | internal | RETURNING, 행 잠금, LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/legal/internal/LegalProfileRecorder.java` | internal | — |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/legal/internal/RetentionSettingRecorder.java` | internal | — |
@@ -297,7 +299,8 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RestoredHoldGraceRepository.java` | internal | ON CONFLICT |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RetentionHoldRepository.java` | internal | RETURNING, 행 잠금, ::형변환, 배열, LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RetentionHoldTargets.java` | internal | ILIKE |
-| `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RetentionTableCatalog.java` | internal | pg_카탈로그 |
+| `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RetentionSchedules.java` | internal | 행 잠금, LIMIT/OFFSET, interval |
+| `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RetentionTableCatalog.java` | internal | pg_카탈로그, 배열 |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/review/internal/AccessAnomalyQueries.java` | internal | ::형변환, jsonb, 배열, inet, FILTER, LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/review/internal/AuditCheckRepository.java` | internal | RETURNING, ON CONFLICT, 배열, FILTER, LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/review/internal/LaunchStepDeferralRepository.java` | internal | ON CONFLICT |
@@ -320,6 +323,7 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-core/src/main/resources/db/kasl/V1__core.sql` | 스키마 변경 | RETURNING, ON CONFLICT, 행 잠금, LOCK TABLE, pg_카탈로그, ::형변환, jsonb, 배열, inet, now(), interval, 세션 설정, SECURITY DEFINER, 감사 함수, plpgsql, timestamptz, bytea, IDENTITY, 부분 색인, GIN, 열 권한 |
 | `backend/kasl-core/src/main/resources/db/kasl/V2__intrusion_incident.sql` | 스키마 변경 | timestamptz, IDENTITY, 부분 색인, NOT VALID |
 | `backend/kasl-core/src/main/resources/db/kasl/V3__intrusion_incident_link_check.sql` | 스키마 변경 | — |
+| `backend/kasl-core/src/main/resources/db/kasl/V4__inbound_event.sql` | 스키마 변경 | timestamptz, bytea |
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberAuditNames.java` | internal | ILIKE, LIMIT/OFFSET |
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberConsents.java` | internal | — |
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberDataSubjects.java` | internal | ILIKE, timestamptz |
@@ -341,23 +345,32 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberSessions.java` | internal | RETURNING |
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberSocials.java` | internal | 행 잠금 |
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberTokens.java` | internal | RETURNING |
-| `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberUploadRepository.java` | internal | 행 잠금 |
+| `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberUploadRepository.java` | internal | 행 잠금, advisory, pg_카탈로그 |
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberUsageNotices.java` | internal | 행 잠금, FILTER |
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberWithdrawals.java` | internal | ON CONFLICT |
 | `backend/kasl-member/src/main/resources/db/kasl-member/V1__member.sql` | 스키마 변경 | timestamptz, bytea, IDENTITY, 부분 색인 |
+| `backend/kasl-member/src/main/resources/db/kasl-member/V2__member_upload_account.sql` | 스키마 변경 | 부분 색인, NOT VALID |
+| `backend/kasl-member/src/main/resources/db/kasl-member/V3__member_upload_account_check.sql` | 스키마 변경 | — |
+| `backend/kasl-member/src/main/resources/db/kasl-member/V4__report_objection_member.sql` | 스키마 변경 | NOT VALID |
+| `backend/kasl-member/src/main/resources/db/kasl-member/V5__report_objection_member_validate.sql` | 스키마 변경 | — |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/LegalRequestFiles.java` | internal | 행 잠금, timestamptz |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/LegalRequestHoldTargetSearch.java` | internal | ILIKE |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/LegalRequestRecords.java` | internal | — |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/LegalRequests.java` | internal | RETURNING, ON CONFLICT, 행 잠금, LIMIT/OFFSET, interval, LISTEN/NOTIFY |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ModerationHoldSnapshots.java` | internal | ::형변환, jsonb, timestamptz |
+| `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportAutoBlockAlerts.java` | internal | RETURNING |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportContacts.java` | internal | timestamptz |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportDeadlineAlerts.java` | internal | FILTER |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportFileCopyGuard.java` | internal | — |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportHoldTargetSearch.java` | internal | ILIKE |
+| `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportObjections.java` | internal | LIMIT/OFFSET |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportRecords.java` | internal | LIMIT/OFFSET |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportRemovals.java` | internal | — |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/Reports.java` | internal | RETURNING, 행 잠금, advisory, pg_카탈로그, FILTER, LIMIT/OFFSET, interval, timestamptz |
+| `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/TargetMeasures.java` | internal | — |
 | `backend/kasl-moderation/src/main/resources/db/kasl-moderation/V1__moderation.sql` | 스키마 변경 | ::형변환, 배열, timestamptz, IDENTITY |
+| `backend/kasl-moderation/src/main/resources/db/kasl-moderation/V2__moderation_measures.sql` | 스키마 변경 | timestamptz, IDENTITY, 부분 색인, NOT VALID |
+| `backend/kasl-moderation/src/main/resources/db/kasl-moderation/V3__moderation_measures_fill.sql` | 스키마 변경 | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/AdminTestClient.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/CommentTargetContractTest.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/HoldSnapshotContractTest.java` | kasl-test | — |
@@ -367,7 +380,7 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/ReportEditContractTest.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/RequiredDocumentsFixture.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/RowLockRace.java` | kasl-test | pg_카탈로그 |
-| `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/TradeRecordContractTest.java` | kasl-test | ::형변환 |
+| `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/TradeRecordFixtures.java` | kasl-test | ::형변환 |
 | `examples/demo-site/backend/src/main/java/org/example/demo/clubgrade/ClubGradeService.java` | 사이트 | ON CONFLICT |
 | `examples/demo-site/backend/src/main/java/org/example/demo/clubroom/ClubRoomCodes.java` | 사이트 | LIMIT/OFFSET |
 | `examples/demo-site/backend/src/main/java/org/example/demo/helpfulvote/HelpfulVoteController.java` | 사이트 | RETURNING, ON CONFLICT |
@@ -375,6 +388,9 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `examples/demo-site/backend/src/main/java/org/example/demo/memberpost/MemberPostHoldSnapshots.java` | 사이트 | ::형변환, timestamptz |
 | `examples/demo-site/backend/src/main/java/org/example/demo/memberpost/MemberPostNotices.java` | 사이트 | RETURNING, ON CONFLICT |
 | `examples/demo-site/backend/src/main/java/org/example/demo/memberpost/MemberPostRepository.java` | 사이트 | RETURNING, 행 잠금, ILIKE, LIMIT/OFFSET |
+| `examples/demo-site/backend/src/main/java/org/example/demo/partnervisit/PartnerVisitController.java` | 사이트 | — |
+| `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleAdvertisementHoldSnapshots.java` | 사이트 | ILIKE |
+| `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleAdvertisementRecords.java` | 사이트 | — |
 | `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleOrderHoldSnapshots.java` | 사이트 | ::형변환, ILIKE |
 | `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleOrderTradeRecords.java` | 사이트 | 행 잠금 |
 | `examples/demo-site/backend/src/main/java/org/example/demo/seminar/SeminarSeats.java` | 사이트 | LOCK TABLE |
@@ -388,6 +404,8 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `examples/demo-site/backend/src/main/resources/db/member-post/V1__member_post.sql` | 스키마 변경 | timestamptz, IDENTITY, 부분 색인 |
 | `examples/demo-site/backend/src/main/resources/db/member-post/V2__member_post_author_name.sql` | 스키마 변경 | — |
 | `examples/demo-site/backend/src/main/resources/db/member-post/V3__member_post_notice.sql` | 스키마 변경 | timestamptz |
+| `examples/demo-site/backend/src/main/resources/db/partner-visit/V1__partner_visit.sql` | 스키마 변경 | timestamptz, IDENTITY |
 | `examples/demo-site/backend/src/main/resources/db/sample-order/V1__sample_order.sql` | 스키마 변경 | timestamptz, IDENTITY |
+| `examples/demo-site/backend/src/main/resources/db/sample-order/V2__sample_advertisement.sql` | 스키마 변경 | timestamptz, IDENTITY |
 | `examples/demo-site/backend/src/main/resources/db/seminar/V1__seminar.sql` | 스키마 변경 | — |
 <!-- pg-inventory:end -->

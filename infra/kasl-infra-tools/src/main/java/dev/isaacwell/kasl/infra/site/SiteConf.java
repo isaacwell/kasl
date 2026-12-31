@@ -68,7 +68,8 @@ public final class SiteConf {
      */
     public static final Set<String> KEYS = Set.of("SITE", "SITE_DOMAIN", "MEDIA_DOMAIN", DEPLOY_STRATEGY_KEY,
             "PREVIOUS_MASTER_KEYS", "MODULES", "MEMBER_PREVIOUS_PEPPERS", "MEMBER_IDENTITY", "AI_PROVIDER", "AI_KEYS",
-            ApiCallerNames.KEY, ApiCallerNames.ROTATING_KEY, SiteSecrets.KEY, SiteCacheVolumes.KEY,
+            ApiCallerNames.KEY, ApiCallerNames.ROTATING_KEY, InboundCallerNames.KEY,
+            InboundCallerNames.ROTATING_KEY, SiteSecrets.KEY, SiteCacheVolumes.KEY,
             ExtraHosts.KEY, "BACKUP_STRATEGY", "DB_MODE",
             "DB_DUMP", "DB_ROLE_PREFIX", DB_BACKUP_KEY,
             "EDGE", "EDGE_CLIENT_IP_HEADER", "PROXY", "MALWARE_SCAN", "BACKUP", "AUDIT_UPLOAD", "KR_IP",
@@ -297,6 +298,11 @@ public final class SiteConf {
                 get(values, ApiCallerNames.ROTATING_KEY));
         if (apiCallers != null) {
             problems.add(apiCallers);
+        }
+        String inboundCallers = InboundCallerNames.problem(get(values, InboundCallerNames.KEY),
+                get(values, InboundCallerNames.ROTATING_KEY));
+        if (inboundCallers != null) {
+            problems.add(inboundCallers);
         }
         String siteSecrets = SiteSecrets.problem(get(values, SiteSecrets.KEY));
         if (siteSecrets != null) {

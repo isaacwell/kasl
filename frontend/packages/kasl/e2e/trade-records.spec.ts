@@ -86,6 +86,34 @@ test.describe('분리 보관한 거래 기록', () => {
   });
 });
 
+test.describe('이름을 받지 않은 구매자와 같은 거래의 기록', () => {
+  test('이름이 없는 기록은 글자로 알리고, 거래 번호가 같은 다른 기록을 열면 초점이 그 내용의 제목으로 간다', async ({
+    page,
+  }) => {
+    await openLoggedIn(page, '/trade-records', SELLING);
+    await box(page).fill('ORD-2026-000123');
+    await box(page).press('Enter');
+    await expect(
+      main(page).getByRole('row', { name: /소비자의 불만 또는 분쟁처리에 관한 기록/ }),
+    ).toContainText('받지 않음');
+
+    const contract = main(page).getByRole('row', { name: /계약 또는 청약철회/ });
+    await contract.getByRole('button', { name: 'ORD-2026-000123 관리' }).click();
+    await page.getByRole('menuitem', { name: '기록 열람' }).click();
+    await expect(
+      main(page).getByRole('heading', { name: '거래 번호가 같은 다른 기록' }),
+    ).toBeVisible();
+    await main(page)
+      .getByRole('button', { name: /^소비자의 불만 또는 분쟁처리에 관한 기록\(.*\) 열람$/ })
+      .press('Enter');
+    await expect(main(page).getByRole('heading', { name: '거래 기록의 내용' })).toBeFocused();
+    await expect(main(page).locator('dl')).toContainText('제6조 ① 제4호');
+    await expect(main(page).locator('dl > div').filter({ hasText: '구매자 이름' })).toContainText(
+      '보관한 값이 없습니다',
+    );
+  });
+});
+
 test.describe('axe 접근성 검사 (위반 0건): 분리 보관한 거래 기록', () => {
   for (const theme of ['light', 'dark'] as const) {
     for (const width of [320, 1280]) {
@@ -95,7 +123,7 @@ test.describe('axe 접근성 검사 (위반 0건): 분리 보관한 거래 기�
         await openForAxe(page, '/trade-records', SELLING);
         await box(page).fill('박바람');
         await box(page).press('Enter');
-        await main(page).getByRole('button', { name: 'ORD-2026-000200 관리' }).click();
+        await main(page).getByRole('button', { name: 'ORD-2026-000123 관리' }).click();
         await page.getByRole('menuitem', { name: '기록 열람' }).click();
         await present(page, 'main dl');
 

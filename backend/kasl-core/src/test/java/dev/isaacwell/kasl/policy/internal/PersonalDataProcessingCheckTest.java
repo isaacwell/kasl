@@ -14,8 +14,10 @@ import dev.isaacwell.kasl.privacy.SubjectCount;
 import dev.isaacwell.kasl.privacy.SubjectExistence;
 import dev.isaacwell.kasl.retention.HoldTargetReauth;
 import dev.isaacwell.kasl.retention.RetentionHoldType;
+import dev.isaacwell.kasl.retention.RetentionSchedule;
 import dev.isaacwell.kasl.retention.RetentionTables;
 import dev.isaacwell.kasl.test.TestHoldSnapshots;
+import java.time.Period;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -179,6 +181,72 @@ class PersonalDataProcessingCheckTest {
 
             // Then
             assertThat(result).isEqualTo(expected);
+        }
+    }
+
+    @Nested
+    @DisplayName("findRetentionProblems 테스트")
+    class FindRetentionProblemsTest {
+
+        private static RetentionSchedule createSchedule() {
+            return RetentionSchedule.of("counsel-expiry", "site.counsel", "closed_at")
+                    .keepFor(Period.ofYears(1), PREFIX + ".retention-reason")
+                    .heldBy(RetentionHoldType.of("counsel", "site.counsel.name", HoldTargetReauth.NOT_REQUIRED,
+                            TestHoldSnapshots.noTargets(), TestHoldSnapshots.none()));
+        }
+
+        private static StaticMessageSource createRetentionText(String text) {
+            StaticMessageSource messages = new StaticMessageSource();
+            messages.addMessage(PREFIX + ".retention", KaslLocales.ADMIN_LOCALE, text);
+            return messages;
+        }
+
+        @Test
+        @DisplayName("연결하고 기간의 자리를 적은 선언은 문제가 없다")
+        void findRetentionProblems_linked_isEmpty() {
+            // Given
+            RetentionSchedule schedule = createSchedule();
+
+            // When & Then
+            assertThat(PersonalDataProcessingCheck.findRetentionProblems(List.of(createDeclaration().withRetention(
+                    schedule)), List.of(schedule), createRetentionText("끝난 날부터 {0}"))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("기한 삭제 선언을 사용하지 않는 사이트의 문구는 확인하지 않는다")
+        void findRetentionProblems_noSchedules_isEmpty() {
+            // When & Then
+            assertThat(PersonalDataProcessingCheck.findRetentionProblems(List.of(createDeclaration()), List.of(),
+                    createRetentionText("끝난 날부터 {0}"))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("처리 선언에 연결하지 않은 기한 삭제와, 연결 없이 기간의 자리만 적은 문구를 알린다")
+        void findRetentionProblems_notLinked_namesBoth() {
+            // When
+            List<String> problems = PersonalDataProcessingCheck.findRetentionProblems(List.of(createDeclaration()),
+                    List.of(createSchedule()), createRetentionText("끝난 날부터 {0}"));
+
+            // Then
+            assertThat(problems).hasSize(2);
+            assertThat(String.join("\n", problems)).contains("counsel-expiry이(가) 개인정보 처리 선언에 연결되지 않았습니다",
+                    PREFIX + ".retention의 {0}에 넣을 기간이 없습니다");
+        }
+
+        @Test
+        @DisplayName("연결했지만 기간을 직접 적은 문구와 빈으로 등록하지 않은 선언을 알린다")
+        void findRetentionProblems_fixedTextOrUnregistered_namesBoth() {
+            // Given
+            PersonalDataProcessing declaration = createDeclaration().withRetention(createSchedule());
+
+            // When
+            List<String> problems = PersonalDataProcessingCheck.findRetentionProblems(List.of(declaration), List.of(),
+                    createRetentionText("끝난 날부터 1년"));
+
+            // Then
+            assertThat(problems).hasSize(2);
+            assertThat(String.join("\n", problems)).contains("빈으로 등록되지 않았습니다", PREFIX
+                    + ".retention에 {0}이 없습니다");
         }
     }
 }

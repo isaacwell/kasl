@@ -1,13 +1,10 @@
 package dev.isaacwell.kasl.moderation.internal;
 
-import dev.isaacwell.kasl.moderation.internal.Reports.AuthorMail;
 import dev.isaacwell.kasl.replay.ReplayFinisher;
 import dev.isaacwell.kasl.replay.ReplayHandler;
 import dev.isaacwell.kasl.replay.ReplayRecord;
 import dev.isaacwell.kasl.replay.ReplayReport;
 import dev.isaacwell.kasl.replay.ReplayResult;
-import java.time.Instant;
-import java.time.format.DateTimeParseException;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
@@ -28,17 +25,8 @@ public final class ReportReplayHandlers {
             if (id == null) {
                 return ReplayResult.skipped("글의 id가 숫자가 아닙니다");
             }
-            Instant until;
-            try {
-                until = record.payload()
-                        .get("until") instanceof String text ? Instant.parse(text) : null;
-            } catch (DateTimeParseException e) {
-                until = null;
-            }
-            String reason = record.payload()
-                    .get("reason") instanceof String text ? text : null;
             return reports.blockForReplay(record.target()
-                    .type(), id, reason, until, authorNotice(record))
+                    .type(), id, MeasureRecord.read(record.payload()))
                             ? ReplayResult.applied()
                             : ReplayResult.skipped("등록되지 않은 종류이거나 없는 글, 이미 막힌 글");
         });
@@ -53,10 +41,10 @@ public final class ReportReplayHandlers {
             if (id == null) {
                 return ReplayResult.skipped("글의 id가 숫자가 아닙니다");
             }
-            String reason = record.payload()
-                    .get("reason") instanceof String text ? text : null;
             return reports.removeForReplay(record.target()
-                    .type(), id, reason) ? ReplayResult.applied() : ReplayResult.skipped("등록되지 않은 종류이거나 없는 글, 이미 지운 글");
+                    .type(), id, MeasureRecord.read(record.payload()))
+                            ? ReplayResult.applied()
+                            : ReplayResult.skipped("등록되지 않은 종류이거나 없는 글, 이미 지운 글");
         });
     }
 
@@ -94,18 +82,6 @@ public final class ReportReplayHandlers {
                 legalRequests.markResumesAfterRestore();
             }
         };
-    }
-
-    private static @Nullable AuthorMail authorNotice(ReplayRecord record) {
-        Object stored = record.payload()
-                .get("authorNotice");
-        for (AuthorMail notice : AuthorMail.values()) {
-            if (notice.name()
-                    .equals(stored)) {
-                return notice;
-            }
-        }
-        return null;
     }
 
     private static @Nullable Long targetId(ReplayRecord record) {

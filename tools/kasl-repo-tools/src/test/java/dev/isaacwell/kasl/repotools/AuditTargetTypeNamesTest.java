@@ -45,7 +45,8 @@ class AuditTargetTypeNamesTest {
     private static final Set<String> DYNAMIC = Set.of("AuditLogController: targetType", "CommentAdmin: ownerType",
             "CommentLifecycle: type", "ContentPurges: owner.type()", "ContractSupport: targetType",
             "DataSubjectController: context.target()", "ExposureService: owner.type()",
-            "ExposureService: row.targetType()", "KaslCommentAutoConfiguration: contentTypes", "LegalRequests: builder",
+            "ExposureService: row.targetType()", "InitialContents: content.type()",
+            "KaslCommentAutoConfiguration: contentTypes", "LegalRequests: builder",
             "PersonalDataAccessAdvice: targetType", "PrivacyRequests: type", "Publishing: type.type()",
             "ScheduledPublisher: type.type()", "Tags: owner.type()", "Translations: type",
             "TrashOperations: type.type()", "VideoDescriptionAudit: owner.type()");

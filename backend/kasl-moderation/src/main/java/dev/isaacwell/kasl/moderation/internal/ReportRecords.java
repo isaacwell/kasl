@@ -180,7 +180,9 @@ public class ReportRecords {
                         ? "AGENCY"
                         : report.reporter() == ReporterKind.PERSONAL
                                 ? "PERSONAL"
-                                : report.formal() ? "FORMAL" : "SIMPLE";
+                                : report.reporter() == ReporterKind.OPERATOR
+                                        ? "OPERATOR"
+                                        : report.formal() ? "FORMAL" : "SIMPLE";
         FormalContact value = contact.map(Contact::value)
                 .orElse(null);
         // 정식 신고인데 연락처가 없거나 풀 수 없으면 파기한 것이다.

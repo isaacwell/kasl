@@ -1,5 +1,6 @@
 package dev.isaacwell.kasl.moderation.internal;
 
+import dev.isaacwell.kasl.moderation.ReportReason;
 import java.util.List;
 
 /**

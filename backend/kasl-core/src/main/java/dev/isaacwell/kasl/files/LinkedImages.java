@@ -2,6 +2,7 @@ package dev.isaacwell.kasl.files;
 
 import dev.isaacwell.kasl.auth.AdminPrincipal;
 import dev.isaacwell.kasl.core.InvalidInputException;
+import dev.isaacwell.kasl.core.ModuleApi;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
@@ -96,10 +97,11 @@ public class LinkedImages {
     }
 
     /**
-     * 회원이 쓴 본문의 이미지를 맞춘다. 관리자의 것과 다른 점: 새로 붙이는 파일은 {@code author}가 허락한 것만이고, 관리자끼리의 절차인 "설명 요청"은 받지 않고, 대체 텍스트가 있으면 그
-     * 내용이 설명다운지는 막지 않는다(편집기가 안내한다).
+     * 회원이 쓴 본문의 이미지나 본문 밖에 붙인 이미지를 맞춘다. 사이트는 회원 모듈의 {@code MemberBodies}와 {@code MemberImages}를 사용한다. 관리자의 것과 다른 점: 새로
+     * 붙이는 파일은 {@code author}가 허락한 것만이고, 관리자끼리의 절차인 "설명 요청"은 받지 않고, 대체 텍스트가 있으면 그 내용이 설명다운지는 막지 않는다(편집기가 안내한다).
      */
-    void saveByMember(BodyAuthor author, Owner owner, String role, String field, List<String> fileIds,
+    @ModuleApi
+    public void saveByMember(BodyAuthor author, Owner owner, String role, String field, List<String> fileIds,
             List<ImageDescriptionRequest> descriptions) {
         for (ImageDescriptionRequest image : descriptions) {
             if (image.altState() == AltState.REQUESTED) {

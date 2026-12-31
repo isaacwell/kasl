@@ -5,6 +5,7 @@ import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.core.ConflictException;
 import dev.isaacwell.kasl.core.FieldMessage;
 import dev.isaacwell.kasl.core.InvalidInputException;
+import dev.isaacwell.kasl.forms.PublicFormContacts;
 import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.legal.OrganizationType;
 import dev.isaacwell.kasl.policy.PolicyDocuments;
@@ -247,6 +248,12 @@ public class PolicyContacts implements PolicyFactProvider {
     public @Nullable String processorName() {
         String stored = settings.get(PROCESSOR_NAME);
         return stored.isBlank() ? configuredProcessorName : stored;
+    }
+
+    /** 공개 폼이 다른 연락 방법으로 안내할 보호책임자의 연락처. 성명은 넣지 않는다. 둘 다 비어 있으면 {@code null}. */
+    public PublicFormContacts.@Nullable Contact formContact() {
+        return PublicFormContacts.Contact.of(PublicFormContacts.Owner.PRIVACY_OFFICER, settings.get(OFFICER_PHONE),
+                settings.get(OFFICER_EMAIL));
     }
 
     /**

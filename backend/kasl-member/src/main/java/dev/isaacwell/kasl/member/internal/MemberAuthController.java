@@ -2,34 +2,35 @@ package dev.isaacwell.kasl.member.internal;
 
 import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberCodeExtension;
-import dev.isaacwell.kasl.member.internal.MemberDtos.MemberIdentityStart;
-import dev.isaacwell.kasl.member.internal.MemberGuardianDtos.MemberGuardianResult;
-import dev.isaacwell.kasl.member.internal.MemberGuardianDtos.MemberGuardianStartRequest;
-import dev.isaacwell.kasl.member.internal.MemberGuardianDtos.MemberGuardianVerifyRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberCodeRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberEmailRequest;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberIdentityStart;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberInviteAcceptRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberInviteInfo;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberLoginRequest;
-import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSocialLoginStartRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberMe;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberPasskeyLoginRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberPasskeyOptions;
-import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSocialCallbackRequest;
-import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSocialStart;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberPasswordResetRequest;
-import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSignupCodeRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberResetCheck;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSignupCodeRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSignupCodeVerified;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSignupOptions;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSignupRequest;
-import dev.isaacwell.kasl.member.internal.MemberDtos.MemberTokenRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSignupResult;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSocialCallbackRequest;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSocialLoginStartRequest;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSocialStart;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSuspendedContent;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSuspendedWithdrawRequest;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberTokenRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberTwoStepCode;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberTwoStepPasskeyRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberTwoStepStatus;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberWithdrawalNotice;
+import dev.isaacwell.kasl.member.internal.MemberGuardianDtos.MemberGuardianResult;
+import dev.isaacwell.kasl.member.internal.MemberGuardianDtos.MemberGuardianStartRequest;
+import dev.isaacwell.kasl.member.internal.MemberGuardianDtos.MemberGuardianVerifyRequest;
 import dev.isaacwell.kasl.member.internal.MemberExceptions.MemberNotActiveException;
 import dev.isaacwell.kasl.member.internal.MemberExceptions.TwoStepRequiredException;
 import dev.isaacwell.kasl.security.ClientIpResolver;
@@ -122,6 +123,9 @@ public class MemberAuthController {
     /** 정지된 회원이 탈퇴하는 주소. */
     public static final String SUSPENDED_WITHDRAWAL_PATH = SUSPENDED_PREFIX + "withdrawal";
 
+    /** 이용이 정지된 회원의 탈퇴 화면에 표시할 기능의 안내. */
+    public static final String SUSPENDED_WITHDRAWAL_NOTICES_PATH = SUSPENDED_PREFIX + "withdrawal-notices";
+
     /** 2단계 로그인의 두 번째 확인을 기다리는지 보는 주소이자, 첫 확인을 마친 브라우저만 쓰는 주소들의 앞부분. */
     public static final String TWO_STEP_PATH = "/api/member/auth/two-step";
 
@@ -161,6 +165,8 @@ public class MemberAuthController {
 
     private final MemberOwnContents ownContents;
 
+    private final MemberWithdrawalNotices withdrawalNotices;
+
     private final MemberTwoSteps twoSteps;
 
     private final ClientIpResolver clientIpResolver;
@@ -182,6 +188,8 @@ public class MemberAuthController {
      *            정지된 회원의 탈퇴·삭제를 여는 표
      * @param ownContents
      *            회원이 쓴 글의 목록과 삭제
+     * @param withdrawalNotices
+     *            탈퇴 화면에 표시하는 기능의 안내
      * @param twoSteps
      *            2단계 로그인의 두 번째 확인
      * @param clientIpResolver
@@ -193,13 +201,15 @@ public class MemberAuthController {
      */
     public MemberAuthController(MemberAccounts accounts, MemberPasskeys passkeys,
             MemberSocials socials, MemberGuardians guardians, MemberSuspendedAccess suspendedAccess,
-            MemberOwnContents ownContents, MemberTwoSteps twoSteps, ClientIpResolver clientIpResolver,
+            MemberOwnContents ownContents, MemberWithdrawalNotices withdrawalNotices, MemberTwoSteps twoSteps,
+            ClientIpResolver clientIpResolver,
             CsrfTokenIssuer csrfTokenIssuer, KaslLocales locales) {
         this.twoSteps = twoSteps;
         this.socials = socials;
         this.guardians = guardians;
         this.suspendedAccess = suspendedAccess;
         this.ownContents = ownContents;
+        this.withdrawalNotices = withdrawalNotices;
         this.passkeys = passkeys;
         this.accounts = accounts;
         this.clientIpResolver = clientIpResolver;
@@ -528,6 +538,17 @@ public class MemberAuthController {
         return ResponseEntity.noContent()
                 .cacheControl(CacheControl.noStore())
                 .build();
+    }
+
+    /**
+     * 이용이 정지된 회원의 탈퇴 화면에 표시할 기능의 안내. {@link #suspendedContent}와 같은 브라우저만 받는다.
+     */
+    @GetMapping(SUSPENDED_WITHDRAWAL_NOTICES_PATH)
+    ResponseEntity<List<MemberWithdrawalNotice>> suspendedWithdrawalNotices(HttpServletRequest request) {
+        long memberId = suspendedAccess.require(request);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(withdrawalNotices.list(memberId, locales.resolve(request)));
     }
 
     /**

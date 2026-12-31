@@ -105,6 +105,39 @@ export const koReport = {
     '정식 신고서를 받았습니다. 처리 결과는 {dueOn}까지 입력하신 이메일로 알려 드립니다.',
   'kasl.report.illegalFilmingNotice':
     '불법촬영물, 허위영상물(딥페이크), 아동·청소년성착취물을 게시하면 바로 삭제·차단되고, 관련 법에 따라 처벌받을 수 있습니다.',
+  // 게시자 본인에게 표시하는 조치 안내(`AuthorMeasureNotice`). 사유와 신고가 있었다는 것은 적지 않는다
+  'kasl.report.measure.temporary':
+    '사이트 운영자의 임시조치로 이 게시물은 {until}까지 다른 사람에게 표시되지 않습니다. 기한이 지나면 운영자가 확인해 다시 표시하거나 삭제합니다.',
+  'kasl.report.measure.hidden': '이 게시물은 숨김 처리되어 다른 사람에게 표시되지 않습니다.',
+  'kasl.report.measure.hiddenOn':
+    '이 게시물은 {on}에 숨김 처리되어 다른 사람에게 표시되지 않습니다.',
+  'kasl.report.measure.removed':
+    '이 게시물은 사이트 운영자가 삭제했습니다. 삭제된 게시물은 복구할 수 없습니다.',
+  'kasl.report.measure.removedOn':
+    '이 게시물은 {on}에 사이트 운영자가 삭제했습니다. 삭제된 게시물은 복구할 수 없습니다.',
+  'kasl.report.measure.released': '이 게시물의 숨김 처리가 해제되었습니다.',
+  'kasl.report.measure.releasedOn': '이 게시물의 숨김 처리가 {on}에 해제되었습니다.',
+  // 조치에 대한 게시자의 의견 제출. 신고가 있었다는 것과 사유는 적지 않는다
+  'kasl.report.objection.title': '조치에 대한 의견 제출',
+  'kasl.report.objection.lead':
+    '등록하신 게시물에 적용된 조치에 대한 의견을 사이트 운영자에게 보냅니다. 조치 한 건에 한 번 제출할 수 있습니다.',
+  'kasl.report.objection.noLink':
+    '이 화면은 조치를 알리는 이메일의 링크로 열어야 의견을 제출할 수 있습니다. 사이트 운영자가 보낸 이메일에서 의견 제출 링크를 눌러 주세요.',
+  'kasl.report.objection.login':
+    '의견을 제출하려면 이메일을 받은 회원으로 로그인해야 합니다. 로그인하지 않았으면 새 창에서 이 사이트에 로그인한 뒤 이 화면에서 제출해 주세요.',
+  'kasl.report.objection.body': '의견',
+  'kasl.report.objection.bodyHelp':
+    '조치를 다시 검토해야 하는 이유를 사실대로 입력해 주세요. 사이트 운영자가 확인합니다. 주민등록번호 등 신분증의 번호는 입력하지 마세요.',
+  'kasl.report.objection.error.body': '사이트 운영자에게 보낼 의견을 입력해 주세요.',
+  'kasl.report.objection.submit': '의견 제출',
+  'kasl.report.objection.done':
+    '의견을 제출했습니다. 사이트 운영자가 검토한 결과를 이메일로 알려 드립니다.',
+  'kasl.report.objection.leave':
+    '작성 중인 의견을 아직 제출하지 않았습니다. 나가면 작성한 내용이 사라집니다.',
+  'kasl.report.objection.received':
+    '이 조치에 대한 의견을 제출하셨습니다. 사이트 운영자가 검토한 결과를 이메일로 알려 드립니다.',
+  'kasl.report.objection.answered':
+    '제출하신 의견을 사이트 운영자가 검토하고 결과를 이메일로 알려 드렸습니다.',
   'kasl.report.copyright.intro':
     '이 홈페이지에 올라온 글이 자신의 저작권 등을 침해한다고 생각하면, 아래 수령인에게 복제·전송의 중단을 요청할 수 있습니다(저작권법 제103조 제1항).',
   'kasl.report.copyright.agent': '중단·재개 요청을 받는 사람(수령인)',

@@ -387,6 +387,29 @@ class InfraCommandTest {
         }
 
         @Test
+        @DisplayName("비밀 값으로 확인하는 외부 서버(INBOUND_CALLERS)도 이름만 받고, 교체 중인 이름은 등록한 호출자여야 한다")
+        void check_inboundCallers_validated() {
+            // Given
+            Map<String, String> values = createValues();
+            List<List<String>> problems = new ArrayList<>();
+
+            // When
+            for (String[] pair : new String[][]{{"partner", "partner"}, {"A_b", ""}, {"a", "b"}}) {
+                values.put("INBOUND_CALLERS", pair[0]);
+                values.put("INBOUND_CALLERS_ROTATING", pair[1]);
+                problems.add(check(values).problems());
+            }
+
+            // Then
+            assertThat(problems.get(0)).isEmpty();
+            assertThat(problems.get(1)).singleElement()
+                    .asString()
+                    .startsWith("INBOUND_CALLERS에는 서버 호출자의 이름");
+            assertThat(problems.get(2)).containsExactly(
+                    "INBOUND_CALLERS_ROTATING에는 INBOUND_CALLERS에 있는 이름만 기재할 수 있습니다");
+        }
+
+        @Test
         @DisplayName("서버 호출자의 이름이 앱 설정과 다르면 알린다: 다르면 서버에서 앱이 시작하지 않는다")
         void checkApp_differentCallers_reported() {
             // Given

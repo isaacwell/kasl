@@ -14,6 +14,8 @@ import org.jspecify.annotations.Nullable;
 import dev.isaacwell.kasl.devtools.core.Cleanups;
 import dev.isaacwell.kasl.devtools.core.ProcResult;
 import dev.isaacwell.kasl.devtools.core.Sink;
+import dev.isaacwell.kasl.infra.site.ApiCallerNames;
+import dev.isaacwell.kasl.infra.site.InboundCallerNames;
 import dev.isaacwell.kasl.repotools.linuxcheck.BoxPath;
 
 /**
@@ -64,6 +66,7 @@ final class BlueGreenChecks {
         c.mkdirs(slotImages.parent());
         c.write(slotImages, "IMAGE_BLUE=" + IMAGE_BLUE + "\nIMAGE_GREEN=" + IMAGE_GREEN + "\n");
         blueGreen();
+        callerSecrets();
         rejected();
         c.delete(slotImages);
         c.write(siteConf, siteBase);
@@ -158,6 +161,38 @@ final class BlueGreenChecks {
             }
         }
         c.say("blue-green: 색 유닛 둘(부팅 때 스스로 시작하지 않음), 두 색의 대상과 표시 파일, 이미지 처리의 허용 출처 두 색");
+    }
+
+    /** 호출자의 비밀 값은 색 유닛 둘에 모두 있어야 한다. 한쪽에 없으면 그 색으로 전환한 뒤 외부 서버의 요청을 거부한다. */
+    private void callerSecrets() {
+        String base = c.read(siteConf);
+        for (String key : List.of(ApiCallerNames.KEY, InboundCallerNames.KEY)) {
+            c.setConfValue(siteConf, key, "partner");
+            c.setConfValue(siteConf, key + "_ROTATING", "partner");
+        }
+        String out = OUT + "-callers";
+        ProcResult result = kaslRender(out);
+        c.write(siteConf, base);
+        if (!result.ok()) {
+            c.fail("kasl-render (blue-green, 호출자의 비밀 값): " + result.stderr());
+            return;
+        }
+        BoxPath quadlet = work.resolve(out + "/quadlet");
+        String api = "kasl.security.rate-limit.callers.partner.";
+        String inbound = "kasl.inbound.callers.partner.";
+        boolean complete = true;
+        for (String color : List.of("blue", "green")) {
+            BoxPath unit = quadlet.resolve(SITE + "-app-" + color + ".container");
+            for (String name : List.of(api + "secret", api + "previous-secret", inbound + "secret",
+                    inbound + "previous-secret")) {
+                complete &= c.countLine(unit, RenderChecks.secretLine(name)) == 1;
+            }
+        }
+        if (complete && !RenderChecks.otherUnitsMention(c, quadlet, "(rate-limit|inbound)\\.callers\\.")) {
+            c.say("blue-green: API_CALLERS·INBOUND_CALLERS의 비밀 값이 두 색의 앱 유닛에만 모두 있습니다");
+        } else {
+            c.fail("blue-green: API_CALLERS·INBOUND_CALLERS의 비밀 값이 두 색의 앱 유닛에만 하나씩 있지 않습니다");
+        }
     }
 
     private void rejected() {

@@ -4,12 +4,15 @@ import dev.isaacwell.kasl.policy.MemberNickname;
 import dev.isaacwell.kasl.policy.PersonalDataProcessing;
 import dev.isaacwell.kasl.policy.ProcessingBasis;
 import dev.isaacwell.kasl.privacy.DataSubjectKind;
+import dev.isaacwell.kasl.retention.RetentionSchedule;
 import dev.isaacwell.kasl.retention.RetentionTables;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.MessageSource;
 
@@ -32,6 +35,9 @@ public final class PersonalDataProcessingCheck {
     private static final String GUIDE = " docs/recipes/README.md \"처리방침에 처리 내용 선언하기\"";
 
     private static final String OF = "PersonalDataProcessing.of(\"<기능>\", <근거>, <어떤 사람의 정보>, <닉네임이 표시되는지>, \"site.<기능>.policy\")";
+
+    /** 문구에서 보관 기간이 들어가는 자리. */
+    private static final Pattern PLACEHOLDER = Pattern.compile("\\{(\\d)}");
 
     private static final List<String> TEXTS = List.of("name", "purpose", "items", "retention");
 
@@ -91,6 +97,78 @@ public final class PersonalDataProcessingCheck {
             }
         }
         return problems;
+    }
+
+    /**
+     * 기한 삭제 선언과 처리방침의 보유 기간이 같은 곳에서 나오는지 확인한다: 연결하지 않은 선언, 연결했지만 문구가 기간을 표시하지 않는 처리, 연결하지 않은 기간을 표시하려는 문구를 찾는다. 기한 삭제
+     * 선언을 사용하지 않는 사이트에서는 아무것도 찾지 않는다.
+     *
+     * @param declarations
+     *            등록한 개인정보 처리 선언
+     * @param schedules
+     *            등록한 기한 삭제 선언
+     * @param messages
+     *            문구 사전
+     */
+    public static List<String> findRetentionProblems(List<PersonalDataProcessing> declarations,
+            List<RetentionSchedule> schedules, MessageSource messages) {
+        List<String> problems = new ArrayList<>();
+        Set<String> registered = new TreeSet<>();
+        schedules.forEach(schedule -> registered.add(schedule.name()));
+        Set<String> linked = new TreeSet<>();
+        for (PersonalDataProcessing declaration : declarations) {
+            for (RetentionSchedule schedule : declaration.schedules()) {
+                linked.add(schedule.name());
+                if (!registered.contains(schedule.name())) {
+                    problems.add("개인정보 처리 선언 " + declaration.key() + "에 연결한 기한 삭제 선언 " + schedule.name()
+                            + "이(가) 빈으로 등록되지 않았습니다: 등록하지 않으면 처리방침에 적은 기간이 지나도 삭제되지 않습니다. RetentionSchedule을 @Bean으로 등록하세요."
+                            + GUIDE);
+                }
+            }
+            checkPlaceholders(problems, declaration, messages, schedules.isEmpty());
+        }
+        for (RetentionSchedule schedule : schedules) {
+            if (schedule.holdType() != null && schedule.table()
+                    .startsWith(SITE_SCHEMA) && !linked.contains(schedule.name())) {
+                problems.add("기한 삭제 선언 " + schedule.name() + "이(가) 개인정보 처리 선언에 연결되지 않았습니다: 테이블 " + schedule.table()
+                        + "의 PersonalDataProcessing에 .withRetention(<이 RetentionSchedule 빈>)을 추가하고, 보유 기간 문구의 기간 자리에 {0}을 작성하세요. "
+                        + "연결하면 처리방침의 보유 기간과 실제로 삭제하는 기한이 같아집니다." + GUIDE);
+            }
+        }
+        return problems;
+    }
+
+    private static void checkPlaceholders(List<String> problems, PersonalDataProcessing declaration,
+            MessageSource messages, boolean unused) {
+        int count = declaration.schedules()
+                .size();
+        for (String name : List.of("retention", "child.retention")) {
+            String text = SiteProcessingFacts.message(messages, declaration, name);
+            if (text == null) {
+                continue;
+            }
+            Set<Integer> found = new TreeSet<>();
+            Matcher matcher = PLACEHOLDER.matcher(text);
+            while (matcher.find()) {
+                found.add(Integer.valueOf(matcher.group(1)));
+            }
+            String key = declaration.messagePrefix() + "." + name;
+            for (int index : found) {
+                if (index >= count && !unused) {
+                    problems.add("문구 " + key + "의 {" + index + "}에 넣을 기간이 없습니다: 개인정보 처리 선언 " + declaration.key()
+                            + "에 .withRetention(…)으로 연결한 기한 삭제 선언은 " + count + "개입니다." + GUIDE);
+                }
+            }
+            for (int index = 0; index < count; index++) {
+                // 쉬운 말은 기간을 풀어 쓸 수 있다("상담이 끝나고 한참 뒤"). 처리방침의 문구에는 실제 기간이 있어야 한다
+                if (name.equals("retention") && !found.contains(index)) {
+                    problems.add("문구 " + key + "에 {" + index + "}이 없습니다: 연결한 기한 삭제 선언 " + declaration.schedules()
+                            .get(index)
+                            .name()
+                            + "의 기간이 처리방침에 표시되지 않습니다. 기간을 직접 적지 말고 {" + index + "}으로 작성하세요." + GUIDE);
+                }
+            }
+        }
     }
 
     private static void missingTexts(List<String> problems, PersonalDataProcessing declaration, MessageSource messages,

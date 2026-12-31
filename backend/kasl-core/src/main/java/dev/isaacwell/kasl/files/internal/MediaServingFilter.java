@@ -161,7 +161,8 @@ public final class MediaServingFilter extends OncePerRequestFilter {
         try (InputStream content = store.open(storageKey)) {
             response.setStatus(HttpServletResponse.SC_OK);
             response.setHeader(HttpHeaders.CACHE_CONTROL, cacheable ? publicCacheControl : PRIVATE_CACHE_CONTROL);
-            if (signed) {
+            // 관리자가 올리지 않은 문서(회원의 첨부)는 검색 결과에 나오지 않게 한다: 광고나 개인정보가 담긴 문서가 사이트의 이름으로 퍼진다
+            if (signed || (file.kind() == FileKind.DOCUMENT && file.uploadedBy() == null)) {
                 response.setHeader("X-Robots-Tag", "noindex");
             }
             response.setContentType(served.contentType());

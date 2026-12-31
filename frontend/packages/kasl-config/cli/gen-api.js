@@ -9,10 +9,11 @@
 // 명세에는 코어 API와 사이트 API가 함께 들어 있다. 기능의 `types.ts`는 여기서 필요한 타입에 이름을 붙여 다시 내보낸다:
 //   import type { components } from '../../generated/site-api.ts';
 //   export type NoticeDetail = components['schemas']['NoticeDetail'];
+// 타입 뒤에는 백엔드의 `PublicPageProvider`가 맡는 공개 주소(`publicPages`)를 적는다. 기본 테스트가 프론트의 라우트와 비교한다.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { apiTypes } from './api-types.js';
+import { apiTypes, publicPagesSource } from './api-types.js';
 
 const frontendDir = process.cwd();
 const defaultSpec = path.resolve(frontendDir, '../backend/build/openapi/site.json');
@@ -37,7 +38,9 @@ if (!existsSync(spec)) {
   process.exit(2);
 }
 
-const generated = await apiTypes(pathToFileURL(spec), '@isaacwell/kasl/api');
+const generated =
+  (await apiTypes(pathToFileURL(spec), '@isaacwell/kasl/api')) +
+  publicPagesSource(JSON.parse(readFileSync(spec, 'utf8')));
 
 // 내용이 같으면 쓰지 않는다: 수정 시각이 바뀌면 켜 둔 Vite가 다시 읽는다
 const current = existsSync(output) ? readFileSync(output, 'utf8') : null;

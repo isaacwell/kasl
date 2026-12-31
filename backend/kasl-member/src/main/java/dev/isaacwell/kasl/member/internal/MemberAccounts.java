@@ -209,6 +209,8 @@ public class MemberAccounts {
 
     private final MemberWithdrawals withdrawals;
 
+    private final MemberWithdrawalNotices withdrawalNotices;
+
     private final MemberLoginIps loginIps;
 
     private final MemberPolicyVersions policyVersions;
@@ -262,6 +264,8 @@ public class MemberAccounts {
      *            사이트 부가 정보
      * @param withdrawals
      *            파기
+     * @param withdrawalNotices
+     *            탈퇴 화면에 표시하는 기능의 안내
      * @param loginIps
      *            로그인한 적이 있는 IP(새 기기 로그인 알림)
      * @param policyVersions
@@ -296,7 +300,8 @@ public class MemberAccounts {
     public MemberAccounts(MemberRepository members, MemberTokens tokens, MemberEmailCodes codes,
             MemberSessions sessions, MemberKeepLogins keepLogins,
             PasswordHasher hasher, PasswordPolicy passwordPolicy, MemberMails mails, MemberConsents consents,
-            MemberExtensions extensions, MemberWithdrawals withdrawals, MemberLoginIps loginIps,
+            MemberExtensions extensions, MemberWithdrawals withdrawals,
+            MemberWithdrawalNotices withdrawalNotices, MemberLoginIps loginIps,
             MemberPolicyVersions policyVersions, MemberTermsAgreements termsAgreements, MemberGuardians guardians,
             MemberSuspendedAccess suspendedAccess, MemberTwoStepAccess twoStepAccess, AuditLog auditLog,
             ReplayLog replayLog, RateLimiter rateLimiter, MemberMailLimitKeys mailLimitKeys,
@@ -316,6 +321,7 @@ public class MemberAccounts {
         this.consents = consents;
         this.extensions = extensions;
         this.withdrawals = withdrawals;
+        this.withdrawalNotices = withdrawalNotices;
         this.loginIps = loginIps;
         this.policyVersions = policyVersions;
         this.termsAgreements = termsAgreements;
@@ -1596,12 +1602,7 @@ public class MemberAccounts {
                     .isEmpty()) {
                 throw new SecondCheckRequiredException();
             }
-            auditLog.record(AuditEntry.builder(MemberAuditAction.WITHDRAW)
-                    .actor(actor(member.id()))
-                    .target(MemberFeature.MEMBER_TYPE, member.id())
-                    .subjectRef(MemberFeature.subjectRef(member.id()))
-                    .detail("contentChoice", choice.name())
-                    .build());
+            auditLog.record(withdrawal(member.id(), choice).build());
             withdrawals.destroy(member.id(), choice);
             sessions.end(request, response);
         });
@@ -1619,17 +1620,24 @@ public class MemberAccounts {
         transaction.executeWithoutResult(status -> {
             MemberRow member = members.lockSuspended(memberId)
                     .orElseThrow(ConflictException::new);
-            auditLog.record(AuditEntry.builder(MemberAuditAction.WITHDRAW)
-                    .actor(actor(memberId))
-                    .target(MemberFeature.MEMBER_TYPE, memberId)
-                    .subjectRef(MemberFeature.subjectRef(memberId))
-                    .detail("contentChoice", choice.name())
+            auditLog.record(withdrawal(memberId, choice)
                     .detail("whileSuspended", true)
                     .detail("suspendedDays", MemberTerminations.suspendedDays(member, now))
                     .build());
             withdrawals.destroy(memberId, choice);
         });
         suspendedAccess.clear(request);
+    }
+
+    /** 본인 탈퇴의 감사 기록. 선택과 관계없이 남는 것이 있으면 기능의 이름과 건수를 함께 남긴다: 선택 값만으로는 무엇이 남았는지 알 수 없다. */
+    private AuditEntry.Builder withdrawal(long memberId, MemberContentChoice choice) {
+        AuditEntry.Builder entry = AuditEntry.builder(MemberAuditAction.WITHDRAW)
+                .actor(actor(memberId))
+                .target(MemberFeature.MEMBER_TYPE, memberId)
+                .subjectRef(MemberFeature.subjectRef(memberId))
+                .detail("contentChoice", choice.name());
+        Map<String, Long> kept = withdrawalNotices.kept(memberId);
+        return kept.isEmpty() ? entry : entry.detail("keptRegardless", kept);
     }
 
     // ---- 다시 적용 ----

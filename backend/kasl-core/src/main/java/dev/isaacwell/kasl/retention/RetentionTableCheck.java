@@ -75,6 +75,10 @@ public final class RetentionTableCheck {
                             "kasl_audit.privacy_training", "kasl_audit.privacy_training_attendee",
                             "kasl_audit.usage_notice", "kasl_audit.usage_notice_target",
                             "kasl_audit.scale_duty_check")),
+            RetentionTables.core(
+                    "외부 서버가 보낸 이벤트의 번호와 본문의 해시값. 같은 이벤트를 한 번만 처리하는 데만 사용하고 본문은 저장하지 않는다. "
+                            + "보관 기간(기본 30일)이 지나면 매일 작업이 삭제한다",
+                    List.of("kasl.inbound_event")),
             RetentionTables.core("관리자 계정·역할과 세션·토큰·로그인 기록, 요청 수 제한. 로그인하는 데만 쓰는 값이거나 일회성 데이터다",
                     List.of("kasl.admin_user", "kasl.admin_credential", "kasl.admin_recovery_code",
                             "kasl.admin_token", "kasl.admin_login_ip", "kasl.admin_role", "kasl.admin_role_permission",
@@ -157,6 +161,40 @@ public final class RetentionTableCheck {
             Map<String, String> membersOnlyTables) {
         return compare(RetentionTableCatalog.tables(jdbcClient), declared, holdTypes, contentTypes,
                 membersOnlyTables);
+    }
+
+    /**
+     * {@link RetentionTables#notHeld}로 선언한 사이트의 테이블에 있는 긴 글 열. 개인정보나 사람이 작성한 글이 들어갈 수 있는데 보류와 처리방침에서 모두 빠진다. 오류가 아니라
+     * 경고다: 이미 운영하는 사이트가 업그레이드한 뒤 시작하지 못하게 하지 않는다.
+     *
+     * @param jdbcClient
+     *            DB
+     * @param declared
+     *            모듈과 사이트가 등록한 선언
+     * @return 확인할 열을 설명하는 문장들. 없으면 빈 목록
+     */
+    public static List<String> findTextColumnWarnings(JdbcClient jdbcClient, List<RetentionTables> declared) {
+        Map<String, List<String>> longTexts = RetentionTableCatalog.longTextColumns(jdbcClient);
+        List<String> warnings = new ArrayList<>();
+        for (RetentionTables declaration : declared) {
+            if (declaration.kind() != RetentionTables.Kind.NOT_HELD) {
+                continue;
+            }
+            for (String table : declaration.tables()) {
+                List<String> columns = longTexts.getOrDefault(table, List.of())
+                        .stream()
+                        .filter(column -> !declaration.textColumns()
+                                .containsKey(column))
+                        .toList();
+                if (!columns.isEmpty()) {
+                    warnings.add(
+                            "보류 대상이 아니라고 선언한 테이블 " + table + "에 긴 글을 저장할 수 있는 열이 있습니다: " + String.join(", ", columns)
+                                    + ". 개인정보나 사람이 작성한 글을 저장하면 RetentionTables.heldBy(…)로 선언하세요. 아니면 "
+                                    + "RetentionTables.notHeld(…).withTextColumns(\"<열>: <이유>\")로 열마다 이유를 작성하세요");
+                }
+            }
+        }
+        return warnings;
     }
 
     /**

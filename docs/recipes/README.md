@@ -13,9 +13,10 @@ KASL 사이트에 기능을 추가하는 방법입니다. 목표는 어떤 사�
 | [public-screen.md](public-screen.md) | 공개 화면: 라우트 선언과 `PublicPageProvider`, 초기 데이터의 주소 규칙, 목록의 쪽·검색, 404, 제목, 고정 페이지, 팝업존 자리, 공개 폼, 비회원이 저장 요청을 보내는 주소(`@PublicWrite`), 처리방침 링크 |
 | [components.md](components.md) | 화면 부품 목록: WAI-ARIA APG 패턴마다 사용할 부품(기본 UI `/ui`, 동작 부품 `/headless`), 토큰 계약, 모양 클래스 |
 | [modules.md](modules.md) | 선택 모듈(게시판, 회원, 댓글, 신고, AI) 활성화, 회원만 열람하는 콘텐츠, 법적 보류와 테이블의 보관 성격 |
-| [member-writing.md](member-writing.md) | 회원이 글을 작성하는 화면: 관리자와 같은 본문 편집기, 회원의 본문을 정화해 저장하기, 관리자 화면에서 회원의 글 보기 |
+| [member-writing.md](member-writing.md) | 회원이 글을 작성하는 화면: 관리자와 같은 본문 편집기, 회원의 본문을 정화해 저장하기, 본문 밖의 이미지와 문서 첨부, 관리자 화면에서 회원의 글 보기 |
 | [member-mail.md](member-mail.md) | 회원에게 알림 메일 보내기: 회원의 메일 주소와 언어, 알림을 비활성화하는 설정, 이메일 주소로 초대하기, 처리방침, 가입 직후의 글쓰기 제한 |
 | [external-services.md](external-services.md) | 외부 업체의 API를 호출하는 기능: 외부 주소의 연결 확인, 운영에 꼭 있어야 하는 비밀 값, 업체에 넘기는 개인정보 |
+| [inbound-calls.md](inbound-calls.md) | 외부 업체의 서버가 보내는 요청(웹훅) 받기: 서명이나 조회로 확인하기, 중복 처리 방지, 계약 테스트, 비밀 값 |
 | [public-api-clients.md](public-api-clients.md) | 다른 서버에서 공개 API 호출하기: 서버 호출자의 별도 횟수 제한과 비밀 값, 조회수, 다른 출처의 화면에 허용하기(CORS) |
 | [checks.md](checks.md) | API 타입 생성(`gen:api`), 검사 순서, 실행해서 확인, E2E |
 | [overrides.md](overrides.md) | KASL의 기본값을 변경하는 법: 덮어쓸 수 있는 백엔드 빈, 프론트의 덮어쓰기 자리와 swizzle, `defineSite`의 항목, 조건 보고 |
@@ -119,7 +120,7 @@ frontend/src/features/notice/
 | 예약 공개 | 코어의 예약 작업이 매분 합니다. 기능은 아무것도 하지 않습니다 |
 | 휴지통 | 엔티티에 `Trashable` + `@SQLRestriction("deleted_at is null")`, 삭제 API에서 `trash.moveToTrash(entity)`. 목록·복구·영구 삭제·보관 기간은 코어의 휴지통이 합니다 |
 | 에디터 본문 | 저장 `bodies.save(admin, owner, request.body())` → 엔티티에 `changeBody(saved.html(), saved.sanitizerVersion())`. 편집 화면에 넣기 `bodies.forEdit(owner, html)`. 화면용 출력 `bodies.render(owner, html, locale)`, 미리보기 `bodies.renderPreview(…)` |
-| 본문 밖의 이미지 자리(대표 이미지, 인물 사진) | `images.save(admin, owner, "자리", "필드", 목록)`, 공개 응답은 `files.publicImages(owner, "자리")`. 목록은 글마다 호출하지 않고 `files.publicImages(글들의 owner, "자리")`로 한 번에 읽습니다 |
+| 본문 밖의 이미지 자리(대표 이미지, 인물 사진) | `images.save(admin, owner, "자리", "필드", 목록)`, 공개 응답은 `files.publicImages(owner, "자리")`. 목록은 글마다 호출하지 않고 `files.publicImages(글들의 owner, "자리")`로 한 번에 읽습니다. 회원이 붙이는 자리는 `MemberImages.save(member, owner, "자리", "필드", 목록)`입니다([member-writing.md](member-writing.md#본문-밖의-이미지)) |
 | 본문의 앞부분을 글자로 사용하기(목록의 요약, 색인) | `BodyExcerpt.of(본문 저장본, 최대 길이)`. 태그를 정규식으로 제거하지 않습니다. 결과는 HTML이 아니라 글자입니다 |
 | 파일 올리기 | 코어의 업로드 API(`/api/admin/files/*`)로 받고 기능은 받은 파일 id를 연결만 합니다. 파일을 받는 API를 직접 만들지 않습니다. 권장 인프라의 앞단은 코어와 회원 모듈의 업로드 경로만 큰 본문을 받고, 그 밖의 경로는 2MB까지만 받습니다. 경로를 추가하는 설정은 없습니다 |
 | 첨부 문서 | `fileAccess.requireLinkable(admin, 새 파일 id)` → `files.link(owner, "attachment", 파일 id 목록)`, 공개 응답은 `files.publicDocuments(owner, "attachment")` |
@@ -163,6 +164,7 @@ frontend/src/features/notice/
 | 운영 중에 변경하는 값 | 최고관리자가 화면에서 변경할 값은 `SettingKey`로 둡니다(아래 "사이트 설정에 값 더하기") |
 | 암호화해 저장하는 값 | `Sealer`와 `SealedColumn`(아래 "암호화해 저장하는 열") |
 | 운영 알림 메일 | 운영자가 알아야 할 서버 쪽 문제는 `OpsAlerts.send(종류, MailTemplate)`. 본문에 파일 내용과 개인정보를 포함하지 않고, 이미 알린 상태에서는 다시 호출하지 않습니다. 남아 있는 동안 간격을 두고 되풀이해 알리려면 `RepeatedOpsAlerts.sendIfDue(…)`를 사용합니다 |
+| 외부 업체의 서버가 보내는 요청 | `/api/inbound/` 아래의 `@InboundCall` 처리 메소드와 `InboundVerifier` 빈. [inbound-calls.md](inbound-calls.md) |
 | 외부 업체의 API 호출 | 연결하는 주소는 `OutboundTargetProvider`, 운영에 꼭 있어야 하는 API 키는 `RequiredSecretProvider` 빈으로 알립니다. 차단된 연결은 점검 알림으로, 누락된 키는 시작 실패로 드러납니다. [external-services.md](external-services.md) |
 | 로그 | 개인정보, 토큰, 메일 본문을 로그에 남기지 않습니다. 테스트가 알린 값(`LogLeakMarkers`)이나 개인정보·비밀 값의 모양(이메일, 주민등록번호, 전화번호, 토큰)이 테스트 출력이나 실제 서버 E2E의 앱 기록에 포함되면 실패합니다(아래 "테스트") |
 
@@ -562,6 +564,7 @@ PersonalDataProcessing counselProcessing(@Qualifier("counselDataSubjectKind") Da
 | `MemberNickname` | 회원의 닉네임(이름, 프로필 사진 포함)이 본인과 관리자가 아닌 사람에게 표시되면 `SHOWN_TO_OTHERS`. 회원만 열람하는 화면도 해당합니다 |
 | 문구 접두어 | 아래 문구의 앞부분 |
 | `withTables`·`withSubjects` | 이 처리의 테이블과 정보주체의 종류. 누락하면 앱이 시작하지 않습니다 |
+| `withRetention` | 기한이 지난 행을 삭제하는 선언(`RetentionSchedule`). 보유 기간 문구의 `{0}`에 실제로 삭제하는 기간이 들어갑니다. [modules.md](modules.md#기한이-지난-행-삭제하기-retentionschedule) |
 | `withEmails()` | 기능이 정보주체에게 이메일을 보내면 붙입니다(답변, 결과 안내) |
 
 글은 기능의 문구 사전(`messages/site/<기능>.properties`)에 한국어로 둡니다. 처리방침이 한국어라 다른 언어 파일에는 두지 않아도 됩니다. 고객의 방문자가 읽는 글이므로 합니다체로 작성하고 개발 용어를 사용하지 않습니다.
@@ -571,7 +574,7 @@ PersonalDataProcessing counselProcessing(@Qualifier("counselDataSubjectKind") Da
 | `<접두어>.name` | 기능의 이름. 예: `상담 신청` | 언제나 |
 | `<접두어>.purpose` | 처리 목적. 예: `상담 신청의 접수와 답변` | 언제나 |
 | `<접두어>.items` | 저장하는 항목 전부. 자동으로 남는 것(작성 일시, 회원 번호)도 기재합니다 | 언제나 |
-| `<접두어>.retention` | 언제 삭제하는지. 본인 삭제, 기한 삭제, 회원 탈퇴 때 실제로 하는 일과 같아야 합니다 | 언제나 |
+| `<접두어>.retention` | 언제 삭제하는지. 본인 삭제, 기한 삭제, 회원 탈퇴 때 실제로 하는 일과 같아야 합니다. `withRetention`으로 연결하면 기간을 직접 적지 않고 `{0}`으로 적습니다(여러 개면 연결한 순서대로 `{1}`, `{2}`) | 언제나 |
 | `<접두어>.law` | 법령과 조문 | `LEGAL_OBLIGATION` |
 | `<접두어>.nickname.audience`, `.nickname.shown` | 닉네임을 볼 수 있는 사람(예: `로그인한 회원`), 함께 표시되는 정보(예: `닉네임, 글의 제목과 본문`) | `SHOWN_TO_OTHERS` |
 | `<접두어>.child.purpose`, `.child.items`, `.child.retention` | 목적, 항목, 보유 기간을 어린이가 읽는 쉬운 말로 | `kasl.member.under-14: guardian-consent` |
@@ -582,6 +585,7 @@ PersonalDataProcessing counselProcessing(@Qualifier("counselDataSubjectKind") Da
 | --- | --- |
 | 근거, 어떤 사람의 정보인지, 닉네임이 보이는지를 빠뜨림 | 컴파일되지 않습니다 |
 | `RetentionTables.heldBy`로 선언한 `site` 스키마의 테이블이나 등록한 `DataSubjectKind`를 가리키는 선언이 없음, 이름이 겹침, 필요한 문구가 없음 | 앱이 시작하지 않고 테이블이나 종류의 이름, 없는 문구의 키를 알립니다 |
+| 기한 삭제 선언(`RetentionSchedule`)을 연결하지 않음, 연결했는데 문구에 `{0}`이 없음 | 앱이 시작하지 않고 선언의 이름과 문구의 키를 알립니다 |
 | 콘텐츠 종류의 테이블이나 `notHeld`·`contentOf`로 선언한 테이블에 개인정보를 둠, 테이블 없이 외부로 보내기만 함 | **KASL이 알 수 없습니다.** 빈을 직접 등록합니다 |
 | 선언한 근거·항목·보유 기간이 실제 동작과 다름, 닉네임이 보이는데 `NOT_SHOWN`으로 적음, 이메일을 보내는데 `withEmails()`를 붙이지 않음 | **KASL이 알 수 없습니다.** 처리방침이 사실과 달라집니다. 저장하는 열이나 삭제 규칙을 수정할 때 문구도 함께 수정합니다 |
 
@@ -671,7 +675,7 @@ ContentType.of("notice", Notice.class, "notice", "site.notice.label", Notice::ge
 8. 테스트 (계약 테스트 상속 + 고유 규칙). `./kasl test unit backend`로 실행합니다
 9. API 타입 다시 만들기: `./kasl build`(변경된 `site-api.ts`를 함께 커밋합니다, [checks.md](checks.md))
 10. 프론트 `types.ts`(별칭), `api.ts`, 기능의 문구 사전(`messages.ts`, `src/i18n.ts`의 `mergeMessages`에 추가합니다)
-11. 공개 화면과 `index.ts`(`export default defineFeature(…)`), `src/site.ts`의 `features`에 한 줄, 메뉴는 라우트의 `menu`나 `defineSite({ menu })`에 한 줄, `render: 'server'` 라우트의 패턴은 `test/kasl.test.ts`의 `kaslSuites({ sitePatterns })`에 ([public-screen.md](public-screen.md))
+11. 공개 화면과 `index.ts`(`export default defineFeature(…)`), `src/site.ts`의 `features`에 한 줄, 메뉴는 라우트의 `menu`나 `defineSite({ menu })`에 한 줄. `render: 'server'` 라우트의 `path`는 백엔드 `PublicPageProvider`의 패턴과 같은 글자로 ([public-screen.md](public-screen.md))
 12. 관리자 화면과 `admin/index.ts`(`export default defineFeatureAdmin(…)`. 등록은 폴더로 자동으로 됩니다) ([admin-screen.md](admin-screen.md))
 13. E2E 스모크
 

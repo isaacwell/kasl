@@ -15,7 +15,7 @@
 2. `frontend/src/site.ts`의 `modules`에 그 모듈의 사이트 묶음을 추가합니다: `board()`(`@isaacwell/kasl/board/site`), `moderation()`(`@isaacwell/kasl/moderation/site`), `member()`(`@isaacwell/kasl/member/site`), `comment()`(`@isaacwell/kasl/comment/site`), `ai()`(`@isaacwell/kasl/ai/site`). 회원·댓글 모듈은 신고 모듈(`kasl-moderation`)을 데려오므로 빌드 파일에 작성하지 않아도 `moderation()`을 함께 추가합니다. 백엔드 의존성과 `modules`가 다르면 빌드의 `checkKaslModules`가 실패합니다.
 3. `application.yaml`에 그 모듈의 설정을 작성합니다. 비밀 값은 작성하지 않습니다. 회원·댓글·신고 모듈을 추가하면 `kasl.legal.request-documents-retention-months`와 `request-documents-retention-reason`(기관 요청의 연락처와 받은 서류를 보관하는 기간과 이유)도 있어야 합니다. 사이트를 만들 때 `later`로 답했으면 주석으로만 있으므로, 고객과 정해 값을 입력합니다. 없으면 앱이 시작하지 않고 테스트도 모두 실패합니다.
 4. `./kasl update dependency-locks backend`(`./gradlew backend:dependencies --write-locks`)로 잠금 파일(`backend/gradle.lockfile`)을 갱신해 함께 커밋합니다. `./gradlew build --write-locks`는 사용하지 않습니다([checks.md](checks.md) "검사 순서"). 잠금 파일을 갱신하기 전에는 `./kasl build`도 "not part of the dependency lock state"로 실패합니다.
-5. `./kasl build`가 `src/generated/site-api.ts`를 다시 만듭니다(모듈의 API가 명세에 추가됩니다). 변경된 파일을 함께 커밋합니다. 모듈의 공개 주소(게시판 `/boards/:slug`, `/boards/:slug/:id` 등)는 `kaslSuites`가 `modules`를 확인하고 추가하므로 `test/kasl.test.ts`에 작성하지 않습니다.
+5. `./kasl build`가 `src/generated/site-api.ts`를 다시 만듭니다(모듈의 API가 명세에 추가됩니다). 변경된 파일을 함께 커밋합니다. 모듈의 공개 주소(게시판 `/boards/:slug`, `/boards/:slug/:id` 등)도 이 파일에 함께 기록되고, KASL 기본 테스트가 프론트의 라우트와 비교합니다.
 6. 운영: 권장 인프라 사이트(`kaslInfra=recommended`)는 `deploy/site.conf`의 `MODULES`에 모듈 이름을 공백으로 나눠 작성합니다. 서버 도구가 여기 기재된 모듈의 비밀 값만 앱에 연결합니다. 사이트 기능의 비밀 값은 `SITE_SECRETS`에 작성합니다([external-services.md](external-services.md)). `./kasl ops check site-conf`가 `MODULES`를 백엔드 의존성과 비교해 다르면 실패합니다(생성기는 `MODULES`를 비워 두므로 모듈을 활성화할 때 함께 작성합니다). 자체 방식 사이트(`kaslInfra=none`)는 모듈의 비밀 값을 앱의 비밀 값 폴더에 둡니다([운영 환경 조건](../environment/README.md) "비밀 값").
 7. 스키마가 변경되므로 배포할 때 `migrate`가 모듈의 변경을 실행합니다(코어 → 선택 모듈 → 사이트 순서).
 
@@ -131,7 +131,7 @@ AdminMenuProvider bookingMenu(BookingProperties properties) {
 
 ## 회원 (`kasl-member`)
 
-- 설정은 `kasl.member.*`입니다: 가입 방식 `signup-mode`(`open`·`approval`·`invite`·`closed`. `invite`와 `closed`에서는 머리글과 로그인 화면에 "회원 가입" 링크가 표시되지 않습니다), 만 14세 미만 `under-14`(`block`이 기본. 법정대리인 동의 `guardian-consent`를 활성화하면 관리 화면에 "아동용 개인정보 안내"가 생기고 `/privacy/children`에 공개합니다, `public-screen.md`. 활성화하는 법은 아래 "본인인증 업체 연동과 만 14세 미만 가입"), 회원 업로드 `upload.enabled`(기본 꺼짐. 활성화하려면 media 도메인의 등록 도메인이 본 사이트와 달라야 하고, 같으면 앱이 시작하지 않습니다), 로그인 유지 `keep-login.enabled`(기본 켬, 비활성화하면 로그인 화면의 선택과 내 정보의 기기 목록이 사라집니다)·`keep-login.validity`(기본 30일, 1~30일).
+- 설정은 `kasl.member.*`입니다: 가입 방식 `signup-mode`(`open`·`approval`·`invite`·`closed`. `invite`와 `closed`에서는 머리글과 로그인 화면에 "회원 가입" 링크가 표시되지 않습니다), 만 14세 미만 `under-14`(`block`이 기본. 법정대리인 동의 `guardian-consent`를 활성화하면 관리 화면에 "아동용 개인정보 안내"가 생기고 `/privacy/children`에 공개합니다, `public-screen.md`. 활성화하는 법은 아래 "본인인증 업체 연동과 만 14세 미만 가입"), 회원 업로드 `upload.enabled`(기본 꺼짐. 활성화하려면 media 도메인의 등록 도메인이 본 사이트와 달라야 하고, 같으면 앱이 시작하지 않습니다), 회원의 문서 업로드 `upload.documents.enabled`(기본 꺼짐, [member-writing.md](member-writing.md#문서-첨부)), 로그인 유지 `keep-login.enabled`(기본 켬, 비활성화하면 로그인 화면의 선택과 내 정보의 기기 목록이 사라집니다)·`keep-login.validity`(기본 30일, 1~30일).
 - 회원 화면(`/member/…`: 가입, 로그인, 메일의 링크로 여는 화면(재설정, 초대), 내 정보)은 `createMemberRoutes`가 내놓습니다. 가입과 이메일 변경은 메일의 링크가 아니라 같은 화면에 입력하는 6자리 인증 코드입니다: 확인 링크 화면(`/member/verify-email`, `/member/confirm-email`)은 없습니다. 가입 화면은 이메일 → 코드 → 정보의 세 단계이고 사이트가 따로 맞출 것은 없습니다. 내용이 코드에 있어 `prerender`입니다. 모양은 `member({ classNames })`로 넘깁니다(주지 않으면 KASL 기본 `memberClassNames`).
 - 기본 배치의 로그인·내 정보 링크(`member()`가 추가합니다)는 `useMemberHint()`로 구분합니다(첫 HTML에서는 언제나 "로그인"). 배치를 꺼내 직접 둘 때도 같은 훅을 사용하고, 링크 이름 같은 회원 문구는 `useMemberT()`(`@isaacwell/kasl/member`)로 읽습니다.
 - 머리글에서 "회원 가입"만 제외하려면 `member({ headerSignup: false })`로 지정합니다. 머리글에는 "로그인"만 남고, 방문자는 로그인 화면의 가입 링크로 갑니다. 가입을 받지 않으려면 이것이 아니라 `signup-mode`를 변경합니다.
@@ -304,7 +304,8 @@ KASL에는 본인인증 업체의 구현이 없습니다. 사이트가 업체와
 
 - 비공개로 둔 채 `StoredFiles.signedImages`로 내보냅니다.
 - 회원이 작성하는 본문과 그 안의 이미지는 `MemberBodies`가 정화하고 그 회원이 업로드한 이미지인지 확인합니다([member-writing.md](member-writing.md)).
-- 본문 밖에 파일을 붙일 때는 `StoredFiles.link` 앞에서 `MemberUploads.requireLinkable(회원, 파일 id)`를 호출합니다.
+- 본문 밖의 이미지(대표 사진 등)는 화면의 `MemberImageField`로 받고 `MemberImages.save`로 저장합니다([member-writing.md](member-writing.md) "본문 밖의 이미지").
+- 그 밖의 파일을 붙일 때는 `StoredFiles.link` 앞에서 `MemberUploads.requireLinkable(회원, 파일 id)`를 호출합니다.
 - 글을 삭제할 때는 같은 트랜잭션에서 `StoredFiles.unlinkAll(글)`을 호출합니다. 호출하지 않으면 파일이 남아, 자동으로 작성하는 개인정보 처리방침의 "그 파일을 붙인 글이 모두 삭제되면 파기합니다"와 어긋납니다.
 
 #### 글쓴이의 이름
@@ -316,6 +317,30 @@ KASL에는 본인인증 업체의 구현이 없습니다. 사이트가 업체와
 #### 탈퇴
 
 회원을 가리키는 열을 `kasl.member (id)` 외래 키로 두고 `MemberContentHandler` 빈을 등록합니다. 사이트의 테스트가 탈퇴 뒤에 `MemberPurgeInspector.remainingRows`가 비었는지 확인합니다.
+
+회원이 "모두 삭제"를 선택해도 남는 내용이 있으면 `MemberContentHandler`에 안내를 선언합니다. 탈퇴 화면과 마지막 확인 대화상자가 건수와 이유를 표시하고, "모두 삭제합니다"라는 문구를 안내한 내용을 제외한다는 문구로 변경합니다. 탈퇴의 감사 기록에도 기능 이름과 건수가 남습니다.
+
+```java
+@Override
+public Set<String> withdrawalNoticeKeys() {
+    return Set.of("site.club-notice.withdrawal.kept");
+}
+
+@Override
+public List<WithdrawalNotice> withdrawalNotices(long memberId) {
+    return List.of(WithdrawalNotice.keptRegardless("site.club-notice.withdrawal.kept",
+            repository.countClubNoticesBy(memberId)));
+}
+```
+
+```properties
+site.club-notice.withdrawal.kept=동호회 이름으로 게시한 공지이므로 작성자 정보만 삭제하고 내용은 남깁니다. 삭제하려면 탈퇴하기 전에 동호회 관리자에게 요청해 주세요.
+```
+
+- **회원 자신의 글에는 사용하지 않습니다.** 회원은 자기 개인정보의 삭제를 요구할 수 있습니다(개인정보 보호법 제36조). 단체의 이름으로 게시한 글처럼 회원 개인의 글이 아닌 것에만 사용하고, `detach`가 작성자와의 연결을 끊습니다.
+- 문구에 남는 이유와, 삭제하려면 탈퇴 전에 누구에게 요청해야 하는지를 적습니다. `{0}`에는 건수가 들어갑니다.
+- 0건이면 표시하지 않습니다. 남는 것이 없고 알릴 내용만 있으면 `WithdrawalNotice.info("문구 키")`를 사용합니다.
+- 선언한 키의 문구가 활성화한 언어 가운데 하나라도 없으면 앱이 시작하지 않습니다.
 
 #### 이용이 정지된 회원의 글
 
@@ -421,6 +446,76 @@ KASL에는 본인인증 업체의 구현이 없습니다. 사이트가 업체와
 - 접을지와 열람 기록은 신고 모듈이 정합니다.
 
 샘플은 데모 `MemberPostService.preview`입니다.
+
+#### 받는 신고 사유와 접수한 뒤의 처리 정하기
+
+선택입니다. 재정의하지 않으면 모든 사유를 받고, 불법촬영물등 신고는 접수하면서 바로 숨김 처리합니다.
+
+| `ReportTarget`의 메소드 | 정하는 것 |
+| --- | --- |
+| `reasons()` | 받는 사유. 일부를 받지 않으려면 `ReportReasons.except(이유, 제외할 사유…)`를 돌려줍니다. 불법촬영물등과 권리침해는 법이 신고와 삭제요청을 정한 사유라 제외할 수 없습니다 |
+| `illegalFilmingIntake()` | 숨김 처리하면 게시물 하나가 아니라 서비스 단위(고객의 사이트 전체, 상점 전체 등)가 중단되는 종류만 `IllegalFilmingIntake.alertOnReceipt(이유)`를 돌려줍니다. 숨김 처리하지 않고 운영 담당자에게 이메일로 바로 알리고, 처리할 때까지 한 시간마다 다시 알립니다. 이유는 관리자 화면에 그대로 표시됩니다 |
+| `autoBlockGroup(id)` | 비회원의 신고로 바로 숨김 처리하는 수를 따로 제한하는 묶음(고객 번호 등). 한 고객에 대한 신고가 사이트 전체의 상한을 소진하지 않게 합니다. 값에 개인정보를 넣지 않습니다 |
+
+- 사유를 제외하면 화면의 `ReportDialog`에 `otherReasonGuide`를 넘겨 그 문제를 어디에 알려야 하는지 안내합니다.
+- 게시물·댓글처럼 하나를 가리키는 종류에는 `alertOnReceipt`를 사용하지 않습니다. 불법촬영물등은 인식하면 지체 없이 조치해야 합니다(전기통신사업법 제22조의5 ①). 운영 알림을 받는 사람이 없으면 이 종류도 접수하면서 바로 숨김 처리합니다.
+- 관리자가 "불법촬영물이 아님"을 확인하는 문구를 종류에 맞게 정하려면 메시지 키 `kasl.report.confirm-not-illegal.<종류>`를 사이트의 문구 파일에 넣습니다.
+
+#### 다른 도메인에 있는 글의 주소
+
+글이 이 사이트가 아니라 고객의 도메인에 있으면 `publicAddress(id)`로 전체 주소를 돌려줍니다. 신고의 유통 위치와 심의 요청에 실제 게시 주소가 남습니다. 주소의 호스트를 `kasl.report.location-hosts`에 적습니다. 고객이 추가될 때마다 호스트가 늘어나면 `ReportLocationHosts` 빈을 등록해 허용할 호스트를 판단합니다. 허용하지 않은 주소는 기록하지 않으며, 방문자의 신고는 위치 없이 접수하고 점검 알림에 표시합니다.
+
+#### 사이트의 관리자 화면에서 직접 조치하기
+
+선택입니다. 신고 처리 메뉴의 "직접 조치" 대신 사이트가 만든 관리자 화면에서 조치하려면 `OperatorMeasures`를 주입받아 `temporaryBlock`, `remove`, `release`를 호출합니다. 처리 기록, 감사 기록, 게시자에게 보내는 이메일, 30일 상한이 신고 처리 메뉴와 같습니다.
+
+- 신고 처리 메뉴(`reports`)의 수정 권한은 `OperatorMeasures`가 확인합니다. 권한이 없으면 403입니다.
+- 불법촬영물등은 신고 처리 메뉴에서만 조치합니다.
+- 처리 중인 신고가 있으면 409입니다. 임시조치한 글을 삭제하려면 신고 처리 메뉴에서 삭제하거나 먼저 `release`로 해제합니다.
+- 게시자와 관계없이 운영 주체가 조치하려면 그 기준과 절차가 이용약관에 있어야 합니다.
+
+#### 조치의 내용에 따라 다르게 처리하기
+
+선택입니다. 차단·해제·삭제의 이유나 기한에 따라 처리가 달라지는 기능은 `ReportMeasureContext`를 받는 메소드를 재정의합니다: `block(id, context)`, `unblock(id, context)`, `remove(id, context)`, 백업에서 복원한 뒤에 사용하는 `blockForReplay(id, context)`, `removeForReplay(id, context)`. 재정의하지 않으면 `block(id)` 등 기존 메소드가 호출됩니다.
+
+| `ReportMeasureContext`의 값 | 뜻 |
+| --- | --- |
+| `ground()` | 조치의 출처. `REPORT`(방문자·회원의 신고), `REQUEST`(관리자가 대신 등록한 요청), `OPERATOR`(운영자의 직접 조치), `LEGAL_REQUEST`(기관 등의 법적 요청, 저작권 게시중단) |
+| `reason()` | 접수할 때 선택한 사유 |
+| `illegalFilming()` | 불법촬영물등에 대한 조치인지(관리자가 처리하면서 표시한 신고 포함) |
+| `automatic()` | 접수에 따라 자동으로 차단한 것인지 |
+| `disclosure()` | 게시자에게 알려도 되는 범위(아래) |
+| `until()` | 임시조치가 끝나는 시각 |
+| `replay()` | 복원 뒤의 다시 적용인지. 참이면 메일이나 알림을 보내지 않습니다 |
+| `legalBasis()` | 법적 요청의 근거 이름 |
+
+- 기능이 게시자에게 따로 알림을 보내면 `disclosure()`를 따릅니다. `DISCLOSED`이면 조치의 종류와 기한까지, `HIDDEN_FACT_ONLY`이면 숨김 처리되었거나 삭제되었다는 사실만 알립니다(불법촬영물등은 사유를 알리면 신고한 사람이 드러날 수 있습니다). `NOT_NOTIFIED`이면 알림을 보내지 않습니다.
+- 신고를 저장하기 전에 호출될 수 있으므로 이 메소드 안에서 `ReportLookup`으로 같은 신고를 조회하지 않습니다.
+- 테스트에서는 `ReportMeasureContext.forTest(출처, 범위)`로 만듭니다.
+
+#### 게시자에게 조치와 기한 표시
+
+선택입니다. 본인의 글이 언제까지 숨김 처리되는지를 "내 글"의 상세나 조치 내역에 표시하려면 백엔드에서 `ReportLookup.authorMeasures(종류, id)`를 호출해 응답에 그대로 싣고, 화면에 `AuthorMeasureNotice`(`@isaacwell/kasl/moderation`)를 둡니다.
+
+- **게시자 화면에는 `authorMeasures`만 사용합니다.** 신고한 사람, 사유, 신고 내용, 처리 메모는 항목이 없습니다. 불법촬영물등에 대한 조치는 숨김 처리되었다는 사실만 돌려주고, 처리하기 전의 신고와 조치하지 않기로 한 신고는 돌려주지 않습니다.
+- 호출하기 전에 요청한 회원이 그 글의 게시자인지 확인합니다.
+- `block(id, context)`에서 받은 값을 저장해 두었다가 표시하지 않습니다. 관리자가 나중에 불법촬영물등으로 표시하면 표시해도 되는 범위가 줄어드는데, 저장한 값은 이전 내용을 계속 표시합니다. 화면을 만들 때마다 조회합니다.
+- `notified()`가 거짓이면 게시자에게 개별 통지를 하지 않기로 한 법적 요청입니다. 화면에는 표시해도 되지만 메일이나 알림은 보내지 않습니다.
+- 신고 처리 기록의 보관 기간이 지나면 조회되지 않습니다. 더 오래 표시하려고 직접 저장하면 보관 기간을 정하고 처리방침에 선언합니다.
+- 사이트의 **관리자 화면**에는 `ReportLookup.measures(종류, id)`를 사용합니다. 사유와 신고 번호가 들어 있으므로 `reports` 메뉴의 열람 권한을 확인한 뒤 호출하고, 게시자나 방문자에게 보내는 응답에는 싣지 않습니다.
+
+#### 조치에 대한 게시자의 의견 받기
+
+선택입니다. 설정하지 않으면 조치를 알리는 이메일에 사이트의 문의처를 안내합니다. 의견 제출 화면으로 받으려면 두 곳에 같은 주소를 설정합니다. 한쪽에만 있으면 서버가 시작하지 않습니다.
+
+1. `application.yaml`: `kasl.report.objection.page-path: /report-objection`
+2. `src/site.ts`: `moderation({ objectionPath: '/report-objection' })`
+
+그다음 최고관리자가 사이트 설정의 "신고 처리"에서 "의견 제출 화면으로 안내"와 삭제한 글에 대한 의견을 받는 날수를 정합니다. 정하기 전에는 문의처를 안내하고 화면은 404입니다. 정한 기간은 이용약관에도 적습니다.
+
+- 게시자는 이메일의 링크로 한 번 제출합니다. 회원 게시자는 로그인해야 합니다. 관리자는 신고 상세에서 의견을 확인하고, 조치를 해제·삭제·유지하면서 회신합니다. 회신은 이메일로 게시자에게 그대로 발송됩니다.
+- "내 글"의 상세에서도 받으려면 `AuthorMeasureNotice`에 `target={{ type, id }}`를 넘깁니다. 의견을 제출할 수 있는 조치에 버튼과 대화상자가 표시됩니다. 모양은 `reportObjectionClassNames`(`@isaacwell/kasl/moderation/site`)를 넘깁니다.
+- 삭제하면서 비회원 게시자의 이메일 주소를 함께 지우는 글은 회신할 주소가 남지 않으므로 링크 대신 문의처를 안내합니다.
 
 #### 해제한 뒤의 공개 여부
 
@@ -646,7 +741,54 @@ void openingHoursTool_unpublishedHours_areNotReturned() {
 
 최고관리자는 관리자 화면 "법적 보류"에서 대상을 정해 자동 삭제에서 잠시 제외할 수 있습니다. 자동 삭제에서 빠지는 것은 근거가 "기타"인 보류가 걸린 것뿐입니다: 영장·법원 명령이나 법령상 보존 의무의 보류는 걸 때 그 시점 내용을 사본으로 두고, 원본은 기간대로 삭제합니다. 아래의 묻는 메소드가 이 구분을 대신 합니다. 휴지통을 사용하는 글, `ContentPurges.hold`를 묻는 삭제, 폼 제출, 회원, 댓글, 거래 기록, 개인정보 기록(정보주체 요구, 유출 사고, 제공), 신고 기록, 기관 요청 기록은 KASL이 지킵니다. 침해사고 기록은 보류의 대상으로 정할 수 없고, 연결한 유출 사고의 기록이 남아 있는 동안 함께 남습니다.
 
-사이트 기능이 개인정보나 글을 **기한으로 삭제하는 예약 작업**을 따로 가지면 두 가지를 합니다.
+기한이 지난 **행을 삭제하기만** 하면 예약 작업을 만들지 않고 `RetentionSchedule`로 선언합니다(바로 아래). 익명화하거나, 파일을 함께 삭제하거나, 다른 곳에 옮겨 보관하는 작업만 직접 만듭니다.
+
+### 기한이 지난 행 삭제하기 (`RetentionSchedule`)
+
+```java
+@Bean
+RetentionSchedule counselExpiry(@Qualifier("counselRetentionHoldType") RetentionHoldType counsel) {
+    return RetentionSchedule.of("counsel-expiry", "site.counsel", "closed_at") // 이름, 테이블, 기준 시각 열
+            .keepFor(Period.ofYears(1), "site.counsel.policy.retention-reason")
+            .heldBy(counsel)
+            .onlyWhere("status = 'CLOSED'")              // 선택: 삭제할 행의 조건
+            .memberColumn("member_id", "created_at");    // 회원이 작성한 행이면: 회원, 작성 시각
+}
+
+@Bean
+PersonalDataProcessing counselProcessing(RetentionSchedule counselExpiry) {
+    return PersonalDataProcessing.of(…)
+            .withTables("site.counsel")
+            .withRetention(counselExpiry);
+}
+```
+
+```properties
+site.counsel.policy.retention=상담이 끝난 날부터 {0}
+site.counsel.policy.retention-reason=같은 문제로 다시 상담할 때 앞선 상담을 확인하기 위해
+```
+
+코어가 매시 한 번 기한이 지난 행을 삭제하고, 보류된 것을 제외하고, 백업에서 복원한 뒤 며칠은 쉬고, 감사 로그에 선언의 이름과 건수를 남깁니다. 처리방침에는 `상담이 끝난 날부터 1년 (보관 이유: …)`이 들어갑니다.
+
+기간은 성격에 따라 하나를 선택합니다. 계산하는 방향이 반대이므로 바꾸어 사용하면 법을 어깁니다.
+
+| 선택하는 것 | 언제 | 삭제하는 시각 |
+| --- | --- | --- |
+| `keepFor(기간, 이유 키)` | 이 기간까지만 보관합니다(상한). 필요 없어진 개인정보는 지체 없이 파기해야 합니다(「개인정보 보호법」 제21조 ①) | 기한보다 최대 1시간 이릅니다. 기한을 넘기지 않습니다 |
+| `keepFor(설정 키, 이유 키)` | 위와 같고, 관리자가 사이트 설정에서 일수를 정합니다. 설정은 최고관리자만, 사유를 입력해야 변경할 수 있고, 1 이상만 받아야 합니다(`requiresReason()`, `range(1, …)`, 0을 거부하는 `validator`) | 위와 같습니다 |
+| `keepAtLeast(기간, 이유 키)` | 법령이 정한 기간 동안 반드시 보존합니다(최소). 이유 문구에 법령과 조문을 적습니다 | 기간의 마지막 날이 끝난 뒤(한국 시간 0시 이후)입니다. 하루도 일찍 삭제하지 않습니다 |
+
+- 보류 대상이 아닌 테이블(`RetentionTables.notHeld`)이면 `heldBy` 대신 `notHeld("이유")`를 사용합니다. 테이블의 선언과 다르면 앱이 시작하지 않습니다.
+- 회원이 작성한 행에 `memberColumn`을 지정하지 않으면 **회원에게 걸린 보류를 확인하지 못하고 삭제합니다.** KASL이 찾아내지 못하므로 직접 확인합니다.
+- 딸린 테이블(예: `site.counsel_reply`)은 외래 키의 `ON DELETE CASCADE`로 함께 삭제되게 합니다. 딸린 테이블만 따로 삭제하면 `holdTargetColumn("counsel_id")`로 보류의 대상 번호가 들어 있는 열을 지정합니다.
+- 파일을 붙인 행에는 사용하지 않습니다. 행만 삭제되고 파일이 남습니다. `StoredFiles.unlinkAll`을 호출하는 작업을 직접 만듭니다.
+- 테이블에 `bigint` 형식의 `id` 열이 있어야 하고, 시각의 열은 `timestamptz`여야 합니다. 기준 시각이 비어 있는 행은 삭제하지 않습니다.
+- 앱이 시작할 때 열, 조건의 SQL, 문구, 설정, 처리방침의 연결을 확인하고, 맞지 않으면 시작하지 않고 고칠 곳을 알립니다.
+- 보관 기간을 변경해도 이미 시행한 처리방침의 본문은 그대로입니다. "갱신 필요"가 표시되므로 관리자가 새 버전을 시행합니다.
+
+### 예약 작업을 직접 만들 때
+
+개인정보나 글을 기한으로 처리하는 작업을 직접 만들면 다음을 합니다.
 
 1. 삭제하는 코드를 `RetentionHolds.autoDelete(held -> …)`에 넘깁니다. 보류된 대상은 이 안의 `held`로만 알 수 있습니다: 삭제할 목록에서 `held.heldIds("<종류>")`의 id를 제외하고, 회원이 작성한 것이면 `held.memberScopes()`(회원, 기간)에 드는 것도 제외합니다. 삭제한 수를 돌려주고, 건너뛴 건수를 로그에 남깁니다. 백업에서 복원하면 백업 뒤에 등록한 보류가 사라지므로, 앱이 다시 열린 날과 그 뒤 3일 동안은 코어가 넘긴 코드를 호출하지 않고 0을 돌려줍니다. 최고관리자가 보류를 다시 등록할 시간이고, 밀린 것은 그 뒤의 실행이 삭제합니다. 따로 할 일은 없습니다. 본인이 요구한 삭제와 관리자의 삭제는 늦어지면 안 되므로 여기에 추가하지 않습니다.
 2. 그 종류를 대상 찾기, 사본을 내주는 쪽과 함께 `RetentionHoldType.of("<종류>", "<표시 이름의 메시지 키>", 재인증, 찾기, 사본)` 빈으로 등록합니다. 재인증(`HoldTargetReauth`)에는 그 기록을 원래 표시하는 관리자 화면이 재인증을 받으면(`@RequiresReauth`) `REQUIRED`, 받지 않으면 `NOT_REQUIRED`를 넘깁니다. 감사 로그의 대상 찾기처럼 재인증 없이 여는 화면도 `REQUIRED`인 종류는 재인증한 관리자에게만 찾아 줍니다. 사본을 내주는 쪽(`HoldSnapshotSource`)은 영장·법원 명령이나 법령상 보존 의무의 보류를 등록하는 순간 대상의 지금 저장된 내용(항목과 첨부 파일)을 돌려주고, 회원이 작성하는 종류면 `MemberAuthored.by(회원과 기간으로 찾기)`, 아니면 `MemberAuthored.none("이유")`를 정합니다. 계약 테스트는 kasl-test의 `HoldSnapshotContractTest`를 상속하고 `targetType()`이 그 종류 이름을 돌려줍니다. 하위 클래스가 없는 종류가 있으면 시작 계약 테스트 `KaslStartupTest`가 그 종류 이름과 함께 실패합니다. 등록하지 않은 종류에는 보류를 걸 수 없습니다(받기만 하고 지키지 못하는 보류를 만들지 않습니다). 대상 하나를 둘로 나누는 기능이 있으면 나누는 트랜잭션에서 `RetentionHolds.carryOver("<종류>", 원래 id, 새 id)`로 보류를 이어 걸고, 종류에는 `.lockedBy(id -> 나눌 때와 같은 행을 잠그기)`를 붙입니다. 찾기는 필수 인자라 누락하면 컴파일되지 않습니다. 최고관리자가 보류 등록 화면에서 제목·이름·이메일 같은 말로 찾아 선택합니다(번호를 직접 입력하는 입력란은 없습니다).
@@ -705,7 +847,7 @@ RetentionHoldType counselRetentionHoldType(JdbcClient jdbcClient, CounselReposit
 | `RetentionTables.contentOf(콘텐츠 종류, "site.<테이블>", …)` | 콘텐츠 종류에 딸린 테이블(항목, 연결 표). 글의 영구 삭제와 함께 삭제되고 코어가 그 전에 보류를 묻습니다 |
 | `RetentionTables.heldBy(보류 종류 빈, "site.<테이블>", …)` | 행을 기한·본인 삭제·탈퇴로 삭제하는 개인정보·글. 삭제하기 전에 그 종류로 보류를 묻습니다(위 "법적 보류와 사이트의 자동 삭제 작업"). 이 테이블은 처리방침에 기재할 처리 내용도 `PersonalDataProcessing`으로 선언해야 앱이 시작합니다([README.md](README.md) "처리방침에 처리 내용 선언하기") |
 | (`TradeRecordSource.tables()`에 적음) | 주문·결제처럼 법이 보존하게 한 거래 기록. 따로 선언하지 않습니다. [물건이나 유료 서비스를 판매하는 사이트](../site-guide/selling.md)의 "거래 기록 연결" |
-| `RetentionTables.notHeld("이유", "site.<테이블>", …)` | 보류할 개인정보·글이 없거나(설정, 코드값, 집계), 잃어도 되는 일회성 데이터(세션, 일회용 토큰, 횟수 제한). 이유는 비울 수 없습니다 |
+| `RetentionTables.notHeld("이유", "site.<테이블>", …)` | 보류할 개인정보·글이 없거나(설정, 코드값, 집계), 잃어도 되는 일회성 데이터(세션, 일회용 토큰, 횟수 제한). 이유는 비울 수 없습니다. 길이 제한이 없거나 200자를 넘는 문자 열이 있으면 시작 로그에 경고가 남습니다(아래) |
 
 ```java
 @Bean
@@ -720,6 +862,15 @@ RetentionTables serviceTimeTables() {
 ```
 
 테이블 이름은 스키마를 붙여 소문자로 작성합니다. 보류 종류는 빈으로 등록한 객체를 넘깁니다(이름을 다시 작성하지 않습니다). 테스트 앱이 테스트 전용 테이블을 만들면 그 테스트 앱도 `notHeld("테스트용 테이블", …)`로 선언합니다(`kasl-test`는 한 JVM의 테스트 앱이 한 DB를 함께 사용하므로 시작 검사를 비활성화하고 `SiteStartupTest`와 `KaslRetentionTables.findProblems`로 따로 확인합니다). 운영에서는 `kasl.retention.table-check=false`로 비활성화할 수 없습니다.
+
+`notHeld`로 선언한 `site` 스키마의 테이블에 긴 글을 저장할 수 있는 열이 있으면, 개인정보나 사람이 작성한 글이 보류와 처리방침에서 모두 빠질 수 있으므로 시작 로그에 경고합니다. 그런 글을 저장하면 `heldBy`로 변경하고, 아니면 열마다 이유를 적습니다.
+
+```java
+RetentionTables.notHeld("지점의 안내 정보만 있다", "site.branch")
+        .withTextColumns("directions: 관리자가 작성하는 찾아오는 길. 개인정보가 없다");
+```
+
+길이를 200자 이하로 제한하거나 정해진 값만 받는 `CHECK` 제약이 있는 열은 알리지 않습니다. 새 사이트는 테스트에서 `KaslRetentionTables.findTextColumnWarnings(context)`가 비어 있는지 확인하면 누락하지 않습니다.
 
 
 ## 자주 틀리는 점

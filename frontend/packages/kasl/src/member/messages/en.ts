@@ -304,6 +304,13 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.withdraw.content.keepNotice':
     'Posts and comments you keep no longer show who wrote them, so if you later ask us to delete one, we cannot confirm that you wrote it. If there is anything you want removed, delete it before you leave or choose "Delete all of it". If you want a kept post or comment deleted after you leave, ask through the contact in the privacy policy. Staff will review it and tell you their decision.',
   'kasl.member.me.withdraw.content.delete': 'Delete all of it',
+  'kasl.member.me.withdraw.content.deleteExcept': 'Delete all of it except what is listed below',
+  'kasl.member.me.withdraw.kept.title':
+    'The following stays whichever option you choose. Your author information is removed.',
+  'kasl.member.me.withdraw.kept.item': '{name} ({count}): {text}',
+  'kasl.member.me.withdraw.notices.failed':
+    'We could not check whether anything stays after you leave. Check again, or delete your account a little later.',
+  'kasl.member.me.withdraw.notices.retry': 'Check again what stays',
   'kasl.member.me.withdraw.submit': 'Delete my account',
   'kasl.member.me.withdraw.confirm.title': 'Delete your account?',
   'kasl.member.me.withdraw.confirm.body':
@@ -311,6 +318,8 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.withdraw.confirm.keep':
     'Your posts and comments will stay, without your author information.',
   'kasl.member.me.withdraw.confirm.delete': 'All your posts and comments will be deleted too.',
+  'kasl.member.me.withdraw.confirm.deleteExcept':
+    'All your posts and comments will be deleted too, except what is listed below.',
   'kasl.member.me.withdraw.confirm.code':
     'In the next step, your account is deleted when you enter the code sent to {email}.',
   'kasl.member.me.withdraw.checkStep': 'Enter the code to delete your account',
@@ -549,6 +558,55 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.body.loadFailed.help':
     'Check your internet connection and select “Reload the editor”. If it keeps happening, copy what you entered in the other fields and refresh this page.',
   'kasl.member.body.reload': 'Reload the editor',
+  'kasl.member.image.loading': 'Loading the image field.',
+  'kasl.member.image.notReady':
+    'The image field has not loaded yet. Wait until it appears and save again.',
+  'kasl.member.image.loadFailed': 'The image field could not be loaded.',
+  'kasl.member.image.loadFailed.help':
+    'Check your internet connection and select “Reload the image field”.',
+  'kasl.member.image.reload': 'Reload the image field',
+  'kasl.member.image.unavailable': 'Images cannot be uploaded to this site right now.',
+  'kasl.member.image.required': 'Choose an image and upload it.',
+  'kasl.member.image.busy': 'The image is still uploading. Save again when the upload finishes.',
+  'kasl.member.document.loading': 'Checking which documents you can upload.',
+  'kasl.member.document.loadFailed': 'The allowed formats and storage could not be checked.',
+  'kasl.member.document.reload': 'Check again',
+  'kasl.member.document.disabled': 'This site does not accept document uploads from members.',
+  'kasl.member.document.choose': 'Choose a file: {label}',
+  'kasl.member.document.help':
+    'Upload one document at a time. Accepted formats: {formats}. Maximum size: {limit} each.',
+  'kasl.member.document.remaining': 'Storage left: {remaining} of {quota}',
+  'kasl.member.document.personalData':
+    'Make sure the document contains no personal data such as resident registration numbers, bank account numbers or contact details. The contents of uploaded documents are not checked automatically.',
+  'kasl.member.document.metadata':
+    'File properties may contain the author or company name, and anyone who downloads the file can see them. Check for tracked changes and comments as well.',
+  'kasl.member.document.accessible':
+    'Write the key points of the document in the post as well, so that people who cannot open it can still read them. A scanned PDF stores text as images, which screen readers cannot read.',
+  'kasl.member.document.uploading': 'Uploading and scanning {name}.',
+  'kasl.member.document.uploaded': '{name} was uploaded.',
+  'kasl.member.document.cancel': 'Cancel upload',
+  'kasl.member.document.cancelled': 'The upload was cancelled.',
+  'kasl.member.document.list': '{label}: attached files',
+  'kasl.member.document.remove': 'Remove {name}',
+  'kasl.member.document.removed': '{name} was removed from the list. Save to apply the change.',
+  'kasl.member.document.full':
+    'You can attach up to {max} documents. Remove one from the list to attach another.',
+  'kasl.member.document.error.empty': '{name} is empty. Choose another file.',
+  'kasl.member.document.error.unsupported':
+    '{name} is not an accepted format, or its contents do not match its extension. Choose one of these: {formats}.',
+  'kasl.member.document.error.tooLarge': '{name} is too large. Choose a file of {limit} or less.',
+  'kasl.member.document.error.blocked':
+    '{name} was blocked by the security scan and was not uploaded.',
+  'kasl.member.document.error.scanUnavailable':
+    'The security scan is unavailable, so {name} was not uploaded. Please try again shortly.',
+  'kasl.member.document.error.unscannable':
+    '{name} is password-protected or too complex to scan. Remove the password and upload it again.',
+  'kasl.member.document.error.macro':
+    '{name} contains macros and was not uploaded. Remove the macros, save the file and upload it again.',
+  'kasl.member.document.error.quota':
+    '{name} was not uploaded because it exceeds the total storage limit. Delete files from posts you no longer need and try again.',
+  'kasl.member.document.caution':
+    'This file was attached by a member. It was scanned when uploaded, but its safety is not guaranteed. Download it only if you trust the author, and do not enter personal data or passwords if the file asks for them.',
   'kasl.member.error.under14Unavailable':
     'This site does not accept sign-ups from children under 14.',
   'kasl.member.error.under14Invite':

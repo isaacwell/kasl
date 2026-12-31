@@ -80,7 +80,10 @@ public final class SecurityHeaderWriter implements HeaderWriter {
         }
         response.setHeader("Content-Security-Policy", policy);
         response.setHeader("X-Content-Type-Options", "nosniff");
-        response.setHeader("Referrer-Policy", REFERRER_POLICY);
+        // 더 엄격한 값을 먼저 정한 화면(일회용 링크로 여는 화면 등)은 그 값을 둔다
+        if (!response.containsHeader("Referrer-Policy")) {
+            response.setHeader("Referrer-Policy", REFERRER_POLICY);
+        }
         response.setHeader("Permissions-Policy", PERMISSIONS_POLICY);
         response.setHeader("X-Frame-Options", "DENY");
         if (hsts) {

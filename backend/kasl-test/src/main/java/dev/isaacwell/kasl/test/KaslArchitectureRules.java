@@ -460,7 +460,7 @@ public final class KaslArchitectureRules {
                 .resideInAPackage(rootPackage + "..")
                 .and()
                 .areAnnotatedWith(SCHEDULER_LOCK)
-                .should(new ArchCondition<>("기본형을 반환하지 않는다") {
+                .should(new ArchCondition<>("기본형을 반환하지 않아야 합니다") {
 
                     @Override
                     public void check(JavaMethod method, ConditionEvents events) {

@@ -7,6 +7,7 @@ import dev.isaacwell.kasl.i18n.KstTime;
 import dev.isaacwell.kasl.i18n.TypeNames;
 import dev.isaacwell.kasl.moderation.ModerationGuestReportTest.GuestPosts;
 import dev.isaacwell.kasl.moderation.internal.ReportRecords;
+import dev.isaacwell.kasl.moderation.internal.MeasureRecord;
 import dev.isaacwell.kasl.moderation.internal.Reports;
 import dev.isaacwell.kasl.moderation.testapp.ModerationTestApplication;
 import dev.isaacwell.kasl.test.AdminBrowser;
@@ -23,6 +24,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -712,7 +714,8 @@ class ModerationIllegalMarkTest {
             report(post, "SPAM");
 
             // When
-            boolean applied = reports.blockForReplay(GuestPosts.TYPE, post, "ILLEGAL_FILMING", null, null);
+            boolean applied = reports.blockForReplay(GuestPosts.TYPE, post,
+                    MeasureRecord.read(Map.of("reason", "ILLEGAL_FILMING")));
 
             // Then
             assertThat(applied + " " + reportsOf(post)).isEqualTo(
@@ -726,7 +729,7 @@ class ModerationIllegalMarkTest {
             long post = posts.create();
 
             // When
-            reports.blockForReplay(GuestPosts.TYPE, post, "ILLEGAL_FILMING", null, null);
+            reports.blockForReplay(GuestPosts.TYPE, post, MeasureRecord.read(Map.of("reason", "ILLEGAL_FILMING")));
 
             // Then
             assertThat(reportsOf(post)).isEqualTo("ILLEGAL_FILMING/BLOCKED/true");
@@ -740,7 +743,8 @@ class ModerationIllegalMarkTest {
             report(post, "SPAM");
 
             // When
-            boolean applied = reports.removeForReplay(GuestPosts.TYPE, post, "ILLEGAL_FILMING");
+            boolean applied = reports.removeForReplay(GuestPosts.TYPE, post,
+                    MeasureRecord.read(Map.of("reason", "ILLEGAL_FILMING")));
 
             // Then
             String handled = superuser().sql("SELECT bool_and(handled_at IS NOT NULL)::text FROM kasl.report")
@@ -757,7 +761,7 @@ class ModerationIllegalMarkTest {
             long post = posts.create();
 
             // When
-            reports.removeForReplay(GuestPosts.TYPE, post, "ILLEGAL_FILMING");
+            reports.removeForReplay(GuestPosts.TYPE, post, MeasureRecord.read(Map.of("reason", "ILLEGAL_FILMING")));
 
             // Then
             assertThat(reportsOf(post) + " " + posts.removed(post)).isEqualTo("ILLEGAL_FILMING/REMOVED/true true");
@@ -771,7 +775,8 @@ class ModerationIllegalMarkTest {
             posts.remove(post);
 
             // When
-            boolean applied = reports.removeForReplay(GuestPosts.TYPE, post, "ILLEGAL_FILMING");
+            boolean applied = reports.removeForReplay(GuestPosts.TYPE, post,
+                    MeasureRecord.read(Map.of("reason", "ILLEGAL_FILMING")));
 
             // Then
             assertThat(applied + " " + reportsOf(post)).isEqualTo("false none");
@@ -785,7 +790,7 @@ class ModerationIllegalMarkTest {
             report(post, "SPAM");
 
             // When
-            reports.removeForReplay(GuestPosts.TYPE, post, "SPAM");
+            reports.removeForReplay(GuestPosts.TYPE, post, MeasureRecord.read(Map.of("reason", "SPAM")));
 
             // Then
             assertThat(reportsOf(post)).isEqualTo("SPAM/REMOVED/false");

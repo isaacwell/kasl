@@ -19,7 +19,6 @@ const VISIBLE_CHANGE: Readonly<Record<string, string>> = {
   'admin/DataTable.tsx kasl.table.pageChanged': '쪽 번호가 바뀐다',
   'admin/DataTable.tsx kasl.table.pageSizeChanged': '쪽 크기 칸이 바뀐다',
   'admin/DateTimeField.tsx kasl.dateTime.nowFilled': '날짜 칸과 시각 칸이 채워진다',
-  'admin/ReorderList.tsx kasl.reorder.moved': '항목이 목록의 새 자리로 옮겨 보이고 초점이 따라간다',
   'admin/SessionTimeoutWarning.tsx kasl.session.extended':
     '경고 대화상자가 닫히고 머리글의 "자동 로그아웃까지 N분"이 늘어난다',
   'admin/SearchPicker.tsx kasl.picker.removed': '제거한 것이 선택 목록에서 사라진다',
@@ -57,6 +56,8 @@ const VISIBLE_CHANGE: Readonly<Record<string, string>> = {
     '파일이 목록에서 사라진다. 저장해야 하는 것은 다른 칸을 고칠 때와 같다',
   'admin/upload/FileDropzone.tsx kasl.dropzone.start':
     '올리는 파일 줄의 상태가 "업로드 중"으로 보인다',
+  'ui/ReorderList.tsx kasl.reorder.moved': '항목이 목록의 새 자리로 옮겨 보이고 초점이 따라간다',
+  'ui/SearchPicker.tsx kasl.searchPicker.removed': '제거한 것이 선택 목록에서 사라진다',
   'editor/upload/ImageUploadField.tsx kasl.imageField.canceled':
     '진행 막대가 사라지고 파일 선택 버튼만 남는다',
   'editor/upload/ImageUploadField.tsx kasl.imageField.removed': '이미지 미리보기와 정보가 사라진다',
@@ -77,6 +78,12 @@ const VISIBLE_CHANGE: Readonly<Record<string, string>> = {
     '분류가 목록 끝에 다시 나타나 초점을 받는다',
   'comment/Comments.tsx kasl.comment.pageAnnounce': '쪽 번호가 바뀐다',
   'comment/MyComments.tsx kasl.comment.mine.pageAnnounce': '쪽 번호가 바뀐다',
+  'member/MemberDocumentUpload.tsx kasl.member.document.uploaded':
+    '첨부 목록에 그 문서가 나타나고 "업로드하는 중" 글이 사라진다',
+  'member/MemberDocumentUpload.tsx kasl.member.document.cancelled':
+    '"업로드하는 중" 글과 [업로드 취소]가 사라지고 파일 선택 버튼만 남는다',
+  'member/MemberDocumentUpload.tsx kasl.member.document.removed':
+    '문서가 목록에서 사라진다. 저장해야 하는 것은 다른 입력란을 수정할 때와 같다',
   'member/MemberSession.tsx kasl.session.extended':
     '경고 대화상자가 닫히고 머리글의 "자동 로그아웃까지 N분"이 늘어난다',
   'member/signup-deadline.tsx kasl.member.signup.extended':

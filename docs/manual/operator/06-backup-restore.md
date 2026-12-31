@@ -55,7 +55,7 @@ restic은 한 저장소에 암호를 여러 개 둘 수 있습니다. 사이트�
        --secret <사이트>.backup.restic-password,type=mount,target=/run/kasl/secrets/restic-password \
        --secret <사이트>.backup.r2-access-key-id,type=mount,target=/run/kasl/secrets/id \
        --secret <사이트>.backup.r2-secret-access-key,type=mount,target=/run/kasl/secrets/key \
-       --entrypoint /bin/sh <IMAGE_RESTIC> -c 'export AWS_ACCESS_KEY_ID=$(cat /run/kasl/secrets/id) AWS_SECRET_ACCESS_KEY=$(cat /run/kasl/secrets/key); \
+       --entrypoint /bin/sh <IMAGE_RESTIC> -c 'export AWS_ACCESS_KEY_ID=$(cat /run/kasl/secrets/id) AWS_SECRET_ACCESS_KEY=$(cat /run/kasl/secrets/key) AWS_DEFAULT_REGION=auto; \
            restic -r s3:<R2_ENDPOINT>/<버킷>/<접두어> --password-file /run/kasl/secrets/restic-password init'
    ```
 
@@ -128,7 +128,7 @@ kasl-svc logs <사이트> <사이트>-backup-dump.service <사이트>-backup.ser
        --secret <사이트>.cleanup.restic-password,type=mount,target=/run/kasl/secrets/restic-password \
        --secret <사이트>.cleanup.r2-access-key-id,type=mount,target=/run/kasl/secrets/id \
        --secret <사이트>.cleanup.r2-secret-access-key,type=mount,target=/run/kasl/secrets/key \
-       --entrypoint /bin/sh <IMAGE_RESTIC> -c 'export AWS_ACCESS_KEY_ID=$(cat /run/kasl/secrets/id) AWS_SECRET_ACCESS_KEY=$(cat /run/kasl/secrets/key); \
+       --entrypoint /bin/sh <IMAGE_RESTIC> -c 'export AWS_ACCESS_KEY_ID=$(cat /run/kasl/secrets/id) AWS_SECRET_ACCESS_KEY=$(cat /run/kasl/secrets/key) AWS_DEFAULT_REGION=auto; \
            restic -r s3:<R2_ENDPOINT>/<버킷>/<접두어> --password-file /run/kasl/secrets/restic-password \
                forget --host <사이트> --group-by host --keep-daily 14 --keep-weekly 4 --keep-monthly 2 --dry-run'
    ```

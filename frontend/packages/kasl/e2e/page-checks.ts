@@ -141,11 +141,6 @@ export async function focusProblem(page: Page): Promise<string | null> {
      * 계산 스타일로 읽을 수 없어 그 초점 규칙(`kasl-range`)이 걸렸는지만 본다(`slider.spec.ts`가 규칙을 따로 본다)
      */
     const drawnElsewhere = (): boolean => {
-      // Chromium의 날짜 입력은 마지막 Tab에서 초점이 달력 아이콘으로 간다. 입력란은 `:focus`가 아니게 되고 아이콘의 테두리를 브라우저가
-      // 그린다. 그 테두리는 계산 스타일로 읽을 수 없다
-      if (element.matches('input[type="date"]:focus-within') && !element.matches(':focus')) {
-        return true;
-      }
       if (ringShadow(style.boxShadow)) return true;
       if (ringShadow(getComputedStyle(element, '::before').boxShadow)) return true;
       if (element.matches('input.kasl-range:focus-visible')) return true;

@@ -162,12 +162,22 @@
       var(--kasl-control-error-side);
   }
 
-  .kasl-control:focus-visible {
+  /* 날짜·시각 칸은 초점이 칸 안의 연·월·일이나 달력 아이콘에 있다. WebKit(Safari)은 이때 칸을 `:focus-visible`로 보지 않고 Chromium은
+   * 아이콘에 있으면 `:focus`로도 보지 않아, 칸 안에 초점이 있는지(`:focus-within`)로 다른 칸과 같은 선을 그린다 */
+  .kasl-control:focus-within:where([type='date'], [type='time']) {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+
+  .kasl-control:is(:focus-visible, :focus-within:where([type='date'], [type='time'])) {
     outline-color: transparent;
     box-shadow: inset 0 0 0 2px var(--color-focus-ring);
   }
 
-  .kasl-control[aria-invalid='true']:focus-visible {
+  .kasl-control[aria-invalid='true']:is(
+      :focus-visible,
+      :focus-within:where([type='date'], [type='time'])
+    ) {
     box-shadow: inset 0 0 0 2px var(--color-danger);
   }
 
@@ -721,12 +731,12 @@
     border-width: 4px;
   }
 
-  .kasl-control:focus-visible,
+  .kasl-control:is(:focus-visible, :focus-within:where([type='date'], [type='time'])),
   .kasl-spin:has(> .kasl-spin-input:focus-visible) {
     border-width: 2px;
   }
 
-  .kasl-control:focus-visible,
+  .kasl-control:is(:focus-visible, :focus-within:where([type='date'], [type='time'])),
   .kasl-spin-input:focus-visible,
   .kasl-range:focus-visible,
   .kasl-thumb:focus-visible {

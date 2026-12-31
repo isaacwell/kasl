@@ -15,7 +15,7 @@
 2. `frontend/src/site.ts`의 `modules`에 그 모듈의 사이트 묶음을 추가합니다: `board()`(`@isaacwell/kasl/board/site`), `moderation()`(`@isaacwell/kasl/moderation/site`), `member()`(`@isaacwell/kasl/member/site`), `comment()`(`@isaacwell/kasl/comment/site`), `ai()`(`@isaacwell/kasl/ai/site`). 회원·댓글 모듈은 신고 모듈(`kasl-moderation`)을 데려오므로 빌드 파일에 작성하지 않아도 `moderation()`을 함께 추가합니다. 백엔드 의존성과 `modules`가 다르면 빌드의 `checkKaslModules`가 실패합니다.
 3. `application.yaml`에 그 모듈의 설정을 작성합니다. 비밀 값은 작성하지 않습니다. 회원·댓글·신고 모듈을 추가하면 `kasl.legal.request-documents-retention-months`와 `request-documents-retention-reason`(기관 요청의 연락처와 받은 서류를 보관하는 기간과 이유)도 있어야 합니다. 사이트를 만들 때 `later`로 답했으면 주석으로만 있으므로, 고객과 정해 값을 입력합니다. 없으면 앱이 시작하지 않고 테스트도 모두 실패합니다.
 4. `./kasl update dependency-locks backend`(`./gradlew backend:dependencies --write-locks`)로 잠금 파일(`backend/gradle.lockfile`)을 갱신해 함께 커밋합니다. `./gradlew build --write-locks`는 사용하지 않습니다([checks.md](checks.md) "검사 순서"). 잠금 파일을 갱신하기 전에는 `./kasl build`도 "not part of the dependency lock state"로 실패합니다.
-5. `./kasl build`가 `src/generated/site-api.ts`를 다시 만듭니다(모듈의 API가 명세에 추가됩니다). 변경된 파일을 함께 커밋합니다. 모듈의 공개 주소(게시판 `/boards/:slug`, `/boards/:slug/:id` 등)는 `kaslSuites`가 `modules`를 확인하고 추가하므로 `test/kasl.test.ts`에 작성하지 않습니다.
+5. `./kasl build`가 `src/generated/site-api.ts`를 다시 만듭니다(모듈의 API가 명세에 추가됩니다). 변경된 파일을 함께 커밋합니다. 모듈의 공개 주소(게시판 `/boards/:slug`, `/boards/:slug/:id` 등)도 이 파일에 함께 기록되고, KASL 기본 테스트가 프론트의 라우트와 비교합니다.
 6. 운영: 권장 인프라 사이트(`kaslInfra=recommended`)는 `deploy/site.conf`의 `MODULES`에 모듈 이름을 공백으로 나눠 작성합니다. 서버 도구가 여기 기재된 모듈의 비밀 값만 앱에 연결합니다. 사이트 기능의 비밀 값은 `SITE_SECRETS`에 작성합니다([external-services.md](external-services.md)). `./kasl ops check site-conf`가 `MODULES`를 백엔드 의존성과 비교해 다르면 실패합니다(생성기는 `MODULES`를 비워 두므로 모듈을 활성화할 때 함께 작성합니다). 자체 방식 사이트(`kaslInfra=none`)는 모듈의 비밀 값을 앱의 비밀 값 폴더에 둡니다([운영 환경 조건](../environment/README.md) "비밀 값").
 7. 스키마가 변경되므로 배포할 때 `migrate`가 모듈의 변경을 실행합니다(코어 → 선택 모듈 → 사이트 순서).
 
@@ -304,7 +304,8 @@ KASL에는 본인인증 업체의 구현이 없습니다. 사이트가 업체와
 
 - 비공개로 둔 채 `StoredFiles.signedImages`로 내보냅니다.
 - 회원이 작성하는 본문과 그 안의 이미지는 `MemberBodies`가 정화하고 그 회원이 업로드한 이미지인지 확인합니다([member-writing.md](member-writing.md)).
-- 본문 밖에 파일을 붙일 때는 `StoredFiles.link` 앞에서 `MemberUploads.requireLinkable(회원, 파일 id)`를 호출합니다.
+- 본문 밖의 이미지(대표 사진 등)는 화면의 `MemberImageField`로 받고 `MemberUploads.saveImages`로 저장합니다([member-writing.md](member-writing.md) "본문 밖의 이미지").
+- 그 밖의 파일을 붙일 때는 `StoredFiles.link` 앞에서 `MemberUploads.requireLinkable(회원, 파일 id)`를 호출합니다.
 - 글을 삭제할 때는 같은 트랜잭션에서 `StoredFiles.unlinkAll(글)`을 호출합니다. 호출하지 않으면 파일이 남아, 자동으로 작성하는 개인정보 처리방침의 "그 파일을 붙인 글이 모두 삭제되면 파기합니다"와 어긋납니다.
 
 #### 글쓴이의 이름

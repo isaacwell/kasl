@@ -16642,3 +16642,10 @@ export interface operations {
         };
     };
 }
+
+/** 백엔드의 `PublicPageProvider`가 맡는 공개 주소. 기본 테스트(`kaslSuites`)가 프론트의 라우트와 비교한다 */
+export const publicPages = [
+  { patterns: ["/privacy","/privacy/:version","/privacy/:version/comparison"], routeRequired: false },
+  { patterns: ["/privacy/children"], routeRequired: false },
+  { patterns: ["/terms","/terms/:version","/terms/:version/comparison"], routeRequired: false },
+] as const;

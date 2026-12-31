@@ -2,6 +2,7 @@ package dev.isaacwell.kasl.autoconfigure;
 
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.autoconfigure.internal.OnSellingSiteCondition;
+import dev.isaacwell.kasl.forms.PublicFormContacts;
 import dev.isaacwell.kasl.legal.LegalProperties;
 import dev.isaacwell.kasl.legal.SiteLegalProfiles;
 import dev.isaacwell.kasl.policy.internal.PolicyContacts;
@@ -38,6 +39,7 @@ import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -74,6 +76,13 @@ class KaslSalesAutoConfiguration {
                 .hostingProvider(), properties.environment() == KaslEnvironment.PRODUCTION);
         return new BusinessInfo(settings, contacts::processorName, hostingProvider, profiles.current()
                 .sales());
+    }
+
+    /** 공개 폼이 다른 연락 방법으로 안내할 사업자 정보의 연락처. 모든 공개 화면의 아래쪽에 표시하는 값이다. */
+    @Bean
+    @Order(PublicFormContacts.BUSINESS_INFO_ORDER)
+    PublicFormContacts businessInfoFormContacts(BusinessInfo info) {
+        return info::formContact;
     }
 
     /** {@link BusinessInfo}의 설정 키. 사이트 설정 API로는 볼 수만 있다. */

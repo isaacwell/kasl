@@ -6,6 +6,7 @@ import dev.isaacwell.kasl.db.KaslSchema;
 import dev.isaacwell.kasl.db.ModuleMigration;
 import dev.isaacwell.kasl.files.HtmlBodies;
 import dev.isaacwell.kasl.forms.EnforcedPrivacyPolicy;
+import dev.isaacwell.kasl.forms.PublicFormContacts;
 import dev.isaacwell.kasl.forms.internal.PublicForms;
 import dev.isaacwell.kasl.html.HtmlSanitizer;
 import dev.isaacwell.kasl.i18n.KaslLocales;
@@ -51,6 +52,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -200,6 +202,15 @@ public class KaslPolicyAutoConfiguration {
     @Bean
     EnforcedPrivacyPolicy enforcedPrivacyPolicy(PolicyDocuments documents) {
         return documents::currentPrivacyPolicy;
+    }
+
+    /**
+     * 공개 폼이 다른 연락 방법으로 안내할 개인정보 보호책임자의 연락처. 처리방침에 공개하는 값이다.
+     */
+    @Bean
+    @Order(PublicFormContacts.PRIVACY_OFFICER_ORDER)
+    PublicFormContacts privacyOfficerFormContacts(PolicyContacts contacts) {
+        return contacts::formContact;
     }
 
     /**

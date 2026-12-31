@@ -766,6 +766,18 @@ export function routeMemberMore(
         quotaBytes: state.upload?.quotaBytes ?? 0,
         maxFileBytes: state.upload?.maxFileBytes ?? 0,
         slots: state.upload === null ? [] : ['content'],
+        imageSlots:
+          state.upload === null
+            ? []
+            : [
+                {
+                  name: 'content',
+                  displayWidth: 760,
+                  storeWidth: 1520,
+                  maxHeight: null,
+                  aspect: null,
+                },
+              ],
       } satisfies Api['MemberUploadUsage'],
     };
   }

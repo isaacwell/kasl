@@ -7,7 +7,11 @@ import dev.isaacwell.kasl.core.NotFoundException;
 import dev.isaacwell.kasl.files.FileKind;
 import dev.isaacwell.kasl.files.FileUploads;
 import dev.isaacwell.kasl.files.FileVariant;
+import dev.isaacwell.kasl.files.ImageDescriptionRequest;
+import dev.isaacwell.kasl.files.ImageSlot;
 import dev.isaacwell.kasl.files.ImageSlots;
+import dev.isaacwell.kasl.files.LinkedImages;
+import dev.isaacwell.kasl.files.Owner;
 import dev.isaacwell.kasl.files.StoredFile;
 import dev.isaacwell.kasl.files.StoredFileOperations;
 import dev.isaacwell.kasl.files.StoredFiles;
@@ -41,7 +45,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <li>파일 하나의 한도({@code kasl.member.upload.image-max-size})와 회원당 총 용량({@code quota})을 넘으면 받지 않는다.
  * <li>회원별·IP별 횟수 제한({@code rate})을 넘거나 같은 회원의 올리기가 처리 중이면 429다. 거부된 올리기도 센다.
  * <li>올린 파일은 임시 상태다. 기능이 글에 붙이지 않으면 24시간 뒤에 지워지고 사용량에서 빠진다.
- * <li>회원이 글에 붙이려는 파일은 {@link #requireLinkable}로 "이 회원이 올린 파일인지" 확인한 뒤 {@link StoredFiles#link}에 넘긴다.
+ * <li>본문 밖의 이미지 자리(대표 사진 등)는 {@link #saveImages}로 저장한다: 이 회원이 올린 파일인지 확인하고, 글에 붙이고, 이미지 설명을 반영한다.
+ * <li>그 밖에 회원이 글에 붙이려는 파일은 {@link #requireLinkable}로 "이 회원이 올린 파일인지" 확인한 뒤 {@link StoredFiles#link}에 넘긴다.
  * </ul>
  *
  * <p>
@@ -54,6 +59,8 @@ public class MemberUploads {
     private final StoredFileOperations files;
 
     private final ImageSlots slots;
+
+    private final LinkedImages images;
 
     private final MemberUploadRepository repository;
 
@@ -74,12 +81,13 @@ public class MemberUploads {
     /** 올리기를 처리 중인 회원 id. 앱 하나 안에서 회원 한 명의 동시 처리를 1건으로 묶는다. */
     private final Set<Long> running = ConcurrentHashMap.newKeySet();
 
-    MemberUploads(FileUploads uploads, StoredFileOperations files, ImageSlots slots, JdbcClient jdbcClient,
-            AuditLog auditLog,
+    MemberUploads(FileUploads uploads, StoredFileOperations files, ImageSlots slots, LinkedImages images,
+            JdbcClient jdbcClient, AuditLog auditLog,
             TransactionTemplate transaction, Clock clock, MemberProperties.Upload settings, RateLimiter rateLimiter) {
         this.uploads = uploads;
         this.files = files;
         this.slots = slots;
+        this.images = images;
         this.repository = new MemberUploadRepository(jdbcClient);
         this.auditLog = auditLog;
         this.transaction = transaction;
@@ -109,7 +117,12 @@ public class MemberUploads {
                 .toBytes(),
                 settings.imageMaxSize()
                         .toBytes(),
-                settings.slots());
+                settings.slots(), settings.slots()
+                        .stream()
+                        .flatMap(name -> slots.find(name)
+                                .stream())
+                        .map(MemberImageSlot::of)
+                        .toList());
     }
 
     /**
@@ -250,6 +263,28 @@ public class MemberUploads {
     }
 
     /**
+     * 회원이 쓴 글의 본문 밖 이미지 자리를 이 목록으로 맞추고 이미지 설명을 반영한다. 화면의 {@code MemberImageField}가 만든 값을 그대로 받는다. 글을 저장하는 트랜잭션 안에서, 이
+     * 회원이 이 글을 고쳐도 되는지 확인한 뒤에 부른다. 이미 붙어 있는 이미지는 그대로 두고, 새로 붙이는 이미지는 이 회원이 올린 것만 받는다.
+     *
+     * @param member
+     *            글쓴이
+     * @param owner
+     *            글
+     * @param role
+     *            글 안에서의 자리(예: {@code cover})
+     * @param field
+     *            요청에서 이 자리의 필드 이름(오류 응답의 {@code errors[].field})
+     * @param images
+     *            그 자리에 둘 이미지와 설명(순서대로). 빈 목록이면 자리를 비운다
+     * @throws InvalidInputException
+     *             이 회원이 올린 이미지가 아니거나, 격리됐거나, 대체 텍스트와 장식용 가운데 고르지 않은 이미지가 있을 때
+     */
+    public void saveImages(MemberPrincipal member, Owner owner, String role, String field,
+            List<ImageDescriptionRequest> images) {
+        this.images.saveByMember(fileId -> findLinkable(member, fileId), owner, role, field, images);
+    }
+
+    /**
      * 이 회원이 글에 새로 붙여도 되는 파일이면 돌려준다: 이 회원이 올렸고 격리되지 않은 파일. 남의 파일, 없는 파일, 회원 업로드를 켜지 않은 사이트는 똑같이 빈 값이다.
      */
     public Optional<StoredFile> findLinkable(MemberPrincipal member, String fileId) {
@@ -293,9 +328,34 @@ public class MemberUploads {
      * @param maxFileBytes
      *            파일 하나의 한도
      * @param slots
-     *            회원이 쓸 수 있는 이미지 슬롯
+     *            회원이 쓸 수 있는 이미지 슬롯의 이름
+     * @param imageSlots
+     *            그 슬롯의 크기 규칙. 올리는 화면이 권장 크기를 안내한다
      */
     public record MemberUploadUsage(boolean enabled, long usedBytes, long quotaBytes, long maxFileBytes,
-            List<String> slots) {
+            List<String> slots, List<MemberImageSlot> imageSlots) {
+    }
+
+    /**
+     * 회원이 쓸 수 있는 이미지 슬롯의 크기 규칙({@link ImageSlot}의 같은 이름의 값).
+     *
+     * @param name
+     *            슬롯 이름
+     * @param displayWidth
+     *            최대 표시 폭(px)
+     * @param storeWidth
+     *            보관 최대 폭(px)
+     * @param maxHeight
+     *            세로 상한(px). 없으면 {@code null}
+     * @param aspect
+     *            고정 비율({@code 3:4}). 없으면 {@code null}
+     */
+    public record MemberImageSlot(String name, int displayWidth, int storeWidth, @Nullable Integer maxHeight,
+            @Nullable String aspect) {
+
+        static MemberImageSlot of(ImageSlot slot) {
+            return new MemberImageSlot(slot.name(), slot.displayWidth(), slot.storeWidth(), slot.maxHeight(), slot
+                    .aspect());
+        }
     }
 }

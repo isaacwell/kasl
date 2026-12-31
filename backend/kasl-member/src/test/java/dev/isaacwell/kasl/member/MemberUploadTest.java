@@ -5,6 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 
 import dev.isaacwell.kasl.core.InvalidInputException;
+import dev.isaacwell.kasl.files.AltState;
+import dev.isaacwell.kasl.files.FileLink;
+import dev.isaacwell.kasl.files.ImageDescriptionRequest;
+import dev.isaacwell.kasl.files.Owner;
 import dev.isaacwell.kasl.files.StoredFileOperations;
 import dev.isaacwell.kasl.member.testapp.MemberTestApplication;
 import dev.isaacwell.kasl.test.AdminBrowser;
@@ -17,6 +21,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -259,6 +264,82 @@ class MemberUploadTest {
     }
 
     @Nested
+    @DisplayName("saveImages 테스트")
+    class SaveImagesTest {
+
+        private static final Owner OWNER = Owner.of(MemberTestApplication.MEMBER_BODY, 7L);
+
+        private void save(MemberPrincipal member, ImageDescriptionRequest... images) {
+            new TransactionTemplate(transactionManager).executeWithoutResult(status -> uploads.saveImages(member, OWNER,
+                    "cover", "cover", List.of(images)));
+        }
+
+        @AfterEach
+        void unlink() {
+            new TransactionTemplate(transactionManager).executeWithoutResult(status -> files.unlinkAll(OWNER));
+        }
+
+        @Test
+        @DisplayName("자기가 올린 이미지를 글에 붙이고 대체 텍스트를 저장하며, 빈 목록이면 자리를 비운다")
+        void saveImages_ownImage_linksWithDescription() {
+            // Given
+            AdminBrowser member = createMember("cover");
+            String fileId = member.json(upload(member, TestImages.jpeg(320, 240), "content"))
+                    .get("fileId")
+                    .asString();
+            MemberPrincipal principal = createPrincipal("cover");
+
+            // When
+            save(principal, new ImageDescriptionRequest(fileId, AltState.DESCRIBED, "강가를 걷는 회원들", null));
+            List<FileLink> saved = files.links(OWNER, "cover");
+            save(principal);
+
+            // Then
+            assertThat(saved).singleElement()
+                    .extracting(link -> link.file()
+                            .id(), FileLink::altText)
+                    .containsExactly(fileId, "강가를 걷는 회원들");
+            assertThat(files.links(OWNER, "cover")).isEmpty();
+        }
+
+        @Test
+        @DisplayName("다른 회원이 올린 이미지는 요청의 필드 이름으로 거부한다")
+        void saveImages_imageOfOtherMember_isRejected() {
+            // Given
+            AdminBrowser owner = createMember("cover-owner");
+            String fileId = owner.json(upload(owner, TestImages.jpeg(320, 240), "content"))
+                    .get("fileId")
+                    .asString();
+            createMember("cover-thief");
+            MemberPrincipal thief = createPrincipal("cover-thief");
+
+            // When, Then
+            assertThatThrownBy(() -> save(thief, new ImageDescriptionRequest(fileId, AltState.DECORATIVE, null, null)))
+                    .isInstanceOfSatisfying(InvalidInputException.class, error -> assertThat(error.fieldMessages())
+                            .singleElement()
+                            .extracting(field -> field.field())
+                            .isEqualTo("cover"));
+        }
+
+        @Test
+        @DisplayName("관리자의 절차인 설명 요청과 빈 대체 텍스트는 받지 않는다")
+        void saveImages_withoutDescription_isRejected() {
+            // Given
+            AdminBrowser member = createMember("cover-alt");
+            String fileId = member.json(upload(member, TestImages.jpeg(320, 240), "content"))
+                    .get("fileId")
+                    .asString();
+            MemberPrincipal principal = createPrincipal("cover-alt");
+
+            // When, Then
+            assertThatThrownBy(() -> save(principal, new ImageDescriptionRequest(fileId, AltState.REQUESTED, null,
+                    null))).isInstanceOf(InvalidInputException.class);
+            assertThatThrownBy(() -> save(principal, new ImageDescriptionRequest(fileId, AltState.DESCRIBED, " ",
+                    null))).isInstanceOf(InvalidInputException.class);
+        }
+    }
+
+    @Nested
     @DisplayName("usage 테스트")
     class UsageTest {
 
@@ -281,6 +362,14 @@ class MemberUploadTest {
                     usage.get("slots")
                             .toString()))
                     .containsExactly("true", Long.toString(QUOTA), Long.toString(200L * 1024L), "[\"content\"]");
+            assertThat(usage.get("imageSlots")
+                    .get(0)
+                    .get("name")
+                    .asString()).isEqualTo("content");
+            assertThat(usage.get("imageSlots")
+                    .get(0)
+                    .get("storeWidth")
+                    .asInt()).isPositive();
         }
     }
 }

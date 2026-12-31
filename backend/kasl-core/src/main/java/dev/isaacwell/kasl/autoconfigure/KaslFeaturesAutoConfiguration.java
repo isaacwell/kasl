@@ -20,6 +20,7 @@ import dev.isaacwell.kasl.forms.FormMembers;
 import dev.isaacwell.kasl.forms.FormReplies;
 import dev.isaacwell.kasl.forms.internal.FormSubmissionService;
 import dev.isaacwell.kasl.forms.PublicForm;
+import dev.isaacwell.kasl.forms.PublicFormContacts;
 import dev.isaacwell.kasl.forms.PublicFormHandler;
 import dev.isaacwell.kasl.forms.internal.FormAdminController;
 import dev.isaacwell.kasl.forms.internal.FormMails;
@@ -246,11 +247,23 @@ public class KaslFeaturesAutoConfiguration {
     FormSubmissionService formSubmissions(PublicForms forms, PublicFormHandlers handlers,
             FormSubmissionRepository repository, AuditLog auditLog,
             ReplayLog replayLog, FormMails mails, FormReplies replies, MessageSource messages,
-            ObjectProvider<EnforcedPrivacyPolicy> policies, ObjectProvider<RetentionHolds> retentionHolds,
+            ObjectProvider<EnforcedPrivacyPolicy> policies, ObjectProvider<PublicFormContacts> contacts,
+            ObjectProvider<RetentionHolds> retentionHolds,
             Clock clock) {
         EnforcedPrivacyPolicy policy = () -> {
             EnforcedPrivacyPolicy registered = policies.getIfAvailable();
             return registered == null ? null : registered.current();
+        };
+        // 사업자 정보와 처리방침 기능도 뒤에 켜지므로 부를 때 찾는다. 저장한 연락처가 있는 첫 번째 것을 쓴다
+        PublicFormContacts savedContacts = () -> {
+            for (PublicFormContacts source : contacts.orderedStream()
+                    .toList()) {
+                PublicFormContacts.Contact contact = source.current();
+                if (contact != null) {
+                    return contact;
+                }
+            }
+            return null;
         };
         // 자동 삭제 보류: 보류가 걸린 제출(직접, 또는 낸 회원에 걸린 보류의 기간 안에 낸 것)은 야간 파기가 건너뛴다. 파기할 때마다 묻는다
         FormSubmissionService.AutoPurge autoPurge = purge -> {
@@ -289,6 +302,7 @@ public class KaslFeaturesAutoConfiguration {
         };
         return new FormSubmissionService(forms, handlers, repository, auditLog, replayLog, mails, replies, messages,
                 policy,
+                savedContacts,
                 autoPurge,
                 guard, clock);
     }

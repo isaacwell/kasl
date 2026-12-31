@@ -670,7 +670,7 @@ ContentType.of("notice", Notice.class, "notice", "site.notice.label", Notice::ge
 8. 테스트 (계약 테스트 상속 + 고유 규칙). `./kasl test unit backend`로 실행합니다
 9. API 타입 다시 만들기: `./kasl build`(변경된 `site-api.ts`를 함께 커밋합니다, [checks.md](checks.md))
 10. 프론트 `types.ts`(별칭), `api.ts`, 기능의 문구 사전(`messages.ts`, `src/i18n.ts`의 `mergeMessages`에 추가합니다)
-11. 공개 화면과 `index.ts`(`export default defineFeature(…)`), `src/site.ts`의 `features`에 한 줄, 메뉴는 라우트의 `menu`나 `defineSite({ menu })`에 한 줄, `render: 'server'` 라우트의 패턴은 `test/kasl.test.ts`의 `kaslSuites({ sitePatterns })`에 ([public-screen.md](public-screen.md))
+11. 공개 화면과 `index.ts`(`export default defineFeature(…)`), `src/site.ts`의 `features`에 한 줄, 메뉴는 라우트의 `menu`나 `defineSite({ menu })`에 한 줄. `render: 'server'` 라우트의 `path`는 백엔드 `PublicPageProvider`의 패턴과 같은 글자로 ([public-screen.md](public-screen.md))
 12. 관리자 화면과 `admin/index.ts`(`export default defineFeatureAdmin(…)`. 등록은 폴더로 자동으로 됩니다) ([admin-screen.md](admin-screen.md))
 13. E2E 스모크
 

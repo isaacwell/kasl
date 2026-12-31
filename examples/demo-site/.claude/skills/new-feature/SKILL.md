@@ -110,7 +110,7 @@ description: KASL 사이트에 새 기능(게시물형, 정렬 목록형, 단일
    목록이 검색을 받으면 화면에서 `useSearchTitle(q)`, 백엔드 `…PublicPages`에서 `PageMeta.withSearch(q)`를 함께 호출합니다(제목 "'검색어' 검색 결과 - 목록"과 색인 제외).
    목록의 주소에 자리 값이 있으면(`/groups/:slug` 같은 묶음별 목록) 화면에서 `usePagedTitle()`, 백엔드에서 `PageMeta.withPaging()`을 함께 호출합니다(2페이지부터 제목 "목록 2쪽"). 자리 값이 없는 목록(`/notices`)은 호출하지 않아도 붙습니다.
    파일 끝에서 기능을 `export default defineFeature({ id: '<기능>', routes })`(`@isaacwell/kasl/site`)로 내보냅니다. `id`는 기능 폴더의 이름과 같습니다.
-4. `src/site.ts`의 `features`에 한 줄(`import notice from './features/notice/index.ts'`). 주 메뉴에 넣으려면 목록 라우트에 `menu`(사전의 메뉴 이름)를 지정합니다. `defineSite({ menu })`로 메뉴를 직접 지정하는 사이트는 그 목록에 한 줄(라우트가 지금 언어로 제공하지 않으면 메뉴가 자동으로 제외합니다). `test/kasl.test.ts`의 `kaslSuites({ sitePatterns })`에 새 `server` 라우트의 패턴을 추가합니다(백엔드 `…PublicPages`의 패턴과 같은 글자).
+4. `src/site.ts`의 `features`에 한 줄(`import notice from './features/notice/index.ts'`). 주 메뉴에 넣으려면 목록 라우트에 `menu`(사전의 메뉴 이름)를 지정합니다. `defineSite({ menu })`로 메뉴를 직접 지정하는 사이트는 그 목록에 한 줄(라우트가 지금 언어로 제공하지 않으면 메뉴가 자동으로 제외합니다). `server` 라우트의 `path`는 백엔드 `…PublicPages`의 패턴과 같은 글자로 작성합니다(다르면 `./kasl build`의 KASL 기본 테스트가 실패합니다).
 
 관리자 화면 (`.claude/kasl/docs/recipes/admin-screen.md`):
 

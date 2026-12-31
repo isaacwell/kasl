@@ -4,6 +4,7 @@ import dev.isaacwell.kasl.compliance.ComplianceDefaults;
 import dev.isaacwell.kasl.core.ConflictException;
 import dev.isaacwell.kasl.core.FieldMessage;
 import dev.isaacwell.kasl.core.InvalidInputException;
+import dev.isaacwell.kasl.forms.PublicFormContacts;
 import dev.isaacwell.kasl.legal.SiteSales;
 import dev.isaacwell.kasl.review.ReviewAlert;
 import dev.isaacwell.kasl.sales.BusinessInfoLookup;
@@ -250,6 +251,12 @@ public class BusinessInfo implements BusinessInfoLookup {
     @Transactional(readOnly = true)
     public boolean complete() {
         return state() == BusinessInfoState.COMPLETE;
+    }
+
+    /** 공개 폼이 다른 연락 방법으로 안내할 연락처. 아직 입력하지 않았으면 {@code null}. */
+    public PublicFormContacts.@Nullable Contact formContact() {
+        return PublicFormContacts.Contact.of(PublicFormContacts.Owner.BUSINESS, settings.get(PHONE_NUMBER),
+                settings.get(EMAIL_ADDRESS));
     }
 
     /**

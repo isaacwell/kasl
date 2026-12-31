@@ -28,7 +28,7 @@ Windows PowerShell에서는 `./kasl` 대신 `.\kasl.cmd`를 사용합니다.
 - 테스트는 로그인을 우회하지 않습니다. 관리자 API는 권한을 부여한 계정으로 실제 로그인해 호출합니다(`AdminTestClient.loginWith("notice:VIEW")`). 시간은 기다리지 않고 `MutableClock`으로 옮깁니다.
 - 테스트가 실패해도 MockMvc의 요청과 응답 내용은 출력하지 않습니다. 세션 쿠키와 본문이 CI 기록에 남지 않게 하기 위해서입니다. 원인을 찾을 때만 그 테스트에 `@KaslIntegrationTest(properties = "spring.test.mockmvc.print=default")`를 지정하면 실패한 요청의 내용이 표준 출력에 나옵니다. 확인한 뒤에는 되돌립니다.
 - 개인정보를 흉내 낸 값을 사용하는 테스트는 `LogLeakMarkers.register(값)`으로 알립니다. 그 값이 테스트 출력에 포함되면 빌드가 실패합니다.
-- 프론트는 Vitest입니다. `frontend/test/kasl.test.ts`의 `kaslSuites()`가 KASL 기본 테스트(사이트를 한 번 빌드해 빌드 결과와 공개 앱, `server` 라우트와 백엔드 주소 패턴의 대조)를 실행합니다.
+- 프론트는 Vitest입니다. `frontend/test/kasl.test.ts`의 `kaslSuites()`가 KASL 기본 테스트(사이트를 한 번 빌드해 빌드 결과와 공개 앱, `server` 라우트와 백엔드가 담당하는 공개 주소의 대조)를 실행합니다.
 - 테스트 문체(이름, `@Nested`, Given·When·Then)는 [레시피](../recipes/README.md) "테스트"를 따릅니다.
 
 ## 계약 테스트

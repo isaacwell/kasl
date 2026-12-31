@@ -370,7 +370,7 @@ class NewFeatureTest {
                     .isZero();
             assertThat(out.toString(StandardCharsets.UTF_8)).contains("새 기능 notice을(를) 만들었습니다",
                     "import notice from './features/notice/index.ts'", "import { koNotice } from",
-                    "'/notices', '/notices/:id'", "댓글 모듈(kasl-comment)을 사용하지 않아")
+                    "댓글 모듈(kasl-comment)을 사용하지 않아")
                     .doesNotContain("샘플의 이름이 남았습니다");
             assertThat(root.resolve("backend/src/main/resources/db/site/V1__notice.sql")).exists();
             assertThat(root.resolve("backend/src/main/java/kr/or/church/notice/NoticeService.java")).exists();

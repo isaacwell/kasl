@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { apiTypes } from '../cli/api-types.js';
+import { apiTypes, publicPagesSource } from '../cli/api-types.js';
 
 /** @param {Record<string, object>} properties */
 const spec = (properties) => ({
@@ -35,5 +35,26 @@ describe('apiTypes', () => {
       '@isaacwell/kasl/api',
     );
     expect(text).not.toContain('RenderedHtml');
+  });
+});
+
+describe('publicPagesSource', () => {
+  it('백엔드가 맡는 공개 주소를 값으로 적는다', () => {
+    const text = publicPagesSource({
+      'x-kasl-public-pages': [
+        { patterns: ['/notices', '/notices/:id'], routeRequired: true },
+        { patterns: ['/privacy'], routeRequired: false },
+      ],
+    });
+    expect(text).toContain(
+      'export const publicPages = [\n' +
+        '  { patterns: ["/notices","/notices/:id"], routeRequired: true },\n' +
+        '  { patterns: ["/privacy"], routeRequired: false },\n' +
+        '] as const;\n',
+    );
+  });
+
+  it('명세에 공개 주소가 없으면 빈 목록으로 넘기지 않고 멈춘다', () => {
+    expect(() => publicPagesSource({ paths: {} })).toThrow('x-kasl-public-pages');
   });
 });

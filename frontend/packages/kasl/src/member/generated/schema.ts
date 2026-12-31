@@ -4931,6 +4931,16 @@ export interface components {
             /** Format: date-time */
             verifiedAt: string;
         };
+        MemberImageSlot: {
+            aspect: null | string;
+            /** Format: int32 */
+            displayWidth: number;
+            /** Format: int32 */
+            maxHeight: number | null;
+            name: string;
+            /** Format: int32 */
+            storeWidth: number;
+        };
         MemberImageSource: {
             /** Format: date-time */
             expiresAt: string;
@@ -5380,6 +5390,7 @@ export interface components {
         };
         MemberUploadUsage: {
             enabled: boolean;
+            imageSlots: components["schemas"]["MemberImageSlot"][];
             /** Format: int64 */
             maxFileBytes: number;
             /** Format: int64 */

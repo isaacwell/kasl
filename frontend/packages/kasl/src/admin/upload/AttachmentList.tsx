@@ -4,7 +4,7 @@ import { focusByCode } from '../../headless/a11y/focus.tsx';
 import { announce } from '../../headless/a11y/live-region.tsx';
 import { IconButton } from '../Button.tsx';
 import { TrashIcon } from '../icons.tsx';
-import { ReorderList } from '../ReorderList.tsx';
+import { ReorderList } from '../../ui/ReorderList.tsx';
 import { FileStatusBadges, useFormatBytes } from './parts.tsx';
 import type { ImageFileStatus } from '../../editor/upload/types.ts';
 

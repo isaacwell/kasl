@@ -34,7 +34,7 @@ final class ServerSetupChecks {
     private static final String SSHD_CONF = "/etc/ssh/sshd_config.d/10-kasl.conf";
 
     /** 아무 일도 하지 않고 성공하는 가짜 명령. */
-    private static final List<String> SILENT = List.of("apt-get", "apt-config", "systemctl", "systemd-tmpfiles", "nft",
+    private static final List<String> SILENT = List.of("apt-config", "systemctl", "systemd-tmpfiles", "nft",
             "ip", "ss", "wg", "swapon", "mkswap", "timedatectl", "sysctl", "freshclam",
             "clamdscan", "chronyc", "journalctl");
 
@@ -63,6 +63,14 @@ final class ServerSetupChecks {
             id ubuntu >/dev/null 2>&1 || useradd --create-home ubuntu
             echo key >/home/ubuntu/.ssh/authorized_keys
             files() { find /etc /opt /usr/local -type f -exec sha256sum {} + | sort | sha256sum; }
+            # 지원하지 않는 운영체제(os-release는 /usr/lib의 파일을 가리키는 링크)
+            real_os="$(readlink -f /etc/os-release)"
+            cp "$real_os" /lab/os-release
+            sed -i 's/^VERSION_ID=.*/VERSION_ID="24.04"/' "$real_os"
+            before="$(files)"
+            step old-os setup --provider lightsail --wg-address 10.88.3.1
+            if [ "$before" = "$(files)" ] && [ ! -e /lab/apt-called ]; then echo same >/lab/out/old-os.same; fi
+            cat /lab/os-release >"$real_os"
             before="$(files)"
             step no-admin setup --provider lightsail --wg-address 10.88.3.1
             if [ "$before" = "$(files)" ]; then echo same >/lab/out/no-admin.same; fi
@@ -180,6 +188,7 @@ final class ServerSetupChecks {
         for (String name : SILENT) {
             c.writeScript(bin.resolve(name), "#!/bin/sh\nexit 0\n");
         }
+        c.writeScript(bin.resolve("apt-get"), "#!/bin/sh\ntouch /lab/apt-called\n");
         // 유닛 파일의 내용을 답하고, 실행 중인지는 파일로 정한 종료 코드로 답한다
         c.writeScript(bin.resolve("systemctl"), """
                 #!/bin/sh
@@ -264,6 +273,12 @@ final class ServerSetupChecks {
 
     /** 접속을 좁히는 조건: 들어올 수 있는 운영자가 있는지, 그 사람이 실행했는지, 좁힌 설정이 실제로 그 뜻인지. */
     private void operatorChecks() {
+        if (code("old-os").equals("1") && c.exists(out("old-os", "same"))
+                && c.contains(log("old-os"), "현재 버전: ubuntu 24.04, 필요한 버전: ubuntu 26.04")) {
+            c.say("server-setup: 지원하지 않는 운영체제면 패키지를 설치하기 전에 현재 버전과 필요한 버전을 알리고 멈춥니다");
+        } else {
+            problem("old-os", "지원하지 않는 운영체제인데 멈추지 않았거나 서버를 변경했습니다");
+        }
         if (code("no-admin").equals("1") && c.exists(out("no-admin", "same"))
                 && c.contains(log("no-admin"), "root 작업 운영자가 없습니다. 아무것도 변경하지 않았습니다")) {
             c.say("server-setup: 들어올 수 있는 root 작업 운영자가 없으면 무엇도 바꾸기 전에 멈춥니다");

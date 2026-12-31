@@ -88,7 +88,8 @@ public record ServerInfo(@Nullable String kaslVersion, boolean setupPresent, Map
         for (String raw : output.split("\n", -1)) {
             String line = raw.strip();
             int eq = line.indexOf('=');
-            if (line.startsWith("#") || eq <= 0 || line.equals(SHELL_MARK)) {
+            if (line.startsWith("#") || eq <= 0 || line.equals(SHELL_MARK)
+                    || line.startsWith(ServerOs.PREFIX)) {
                 continue;
             }
             String key = line.substring(0, eq);

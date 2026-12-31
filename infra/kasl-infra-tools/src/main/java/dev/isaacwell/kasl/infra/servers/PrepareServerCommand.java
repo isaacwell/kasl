@@ -182,7 +182,8 @@ public final class PrepareServerCommand implements Command {
                 .item("허용할 포트", "UDP " + port + " (클라우드의 방화벽)")
                 .blank()
                 .line("이어서 할 일")
-                .text("1. 클라우드에서 Ubuntu LTS(x86_64) 서버를 만들 때 이 파일의 내용을 모두 시작 스크립트(user data)에 입력합니다.")
+                .text("1. 클라우드에서 Ubuntu 26.04(x86_64) 서버를 만들 때 이 파일의 내용을 모두 시작 스크립트(user data)에 입력합니다."
+                        + " 26.04를 선택할 수 없으면 24.04로 만들고 서버 도구를 설치하기 전에 26.04로 업그레이드합니다.")
                 .text("2. 서버의 WireGuard 공개 키를 이 PC에 등록하고 접속되는지 확인합니다.")
                 .text("3. 서버 파일을 만듭니다. 여기서 답한 서버 번호, 계정, 포트를 이어서 사용합니다.")
                 .command("./kasl ops add server " + alias);

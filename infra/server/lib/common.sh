@@ -37,6 +37,26 @@ kasl_warn() {
     printf '경고: %s\n' "$*" >&2
 }
 
+# 지원하는 서버 운영체제. 운영자 PC의 명령(infra/kasl-infra-tools의 ServerOs)과 같은 값이다
+KASL_OS_ID=ubuntu
+KASL_OS_VERSION=26.04
+
+# 서버의 배포판과 버전을 확인한다. 지원하지 않으면 현재 버전, 필요한 버전, 해야 할 일을 알리고 끝낸다.
+# 서버를 변경하기 전에 부른다: 패키지를 설치한 뒤에 중단하면 사용할 수 없는 설정이 서버에 남는다
+kasl_check_os() {
+    local id version now
+    # shellcheck source=/dev/null
+    id="$(. /etc/os-release 2>/dev/null && printf '%s' "${ID:-}")" || true
+    # shellcheck source=/dev/null
+    version="$(. /etc/os-release 2>/dev/null && printf '%s' "${VERSION_ID:-}")" || true
+    [[ "$id" != "$KASL_OS_ID" || "$version" != "$KASL_OS_VERSION" ]] || return 0
+    now="${id:-알 수 없음} ${version:-}"
+    if [[ "$id" == ubuntu && "$version" == 24.04 ]]; then
+        kasl_die "이 서버의 운영체제는 지원하지 않습니다. 현재 버전: $now, 필요한 버전: $KASL_OS_ID $KASL_OS_VERSION. 아무것도 변경하지 않았습니다. 스냅샷을 만들고 do-release-upgrade로 ${KASL_OS_VERSION}으로 업그레이드한 뒤 다시 실행하세요(운영자 설명서 \"서버 준비\"의 \"Ubuntu 26.04로 업그레이드하기\")"
+    fi
+    kasl_die "이 서버의 운영체제는 지원하지 않습니다. 현재 버전: $now, 필요한 버전: $KASL_OS_ID $KASL_OS_VERSION. 아무것도 변경하지 않았습니다. Ubuntu $KASL_OS_VERSION 서버를 새로 만들어 설치하세요(운영자 설명서 \"서버 준비\")"
+}
+
 # kasl_in_list <찾을 값> [목록…]: 목록에 같은 값이 있으면 0, 없으면 1.
 # `printf '%s\n' "${목록[@]}" | grep -qxF -- "$값"`을 쓰지 않는다: grep -q가 첫 줄에서 찾고 끝나면 printf가 남은 줄을 쓰다
 # SIGPIPE(141)로 죽고, set -o pipefail 아래에서는 있는 값을 "없다"고 판정한다(부하가 있을 때만 드물게 나는 경쟁).

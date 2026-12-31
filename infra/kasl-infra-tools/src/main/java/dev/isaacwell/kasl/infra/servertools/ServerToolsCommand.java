@@ -28,6 +28,7 @@ import dev.isaacwell.kasl.devtools.core.Tools;
 import dev.isaacwell.kasl.devtools.core.Workspace;
 import dev.isaacwell.kasl.infra.servers.ProductionConfirm;
 import dev.isaacwell.kasl.infra.servers.ServerInfo;
+import dev.isaacwell.kasl.infra.servers.ServerOs;
 import dev.isaacwell.kasl.infra.servers.ServersConf;
 import dev.isaacwell.kasl.infra.servers.SshTarget;
 import dev.isaacwell.kasl.infra.site.SiteConf;
@@ -46,9 +47,9 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * <ol>
  * <li>서버 파일({@code deploy/servers/<별칭>.conf})과 {@code site.conf}로 {@code server-setup}의 인자를 만든다({@link SetupArgs}). 사람이
  * 인자를 적지 않는다.
- * <li>{@code ssh … cat /etc/kasl/setup.conf}: 서버의 지금 기록을 읽어 이번 값과 비교한다. 다른 사이트로 설치된 서버면 멈춘다. 원본 규칙(설치 때 넘기는 값은 이 PC의 서버
- * 파일, 그 밖에는 서버의 기록)에 따라, 다른 값이 있으면 방향을 고르게 한다: 다른 운영자가 서버를 바꿨으면 {@code ops add server --from-server}로 서버의 값을 받고, 이 파일의
- * 값으로 서버를 바꾸려면 바꿀 이름을 입력한다. 이때는 {@code --yes}를 받지 않는다.
+ * <li>{@code ssh … cat /etc/kasl/setup.conf}: 서버의 운영체제가 지원하는 버전({@link ServerOs})인지 확인하고, 서버의 지금 기록을 읽어 이번 값과 비교한다. 다른
+ * 사이트로 설치된 서버면 멈춘다. 원본 규칙(설치 때 넘기는 값은 이 PC의 서버 파일, 그 밖에는 서버의 기록)에 따라, 다른 값이 있으면 방향을 고르게 한다: 다른 운영자가 서버를 바꿨으면
+ * {@code ops add server --from-server}로 서버의 값을 받고, 이 파일의 값으로 서버를 바꾸려면 바꿀 이름을 입력한다. 이때는 {@code --yes}를 받지 않는다.
  * <li>확인: 운영 서버는 별칭 입력({@link ProductionConfirm}), 아니면 {@code [y/N]}.
  * <li>{@code ssh … 'rm -rf kasl-infra-server && tar -xzf -'} &lt; 번들: 접속한 운영자의 홈 폴더에 푼다(scp와 tar를 한 번에)
  * <li>{@code ssh -t … 'sudo kasl-infra-server/server/server-setup <인자…>'}: sudo가 비밀번호를 묻는다. 사람이 답한다
@@ -66,6 +67,9 @@ public final class ServerToolsCommand implements Command {
 
     /** 사이트의 실행 스크립트가 설치한 번들의 자리(루트에 대해). */
     static final String SITE_BUNDLE = "build/kasl-dev/share/kasl-infra-server.tar.gz";
+
+    /** 서버의 기록과 운영체제를 한 번의 접속으로 읽는다. */
+    static final String READ_COMMAND = ServerInfo.SETUP_CONF_COMMAND + "; " + ServerOs.COMMAND;
 
     /** 서버 명령을 부르는 쪽. 테스트가 가짜 ssh로 바꿔 끼운다. 명령줄은 {@link SshTarget}이 만든 것이다. */
     interface Remote {
@@ -162,9 +166,11 @@ public final class ServerToolsCommand implements Command {
         List<String> setupArgs = SetupArgs.of(site, server);
         String siteCode = site.getOrDefault("SITE", "");
 
-        // 서버의 지금 기록: 다른 사이트의 서버면 멈추고, 이번 값과 다른 것을 보인다
-        ProcResult read = remote.capture(ssh.command(ServerInfo.SETUP_CONF_COMMAND));
+        // 서버의 운영체제와 지금 기록: 지원하지 않는 운영체제면 번들을 보내기 전에 멈춘다. 다른 사이트의 서버면 멈추고, 이번 값과 다른 것을 보인다
+        ProcResult read = remote.capture(ssh.command(READ_COMMAND));
         ServerInfo.requireConnected(read);
+        ServerOs.parse(read.out())
+                .requireSupported(server.display());
         ServerInfo recorded = ServerInfo.parseSetupConf(read.out());
         if (recorded.setupPresent() && !recorded.setupValue("SITE")
                 .equals(siteCode)) {

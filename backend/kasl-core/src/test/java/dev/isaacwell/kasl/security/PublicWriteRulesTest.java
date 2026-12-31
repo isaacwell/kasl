@@ -3,6 +3,7 @@ package dev.isaacwell.kasl.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.isaacwell.kasl.inbound.internal.InboundEndpoints;
 import dev.isaacwell.kasl.security.internal.PublicWriteEndpoints;
 import dev.isaacwell.kasl.security.internal.SecurityStartupValidator;
 import java.time.Duration;
@@ -131,7 +132,7 @@ class PublicWriteRulesTest {
         SecurityStartupValidator validator = new SecurityStartupValidator(
                 beans.getBeanProvider(SecurityFilterChain.class), beans.getBeanProvider(WebSecurityCustomizer.class),
                 beans.getBeanProvider(RequestMappingHandlerMapping.class), registry,
-                new PublicWriteEndpoints(registry), Map::of);
+                new PublicWriteEndpoints(registry), new InboundEndpoints(registry, Map.of(), false, beans), Map::of);
 
         // When & Then
         assertThatThrownBy(validator::afterSingletonsInstantiated).isInstanceOf(IllegalStateException.class)

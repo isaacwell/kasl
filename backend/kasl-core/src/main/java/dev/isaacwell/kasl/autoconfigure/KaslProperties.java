@@ -113,6 +113,8 @@ import org.springframework.validation.annotation.Validated;
  *            DB 역할 이름 설정
  * @param retention
  *            자동 삭제 보류 설정
+ * @param inbound
+ *            외부 서버가 호출하는 주소의 설정
  */
 @ConfigurationProperties("kasl")
 @Validated
@@ -133,7 +135,41 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
         @DefaultValue @Valid Forms forms,
         @DefaultValue @Valid Access access, @DefaultValue @Valid AccountReview accountReview,
         @DefaultValue @Valid Review review, @DefaultValue @Valid Maintenance maintenance, @DefaultValue @Valid Db db,
-        @DefaultValue @Valid Retention retention) {
+        @DefaultValue @Valid Retention retention, @DefaultValue @Valid Inbound inbound) {
+
+    /**
+     * 외부 서버가 호출하는 주소({@code @InboundCall})의 설정.
+     *
+     * @param callers
+     *            호출자마다의 비밀 값({@code kasl.inbound.callers.<이름>}). 이름은 {@code @InboundCall}에 지정한 호출자의 이름과 같다
+     * @param eventRetention
+     *            이미 처리한 이벤트의 번호를 보관하는 기간(7~90일). 업체가 다시 보내는 기간보다 길어야 한다. 지난 뒤에 다시 온 이벤트는 서명 시각으로만 구분한다
+     */
+    public record Inbound(@DefaultValue Map<String, InboundCaller> callers,
+            @DefaultValue("30d") @NotNull @DurationMin(days = 7) @DurationMax(days = 90) Duration eventRetention) {
+    }
+
+    /**
+     * 외부 서버 하나와 나누어 가진 비밀 값. 값의 검사는 Bean Validation이 아니라 {@code InboundEndpoints}가 한다: Bean Validation의 실패 메시지는 입력값을
+     * 담으므로 비밀 값이 로그에 남을 수 있다.
+     *
+     * @param secret
+     *            비밀 값. 비밀 값 보관소에서 온다. 공백 없는 영문·숫자·기호 32자 이상이고, 업체가 발급한 값으로 선언했으면 16자 이상이다. 운영 환경에서는 꼭 있어야 하고, 개발 환경에서
+     *            없으면 그 주소는 503으로 답한다
+     * @param previousSecret
+     *            교체하는 동안 함께 받는 이전 비밀 값
+     */
+    public record InboundCaller(@Nullable String secret, @Nullable String previousSecret) {
+
+        /**
+         * 비밀 값이 로그에 찍히지 않게 가린다.
+         */
+        @Override
+        public String toString() {
+            return "InboundCaller[secret=" + (secret == null ? "없음" : "****") + ", previousSecret="
+                    + (previousSecret == null ? "없음" : "****") + "]";
+        }
+    }
 
     /**
      * 자동 삭제 보류 설정.

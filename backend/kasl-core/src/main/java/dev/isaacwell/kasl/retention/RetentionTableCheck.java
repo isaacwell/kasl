@@ -71,6 +71,10 @@ public final class RetentionTableCheck {
                             "kasl_audit.privacy_training", "kasl_audit.privacy_training_attendee",
                             "kasl_audit.usage_notice", "kasl_audit.usage_notice_target",
                             "kasl_audit.scale_duty_check")),
+            RetentionTables.core(
+                    "외부 서버가 보낸 이벤트의 번호와 본문의 해시값. 같은 이벤트를 한 번만 처리하는 데만 사용하고 본문은 저장하지 않는다. "
+                            + "보관 기간(기본 30일)이 지나면 매일 작업이 삭제한다",
+                    List.of("kasl.inbound_event")),
             RetentionTables.core("관리자 계정·역할과 세션·토큰·로그인 기록, 요청 수 제한. 로그인하는 데만 쓰는 값이거나 일회성 데이터다",
                     List.of("kasl.admin_user", "kasl.admin_credential", "kasl.admin_recovery_code",
                             "kasl.admin_token", "kasl.admin_login_ip", "kasl.admin_role", "kasl.admin_role_permission",

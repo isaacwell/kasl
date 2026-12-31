@@ -5,6 +5,7 @@ import { TextLink } from '@isaacwell/kasl/ui';
 import { Link } from 'react-router';
 import { ESTIMATE_SHEET_PATH } from '../../features/estimate-sheet/index.ts';
 import { HelpfulVote } from '../../features/helpful-vote/index.ts';
+import { OPEN_POSTS_PATH } from '../../features/open-post/index.ts';
 import { i18n } from '../../i18n.ts';
 import { AboutPage } from './AboutPage.tsx';
 
@@ -33,6 +34,10 @@ export function DemoAboutPage() {
           <p>{t('site.about.try.estimateSheet')}</p>
           <p>
             <TextLink href={ESTIMATE_SHEET_PATH}>{t('site.estimate-sheet.title')}</TextLink>
+          </p>
+          <p>{t('site.about.try.openPost')}</p>
+          <p>
+            <TextLink href={OPEN_POSTS_PATH}>{t('site.open-post.title')}</TextLink>
           </p>
         </section>
         <HelpfulVote page="ABOUT" />

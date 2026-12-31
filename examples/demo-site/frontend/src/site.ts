@@ -11,6 +11,7 @@ import examplePage from './features/example-page/index.ts';
 import exampleOrdered from './features/example-ordered/index.ts';
 import examplePost from './features/example-post/index.ts';
 import memberPost from './features/member-post/index.ts';
+import openPost from './features/open-post/index.ts';
 import { i18n } from './i18n.ts';
 import { DEV_IDENTITY_PROVIDER, devVerifyIdentity } from './member/dev-identity.tsx';
 import { DemoAboutPage } from './pages/about/DemoAboutPage.tsx';
@@ -54,7 +55,8 @@ export default defineSite({
   // 신고 모듈(`moderation()`)은 회원·댓글 모듈이 백엔드에서 데려오므로 함께 넣는다
   modules: [
     board(),
-    moderation(),
+    // 조치에 대한 게시자의 의견을 받는 화면. 백엔드 `kasl.report.objection.page-path`와 같은 주소여야 앱이 시작한다
+    moderation({ objectionPath: '/report-objection' }),
     member({ guardianNotice, identityLabels, verifyIdentity: devVerifyIdentity }),
     // 회원만 보는 글(회원 글)의 댓글은 백엔드의 공개 범위를 받아 회원 영역으로 부른다: 여기 따로 적지 않는다
     comment(),
@@ -62,8 +64,17 @@ export default defineSite({
   ],
   // 견적 요청서 만들기는 비회원이 보낸 답으로 파일을 만들어 돌려주는 화면의 견본이다(주 메뉴에 없고 사이트 소개에서 연결한다)
   // 회원 글은 회원만 보는 콘텐츠의 견본이다: 서버는 내용 없는 HTML 템플릿만 내주고 화면이 회원 영역의 API로 내용을 받는다
+  // 회원 이야기는 비회원에게 공개하는 회원 글의 견본이다(주 메뉴에 없고 사이트 소개에서 연결한다)
   // 동호회 등급은 관리자 회원 상세에 더하는 구역의 견본이다
-  features: [examplePost, exampleOrdered, examplePage, memberPost, estimateSheet, clubGrade],
+  features: [
+    examplePost,
+    exampleOrdered,
+    examplePage,
+    memberPost,
+    openPost,
+    estimateSheet,
+    clubGrade,
+  ],
   routes: [
     {
       path: '/',

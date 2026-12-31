@@ -20,7 +20,8 @@ import type { components } from '../src/generated/site-api.ts';
  *   `/privacy/:version/comparison`(직전 버전과의 비교)
  * - 코어의 `TermsPublicPages`: `/terms`(시행 중인 이용약관), `/terms/:version`(이전 버전·예고 중인 버전),
  *   `/terms/:version/comparison`(직전 버전과의 비교). 회원 가입이나 신고 대상(댓글, 회원 글)이 있는 사이트만
- * - 회원 모듈의 `MemberOnlyPages`: `/member-posts`와 글 쓰기·상세·수정(데모의 `MemberPostFeature`가 등록)
+ * - `OpenPostPublicPages`: `/open-posts`(가짜 API에 글이 없어 늘 빈 목록), `/open-posts/:id`(늘 404). 글이 있는 화면은 실제 서버 E2E가 확인한다
+ * - 회원 모듈의 `MemberOnlyPages`: `/open-posts/new`와 `/open-posts/mine…`(데모의 `OpenPostFeature`가 등록), `/member-posts`와 글 쓰기·상세·수정(데모의 `MemberPostFeature`가 등록)
  * - 회원 모듈의 `MemberSocialCallbackPages`: `/member/social/callback/:provider`(가짜 API의 테스트용 제공자 `fake`만 HTML 템플릿, 그 밖은 404)
  * - 신고 모듈의 `CopyrightPublicPages`: `/copyright`(저작권 보호 안내, 초기 데이터는 수령인 `/api/public/copyright-agent`)
  * - 선택 모듈의 `BoardPublicPages`: `/boards/:slug`(목록: `board`·`page`는 언제나, `category`·`q`는 있을 때만, `withPaging`), `/boards/:slug/:id`
@@ -595,12 +596,38 @@ const boards: FakePageProvider = {
   },
 };
 
+/** 비회원에게 공개하는 회원 글의 견본. 화면의 조회와 같은 주소로 빈 목록을 넣는다 */
+const openPosts: FakePageProvider = {
+  patterns: ['/open-posts', '/open-posts/:id'],
+  page: (request) => {
+    if (request.pattern !== '/open-posts') return Promise.resolve(null);
+    const empty: Schemas['PageResponseOpenPostItem'] = {
+      items: [],
+      page: request.pageNumber,
+      size: 20,
+      totalItems: 0,
+      totalPages: 0,
+    };
+    const url = request.apiUrl('/api/public/open-posts', { page: String(request.pageNumber) });
+    return Promise.resolve({ initialData: [{ url, data: empty }] });
+  },
+};
+
 /**
  * 회원만 보는 화면 (`MemberOnlyPages`): 내용도 초기 데이터도 없는 HTML 템플릿이다.
  * 글이 있는지 없는지도 여기서는 답하지 않는다(없는 글의 주소도 같은 HTML 템플릿). 제목은 라우트 목록의 것을 쓴다.
  */
 const memberOnly: FakePageProvider = {
-  patterns: ['/member-posts', '/member-posts/new', '/member-posts/:id', '/member-posts/:id/edit'],
+  patterns: [
+    '/member-posts',
+    '/member-posts/new',
+    '/member-posts/:id',
+    '/member-posts/:id/edit',
+    '/open-posts/new',
+    '/open-posts/mine',
+    '/open-posts/mine/:id',
+    '/open-posts/mine/:id/edit',
+  ],
   page: () => Promise.resolve({}),
 };
 
@@ -617,6 +644,7 @@ const socialCallback: FakePageProvider = {
 export const demoPageProviders: FakePageProvider[] = [
   home,
   memberOnly,
+  openPosts,
   socialCallback,
   contact,
   seminar,

@@ -126,7 +126,7 @@ final class ScriptChecks {
 
     /**
      * 검사할 셸 스크립트(저장소 루트에 대한 상대 경로, {@code /}로 나눔, 정렬). {@code scripts}·{@code infra/server} 아래에서 셸 shebang 줄이 있는 파일, 두
-     * 폴더 밖의 실행 스크립트({@link #LAUNCHERS}. 있고 셸 shebang이 있을 때), {@code infra/server/lib/common.sh}다.
+     * 폴더 밖의 실행 스크립트({@link #LAUNCHERS}. 있고 셸 shebang이 있을 때), 서버 도구가 읽는 파일({@link #LIBRARIES})이다.
      */
     static List<String> shellScripts(Path root) {
         List<String> found = new ArrayList<>();
@@ -155,9 +155,13 @@ final class ScriptChecks {
             }
         }
         found.sort(null);
-        found.add("infra/server/lib/common.sh");
+        found.addAll(LIBRARIES);
         return found;
     }
+
+    /** 서버 도구가 읽는 셸 파일(shebang이 없다). */
+    static final List<String> LIBRARIES = List.of("infra/server/lib/common.sh",
+            "infra/server/lib/deploy-blue-green.sh");
 
     /** 폴더 밖에 따로 있는 셸 실행 스크립트. */
     static final List<String> LAUNCHERS = List.of("kasl-repo", "gradlew", Workspace.SITE_TEMPLATE + "/kasl",
@@ -258,7 +262,7 @@ final class ScriptChecks {
         List<String> found = new ArrayList<>();
         for (String script : scripts) {
             List<String> lines = Checker.lines(root.resolve(script));
-            if (!script.endsWith("/common.sh") && lines.stream()
+            if (!LIBRARIES.contains(script) && lines.stream()
                     .noneMatch(line -> line.contains("pipefail"))) {
                 continue;
             }
@@ -303,7 +307,7 @@ final class ScriptChecks {
             }
             List<String> lines = Checker.lines(root.resolve(script));
             Set<String> known = assignedVariables(lines);
-            if (lines.stream()
+            if (LIBRARIES.contains(script) || lines.stream()
                     .anyMatch(line -> line.contains("source ") && line.contains("common.sh"))) {
                 known.addAll(shared);
             }

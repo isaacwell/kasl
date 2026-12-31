@@ -41,10 +41,12 @@ import dev.isaacwell.kasl.repotools.linuxcheck.LocalBoxFs;
  * <li>②-8-1 공개 API의 서버 호출자(API_CALLERS): 이름마다 앱 유닛에만 Secret= 줄 하나, 교체 중이면 이전 값도, 서버와 운영자 PC의 판정 일치
  * <li>②-9 사이트 기능의 비밀 값(SITE_SECRETS): 이름마다 앱 유닛에만 Secret= 줄 하나, 틀린 형식과 예약된 이름의 거부, 서버와 운영자 PC의 판정 일치
  * <li>②-10 kasl-render가 받는 것: 배포 폴더와 server.conf의 심볼릭 링크·FIFO, sudo로 부른 경로 옵션, 유닛의 구조를 바꾸는 값의 거부
+ * <li>②-11 무중단 배포(DEPLOY_STRATEGY=blue-green): 기본값의 결과가 그대로인지, 색 유닛과 두 대상의 Caddyfile, 거부하는 규모와
+ * 조합({@link BlueGreenChecks})
  * <li>③ 셸 스크립트 bash -n과 shellcheck, sudo 규칙, 호스트 알림 메일
  * <li>④ Quadlet 생성기 dry-run, ④-2 컨테이너의 읽기 전용 루트(DB 밖은 ReadOnlyTmpfs=false)
  * <li>⑤ 호스트 유닛과 사용자 유닛 systemd-analyze verify
- * <li>⑥ Caddy 설정 validate, 업로드 경로와 한도(앞단의 업로드 한도 ≥ 앱의 요청 한도). ⑥-2~⑥-8은 Caddy·HAProxy를 띄워 보는 실험과 호스트 방화벽의
+ * <li>⑥ Caddy 설정 validate, 업로드 경로와 한도(앞단의 업로드 한도 ≥ 앱의 요청 한도). ⑥-2~⑥-9은 Caddy·HAProxy를 띄워 보는 실험과 호스트 방화벽의
  * 문법({@link CaddyChecks})
  * <li>⑦ YAML 파싱
  * <li>⑧ 작업 결과 파일을 만들어 형식 정의(JSON 스키마)로 검증
@@ -55,6 +57,7 @@ import dev.isaacwell.kasl.repotools.linuxcheck.LocalBoxFs;
  * <li>⑫ 운영자 계정: 서버 생성 스크립트부터 추가·접속·변경·제외까지 systemd로 띄운 컨테이너에서 해 보는 실험({@link OperatorChecks})
  * <li>⑬ SSH 연결: 배포·되돌리기·복구를 하는 동안 단계마다 연결을 끊어 보는 실험({@link SessionChecks})
  * <li>⑭ 운영자의 DB 접속(kasl-db): pgaudit이 든 PostgreSQL에 이 PC의 Podman으로 접속해 보는 실험({@link DbOperatorChecks})
+ * <li>⑮ 무중단 배포의 흐름: 가짜 systemctl·podman으로 단계마다 실패와 강제 종료를 일으켜 보는 검사({@link BlueGreenDeployChecks})
  * </ul>
  *
  * <p>
@@ -210,6 +213,7 @@ public final class CheckDeployCommand implements Command {
         new ServerSetupChecks(checker).run();
         new OperatorChecks(checker).run();
         new SessionChecks(checker).run();
+        new BlueGreenDeployChecks(checker).run();
         new DbOperatorChecks(checker).run();
 
         checker.out()

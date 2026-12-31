@@ -126,6 +126,7 @@ public final class InfraCommand implements CommandAction {
         checkDomain(values, yaml, "SITE_DOMAIN", "kasl.site.base-url", problems);
         checkDomain(values, yaml, "MEDIA_DOMAIN", "kasl.media.base-url", problems);
         List<String> notices = new ArrayList<>(result.notices());
+        ApiCallerNames.checkApp(values, yaml, problems);
         SiteConf.checkAccessLog(values, SiteConf.appAccessLogDays(yaml), problems, notices);
         SiteConf.checkDbBackup(values, SiteConf.appBackupDays(yaml), problems, notices);
         if (serverConf != null) {

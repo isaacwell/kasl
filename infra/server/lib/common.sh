@@ -466,7 +466,7 @@ KASL_EDGE_DIRECT_NOTICE='EDGE=direct — CDN·웹 방화벽 보호 없음: 서�
 # site.conf에 둘 수 있는 이름. 모르는 이름은 오타로 보고 거부한다(스위치를 잘못 적으면 조용히 권장 인프라로 돈다)
 # shellcheck disable=SC2034  # kasl-render가 읽는다
 KASL_SITE_CONF_KEYS=(SITE SITE_DOMAIN MEDIA_DOMAIN DEPLOY_STRATEGY PREVIOUS_MASTER_KEYS MODULES MEMBER_PREVIOUS_PEPPERS
-    MEMBER_IDENTITY AI_PROVIDER AI_KEYS SITE_SECRETS BACKUP_STRATEGY DB_MODE DB_DUMP DB_ROLE_PREFIX DB_BACKUP_KEEP_DAYS EDGE EDGE_CLIENT_IP_HEADER PROXY MALWARE_SCAN BACKUP AUDIT_UPLOAD KR_IP
+    MEMBER_IDENTITY AI_PROVIDER AI_KEYS API_CALLERS API_CALLERS_ROTATING SITE_SECRETS BACKUP_STRATEGY DB_MODE DB_DUMP DB_ROLE_PREFIX DB_BACKUP_KEEP_DAYS EDGE EDGE_CLIENT_IP_HEADER PROXY MALWARE_SCAN BACKUP AUDIT_UPLOAD KR_IP
     UPLOAD_MAX_MIB ACCESS_LOG_KEEP_DAYS OUTBOUND_EXTRA)
 
 # 앞단(Caddy)의 업로드 한도(site.conf의 UPLOAD_MAX_MIB, MiB): 적지 않으면 27(앱의 요청 한도 기본값 27MB = 27MiB), 1~100의 정수만 받는다.
@@ -1217,6 +1217,53 @@ kasl_module_secrets() {
             ;;
         *) kasl_die "site.conf의 MODULES에 알 수 없는 모듈이 있습니다: $module (사용할 수 있는 것: board moderation member comment ai)" ;;
     esac
+}
+
+# --- 공개 API의 서버 호출자 --------------------------------------------------
+
+# 공개 API의 횟수를 따로 세는 서버 호출자(앱의 kasl.security.rate-limit.callers.<이름>)의 이름은 site.conf의 API_CALLERS에,
+# 비밀 값을 교체하는 동안 이전 값도 받을 호출자는 API_CALLERS_ROTATING에 공백으로 나눠 적는다. 한도는 application.yaml에 있다.
+# 운영자 PC의 ops check site-conf(kasl-infra-tools의 ApiCallerNames)와 같은 규칙이고 알림 문구도 같다(check deploy가 비교한다).
+
+# 값이 맞으면 0. 틀리면 이유를 표준 출력에 한 줄로 내고 1. 이름 대신 비밀 값을 적은 실수일 수 있어 적힌 글자는 내지 않는다.
+#   kasl_api_callers_problem <API_CALLERS의 값> <API_CALLERS_ROTATING의 값>
+kasl_api_callers_problem() {
+    local setting name value="$1"
+    local -A callers=() seen=()
+    for setting in API_CALLERS API_CALLERS_ROTATING; do
+        seen=()
+        if [[ ! "$value" =~ ^\ *([a-z0-9]{1,30}(\ +|$))*$ ]]; then
+            printf '%s\n' "$setting에는 서버 호출자의 이름(소문자와 숫자 30자 이하)만 공백으로 나눠 기재하세요. 비밀 값은 기재하지 않습니다"
+            return 1
+        fi
+        for name in $value; do
+            if [[ -n "${seen[$name]+x}" ]]; then
+                printf '%s\n' "$setting에 같은 이름이 두 번 있습니다"
+                return 1
+            fi
+            seen[$name]=1
+            if [[ "$setting" == API_CALLERS ]]; then
+                callers[$name]=1
+            elif [[ -z "${callers[$name]+x}" ]]; then
+                printf '%s\n' "API_CALLERS_ROTATING에는 API_CALLERS에 있는 이름만 기재할 수 있습니다"
+                return 1
+            fi
+        done
+        value="$2"
+    done
+}
+
+# 서버 호출자의 비밀 값을 "이름|쓰는 곳" 한 줄씩 낸다. kasl-render(Secret= 줄)와 kasl-secret(목록)이 이 함수 하나를 쓴다.
+#   kasl_api_caller_secrets <API_CALLERS의 값> <API_CALLERS_ROTATING의 값>
+kasl_api_caller_secrets() {
+    local problem name
+    problem="$(kasl_api_callers_problem "$1" "$2")" || kasl_die "site.conf의 $problem"
+    for name in $1; do
+        printf '%s\n' "kasl.security.rate-limit.callers.$name.secret|앱: 공개 API를 호출하는 서버($name)의 비밀 값(32자 이상)"
+    done
+    for name in $2; do
+        printf '%s\n' "kasl.security.rate-limit.callers.$name.previous-secret|앱: 공개 API를 호출하는 서버($name)의 이전 비밀 값. 교체가 끝나면 삭제합니다"
+    done
 }
 
 # --- 사이트 기능의 비밀 값 ---------------------------------------------------

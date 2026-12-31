@@ -295,7 +295,13 @@ export {
   AttachmentList,
 } from './upload/AttachmentList.tsx';
 // 파일 API를 올리기 부품과 에디터에 잇는 함수 (`/api/admin/files/**`, `/api/admin/image-slots`)
-export { type FileApi, createFileApi, toSlotInfo, uploadErrorFromApi } from './upload/file-api.ts';
+export {
+  type DocumentPlace,
+  type FileApi,
+  createFileApi,
+  toSlotInfo,
+  uploadErrorFromApi,
+} from './upload/file-api.ts';
 export * as icons from './icons.tsx';
 
 // 본문 에디터. 구현은 화면에 놓일 때 불러오므로 여기서는 감싸개와 타입만 내보낸다

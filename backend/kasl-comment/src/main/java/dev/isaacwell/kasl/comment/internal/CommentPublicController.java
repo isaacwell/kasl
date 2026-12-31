@@ -21,6 +21,7 @@ import dev.isaacwell.kasl.comment.internal.CommentDtos.GuestStatesRequest;
 import dev.isaacwell.kasl.comment.internal.CommentDtos.NoticeOffRequest;
 import dev.isaacwell.kasl.comment.internal.CommentDtos.OwnComment;
 import dev.isaacwell.kasl.security.ClientIpResolver;
+import dev.isaacwell.kasl.security.SameOriginOnly;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -139,7 +140,9 @@ public class CommentPublicController {
                 .body(comments.targets());
     }
 
+    // 이 사이트의 작성 화면이 쓰기 요청에 담을 값이다
     @GetMapping(FORM_TOKEN)
+    @SameOriginOnly
     ResponseEntity<FormToken> formToken(@RequestParam String type, @RequestParam long id, Locale locale) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())

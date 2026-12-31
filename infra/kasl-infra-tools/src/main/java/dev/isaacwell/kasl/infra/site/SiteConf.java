@@ -54,7 +54,7 @@ public final class SiteConf {
      */
     public static final Set<String> KEYS = Set.of("SITE", "SITE_DOMAIN", "MEDIA_DOMAIN", "DEPLOY_STRATEGY",
             "PREVIOUS_MASTER_KEYS", "MODULES", "MEMBER_PREVIOUS_PEPPERS", "MEMBER_IDENTITY", "AI_PROVIDER", "AI_KEYS",
-            SiteSecrets.KEY, "BACKUP_STRATEGY", "DB_MODE",
+            ApiCallerNames.KEY, ApiCallerNames.ROTATING_KEY, SiteSecrets.KEY, "BACKUP_STRATEGY", "DB_MODE",
             "DB_DUMP", "DB_ROLE_PREFIX", DB_BACKUP_KEY,
             "EDGE", "EDGE_CLIENT_IP_HEADER", "PROXY", "MALWARE_SCAN", "BACKUP", "AUDIT_UPLOAD", "KR_IP",
             "UPLOAD_MAX_MIB", "OUTBOUND_EXTRA", "ACCESS_LOG_KEEP_DAYS");
@@ -277,6 +277,11 @@ public final class SiteConf {
             if (!AI_KEYS.contains(key)) {
                 problems.add("AI_KEYS는 admin, visitor, member를 공백으로 나눠 기재하세요: " + key);
             }
+        }
+        String apiCallers = ApiCallerNames.problem(get(values, ApiCallerNames.KEY),
+                get(values, ApiCallerNames.ROTATING_KEY));
+        if (apiCallers != null) {
+            problems.add(apiCallers);
         }
         String siteSecrets = SiteSecrets.problem(get(values, SiteSecrets.KEY));
         if (siteSecrets != null) {

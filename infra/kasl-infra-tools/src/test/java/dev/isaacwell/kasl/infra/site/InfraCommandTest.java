@@ -362,6 +362,52 @@ class InfraCommandTest {
         }
 
         @Test
+        @DisplayName("서버 호출자(API_CALLERS)는 이름만 받고, 교체 중인 이름은 등록한 호출자여야 하며, 적힌 글자를 내지 않는다")
+        void check_apiCallers_validated() {
+            // Given
+            Map<String, String> values = createValues();
+            String pasted = "PastedSecretValue0123456789abcdef";
+            List<List<String>> problems = new ArrayList<>();
+
+            // When
+            for (String[] pair : new String[][]{{"partner second", "partner"}, {pasted, ""}, {"a a", ""}, {"a", "b"}}) {
+                values.put("API_CALLERS", pair[0]);
+                values.put("API_CALLERS_ROTATING", pair[1]);
+                problems.add(check(values).problems());
+            }
+
+            // Then
+            assertThat(problems.get(0)).isEmpty();
+            assertThat(problems.get(1)).singleElement()
+                    .asString()
+                    .startsWith("API_CALLERS에는 서버 호출자의 이름")
+                    .doesNotContain(pasted);
+            assertThat(problems.get(2)).containsExactly("API_CALLERS에 같은 이름이 두 번 있습니다");
+            assertThat(problems.get(3)).containsExactly("API_CALLERS_ROTATING에는 API_CALLERS에 있는 이름만 기재할 수 있습니다");
+        }
+
+        @Test
+        @DisplayName("서버 호출자의 이름이 앱 설정과 다르면 알린다: 다르면 서버에서 앱이 시작하지 않는다")
+        void checkApp_differentCallers_reported() {
+            // Given
+            Map<String, String> yaml = Map.of("kasl.security.rate-limit.callers.partner.limit", "1000",
+                    "kasl.security.rate-limit.callers.partner.search-limit", "60");
+            List<String> same = new ArrayList<>();
+            List<String> different = new ArrayList<>();
+
+            // When
+            ApiCallerNames.checkApp(Map.of("API_CALLERS", "partner"), yaml, same);
+            ApiCallerNames.checkApp(Map.of(), yaml, different);
+
+            // Then
+            assertThat(same).isEmpty();
+            assertThat(different).singleElement()
+                    .asString()
+                    .startsWith("API_CALLERS(없음)가")
+                    .contains("(partner)");
+        }
+
+        @Test
         @DisplayName("본인인증 연동(MEMBER_IDENTITY)은 yes·no·빈 값만 받고, yes면 회원 모듈이 있어야 한다")
         void check_memberIdentity_validated() {
             // Given

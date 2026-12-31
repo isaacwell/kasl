@@ -125,6 +125,25 @@ describe('createFileApi', () => {
     expect(calls[0]?.url).toBe('/api/admin/files/documents');
   });
 
+  it('uploadDocumentFor: 글의 종류와 자리를 함께 보낸다. uploadDocument는 보내지 않는다', async () => {
+    const { api, calls } = createServer(() =>
+      json(201, { fileId: 'f_2', name: 'a.zip', sizeBytes: 1 }),
+    );
+    const file = new File(['x'], 'a.zip');
+
+    await api.uploadDocumentFor({ ownerType: 'notice', role: 'form' })(file, context());
+    await api.uploadDocument(file, context());
+
+    const sent = calls.map(({ init }) => {
+      const form = init.body as FormData;
+      return [form.get('ownerType'), form.get('role')];
+    });
+    expect(sent).toEqual([
+      ['notice', 'form'],
+      [null, null],
+    ]);
+  });
+
   it('imageSource: 미리보기 주소를 받아 만료 시각을 epoch ms로 바꾼다. 없는 크기는 뺀다', async () => {
     const { api, calls } = createServer(() =>
       json(200, {

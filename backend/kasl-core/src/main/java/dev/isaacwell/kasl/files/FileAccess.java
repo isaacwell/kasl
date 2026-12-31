@@ -73,6 +73,19 @@ public class FileAccess {
     }
 
     /**
+     * 이 관리자가 그 종류의 글에 붙일 파일을 올려도 되는지. 그 메뉴의 등록이나 수정 권한이 있어야 한다. 메뉴가 없는 종류는 최고관리자만 된다. 등록하지 않은 종류면 거짓이다.
+     */
+    public boolean canUploadTo(AdminPrincipal admin, String ownerType) {
+        return ownerTypes.find(ownerType)
+                .map(type -> {
+                    String menu = type.menu();
+                    return admin.superAdmin() || (menu != null && (admin.has(menu, PermissionAction.CREATE)
+                            || admin.has(menu, PermissionAction.UPDATE)));
+                })
+                .orElse(false);
+    }
+
+    /**
      * 글을 저장하는 요청이 보낸 파일 id들을 이 관리자가 연결해도 되는지 확인한다. {@link StoredFiles#link}를 부르기 전에 쓴다.
      *
      * <p>

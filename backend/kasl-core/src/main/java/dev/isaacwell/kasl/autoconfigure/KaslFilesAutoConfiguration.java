@@ -3,6 +3,7 @@ package dev.isaacwell.kasl.autoconfigure;
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.core.internal.ProblemResponseWriter;
 import dev.isaacwell.kasl.files.CachePurger;
+import dev.isaacwell.kasl.files.DocumentRule;
 import dev.isaacwell.kasl.files.EicarOnlyScanner;
 import dev.isaacwell.kasl.files.FileAccess;
 import dev.isaacwell.kasl.files.FileCopyGuard;
@@ -25,6 +26,7 @@ import dev.isaacwell.kasl.files.internal.AdminImageController;
 import dev.isaacwell.kasl.files.internal.AdminImageCopyController;
 import dev.isaacwell.kasl.files.internal.ClamdScanner;
 import dev.isaacwell.kasl.files.internal.CloudflareCachePurger;
+import dev.isaacwell.kasl.files.internal.DocumentRules;
 import dev.isaacwell.kasl.files.internal.FileConsistency;
 import dev.isaacwell.kasl.files.internal.FilePurgeAlerts;
 import dev.isaacwell.kasl.files.internal.FilePurgeJobs;
@@ -373,6 +375,15 @@ public class KaslFilesAutoConfiguration {
     }
 
     /**
+     * 자리마다 받을 문서의 형식과 크기. 기능이 {@link DocumentRule} 빈으로 등록한 것을 모은다.
+     */
+    @Bean
+    DocumentRules documentRules(ObjectProvider<DocumentRule> rules, FileOwnerTypes ownerTypes, FileSettings settings) {
+        return new DocumentRules(rules.orderedStream()
+                .toList(), ownerTypes, settings.documentMaxBytes(), settings.allowZip());
+    }
+
+    /**
      * 공유 이미지({@code og}) 사본 만들기의 대기열.
      */
     @Bean
@@ -388,7 +399,7 @@ public class KaslFilesAutoConfiguration {
     StoredFileOperations files(FileRepository repository, FilePurgeJobs purgeJobs, OgImageJobs ogJobs,
             MediaUrls mediaUrls,
             FileOwnerTypes ownerTypes, AuditLog auditLog, ReplayLog replayLog, Clock clock, FileSettings settings,
-            ObjectProvider<MembersOnlyTables> membersOnly) {
+            ObjectProvider<MembersOnlyTables> membersOnly, DocumentRules documentRules) {
         // 회원만 보는 글(콘텐츠 종류, 신고 대상)과 같은 이름의 소유자 종류는 파일을 공개하지 않는다. 쓸 때 꺼낸다(종류 빈이 기능의 서비스를 늦게
         // 꺼내므로)
         return new StoredFileOperations(repository, purgeJobs, ogJobs, mediaUrls, ownerTypes, auditLog, replayLog,
@@ -396,7 +407,7 @@ public class KaslFilesAutoConfiguration {
                 settings.temporaryRetention(), ownerType -> {
                     MembersOnlyTables tables = membersOnly.getIfAvailable();
                     return tables != null && tables.membersOnlyType(ownerType);
-                });
+                }, documentRules);
     }
 
     /**
@@ -440,10 +451,10 @@ public class KaslFilesAutoConfiguration {
     FileUploads fileUploads(FileStore store, MalwareScanner scanner, ImageIngest imageIngest,
             FileRepository repository, AuditLog auditLog, UploadBlockAlerts blockAlerts,
             PlatformTransactionManager transactionManager, Clock clock, FileSettings settings,
-            ObjectProvider<ServletContext> servletContext, Environment environment) {
+            DocumentRules documentRules, ObjectProvider<ServletContext> servletContext, Environment environment) {
         return new FileUploads(store, scanner, imageIngest, repository, auditLog, blockAlerts, transactionManager,
                 clock,
-                settings.documentMaxBytes(), settings.imageMaxBytes(), settings.allowZip(),
+                documentRules, settings.imageMaxBytes(),
                 () -> ReceivedPart.partDirectory(servletContext.getIfAvailable(),
                         environment.getProperty("spring.servlet.multipart.location")));
     }
@@ -567,8 +578,8 @@ public class KaslFilesAutoConfiguration {
 
         @Bean
         AdminFileController adminFileController(FileUploads uploads, StoredFileOperations files, FileAccess access,
-                MediaUrls mediaUrls) {
-            return new AdminFileController(uploads, files, access, mediaUrls);
+                MediaUrls mediaUrls, DocumentRules documentRules) {
+            return new AdminFileController(uploads, files, access, mediaUrls, documentRules);
         }
 
         @Bean

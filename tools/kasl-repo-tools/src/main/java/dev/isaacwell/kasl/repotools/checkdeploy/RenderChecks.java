@@ -18,6 +18,7 @@ import dev.isaacwell.kasl.devtools.core.ProcResult;
 import dev.isaacwell.kasl.devtools.core.Sink;
 import dev.isaacwell.kasl.infra.site.InfraCommand;
 import dev.isaacwell.kasl.infra.site.SiteConf;
+import dev.isaacwell.kasl.infra.site.ApiCallerNames;
 import dev.isaacwell.kasl.infra.site.SiteSecrets;
 import dev.isaacwell.kasl.newsite.SiteFile;
 import dev.isaacwell.kasl.repotools.newsite.RepoSiteTemplate;
@@ -65,6 +66,7 @@ final class RenderChecks {
         render();
         moduleSecrets();
         previousMasterKeys();
+        apiCallers();
         siteSecrets();
         externalDb();
         new RoleChecks(c).run();
@@ -606,6 +608,64 @@ final class RenderChecks {
         c.setConfValue(siteConf, "PREVIOUS_MASTER_KEYS", "a a");
         expectRejected("겹치는 예전 키 라벨");
         c.setConfValue(siteConf, "PREVIOUS_MASTER_KEYS", "");
+    }
+
+    /**
+     * ②-8-1 공개 API의 서버 호출자. site.conf에 적은 이름마다 앱 유닛에만 Secret= 줄이 하나씩, 교체 중인 이름은 이전 값의 줄도 들어간다. 서버(common.sh)와 운영자
+     * PC({@link ApiCallerNames})가 같은 값에 같은 판정과 문구를 낸다.
+     */
+    private void apiCallers() {
+        c.step("②-8-1 공개 API의 서버 호출자 (API_CALLERS)");
+        String prefix = "kasl.security.rate-limit.callers.";
+        if (c.grep(unit("out"), "rate-limit")) {
+            c.fail("서버 호출자를 적지 않은 사이트의 앱 유닛에 호출자의 Secret= 줄이 있습니다");
+        }
+        long before = c.count(unit("out"), "^Secret=");
+        c.setConfValue(siteConf, ApiCallerNames.KEY, "partner second");
+        c.setConfValue(siteConf, ApiCallerNames.ROTATING_KEY, "partner");
+        if (!renderQuietOut("out-callers")) {
+            c.fail("kasl-render (API_CALLERS)");
+        }
+        BoxPath app = unit("out-callers");
+        if (c.countLine(app, secretLine(prefix + "partner.secret")) == 1
+                && c.countLine(app, secretLine(prefix + "partner.previous-secret")) == 1
+                && c.countLine(app, secretLine(prefix + "second.secret")) == 1
+                && c.count(app, "^Secret=") == before + 3
+                && !otherUnitsMention("out-callers", "rate-limit\\.callers")) {
+            c.say("API_CALLERS: 이름마다 앱 유닛에만 Secret= 줄이 있고, 교체 중인 이름만 이전 값의 줄이 있습니다");
+        } else {
+            c.fail("API_CALLERS의 Secret= 줄이 이름마다 앱 유닛에만 하나씩 있지 않습니다");
+        }
+        c.setConfValue(siteConf, ApiCallerNames.KEY, "second");
+        expectRejected("API_CALLERS에 없는 이름의 교체");
+        c.setConfValue(siteConf, ApiCallerNames.KEY, "");
+        c.setConfValue(siteConf, ApiCallerNames.ROTATING_KEY, "");
+        String longName = "a".repeat(30);
+        List<List<String>> values = List.of(List.of("", ""), List.of(" a  b2 ", " b2 "), List.of("a", "a"),
+                List.of("a b", "c"), List.of("a a", ""), List.of("a", "a a"), List.of("A", ""), List.of("a-b", ""),
+                List.of("a.b", ""), List.of("a,b", ""), List.of("a\tb", ""), List.of("a\nSecret=x", ""),
+                List.of("a", "*"), List.of("키", ""), List.of(longName, longName), List.of(longName + "a", ""),
+                List.of("", "a"));
+        int different = 0;
+        for (List<String> value : values) {
+            ProcResult result = c
+                    .proc("bash", "-c", "source \"$1\"; kasl_api_callers_problem \"$2\" \"$3\"", "api-callers",
+                            c.src("infra/server/lib/common.sh")
+                                    .toString(),
+                            value.get(0), value.get(1))
+                    .capture()
+                    .run();
+            String java = ApiCallerNames.problem(value.get(0), value.get(1));
+            String server = result.out()
+                    .strip();
+            if (result.ok() != (java == null) || !server.equals(java == null ? "" : java)) {
+                different++;
+                c.fail("API_CALLERS의 판정이 서버(common.sh: " + server + ")와 운영자 PC(ApiCallerNames: " + java + ")에서 다릅니다");
+            }
+        }
+        if (different == 0) {
+            c.say("API_CALLERS: 서버와 운영자 PC의 판정과 문구가 같습니다(값 " + values.size() + "개)");
+        }
     }
 
     /**

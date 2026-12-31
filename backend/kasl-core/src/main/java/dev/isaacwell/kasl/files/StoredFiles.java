@@ -112,7 +112,7 @@ public interface StoredFiles {
      * @param fileIds
      *            연결할 파일 id(순서대로). 같은 id가 두 번 있으면 한 번으로 본다
      * @throws InvalidInputException
-     *             없는 파일이거나 격리된 파일을 새로 연결하려 할 때
+     *             없는 파일이거나 격리된 파일을 새로 연결하려 할 때, 그 자리의 규칙({@link DocumentRule})이나 사이트 전체의 설정이 받지 않는 문서를 새로 연결하려 할 때
      */
     void link(Owner owner, String role, List<String> fileIds);
 

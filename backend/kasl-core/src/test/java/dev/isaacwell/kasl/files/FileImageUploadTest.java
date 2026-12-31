@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.files.UploadRejectedException.Reason;
+import dev.isaacwell.kasl.files.internal.DocumentRules;
 import dev.isaacwell.kasl.files.internal.FileAuditAction;
 import dev.isaacwell.kasl.files.internal.FileRepository;
 import dev.isaacwell.kasl.files.internal.LocalFileStore;
@@ -205,7 +206,9 @@ class FileImageUploadTest {
         void uploadImage_tempRemovedByHostAntivirus_rejectedBeforeIngest() {
             // Given
             FileUploads interfered = new FileUploads(store, createTempDeletingScanner(), ingest, repository,
-                    auditLog, blockAlerts, transactionManager, clock, 64 * 1024, 64 * 1024, false, () -> null);
+                    auditLog, blockAlerts, transactionManager, clock,
+                    new DocumentRules(List.of(), new FileOwnerTypes(List.of()), 64 * 1024, false), 64 * 1024,
+                    () -> null);
             FileUploads.Upload upload = createUpload(ORIGINAL);
 
             // When & Then

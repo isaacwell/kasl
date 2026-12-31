@@ -111,6 +111,10 @@ export const enContent: Dictionary<typeof koContent> = {
   'kasl.content.list.search': 'Search',
 
   'kasl.content.attachments.listLabel': '{label} order',
+  'kasl.content.attachments.loadingRule': 'Loading the {label} field',
+  'kasl.content.attachments.ruleError': 'Could not load the {label} field',
+  'kasl.content.attachments.unknownRule':
+    '{label}: the document rule "{place}" is not defined, so files cannot be uploaded. Please tell the operator.',
   'kasl.content.image.loadingSlot': 'Loading the {label} field',
   'kasl.content.image.slotError': 'Could not load the {label} field',
   'kasl.content.image.unknownSlot':

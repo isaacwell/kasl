@@ -123,6 +123,10 @@ export const koContent = defineMessages({
 
   // 첨부 파일, 이미지 자리
   'kasl.content.attachments.listLabel': '{label} 순서',
+  'kasl.content.attachments.loadingRule': '{label} 항목을 불러오는 중',
+  'kasl.content.attachments.ruleError': '{label} 항목을 불러오지 못했습니다',
+  'kasl.content.attachments.unknownRule':
+    '{label}: 문서 규칙 "{place}"의 정의가 없어 파일을 업로드할 수 없습니다. 운영 담당자에게 알려 주세요.',
   'kasl.content.image.loadingSlot': '{label} 항목을 불러오는 중',
   'kasl.content.image.slotError': '{label} 항목을 불러오지 못했습니다',
   'kasl.content.image.unknownSlot':

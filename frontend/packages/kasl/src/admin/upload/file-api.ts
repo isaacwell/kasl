@@ -1,5 +1,6 @@
 import { type ApiClient, api } from '../../api/client.ts';
 import type {
+  DocumentRules,
   FilePreviewUrl,
   ImageSlot,
   ImageSlots,
@@ -22,8 +23,17 @@ export { uploadErrorFromApi } from '../../editor/upload/upload-error.ts';
 
 export const IMAGES_URL = '/api/admin/files/images';
 export const DOCUMENTS_URL = '/api/admin/files/documents';
+export const DOCUMENT_RULES_URL = '/api/admin/document-rules';
 export const IMAGE_SLOTS_URL = '/api/admin/image-slots';
 export const IMAGE_COPIES_URL = '/api/admin/files/images/copies';
+
+/** 문서를 붙일 자리. 서버의 `DocumentRule`과 같은 이름을 쓴다 */
+export interface DocumentPlace {
+  /** 글의 종류(`FileOwnerType`의 이름) */
+  ownerType: string;
+  /** 글 안에서의 자리(`StoredFiles.link`의 `role`) */
+  role: string;
+}
 
 /** 서버의 슬롯 정의를 올리기 부품이 쓰는 모양으로 바꾼다(없는 값은 뺀다) */
 export function toSlotInfo(slot: ImageSlot): ImageSlotInfo {
@@ -50,6 +60,26 @@ export function createFileApi(client: ApiClient = api) {
       }`,
       signal === undefined ? {} : { signal },
     );
+
+  const documentUpload =
+    (place?: DocumentPlace): UploadDocument =>
+    async (file, context) => {
+      const form = new FormData();
+      form.set('file', file);
+      if (place !== undefined) {
+        form.set('ownerType', place.ownerType);
+        form.set('role', place.role);
+      }
+      try {
+        const uploaded = await client.post<UploadedDocumentResponse>(DOCUMENTS_URL, form, {
+          signal: context.signal,
+        });
+        context.onProgress?.(1);
+        return uploaded;
+      } catch (error) {
+        throw uploadErrorFromApi(error, 'document');
+      }
+    };
 
   return {
     /** 이미지 슬롯과 한도. `available`이 false면 이미지 처리(imaging)를 쓸 수 없는 상태다 */
@@ -79,19 +109,18 @@ export function createFileApi(client: ApiClient = api) {
         }
       },
 
-    uploadDocument: (async (file, context) => {
-      const form = new FormData();
-      form.set('file', file);
-      try {
-        const uploaded = await client.post<UploadedDocumentResponse>(DOCUMENTS_URL, form, {
-          signal: context.signal,
-        });
-        context.onProgress?.(1);
-        return uploaded;
-      } catch (error) {
-        throw uploadErrorFromApi(error, 'document');
-      }
-    }) satisfies UploadDocument,
+    uploadDocument: documentUpload(),
+
+    /**
+     * 정한 자리에 붙일 문서를 올리는 함수를 만든다. 서버가 그 자리의 규칙(`DocumentRule`)과 메뉴 권한을 확인한다.
+     *
+     * @param place 글의 종류(`FileOwnerType`)와 글 안에서의 자리(`StoredFiles.link`의 `role`)
+     */
+    uploadDocumentFor: (place: DocumentPlace): UploadDocument => documentUpload(place),
+
+    /** 문서를 받는 자리마다의 규칙(받을 확장자와 크기). 규칙을 등록한 자리만 있다 */
+    documentRules: (signal?: AbortSignal) =>
+      client.get<DocumentRules>(DOCUMENT_RULES_URL, signal === undefined ? {} : { signal }),
 
     previewUrl,
 

@@ -17,7 +17,8 @@ kasl:
   media:
     base-url: https://{{media_domain}}
   # 첨부 파일. ZIP 첨부는 기본으로 받지 않는다. 꼭 필요할 때만 활성화한다: 압축 안의 새 형식 Office 문서(docx·xlsx·pptx)는 앱의
-  # 매크로 구조 확인(엑셀 4.0 매크로 시트, 매크로 표시, 매크로 전용 확장자)을 거치지 않고, 바이러스·VBA 매크로 검사(clamd)만 받는다
+  # 매크로 구조 확인(엑셀 4.0 매크로 시트, 매크로 표시, 매크로 전용 확장자)을 거치지 않고, 바이러스·VBA 매크로 검사(clamd)만 받는다.
+  # 한 자리에만 허용하려면 이 설정 대신 DocumentRule 빈을 등록한다(docs/recipes/post.md "자리마다 허용할 형식과 크기")
   # files:
   #   allow-zip: true
   # 언어(i18n), 공개 화면의 다크 모드(theme.dark), 이미지 슬롯(image-slots)은 프론트 빌드도 사용한다. 변경하면 ./kasl build(또는 dev·start)가

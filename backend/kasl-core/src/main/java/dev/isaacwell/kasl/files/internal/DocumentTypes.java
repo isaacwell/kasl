@@ -1,5 +1,6 @@
 package dev.isaacwell.kasl.files.internal;
 
+import dev.isaacwell.kasl.files.DocumentType;
 import dev.isaacwell.kasl.files.UploadRejectedException;
 import dev.isaacwell.kasl.files.UploadRejectedException.Reason;
 import java.io.ByteArrayInputStream;
@@ -14,6 +15,7 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipException;
@@ -28,8 +30,9 @@ import javax.xml.stream.XMLStreamReader;
  * 문서 첨부의 형식 검사: 확장자와 매직 바이트를 모두 본다.
  *
  * <p>
- * 받는 형식은 PDF, HWP, HWPX, DOC(X), XLS(X), PPT(X), TXT와, 사이트가 켰을 때의 ZIP이다. 목록에 없는 확장자(HTML, SVG, JS, 실행 파일 등)는 모두 거부한다.
- * 확장자가 목록에 있어도 내용의 앞부분이 그 형식이 아니면 거부한다(확장자 위장). 내용 형식({@code Content-Type})은 올린 쪽이 보낸 값이 아니라 여기서 확장자로 정한 값을 쓴다.
+ * 받는 형식은 PDF, HWP, HWPX, DOC(X), XLS(X), PPT(X), TXT와, 사이트나 그 자리의 규칙이 허용할 때의 ZIP이다. 목록에 없는 확장자(HTML, SVG, JS, 실행 파일 등)는
+ * 모두 거부한다. 확장자가 목록에 있어도 내용의 앞부분이 그 형식이 아니면 거부한다(확장자 위장). 내용 형식({@code Content-Type})은 올린 쪽이 보낸 값이 아니라 여기서 확장자로 정한 값을
+ * 쓴다.
  *
  * <ul>
  * <li>PDF: {@code %PDF-}로 시작.
@@ -121,26 +124,21 @@ public final class DocumentTypes {
         PDF, OLE2, OOXML, HWPX, TEXT, ZIP
     }
 
-    private record Type(Family family, String contentType, String marker) {
+    private record Format(Family family, String marker) {
     }
 
-    private static final Map<String, Type> TYPES = Map.ofEntries(
-            Map.entry("pdf", new Type(Family.PDF, "application/pdf", "")),
-            Map.entry("hwp", new Type(Family.OLE2, "application/x-hwp", "")),
-            Map.entry("doc", new Type(Family.OLE2, "application/msword", "")),
-            Map.entry("xls", new Type(Family.OLE2, "application/vnd.ms-excel", "")),
-            Map.entry("ppt", new Type(Family.OLE2, "application/vnd.ms-powerpoint", "")),
-            Map.entry("hwpx", new Type(Family.HWPX, "application/hwp+zip", HWPX_MARKER)),
-            Map.entry("docx",
-                    new Type(Family.OOXML, "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                            "word/")),
-            Map.entry("xlsx",
-                    new Type(Family.OOXML, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xl/")),
-            Map.entry("pptx",
-                    new Type(Family.OOXML, "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                            "ppt/")),
-            Map.entry("txt", new Type(Family.TEXT, "text/plain", "")),
-            Map.entry("zip", new Type(Family.ZIP, "application/zip", "")));
+    private static final Map<DocumentType, Format> FORMATS = Map.ofEntries(
+            Map.entry(DocumentType.PDF, new Format(Family.PDF, "")),
+            Map.entry(DocumentType.HWP, new Format(Family.OLE2, "")),
+            Map.entry(DocumentType.DOC, new Format(Family.OLE2, "")),
+            Map.entry(DocumentType.XLS, new Format(Family.OLE2, "")),
+            Map.entry(DocumentType.PPT, new Format(Family.OLE2, "")),
+            Map.entry(DocumentType.HWPX, new Format(Family.HWPX, HWPX_MARKER)),
+            Map.entry(DocumentType.DOCX, new Format(Family.OOXML, "word/")),
+            Map.entry(DocumentType.XLSX, new Format(Family.OOXML, "xl/")),
+            Map.entry(DocumentType.PPTX, new Format(Family.OOXML, "ppt/")),
+            Map.entry(DocumentType.TXT, new Format(Family.TEXT, "")),
+            Map.entry(DocumentType.ZIP, new Format(Family.ZIP, "")));
 
     private DocumentTypes() {
     }
@@ -163,23 +161,24 @@ public final class DocumentTypes {
      *            올릴 때의 파일 이름
      * @param content
      *            내용이 든 파일
-     * @param allowZip
-     *            ZIP 첨부를 받는지
+     * @param allowed
+     *            받을 형식
      * @throws UploadRejectedException
      *             받지 않는 형식이거나 확장자와 내용이 다를 때({@code unsupported}), 암호를 건 OOXML이거나 압축을 너무 많이 풀어야 할
      *             때({@code unscannable}), 매크로가 든 문서일 때({@code macro})
      */
-    public static Detected detect(String originalName, Path content, boolean allowZip) throws IOException {
+    public static Detected detect(String originalName, Path content, Set<DocumentType> allowed)
+            throws IOException {
         String extension = extensionOf(originalName);
         if (MACRO_EXTENSIONS.contains(extension)) {
             throw new UploadRejectedException(Reason.MACRO);
         }
-        Type type = TYPES.get(extension);
-        if (type == null || (type.family() == Family.ZIP && !allowZip)) {
-            throw new UploadRejectedException(Reason.UNSUPPORTED);
-        }
+        DocumentType type = DocumentType.ofExtension(extension)
+                .filter(allowed::contains)
+                .orElseThrow(() -> new UploadRejectedException(Reason.UNSUPPORTED));
+        Format format = Objects.requireNonNull(FORMATS.get(type), "형식의 검사 방법이 없습니다");
         byte[] head = readHead(content);
-        boolean matches = switch (type.family()) {
+        boolean matches = switch (format.family()) {
             case PDF -> startsWith(head, PDF);
             case OLE2 -> startsWith(head, OLE2) || (extension.equals("hwp") && isHwpx(head, content));
             case ZIP -> startsWith(head, ZIP);
@@ -187,7 +186,7 @@ public final class DocumentTypes {
                 if (startsWith(head, OLE2)) {
                     throw new UploadRejectedException(Reason.UNSCANNABLE);
                 }
-                boolean ooxml = startsWith(head, ZIP) && hasZipEntries(content, "[Content_Types].xml", type.marker());
+                boolean ooxml = startsWith(head, ZIP) && hasZipEntries(content, "[Content_Types].xml", format.marker());
                 if (ooxml) {
                     requireNoMacros(content);
                 }

@@ -143,6 +143,9 @@ export type UploadedImageResponse = Schemas['UploadedImage'];
 /** 올린 문서 (`POST /api/admin/files/documents`) */
 export type UploadedDocumentResponse = Schemas['UploadedDocument'];
 
+/** 문서를 받는 자리마다의 규칙 (`GET /api/admin/document-rules`) */
+export type DocumentRules = Schemas['DocumentRulesView'];
+
 /** 이미지 슬롯과 올리기 한도 (`GET /api/admin/image-slots`) */
 export type ImageSlots = Schemas['ImageSlotsView'];
 

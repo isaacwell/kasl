@@ -112,7 +112,7 @@ const editKey = (id: number) => [...apiKey(noticeUrl(id)), "edit"] as const;
 | 수 입력란 | 사람 수·건수·금액·기간은 `NumberField unit="…" maxDigits={…}`. 숫자만 받고 천 단위 쉼표를 넣으며, 값은 쉼표 없는 숫자 글입니다(빈칸은 `''`). 요청에는 `Number(값)`을 싣습니다. `TextField type="number"`나 `inputMode="numeric"`은 ESLint가 차단합니다([components.md](components.md) "수 입력란") |
 | 도움말 | 항상 표시되는 `help`, 펼치는 `moreHelp`, 법령을 알리는 `basis`(아래 "도움말") |
 | 본문 | `BodyField`(아래 "본문") |
-| 첨부 문서 | `AttachmentsField`. 폼의 값은 `toAttachments(post.attachments)`로 만들고 요청에는 `toAttachmentFileIds(값)`을 싣습니다 |
+| 첨부 문서 | `AttachmentsField`. 폼의 값은 `toAttachments(post.attachments)`로 만들고 요청에는 `toAttachmentFileIds(값)`을 싣습니다. 그 자리에만 허용할 형식과 크기가 있으면 `place`를 지정합니다([post.md](post.md#자리마다-허용할-형식과-크기)) |
 | 태그 | `TagsField`(KASL `Combobox`로 그 종류·언어에 사용된 태그를 제안). 폼의 값은 `post.tags`, 요청의 `tags`. `type`은 콘텐츠 종류 이름, `locale`은 글의 언어 (`post.md` "태그") |
 | 이미지 자리 (대표 이미지, 인물 사진) | `ImageSlotField`(아래 "이미지 자리") |
 | 날짜·시각 | 날짜는 `TextField type="date"`, 시각까지면 `DateTimeField`나 `DateTimePair`(아래 "날짜·시각") |

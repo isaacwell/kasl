@@ -71,7 +71,28 @@ public class Notice extends Publishable implements Trashable {
 - `ContentType.of("notice", Notice.class, "notice", "site.notice.label", Notice::getTitle).publicContent().withHtmlColumns("body")`: 공개 범위(`publicContent()`·`publicContentWithSearch()`·`membersOnly(권한 판단)`)는 `of` 바로 뒤에서 반드시 선택합니다(`README.md` "공개 범위와 공개 검색")
 - `FileOwnerType.of("notice", "notice")` (대표 이미지가 있으면 `.withRepresentativeRole("cover")`)
 
+첨부하는 자리마다 허용할 형식이나 크기가 다르면 `DocumentRule` 빈을 함께 등록합니다(아래 "자리마다 허용할 형식과 크기").
+
 `ContentType`에 더 붙일 수 있는 것: 주소에 사용하는 고유한 이름이 있으면 `.withSlugColumn("slug")`(휴지통 복구의 충돌 안내), 번역 만들기는 `.withTranslation(…)`(아래 "AI 도움 표시와 번역 만들기"). 글 종류에 대한 사실(공개 범위, 공개 검색, 번역)은 이 등록 한 곳에 붙이고 댓글·번역은 이것을 읽습니다.
+
+### 자리마다 허용할 형식과 크기
+
+문서 첨부는 사이트 전체의 설정(`kasl.files.document-max-size`, `kasl.files.allow-zip`)을 따릅니다. 한 자리에만 다른 규칙이 필요하면 `DocumentRule` 빈을 등록합니다. 예를 들어 사이트 전체에서는 ZIP을 거부하고 "서식 묶음"에만 허용합니다.
+
+```java
+@Bean
+DocumentRule noticeForms() {
+    return DocumentRule.of("notice", "form", Set.of(DocumentType.PDF, DocumentType.ZIP))
+            .withMaxSize(DataSize.ofMegabytes(10));
+}
+```
+
+- 첫 값은 `FileOwnerType`의 이름, 둘째 값은 `StoredFiles.link(owner, role, …)`의 `role`과 같습니다. 화면에는 `<AttachmentsField place={{ ownerType: 'notice', role: 'form' }} …/>`로 같은 이름을 지정합니다. 화면은 허용하는 형식과 크기를 서버에서 읽어 안내합니다.
+- 서버는 업로드할 때 그 자리의 규칙과 권한(그 메뉴의 `CREATE`나 `UPDATE`)을 확인하고, 글에 연결할 때 연결하는 자리의 규칙을 다시 확인합니다. 그래서 이 자리에 업로드한 ZIP을 일반 첨부로 연결할 수 없습니다. 거부하면 `fileIds` 오류로 400을 돌려줍니다.
+- 규칙이 있는 자리에는 문서만 연결할 수 있습니다. 이미지는 다른 `role`로 연결합니다.
+- 크기는 `kasl.files.document-max-size`를 넘을 수 없습니다. 넘거나, 같은 자리의 규칙이 둘이거나, `FileOwnerType`이 없으면 앱이 시작하지 않습니다.
+- 규칙을 나중에 좁혀도 이미 첨부한 파일은 그대로 남고, 그 글을 저장하거나 번역 글을 만들 수 있습니다.
+- ZIP 안의 새 형식 Office 문서(docx·xlsx·pptx)는 앱의 매크로 구조 확인을 거치지 않고 바이러스·VBA 매크로 검사(clamd)만 받습니다. 꼭 필요한 자리에만 허용합니다.
 
 ## API (계약 테스트가 전제하는 모양)
 

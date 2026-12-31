@@ -1027,6 +1027,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/document-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["documentRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/editor/video-providers": {
         parameters: {
             query?: never;
@@ -5052,6 +5068,16 @@ export interface components {
             credential: components["schemas"]["JsonNode"];
             name: string;
             token: string;
+        };
+        DocumentRuleView: {
+            extensions: string[];
+            /** Format: int64 */
+            maxBytes: number;
+            ownerType: string;
+            role: string;
+        };
+        DocumentRulesView: {
+            rules: components["schemas"]["DocumentRuleView"][];
         };
         DomesticOnlyRequest: {
             enabled: boolean;
@@ -11150,6 +11176,26 @@ export interface operations {
             };
         };
     };
+    documentRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentRulesView"];
+                };
+            };
+        };
+    };
     videoProviders: {
         parameters: {
             query?: never;
@@ -11443,6 +11489,8 @@ export interface operations {
                 "multipart/form-data": {
                     /** Format: binary */
                     file: string;
+                    ownerType?: null | string;
+                    role?: null | string;
                 };
             };
         };

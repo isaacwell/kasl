@@ -8,13 +8,20 @@ import { Notice } from '../Notice.tsx';
 import { ErrorState } from '../parts.tsx';
 import { ALT_PROBLEM_MESSAGE, altProblem, savedDescription } from '../../editor/upload/alt.ts';
 import { type Attachment, AttachmentList } from '../upload/AttachmentList.tsx';
-import { type FileApi, IMAGE_SLOTS_URL, toSlotInfo } from '../upload/file-api.ts';
+import {
+  DOCUMENT_RULES_URL,
+  type DocumentPlace,
+  type FileApi,
+  IMAGE_SLOTS_URL,
+  toSlotInfo,
+} from '../upload/file-api.ts';
 import { FileDropzone, type FileDropzoneProps } from '../upload/FileDropzone.tsx';
 import { ImageUploadField, type ImageUploadFieldProps } from '../upload/ImageUploadField.tsx';
 import {
   EMPTY_IMAGE_FIELD,
   type FocalPoint,
   type ImageFieldValue,
+  type UploadDocument,
 } from '../../editor/upload/types.ts';
 import { useFileApi } from './hooks.ts';
 import type { ContentAttachment, ImageDescriptionRequest, ImageDescriptionView } from './types.ts';
@@ -38,6 +45,11 @@ export interface AttachmentsFieldProps extends Pick<FileDropzoneProps, 'extensio
   onChange: (value: Attachment[]) => void;
   /** 서버가 이 칸을 거부한 이유 */
   error?: string | undefined;
+  /**
+   * 문서 규칙(`DocumentRule`)을 등록한 자리. 주면 받을 형식과 크기를 서버에서 읽어 안내하고 그 규칙으로 올린다
+   * (`extensions`와 `maxBytes`는 쓰지 않는다)
+   */
+  place?: DocumentPlace;
 }
 
 /**
@@ -45,14 +57,75 @@ export interface AttachmentsFieldProps extends Pick<FileDropzoneProps, 'extensio
  * 올린 파일은 임시 상태이고, 글을 저장할 때 `attachmentFileIds`로 보내야 글에 붙는다.
  * 목록에서 빼도 글을 저장하기 전에는 지워지지 않는다.
  */
-export function AttachmentsField({
+export function AttachmentsField({ place, ...props }: AttachmentsFieldProps) {
+  return place === undefined ? (
+    <AttachmentsInput {...props} />
+  ) : (
+    <PlacedAttachmentsField {...props} place={place} />
+  );
+}
+
+/** 규칙을 등록한 자리의 첨부 칸 */
+function PlacedAttachmentsField({
+  place: { ownerType, role },
+  ...props
+}: AttachmentsFieldProps & { place: DocumentPlace }) {
+  const t = useKaslAdminT();
+  const files = useFileApi();
+  const { label } = props;
+  const rules = useQuery({
+    queryKey: apiKey(DOCUMENT_RULES_URL),
+    queryFn: ({ signal }) => files.documentRules(signal),
+    // 규칙은 배포로만 바뀐다
+    staleTime: Infinity,
+  });
+  const upload = useMemo(
+    () => files.uploadDocumentFor({ ownerType, role }),
+    [files, ownerType, role],
+  );
+
+  if (rules.isPending) {
+    return <p role="status">{t('kasl.content.attachments.loadingRule', { label })}</p>;
+  }
+  if (rules.isError) {
+    return (
+      <ErrorState
+        title={t('kasl.content.attachments.ruleError', { label })}
+        onRetry={() => {
+          void rules.refetch();
+        }}
+      />
+    );
+  }
+  const rule = rules.data.rules.find(
+    (candidate) => candidate.ownerType === ownerType && candidate.role === role,
+  );
+  if (rule === undefined) {
+    return (
+      <Notice tone="danger">
+        {t('kasl.content.attachments.unknownRule', { label, place: `${ownerType}, ${role}` })}
+      </Notice>
+    );
+  }
+  return (
+    <AttachmentsInput
+      {...props}
+      extensions={rule.extensions}
+      maxBytes={rule.maxBytes}
+      upload={upload}
+    />
+  );
+}
+
+function AttachmentsInput({
   label,
   value,
   onChange,
   error,
   extensions,
   maxBytes,
-}: AttachmentsFieldProps) {
+  upload,
+}: Omit<AttachmentsFieldProps, 'place'> & { upload?: UploadDocument }) {
   const t = useKaslAdminT();
   const files = useFileApi();
   // 여러 건이 이어서 올라오면 화면이 다시 그려지기 전에 다음 건이 온다. 가장 최근 목록에 더한다
@@ -69,7 +142,7 @@ export function AttachmentsField({
     <div className="flex flex-col gap-3" data-kasl-attachments-field="">
       <FileDropzone
         label={label}
-        upload={files.uploadDocument}
+        upload={upload ?? files.uploadDocument}
         {...(extensions === undefined ? {} : { extensions })}
         {...(maxBytes === undefined ? {} : { maxBytes })}
         onUploaded={(uploaded) => {

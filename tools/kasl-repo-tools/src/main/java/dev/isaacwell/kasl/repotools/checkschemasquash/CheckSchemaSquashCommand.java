@@ -83,7 +83,8 @@ public final class CheckSchemaSquashCommand implements Command {
             new Stage("seminar", DEMO_DB + "/seminar", "site"),
             new Stage("club-room", DEMO_DB + "/club-room", "site"),
             new Stage("club-profile", DEMO_DB + "/club-profile", "site"),
-            new Stage("club-grade", DEMO_DB + "/club-grade", "site"));
+            new Stage("club-grade", DEMO_DB + "/club-grade", "site"),
+            new Stage("partner-visit", DEMO_DB + "/partner-visit", "site"));
 
     /** 스키마 변경 SQL이 쓰는 역할 이름의 placeholder와 기본 이름. */
     static final Map<String, String> ROLE_PLACEHOLDERS = Map.of("migrator_role", "migrator", "app_role", "app",

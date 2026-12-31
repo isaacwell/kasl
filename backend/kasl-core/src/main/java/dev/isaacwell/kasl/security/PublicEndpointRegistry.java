@@ -6,13 +6,15 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.util.pattern.PathPatternParser;
 
 /**
- * 경로 규칙의 예외 목록. 코어와 선택 모듈의 {@link PublicEndpointProvider} 빈을 모은 것과, 사이트가 {@link PublicWrite}로 연 주소다.
+ * 경로 규칙의 예외 목록. 코어와 선택 모듈의 {@link PublicEndpointProvider} 빈을 모은 것과, 사이트가 {@link PublicWrite}로 연 주소, 외부 서버가 호출하는
+ * 주소({@code @InboundCall})다.
  *
  * <p>
  * 경로 규칙 필터, CSRF 검사, 횟수 제한 필터, 관리자 API 권한 선언 검사가 모두 이 목록 하나를 본다.
@@ -26,9 +28,14 @@ public final class PublicEndpointRegistry {
     /** 사이트의 비회원 쓰기 API가 있는 자리. 코어와 모듈은 이 아래에 주소를 두지 않으므로 서로 겹치지 않는다. */
     static final String SITE_WRITES = "/api/public/site";
 
+    /** 외부 서버가 호출하는 주소의 형식. 경로 변수와 패턴이 없다. */
+    static final Pattern INBOUND_PATH = Pattern.compile(RequestPaths.INBOUND_API + "(/[a-z0-9-]+)+");
+
     private volatile List<Entry> entries;
 
     private boolean siteWritesOpened;
+
+    private boolean inboundCallsOpened;
 
     /**
      * @param providers
@@ -90,6 +97,34 @@ public final class PublicEndpointRegistry {
         this.entries = List.copyOf(opened);
     }
 
+    /**
+     * 외부 서버가 호출하는 주소({@code @InboundCall})를 더한다. 코어의 시작 검사가 규칙을 확인한 뒤 한 번 호출하고, 두 번째부터는 거부한다. 사이트와 모듈은 호출하지 않는다.
+     *
+     * <p>
+     * CSRF를 검사하지 않는다: CSRF는 브라우저가 쿠키를 자동으로 보내는 것을 이용하는 공격이고, 이 주소는 쿠키를 읽지 않고 서명으로 확인한다. 방문자 IP별 횟수 제한도 두지 않는다: 업체는 적은
+     * 수의 IP에서 많이 보내므로 받는 필터가 호출자의 이름과 실패한 횟수로 집계한다. 그래서 {@link PublicEndpoint}가 아니라 경로만 받는다.
+     *
+     * @param paths
+     *            더할 경로. 모두 {@code /api/inbound/} 아래이고 변하는 부분이 없어야 한다
+     * @throws IllegalStateException
+     *             이미 호출했거나 경로가 맞지 않을 때
+     */
+    public synchronized void openInboundCalls(List<String> paths) {
+        if (inboundCallsOpened) {
+            throw new IllegalStateException("외부 서버가 호출하는 주소는 앱이 시작할 때 코어가 한 번만 엽니다");
+        }
+        List<Entry> opened = new ArrayList<>(entries);
+        for (String path : paths) {
+            if (!INBOUND_PATH.matcher(path)
+                    .matches()) {
+                throw new IllegalStateException("외부 서버가 호출하는 주소로 열 수 없습니다: " + path);
+            }
+            opened.add(entry(new PublicEndpoint(HttpMethod.POST, path, false, null)));
+        }
+        inboundCallsOpened = true;
+        this.entries = List.copyOf(opened);
+    }
+
     private static Entry entry(PublicEndpoint endpoint) {
         return new Entry(endpoint, PathPatternRequestMatcher.withDefaults()
                 .matcher(endpoint.method(), endpoint.pattern()));
@@ -122,7 +157,8 @@ public final class PublicEndpointRegistry {
                 .getPackageName();
         if (!packageName.equals(ALLOWED_PACKAGE) && !packageName.startsWith(ALLOWED_PACKAGE + ".")) {
             throw new IllegalStateException("경로 규칙의 예외는 코어와 선택 모듈만 등록할 수 있습니다. 사이트 코드가 등록했습니다: " + provider.getClass()
-                    .getName() + " (비회원이 개인정보를 보내는 쓰기는 공개 폼으로, 그 밖의 쓰기는 @PublicWrite로 만듭니다)");
+                    .getName()
+                    + " (비회원이 개인정보를 보내는 쓰기는 공개 폼으로, 외부 서버가 호출하는 주소는 @InboundCall로, 그 밖의 쓰기는 @PublicWrite로 만듭니다)");
         }
     }
 

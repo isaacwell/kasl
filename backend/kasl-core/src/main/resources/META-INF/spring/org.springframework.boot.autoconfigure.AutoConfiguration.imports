@@ -22,6 +22,7 @@ dev.isaacwell.kasl.autoconfigure.KaslPolicyAutoConfiguration
 dev.isaacwell.kasl.autoconfigure.KaslSalesAutoConfiguration
 dev.isaacwell.kasl.autoconfigure.KaslReviewAutoConfiguration
 dev.isaacwell.kasl.autoconfigure.KaslSiteAutoConfiguration
+dev.isaacwell.kasl.autoconfigure.KaslInboundAutoConfiguration
 dev.isaacwell.kasl.autoconfigure.KaslSecurityAutoConfiguration
 dev.isaacwell.kasl.autoconfigure.KaslPagesAutoConfiguration
 dev.isaacwell.kasl.autoconfigure.KaslStatusAutoConfiguration

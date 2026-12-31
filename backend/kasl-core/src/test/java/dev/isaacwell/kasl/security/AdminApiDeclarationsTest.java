@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.isaacwell.kasl.auth.AdminMenus;
 import dev.isaacwell.kasl.core.ForbiddenException;
 import dev.isaacwell.kasl.security.internal.PermissionInterceptor;
+import dev.isaacwell.kasl.inbound.internal.InboundEndpoints;
 import dev.isaacwell.kasl.security.internal.PublicWriteEndpoints;
 import dev.isaacwell.kasl.security.internal.ReauthRequiredException;
 import dev.isaacwell.kasl.security.internal.SecurityStartupValidator;
@@ -411,7 +412,8 @@ class AdminApiDeclarationsTest {
             return new SecurityStartupValidator(beanFactory.getBeanProvider(SecurityFilterChain.class),
                     beanFactory.getBeanProvider(WebSecurityCustomizer.class),
                     beanFactory.getBeanProvider(RequestMappingHandlerMapping.class), EMPTY_REGISTRY,
-                    new PublicWriteEndpoints(new PublicEndpointRegistry(List.of())), () -> MENUS);
+                    new PublicWriteEndpoints(new PublicEndpointRegistry(List.of())),
+                    new InboundEndpoints(EMPTY_REGISTRY, Map.of(), false, beanFactory), () -> MENUS);
         }
 
         private static SecurityFilterChain createChain() {

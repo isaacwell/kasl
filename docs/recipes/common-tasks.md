@@ -142,6 +142,7 @@
 | 하려는 일 | 사용할 것 | 샘플 | 설명 |
 | --- | --- | --- | --- |
 | 외부 업체의 API 호출하기 | `OutboundTargetProvider`, `RequiredSecretProvider` | 없음 | [외부 서비스 연동하기](external-services.md) |
+| 외부 업체의 서버가 호출하는 주소(웹훅) 만들기 | `@InboundCall`, `InboundVerifier` | `partnervisit` | [외부 서버가 보내는 요청 받기](inbound-calls.md) |
 | 다른 서버가 공개 API를 자주 호출하게 하기 | 설정 `kasl.security.rate-limit.callers` | 없음 | [서버 호출자 등록하기](public-api-clients.md#서버-호출자-등록하기) |
 | 다른 사이트의 화면이 공개 API를 직접 호출하게 하기 | 설정 `kasl.security.cors`, 제외는 `@SameOriginOnly` | 없음 | [다른 출처의 화면에 허용하기](public-api-clients.md#다른-출처의-화면에-허용하기) |
 | 관리자 챗봇과 방문자 AI 활성화하기 | 설정 `kasl.ai.admin-assistant`, `kasl.ai.visitor-assistant` | `application.yaml` | [AI](modules.md#ai-kasl-ai) |
@@ -152,7 +153,7 @@
 
 | 하려는 일 | 대신할 수 있는 것 |
 | --- | --- |
-| 외부 업체의 서버가 호출하는 주소(웹훅), 결제 창이 POST로 돌아오는 주소 | 없습니다. 업체가 결과 조회 API를 주면 예약 작업으로 조회합니다 |
+| 결제 창이 POST로 돌아오는 주소 | 없습니다. 결제 창이 GET으로 돌아오게 설정합니다 |
 | 기능이 만든 API에서 2MB보다 큰 요청 본문 받기(앞단에 경로 추가하기) | 큰 본문은 악성 코드 검사, 형식 확인, 용량 제한을 갖춘 코어와 회원 모듈의 업로드 주소만 받습니다. 파일은 그 주소로 먼저 올리고 기능의 API에는 파일 id만 보냅니다. 위 "파일" 표를 참고합니다 |
 | 이메일 주소로 회원 찾기 | 없습니다. 주소만 입력해 회원인지 알아낼 수 있게 됩니다. 초대는 [이메일 주소로 초대하기](member-mail.md#이메일-주소로-초대하기)로 만듭니다 |
 | 비회원이 폼에 파일 첨부하기 | 폼에는 글만 받고, 파일은 담당자의 이메일로 받도록 안내합니다 |

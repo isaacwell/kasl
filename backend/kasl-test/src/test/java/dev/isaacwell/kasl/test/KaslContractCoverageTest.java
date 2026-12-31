@@ -190,4 +190,26 @@ class KaslContractCoverageTest {
                     .contains("'campaign'", "AdvertisementRecordContractTest", "TradeRecordContractTest");
         }
     }
+
+    @Nested
+    @DisplayName("inboundProblems 테스트")
+    class InboundProblemsTest {
+
+        @Test
+        @DisplayName("계약 테스트가 없는 외부 서버의 주소만, 상속할 클래스와 함께 알린다")
+        void inboundProblems_missing_isReported() {
+            // Given
+            Map<String, String> calls = Map.of("partner", "org.example.PartnerController", "delivery",
+                    "org.example.DeliveryController");
+
+            // When
+            List<String> problems = KaslContractCoverage.inboundProblems(calls, Set.of("partner"),
+                    InboundLookupContractTest.class);
+
+            // Then
+            assertThat(problems).singleElement()
+                    .asString()
+                    .contains("'delivery'", "org.example.DeliveryController", "InboundLookupContractTest");
+        }
+    }
 }

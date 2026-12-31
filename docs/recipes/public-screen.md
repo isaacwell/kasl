@@ -268,7 +268,8 @@ void reserve(PublicFormSubmission submission) {
 | 이름·연락처를 받거나, 자유로운 글을 저장하거나, 담당자에게 알리기 | 공개 폼(`PublicForm`). `@PublicWrite`로 만들지 않습니다. 개인정보에는 동의, 처리방침, 보관 기간과 파기가 함께 있어야 합니다 |
 | 답변으로 파일을 만들어 주고 담당자도 연락처를 받기 | 화면을 둘로 나눕니다: 파일은 `NOT_STORED`로 바로 주고, 연락을 원하는 사람만 이어서 공개 폼을 보냅니다 |
 | 회원이 쓰기 | `/api/member/**`([modules.md](modules.md) "회원만 보는 콘텐츠") |
-| 다른 회사의 서버가 호출하는 주소(웹훅), 결제 창이 POST로 돌아오는 주소 | 이 버전에서는 만들 수 없습니다 |
+| 다른 회사의 서버가 호출하는 주소(웹훅) | `@InboundCall`([inbound-calls.md](inbound-calls.md)) |
+| 결제 창이 POST로 돌아오는 주소 | 이 버전에서는 만들 수 없습니다. 결제 창이 GET으로 돌아오게 설정합니다 |
 
 백엔드는 컨트롤러 메소드 하나입니다. 예시: 데모의 `estimatesheet`(파일을 만들어 돌려주기).
 

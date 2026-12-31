@@ -6,6 +6,7 @@ import dev.isaacwell.kasl.autoconfigure.internal.OnSellingSiteCondition;
 import dev.isaacwell.kasl.core.internal.ProblemResponseWriter;
 import dev.isaacwell.kasl.files.ImageSlots;
 import dev.isaacwell.kasl.i18n.KaslLocales;
+import dev.isaacwell.kasl.inbound.internal.InboundEndpoints;
 import dev.isaacwell.kasl.security.AdminPermissionEvaluator;
 import dev.isaacwell.kasl.security.ClientIpResolver;
 import dev.isaacwell.kasl.security.CsrfTokenIssuer;
@@ -97,7 +98,8 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  */
 @AutoConfiguration(after = {KaslCoreAutoConfiguration.class, KaslI18nAutoConfiguration.class,
         KaslWebAutoConfiguration.class,
-        KaslRateLimitAutoConfiguration.class}, before = {ServletWebSecurityAutoConfiguration.class,
+        KaslRateLimitAutoConfiguration.class, KaslInboundAutoConfiguration.class}, before = {
+                ServletWebSecurityAutoConfiguration.class,
                 UserDetailsServiceAutoConfiguration.class,
                 SessionAutoConfiguration.class})
 public class KaslSecurityAutoConfiguration {
@@ -483,9 +485,9 @@ public class KaslSecurityAutoConfiguration {
         SecurityStartupValidator securityStartupValidator(ObjectProvider<SecurityFilterChain> filterChains,
                 ObjectProvider<WebSecurityCustomizer> webSecurityCustomizers,
                 ObjectProvider<RequestMappingHandlerMapping> handlerMappings, PublicEndpointRegistry registry,
-                PublicWriteEndpoints publicWrites, ObjectProvider<AdminMenus> menus) {
+                PublicWriteEndpoints publicWrites, InboundEndpoints inboundCalls, ObjectProvider<AdminMenus> menus) {
             return new SecurityStartupValidator(filterChains, webSecurityCustomizers, handlerMappings, registry,
-                    publicWrites, () -> {
+                    publicWrites, inboundCalls, () -> {
                         AdminMenus found = menus.getIfAvailable();
                         return found == null ? null : found.actionsByKey();
                     });

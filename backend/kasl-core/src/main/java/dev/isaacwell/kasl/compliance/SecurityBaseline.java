@@ -84,6 +84,40 @@ public final class SecurityBaseline {
      */
     public static final int PUBLIC_WRITE_MAX_BODY_KB = 256;
 
+    // ---- 외부 서버가 호출하는 주소 (@InboundCall) ----
+
+    /**
+     * 호출자 하나의 횟수 제한의 상한. 집계하는 시간은 1분보다 짧을 수 없으므로 1분에 이보다 많이 받지 못한다. 호출자의 모든 요청이 집계 행 하나를 차례로 갱신해, 더 높여도 DB가 커밋하는 속도를 넘지
+     * 못한다(공개 API의 서버 호출자와 같은 값이다).
+     */
+    public static final int INBOUND_MAX_LIMIT = 6000;
+
+    /**
+     * 호출자의 횟수를 집계하는 시간(분)의 상한.
+     */
+    public static final int INBOUND_MAX_WINDOW_MINUTES = 60;
+
+    /**
+     * 본문 크기(KB)의 상한. 앞단의 기본 한도(2MB)보다 작아 앞단이 먼저 거부하지 않는다.
+     */
+    public static final int INBOUND_MAX_BODY_KB = 1024;
+
+    /**
+     * 확인에 실패한 요청을 IP마다 1분에 허용하는 횟수. 넘으면 본문을 읽지도, 업체의 조회 API를 호출하지도 않는다.
+     */
+    public static final int INBOUND_FAILURES_PER_MINUTE = 30;
+
+    /**
+     * 업체의 조회 API로 확인하는 호출자 하나가 동시에 조회하는 수의 상한. 위조한 요청이 몰리거나 업체의 응답이 느려도 웹 서버의 스레드를 모두 차지하지 못한다.
+     */
+    public static final int INBOUND_CONCURRENT_LOOKUPS = 8;
+
+    /**
+     * 업체의 조회 API로 확인하는 요청 하나가 결과를 기다리는 시간(초). 검증 구현이 제한 시간을 지정하지 않았어도 이 시간이 지나면 503으로 답한다. 업체가 통지의 응답을 기다리는 시간(흔히
+     * 10초)보다 짧게 정했다.
+     */
+    public static final int INBOUND_LOOKUP_TIMEOUT_SECONDS = 8;
+
     private SecurityBaseline() {
     }
 }

@@ -138,4 +138,12 @@ public final class SampleMigrations {
             super("club-grade", FIRST_ORDER + 90);
         }
     }
+
+    /** 제휴사의 방문 접수 견본. */
+    public static final class PartnerVisit extends Sample {
+
+        public PartnerVisit() {
+            super("partner-visit", FIRST_ORDER + 100);
+        }
+    }
 }

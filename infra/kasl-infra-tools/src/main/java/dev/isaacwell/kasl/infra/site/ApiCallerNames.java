@@ -43,12 +43,17 @@ public final class ApiCallerNames {
      *            {@code API_CALLERS_ROTATING}의 값
      */
     public static @Nullable String problem(String callers, String rotating) {
-        String problem = listProblem(KEY, callers);
+        return problem(KEY, callers, ROTATING_KEY, rotating);
+    }
+
+    /** 이름의 목록 둘을 검사한다. {@link InboundCallerNames}도 같은 규칙이다. */
+    static @Nullable String problem(String key, String callers, String rotatingKey, String rotating) {
+        String problem = listProblem(key, callers);
         if (problem == null) {
-            problem = listProblem(ROTATING_KEY, rotating);
+            problem = listProblem(rotatingKey, rotating);
         }
         if (problem == null && !names(callers).containsAll(names(rotating))) {
-            problem = ROTATING_KEY + "에는 " + KEY + "에 있는 이름만 기재할 수 있습니다";
+            problem = rotatingKey + "에는 " + key + "에 있는 이름만 기재할 수 있습니다";
         }
         return problem;
     }

@@ -1,6 +1,7 @@
 package dev.isaacwell.kasl.security;
 
 import dev.isaacwell.kasl.core.ModuleApi;
+import dev.isaacwell.kasl.inbound.internal.InboundCallRules;
 import dev.isaacwell.kasl.security.internal.PublicWriteRules;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
@@ -28,7 +29,9 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * <li>{@code /api/public/**}의 핸들러는 GET만 받는다. 쓰기는 코어·모듈이 예외 목록에 등록한 것과, 사이트가 {@code /api/public/site/} 아래에서
  * {@link PublicWrite}로 연 것만 된다. {@link PublicWrite}의 한도와 받는 값의 형식도 여기서 검사한다.
  * <li>사이트의 핸들러는 {@code /api} 밖에서 GET만 받는다. 그 밖의 메소드는 필터가 405로 막는다.
- * <li>세 영역({@code public}, {@code admin}, {@code member}) 밖의 {@code /api/**} 핸들러는 둘 수 없다(어차피 404로 막힌다).
+ * <li>{@code /api/inbound/**}의 핸들러는 외부 서버가 호출하는 주소({@code @InboundCall})만 둔다. 사이트와 모듈의 규칙이 같다.
+ * <li>네 영역({@code public}, {@code admin}, {@code member}, {@code inbound}) 밖의 {@code /api/**} 핸들러는 둘 수 없다(어차피 404로
+ * 막힌다).
  * </ul>
  *
  * <p>
@@ -105,6 +108,7 @@ public final class AdminApiDeclarations {
         }
         violations.addAll(PublicWriteRules.findViolations(mapping.getHandlerMethods(),
                 AdminApiDeclarations::isCoreHandler));
+        violations.addAll(InboundCallRules.findViolations(mapping.getHandlerMethods()));
         return violations.stream()
                 .sorted()
                 .toList();
@@ -138,9 +142,10 @@ public final class AdminApiDeclarations {
                                     : "쓰기 API라면 코어·모듈의 예외 목록(PublicEndpointProvider)에 등록하세요"));
                 }
             }
-        } else if (!isUnder(pattern, MEMBER_API)) {
+        } else if (!isUnder(pattern, MEMBER_API) && !isUnder(pattern, RequestPaths.INBOUND_API)) {
+            // /api/inbound의 처리기는 InboundCallRules가 확인한다
             violations.add(pattern + " " + describe(handler)
-                    + ": /api/public, /api/admin, /api/member 밖의 /api 주소는 404로 차단됩니다");
+                    + ": /api/public, /api/admin, /api/member, /api/inbound 밖의 /api 주소는 404로 차단됩니다");
         }
     }
 

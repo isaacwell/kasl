@@ -31,6 +31,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * 패스키 무효), 링크 취소, 복구 코드 사용·무효를 기록대로 다시 적용한다. 권한을 넓히는 변경(재개, 기한 연장, 권한 추가)은 기록되지 않으므로 다시 적용하지도 않는다.
  *
  * <p>
+ * 이미 닫힌 계정이어도 복원으로 되살아난 세션을 끝냈으면 "적용"으로 보고한다: 건너뛴 처리기는 저장한 것이 없어야 한다.
+ *
+ * <p>
  * 기록대로 적용할 수 없으면 더 닫힌 쪽으로 처리한다: 바꿀 역할이 복원된 DB에 없으면 그 계정을 중지한다. 처리기는 여러 번 실행해도 결과가 같다. 감사 기록은 남기지 않는다(원래 작업의 기록이 복원된 감사
  * 로그나 내보낸 파일에 있고, 실행 자체는 서버 명령의 기록으로 남는다).
  */
@@ -244,9 +247,9 @@ public class AuthReplayHandlers {
             return ReplayResult.skipped("계정 없음");
         }
         AdminUserEntity user = found.get();
-        sessions.terminateAll(user.requiredId());
+        int ended = sessions.terminateAll(user.requiredId());
         if (user.getStatus() == AdminAccountStatus.DISABLED) {
-            return ReplayResult.skipped("이미 정지됨");
+            return ended > 0 ? ReplayResult.applied() : ReplayResult.skipped("이미 정지됨");
         }
         disable(user);
         return ReplayResult.applied();
@@ -260,14 +263,14 @@ public class AuthReplayHandlers {
         AdminUserEntity user = found.get();
         Long roleId = longValue(record.payload()
                 .get("roleId"));
-        sessions.terminateAll(user.requiredId());
+        int ended = sessions.terminateAll(user.requiredId());
         if (roleId == null || !roles.existsById(roleId)) {
             // 바꿀 역할이 복원된 DB에 없다. 옛 역할로 두는 대신 계정을 중지한다.
             disable(user);
             return ReplayResult.appliedClosed("바꿀 역할이 없어 계정을 정지함");
         }
         if (user.getAdminRoleId() == roleId) {
-            return ReplayResult.skipped("이미 그 역할임");
+            return ended > 0 ? ReplayResult.applied() : ReplayResult.skipped("이미 그 역할임");
         }
         user.changeRole(roleId);
         if (roles.findBySystemTrue()
@@ -340,8 +343,8 @@ public class AuthReplayHandlers {
                 deleted++;
             }
         }
-        sessions.terminateByRole(roleId);
-        return deleted == 0 ? ReplayResult.skipped("이미 없는 권한") : ReplayResult.applied();
+        int ended = sessions.terminateByRole(roleId);
+        return deleted == 0 && ended == 0 ? ReplayResult.skipped("이미 없는 권한") : ReplayResult.applied();
     }
 
     private ReplayResult deleteCredential(ReplayRecord record) {
@@ -361,9 +364,9 @@ public class AuthReplayHandlers {
             return ReplayResult.skipped("패스키 없음");
         }
         AdminCredentialEntity credential = found.get();
-        sessions.terminateByCredential(credential.getAdminUserId(), credential.requiredId());
+        int ended = sessions.terminateByCredential(credential.getAdminUserId(), credential.requiredId());
         if (credential.getSuspendedAt() != null) {
-            return ReplayResult.skipped("이미 일시 중지됨");
+            return ended > 0 ? ReplayResult.applied() : ReplayResult.skipped("이미 일시 중지됨");
         }
         credential.suspend(clock.instant());
         return ReplayResult.applied();

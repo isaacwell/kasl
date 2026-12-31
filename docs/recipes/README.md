@@ -599,7 +599,7 @@ ContentType.of("notice", Notice.class, "notice", "site.notice.label", Notice::ge
 | --- | --- |
 | 기록 | 삭제하거나 숨기는 트랜잭션에서 `ReplayLog.record("<기능>.<동작>", ReplayTarget.of("<종류>", id), 값)`. 값에는 다시 적용에 꼭 필요한 것만 포함합니다 |
 | 포함하지 않는 값 | **정보주체를 식별하는 값(이메일, 이름, 닉네임)과 사람이 작성한 글(사유, 메모, 본문, 제목).** 대상은 id로 가리킵니다. 기록은 서버 밖 버킷에 오래 잠겨 삭제할 수 없습니다 |
-| 처리기 | 그 종류의 `ReplayHandler` 빈을 `<기능>Feature`에 등록합니다. 대상이 이미 그 상태이거나 없으면 `ReplayResult.skipped(…)`로 건너뜁니다 |
+| 처리기 | 그 종류의 `ReplayHandler` 빈을 `<기능>Feature`에 등록합니다. 대상이 이미 그 상태이거나 없으면 `ReplayResult.skipped(…)`로 건너뜁니다. 건너뛴 처리기는 저장한 것이 없어야 합니다(되돌려질 수 있습니다). 저장한 것이 하나라도 있으면 `ReplayResult.applied()`를 돌려줍니다 |
 | 넓히는 변경 | 되돌리기(가린 것을 다시 보이기)는 기록하지 않습니다. 복원 뒤에는 더 닫힌 상태가 안전합니다 |
 | 테스트 | 실제 API로 삭제합니다 → 복원을 흉내 내 행을 되살립니다 → `ReplayRunner.run`을 실행합니다 → 다시 삭제되었는지 확인합니다(테스트에는 `kasl.replay.dir`을 지정합니다) |
 

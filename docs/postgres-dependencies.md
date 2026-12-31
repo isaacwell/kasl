@@ -106,7 +106,7 @@ KASL은 PostgreSQL 18만 사용합니다. 다른 DBMS(Oracle, Tibero, CUBRID, My
 | 집계 `FILTER (WHERE …)` | 9 | (a) | `SUM(CASE WHEN … THEN 1 END)` |
 | 배열(`ANY(?)`, `ARRAY[…]`, `unnest`, `string_to_array … @>`, `text[]` 열의 `&&`·`@>`) | 6 | (a)~(b) | `IN (…)` 펼치기, 임시 표. 정보주체 참조 검색은 1번 GIN 색인과 함께 다시 설계 |
 | `interval` 인자·연산 | 4 | (a) | 앱에서 시각을 계산해 넘기거나 `NUMTODSINTERVAL`, `DATE_ADD` |
-| advisory lock(`pg_advisory_xact_lock`, `pg_try_advisory_lock`/`unlock`) | 4 (`AiUsageRepository`: 관리자 하루 요청 수 줄 세우기, `ImagingGate`: 세션 잠금, `ReviewRecordRepository`: 이행 점검 조치 기록과 이용·제공 내역 통지 보내기 줄 세우기, `Reports`: 같은 글의 신고 접수와 처리 줄 세우기) | (b) | Oracle `DBMS_LOCK`(권한 필요), MySQL `GET_LOCK`. 없으면 잠금 전용 행을 `FOR UPDATE`로. 세션 잠금은 연결 풀과의 관계를 다시 확인합니다 |
+| advisory lock(`pg_advisory_xact_lock`, `pg_try_advisory_lock`/`unlock`) | 4 (`AiUsageRepository`: 관리자 하루 요청 수 줄 세우기, `ImagingGate`: 세션 잠금, `ReviewRecordRepository`: 이행 점검 조치 기록과 이용·제공 내역 통지 보내기 줄 세우기, `Reports`: 같은 글의 신고 접수와 처리 줄 세우기, `MemberUploadRepository`: 같은 단체의 용량으로 집계하는 업로드 줄 세우기) | (b) | Oracle `DBMS_LOCK`(권한 필요), MySQL `GET_LOCK`. 없으면 잠금 전용 행을 `FOR UPDATE`로. 세션 잠금은 연결 풀과의 관계를 다시 확인합니다 |
 | `FOR UPDATE SKIP LOCKED`(작업 큐) | 3 (`FileRepository`, `FilePurgeJobs`, `SealedColumnRows`: 마스터 키를 변경한 뒤 다시 암호화할 행) | (a) | Oracle·MySQL 8 있음. Tibero (미확인), CUBRID 없음(미확인) → ShedLock이 이미 한 인스턴스만 돌게 하므로 `SKIP LOCKED` 없이도 동작은 합니다 |
 | `LOCK TABLE` | 2 (`ImageSlotState`, `ExposureRepository`: 같은 허용 값을 동시에 추가하는 것을 막음) | (a)~(b) | Oracle 같음, MySQL은 3번과 같은 문제 |
 | 세션 설정(`SET lock_timeout`, `statement_timeout`) | 2 (`KaslMigrator`, `SchemaInspector`) | (b) | 6번 |
@@ -340,10 +340,12 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberSessions.java` | internal | RETURNING |
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberSocials.java` | internal | 행 잠금 |
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberTokens.java` | internal | RETURNING |
-| `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberUploadRepository.java` | internal | 행 잠금 |
+| `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberUploadRepository.java` | internal | 행 잠금, advisory, pg_카탈로그 |
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberUsageNotices.java` | internal | 행 잠금, FILTER |
 | `backend/kasl-member/src/main/java/dev/isaacwell/kasl/member/internal/MemberWithdrawals.java` | internal | ON CONFLICT |
 | `backend/kasl-member/src/main/resources/db/kasl-member/V1__member.sql` | 스키마 변경 | timestamptz, bytea, IDENTITY, 부분 색인 |
+| `backend/kasl-member/src/main/resources/db/kasl-member/V2__member_upload_account.sql` | 스키마 변경 | 부분 색인, NOT VALID |
+| `backend/kasl-member/src/main/resources/db/kasl-member/V3__member_upload_account_check.sql` | 스키마 변경 | — |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/LegalRequestFiles.java` | internal | 행 잠금, timestamptz |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/LegalRequestHoldTargetSearch.java` | internal | ILIKE |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/LegalRequestRecords.java` | internal | — |

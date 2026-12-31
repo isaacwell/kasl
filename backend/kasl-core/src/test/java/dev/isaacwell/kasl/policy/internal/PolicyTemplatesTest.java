@@ -1989,6 +1989,25 @@ class PolicyTemplatesTest {
         }
 
         @Test
+        @DisplayName("회원의 문서 업로드를 활성화한 사이트의 이용약관은 게시물의 종류와 기능에 문서를 적는다")
+        void draft_memberUploadDocuments_termsNameDocuments() {
+            // Given
+            PolicyTemplates templates = createSiteTemplates();
+            Map<String, String> images = createFacts(Map.of("module.member", "enabled", "member.signup-mode", "open",
+                    "member.upload", "on"));
+            Map<String, String> documents = new HashMap<>(images);
+            documents.put("member.upload-documents", "on");
+
+            // When
+            String without = templates.draft(PolicyKind.TERMS, images, PROCESSOR);
+            String with = templates.draft(PolicyKind.TERMS, documents, PROCESSOR);
+
+            // Then
+            assertThat(with).contains("이미지, 문서 파일", "이미지 업로드, 문서 업로드");
+            assertThat(without).doesNotContain("문서 파일", "문서 업로드");
+        }
+
+        @Test
         @DisplayName("더한 항목이 없으면 아무것도 적지 않고 작성할 자리도 남기지 않는다")
         void draft_noExtension_writesNothing() {
             // Given

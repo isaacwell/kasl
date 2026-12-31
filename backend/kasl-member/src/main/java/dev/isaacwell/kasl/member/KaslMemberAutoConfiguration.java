@@ -345,6 +345,11 @@ class KaslMemberAutoConfiguration {
                     .enabled()) {
                 facts.add(PolicyFact.of("member.upload", "on"));
             }
+            if (properties.upload()
+                    .documents()
+                    .enabled()) {
+                facts.add(PolicyFact.of("member.upload-documents", "on"));
+            }
             List<String> identityProviders = verifiers.orderedStream()
                     .map(IdentityVerifier::provider)
                     .sorted()
@@ -440,6 +445,12 @@ class KaslMemberAutoConfiguration {
                     kaslProperties.files()
                             .imageMaxSize());
         }
+        MemberUploadSizes.verifyDocuments(properties.upload()
+                .enabled(),
+                properties.upload()
+                        .documents(),
+                kaslProperties.files()
+                        .documentMaxSize());
         return new MemberUploadDomainCheck(properties.upload()
                 .enabled());
     }
@@ -955,9 +966,9 @@ class KaslMemberAutoConfiguration {
     MemberUploads memberUploads(FileUploads uploads, StoredFileOperations files, ImageSlots slots,
             JdbcClient jdbcClient,
             AuditLog auditLog, PlatformTransactionManager transactionManager, Clock clock,
-            MemberProperties properties, RateLimiter rateLimiter) {
+            MemberProperties properties, RateLimiter rateLimiter, ObjectProvider<MemberUploadQuotas> quotas) {
         return new MemberUploads(uploads, files, slots, jdbcClient, auditLog, transaction(transactionManager), clock,
-                properties.upload(), rateLimiter);
+                properties.upload(), rateLimiter, quotas.getIfAvailable());
     }
 
     /** 회원이 편집기로 쓴 본문의 저장과 출력. */

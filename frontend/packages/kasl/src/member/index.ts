@@ -115,6 +115,12 @@ export {
   MemberImageDescriptionField,
 } from './MemberImageDescriptionField.tsx';
 export {
+  type MemberDocument,
+  type MemberDocumentUploadProps,
+  MemberDocumentUpload,
+} from './MemberDocumentUpload.tsx';
+export { MemberDocumentCaution } from './MemberDocumentCaution.tsx';
+export {
   type MemberSessionProps,
   MemberSession,
   setMemberHint,

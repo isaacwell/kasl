@@ -138,3 +138,63 @@ await api.post(url, { photos: [image] });
 ```
 
 이미지가 여러 장이면 이미지마다 이 부품을 하나씩 두고 `label`을 서로 다르게 정합니다(예: "사진 2 설명").
+
+## 문서 첨부
+
+회원의 글에 PDF 같은 문서를 첨부하려면 다음을 설정합니다. 기본은 비활성화이고, 회원 업로드(`kasl.member.upload.enabled`)를 활성화한 사이트에서만 사용할 수 있습니다.
+
+| 설정(`kasl.member.upload.documents.…`) | 기본값 | 내용 |
+| --- | --- | --- |
+| `enabled` | `false` | 회원의 문서 업로드. 활성화하면 이용약관 초안의 게시물 종류와 기능에 문서가 추가되고, 이용약관에 "갱신 필요"가 표시됩니다 |
+| `max-size` | `10MB` | 문서 하나의 크기. `kasl.files.document-max-size`보다 크면 시작하지 않습니다 |
+| `types` | `pdf,hwpx,docx,xlsx,pptx,txt` | 받는 형식. `hwp`, `doc`, `xls`, `ppt`는 추가할 수 있습니다. `zip`은 사이트 전체에서 허용했어도 회원에게는 받지 않습니다 |
+
+관리자의 첨부와 같은 악성프로그램 검사, 매크로 확인, 형식 판정을 거칩니다. 검사기가 응답하지 않으면 저장하지 않습니다. 업로드 횟수는 이미지와 합산합니다. **다음은 확인하지 않습니다.**
+
+- HWP·HWPX 문서에 있는 스크립트와, 문서 안의 링크
+- 문서의 내용에 있는 개인정보. 저장할 때의 노출 경고와 매일 밤의 점검도 문서의 내용은 읽지 않습니다.
+- 불법촬영물 등의 해시 대조. 이미지에만 적용합니다. 문서를 신고로 삭제할 때는 기능의 삭제 처리에서 `StoredFiles.unlinkAll(owner)`를 호출해야 파일이 함께 삭제됩니다.
+
+```java
+// 글을 저장하는 트랜잭션 안에서, 이 회원이 이 글을 수정해도 되는지 확인한 뒤.
+// 이미 첨부되어 있던 문서는 다른 구성원이 올린 것이어도 유지하고, 새로 첨부하는 것만 본인이 올린 파일인지 확인한다
+Set<String> attached = files.links(owner, "document")
+        .stream()
+        .map(link -> link.file().id())
+        .collect(Collectors.toSet());
+uploads.requireLinkable(member, request.fileIds()
+        .stream()
+        .filter(id -> !attached.contains(id))
+        .toList());
+files.link(owner, "document", request.fileIds());
+```
+
+업로드한 문서는 비공개 임시 파일이고, 글에 첨부하지 않으면 24시간 뒤 삭제됩니다. 누구나 열람하는 글은 `files.publicDocuments(owner, "document")`로, 회원만 열람하는 글은 접근 권한을 확인한 뒤 `files.signedDocuments(owner, "document")`로 내보냅니다. 문서는 브라우저에서 열리지 않고 항상 내려받게 되며, 검색 결과에 나오지 않도록 `X-Robots-Tag: noindex`를 붙입니다.
+
+```tsx
+const [documents, setDocuments] = useState<MemberDocument[]>([]);
+
+<MemberDocumentUpload label={t('site.club.post.documents')} value={documents} onChange={setDocuments} />;
+
+// 저장할 때
+await api.post(url, { fileIds: documents.map((document) => document.fileId) });
+```
+
+글을 읽는 화면에서는 첨부 목록 앞에 `<MemberDocumentCaution />`을 두어 회원이 올린 파일임을 알립니다.
+
+### 단체의 용량으로 집계하기
+
+기본은 올린 회원의 용량(`kasl.member.upload.quota`)으로 집계합니다. 여러 회원이 함께 관리하는 단체의 용량으로 집계하려면 `MemberUploadQuotas` 빈을 등록하고, 화면에서 범위를 지정합니다(`<MemberDocumentUpload scope={`club:${club.id}`} …/>`). 이미지 업로드 API와 사용량 조회도 같은 `scope`를 받습니다.
+
+```java
+@Bean
+MemberUploadQuotas clubUploadQuotas(ClubMembers clubMembers) {
+    return (member, scope) -> scope.type().equals("club") && clubMembers.isManager(scope.id(), member.id())
+            ? Optional.of(new MemberUploadAllowance(scope, DataSize.ofGigabytes(1)))
+            : Optional.empty();
+}
+```
+
+- **범위의 번호는 회원이 보낸 값입니다.** 그 단체에 업로드할 수 있는 회원인지 반드시 확인합니다. 확인하지 않으면 아무 회원이나 다른 단체의 용량을 채울 수 있습니다. 빈 값을 반환하면 403입니다.
+- 구성원이 아닌 회원이 그 범위로 업로드하면 403인지 확인하는 테스트를 작성합니다. KASL은 이 확인이 빠진 것을 찾지 못합니다.
+- 회원이 탈퇴하면 단체의 용량으로 집계한 파일은 회원과의 연결만 끊기고, 파일이 삭제될 때까지 단체의 사용량에 남습니다.

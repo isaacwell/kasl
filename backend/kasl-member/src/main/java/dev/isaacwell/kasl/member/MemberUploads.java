@@ -3,7 +3,9 @@ package dev.isaacwell.kasl.member;
 import dev.isaacwell.kasl.audit.AuditEntry;
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.core.InvalidInputException;
+import dev.isaacwell.kasl.core.ForbiddenException;
 import dev.isaacwell.kasl.core.NotFoundException;
+import dev.isaacwell.kasl.files.DocumentType;
 import dev.isaacwell.kasl.files.FileKind;
 import dev.isaacwell.kasl.files.FileUploads;
 import dev.isaacwell.kasl.files.FileVariant;
@@ -29,16 +31,20 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 회원 업로드: 회원이 이미지를 올리고, 회원당 총 용량을 센다.
+ * 회원 업로드: 회원이 이미지와 문서를 올리고, 회원이나 단체의 총 용량을 센다.
  *
  * <ul>
- * <li>이미지만 받는다. 관리자의 올리기와 같은 경로({@link FileUploads#uploadImage})를 지나므로 악성프로그램 검사, 원본 한도, imaging 변환이 그대로 적용된다.
+ * <li>문서는 따로 켠 사이트에서만 받는다({@code kasl.member.upload.documents}). 이미지는 관리자의 올리기와 같은 경로({@link FileUploads#uploadImage})를
+ * 지나므로 악성프로그램 검사, 원본 한도, imaging 변환이 그대로 적용된다.
  * <li>파일 하나의 한도({@code kasl.member.upload.image-max-size})와 회원당 총 용량({@code quota})을 넘으면 받지 않는다.
+ * <li>용량은 회원 본인에게 집계한다. 단체의 용량으로 집계하려면 {@link MemberUploadScope}를 지정하고, 올려도 되는지와 한도는 사이트의 {@link MemberUploadQuotas}가
+ * 정한다.
  * <li>회원별·IP별 횟수 제한({@code rate})을 넘거나 같은 회원의 올리기가 처리 중이면 429다. 거부된 올리기도 센다.
  * <li>올린 파일은 임시 상태다. 기능이 글에 붙이지 않으면 24시간 뒤에 지워지고 사용량에서 빠진다.
  * <li>회원이 글에 붙이려는 파일은 {@link #requireLinkable}로 "이 회원이 올린 파일인지" 확인한 뒤 {@link StoredFiles#link}에 넘긴다.
@@ -71,12 +77,16 @@ public class MemberUploads {
 
     private final List<RateLimitPolicy> ipPolicies;
 
+    private final @Nullable MemberUploadQuotas quotas;
+
     /** 올리기를 처리 중인 회원 id. 앱 하나 안에서 회원 한 명의 동시 처리를 1건으로 묶는다. */
     private final Set<Long> running = ConcurrentHashMap.newKeySet();
 
     MemberUploads(FileUploads uploads, StoredFileOperations files, ImageSlots slots, JdbcClient jdbcClient,
             AuditLog auditLog,
-            TransactionTemplate transaction, Clock clock, MemberProperties.Upload settings, RateLimiter rateLimiter) {
+            TransactionTemplate transaction, Clock clock, MemberProperties.Upload settings, RateLimiter rateLimiter,
+            @Nullable MemberUploadQuotas quotas) {
+        this.quotas = quotas;
         this.uploads = uploads;
         this.files = files;
         this.slots = slots;
@@ -113,6 +123,35 @@ public class MemberUploads {
     }
 
     /**
+     * 그 범위의 사용량과 한도.
+     *
+     * @throws ForbiddenException
+     *             이 회원이 올릴 수 없는 범위일 때
+     */
+    public MemberUploadUsage usage(MemberPrincipal member, MemberUploadScope scope) {
+        if (scope.isOwn()) {
+            return usage(member.id());
+        }
+        Account account = account(member, scope);
+        return new MemberUploadUsage(settings.enabled(), account.usedBytes(), account.quotaBytes(), settings
+                .imageMaxSize()
+                .toBytes(), settings.slots());
+    }
+
+    /** 이 사이트가 받는 회원 문서의 형식과 크기. 회원의 문서 올리기를 켜지 않았으면 빈 값이다. */
+    public Optional<DocumentLimits> documentLimits() {
+        MemberProperties.UploadDocuments documents = settings.documents();
+        return settings.enabled() && documents.enabled()
+                ? Optional.of(new DocumentLimits(documents.maxSize()
+                        .toBytes(),
+                        documents.types()
+                                .stream()
+                                .map(DocumentType::extension)
+                                .toList()))
+                : Optional.empty();
+    }
+
+    /**
      * 이미지를 올린다.
      *
      * @param member
@@ -138,9 +177,21 @@ public class MemberUploads {
      */
     public StoredFile uploadImage(MemberPrincipal member, ClientAddress client, FileUploads.Upload upload, String slot,
             @Nullable String defaultAlt) {
-        if (upload.uploadedBy() != null) {
-            throw new IllegalArgumentException("회원의 업로드에는 올린 관리자(uploadedBy)를 지정할 수 없습니다");
-        }
+        return uploadImage(member, client, upload, slot, defaultAlt, MemberUploadScope.own());
+    }
+
+    /**
+     * 이미지를 올리고 용량을 그 범위에 집계한다. 나머지는
+     * {@link #uploadImage(MemberPrincipal, ClientAddress, FileUploads.Upload, String, String)}와 같다.
+     *
+     * @param scope
+     *            용량을 집계할 범위
+     * @throws ForbiddenException
+     *             이 회원이 올릴 수 없는 범위일 때
+     */
+    public StoredFile uploadImage(MemberPrincipal member, ClientAddress client, FileUploads.Upload upload, String slot,
+            @Nullable String defaultAlt, MemberUploadScope scope) {
+        requireMemberUpload(upload);
         long sizeBytes = upload.sizeBytes();
         if (!settings.enabled()) {
             throw new NotFoundException();
@@ -155,15 +206,47 @@ public class MemberUploads {
                 .toBytes()) {
             throw new UploadRejectedException(Reason.OVER_LIMIT);
         }
-        requireWithinRate(member, client);
-        if (!running.add(member.id())) {
-            // 같은 회원의 올리기가 아직 처리 중이다. 한 계정이 imaging의 줄을 채우지 못하게 한다.
-            throw new RateLimitExceededException(new RateLimitResult(false, 1, 1, Duration.ofSeconds(5)));
+        return store(member, client, scope, sizeBytes, slot, () -> uploads.uploadImage(upload, slot, defaultAlt));
+    }
+
+    /**
+     * 문서를 올린다. 받는 형식과 크기는 {@code kasl.member.upload.documents}가 정하고, 악성프로그램 검사와 형식 판정은 관리자의 첨부와 같다. 올린 문서는 임시 상태이고
+     * 비공개다: 공개하는 글에 연결한 뒤에만 공개된다.
+     *
+     * @param member
+     *            올리는 회원
+     * @param client
+     *            요청을 보낸 방문자의 주소(IP별 횟수 제한)
+     * @param upload
+     *            올린 파일. 올린 관리자는 비어 있어야 한다
+     * @param scope
+     *            용량을 집계할 범위. 회원 본인이면 {@link MemberUploadScope#own()}
+     * @return 저장한 파일(임시 상태)
+     * @throws NotFoundException
+     *             회원의 문서 올리기를 켜지 않은 사이트일 때
+     * @throws ForbiddenException
+     *             이 회원이 올릴 수 없는 범위일 때
+     * @throws UploadRejectedException
+     *             형식이나 크기가 맞지 않거나 검사가 거부했을 때
+     * @throws MemberUploadQuotaException
+     *             총 용량을 넘을 때
+     * @throws RateLimitExceededException
+     *             횟수 제한을 넘었거나 같은 회원의 올리기가 처리 중일 때
+     */
+    public StoredFile uploadDocument(MemberPrincipal member, ClientAddress client, FileUploads.Upload upload,
+            MemberUploadScope scope) {
+        requireMemberUpload(upload);
+        if (documentLimits().isEmpty()) {
+            throw new NotFoundException();
         }
-        try {
-            return store(member, upload, sizeBytes, slot, defaultAlt);
-        } finally {
-            running.remove(member.id());
+        MemberProperties.UploadDocuments documents = settings.documents();
+        return store(member, client, scope, Math.min(upload.sizeBytes(), documents.maxSize()
+                .toBytes()), null, () -> uploads.uploadDocument(upload, documents.types(), documents.maxSize()));
+    }
+
+    private static void requireMemberUpload(FileUploads.Upload upload) {
+        if (upload.uploadedBy() != null) {
+            throw new IllegalArgumentException("회원의 업로드에는 올린 관리자(uploadedBy)를 지정할 수 없습니다");
         }
     }
 
@@ -195,34 +278,58 @@ public class MemberUploads {
         return current;
     }
 
-    private StoredFile store(MemberPrincipal member, FileUploads.Upload upload, long sizeBytes, String slot,
-            @Nullable String defaultAlt) {
-        long quota = settings.quota()
-                .toBytes();
-        long usedBefore = usedBytes(member.id());
-        // 이미 한도에 닿았으면 검사와 변환을 돌리기 전에 거절한다.
-        if (usedBefore + sizeBytes > quota) {
-            throw new MemberUploadQuotaException(usedBefore, quota);
+    private StoredFile store(MemberPrincipal member, ClientAddress client, MemberUploadScope scope, long sizeBytes,
+            @Nullable String slot, Supplier<StoredFile> storing) {
+        requireWithinRate(member, client);
+        Account account = account(member, scope);
+        if (!running.add(member.id())) {
+            // 같은 회원의 올리기가 아직 처리 중이다. 한 계정이 imaging의 줄을 채우지 못하게 한다.
+            throw new RateLimitExceededException(new RateLimitResult(false, 1, 1, Duration.ofSeconds(5)));
         }
-        StoredFile stored = uploads.uploadImage(upload, slot, defaultAlt);
+        try {
+            return store(member, account, sizeBytes, slot, storing);
+        } finally {
+            running.remove(member.id());
+        }
+    }
+
+    private StoredFile store(MemberPrincipal member, Account account, long sizeBytes, @Nullable String slot,
+            Supplier<StoredFile> storing) {
+        long quota = account.quotaBytes();
+        // 이미 한도에 닿았으면 검사와 변환을 돌리기 전에 거절한다.
+        if (account.usedBytes() + sizeBytes > quota) {
+            throw new MemberUploadQuotaException(account.usedBytes(), quota);
+        }
+        StoredFile stored = storing.get();
         long storedBytes = stored.sizeBytes() + files.variants(stored.id())
                 .stream()
                 .mapToLong(FileVariant::sizeBytes)
                 .sum();
         Long exceededAt = transaction.execute(status -> {
-            // 같은 회원의 올리기를 한 줄로 세운다: 동시에 올려 한도를 넘기지 못한다.
-            repository.lockMember(member.id());
-            long used = usedBytes(member.id());
+            // 같은 회원이나 단체의 올리기를 한 줄로 세운다: 동시에 올려 한도를 넘기지 못한다.
+            if (account.key() == null) {
+                repository.lockMember(member.id());
+            } else {
+                repository.lockAccount(account.key());
+            }
+            long used = usedBytes(member.id(), account.key());
             if (used + storedBytes > quota) {
                 return used;
             }
-            repository.insert(member.id(), stored.id(), storedBytes, clock.instant());
-            auditLog.record(AuditEntry.builder(MemberAuditAction.UPLOAD)
+            repository.insert(member.id(), account.key(), stored.kind(), stored.id(), storedBytes, clock.instant());
+            AuditEntry.Builder entry = AuditEntry.builder(MemberAuditAction.UPLOAD)
                     .target("file", stored.id())
                     .subjectRef(MemberFeature.subjectRef(member.id()))
-                    .detail("sizeBytes", storedBytes)
-                    .detail("slot", slot)
-                    .build());
+                    .detail("sizeBytes", storedBytes);
+            if (slot != null) {
+                entry.detail("slot", slot);
+            } else {
+                entry.detail("contentType", stored.contentType());
+            }
+            if (account.key() != null) {
+                entry.detail("account", account.key());
+            }
+            auditLog.record(entry.build());
             return null;
         });
         if (exceededAt != null) {
@@ -230,6 +337,60 @@ public class MemberUploads {
             throw new MemberUploadQuotaException(exceededAt, quota);
         }
         return stored;
+    }
+
+    /** 이 요청의 용량을 집계할 대상. 올릴 수 없는 범위면 거부한다. */
+    private Account account(MemberPrincipal member, MemberUploadScope scope) {
+        if (scope.isOwn()) {
+            return new Account(null, usedBytes(member.id()), settings.quota()
+                    .toBytes());
+        }
+        MemberUploadAllowance allowance = quotas == null
+                ? null
+                : quotas.allowance(member, scope)
+                        .orElse(null);
+        if (allowance == null) {
+            throw new ForbiddenException();
+        }
+        String key = allowance.account()
+                .value();
+        return new Account(key, repository.usedBytes(key), allowance.quota()
+                .toBytes());
+    }
+
+    private long usedBytes(long memberId, @Nullable String account) {
+        return account == null ? usedBytes(memberId) : repository.usedBytes(account);
+    }
+
+    /**
+     * 용량의 집계 대상.
+     *
+     * @param key
+     *            범위의 값. 회원 본인이면 {@code null}
+     * @param usedBytes
+     *            지금 사용량
+     * @param quotaBytes
+     *            한도
+     */
+    private record Account(@Nullable String key, long usedBytes, long quotaBytes) {
+    }
+
+    /**
+     * 회원이 올릴 수 있는 문서.
+     *
+     * @param maxFileBytes
+     *            문서 하나의 한도
+     * @param types
+     *            받는 형식의 확장자(소문자, 점 없음)
+     */
+    public record DocumentLimits(long maxFileBytes, List<String> types) {
+
+        /**
+         * 목록을 바꿀 수 없게 복사한다.
+         */
+        public DocumentLimits {
+            types = List.copyOf(types);
+        }
     }
 
     /**

@@ -110,6 +110,12 @@ public class PolicyTemplates {
     /** 회원 업로드를 켰는지(회원 모듈). 켰으면 {@code on}. */
     public static final String MEMBER_UPLOAD = "member.upload";
 
+    /**
+     * 회원의 문서 업로드를 활성화했는지(회원 모듈). 활성화했으면 {@code on}이고, {@link #MEMBER_UPLOAD}도 함께 있다. 처리방침의 업로드 항목은 이미지와 문서에 공통이라 이용약관만
+     * 읽는다.
+     */
+    public static final String MEMBER_UPLOAD_DOCUMENTS = "member.upload-documents";
+
     /** 초대 가입의 초대 기한(회원 모듈). 가입 방식이 {@code invite}일 때만 있다. 초대받는 사람의 이메일은 가입하거나 기한이 지나면 지운다. */
     static final String MEMBER_INVITE_RETENTION = "member.invite-retention";
 
@@ -386,7 +392,7 @@ public class PolicyTemplates {
      * 이용약관의 내용과 이어지는 사실. 바뀌면 이용약관에 "갱신 필요"가 뜬다. 그 밖의 사실(폼, 기록 보관, 관리자 설정 등)은 약관과 상관없다.
      */
     public static final Set<String> TERMS_FACTS = Set.of(MEMBER_SIGNUP_MODE, MEMBER_UNDER_14,
-            MEMBER_APPROVAL_RETENTION, MEMBER_DORMANT_PURGE, MEMBER_UPLOAD, COMMENT_MEMBER,
+            MEMBER_APPROVAL_RETENTION, MEMBER_DORMANT_PURGE, MEMBER_UPLOAD, MEMBER_UPLOAD_DOCUMENTS, COMMENT_MEMBER,
             RetentionChoices.FACT_BACKUP_DAYS, PolicyContacts.FACT_PROCESSOR_NAME, PolicyContacts.FACT_SITE_NAME,
             PolicyContacts.FACT_OFFICER, PolicyContacts.FACT_OFFICER_CONTACT, PolicyContacts.FACT_OFFICER_DEPARTMENT,
             wordingFact(PolicyKind.TERMS), REPORT_TARGETS, COMMENT_GUEST,

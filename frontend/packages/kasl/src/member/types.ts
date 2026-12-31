@@ -132,8 +132,11 @@ export type MemberEditorSettings = Schemas['MemberEditorSettings'];
 /** 자기가 올린 이미지를 편집기에 보일 임시 주소 */
 export type MemberImageSource = Schemas['MemberImageSource'];
 
-/** 회원 업로드의 사용량 (`GET /api/member/uploads/usage`). 꺼 둔 사이트는 `enabled`가 거짓이다. `slots`는 회원에게 연 이미지 슬롯 */
-export type MemberUploadUsage = Schemas['MemberUploadUsage'];
+/** 회원 업로드의 사용량 (`GET /api/member/uploads/usage`). 꺼 둔 사이트는 `enabled`가 거짓이다. `slots`는 회원에게 연 이미지 슬롯, `documents`는 받는 문서의 형식과 크기(받지 않으면 null) */
+export type MemberUploadUsage = Schemas['MemberUploadStatus'];
+
+/** 회원이 올린 문서 (`POST /api/member/uploads/documents`) */
+export type MemberUploadedDocument = Schemas['MemberUploadedDocument'];
 
 /** 회원이 올린 이미지 (`POST /api/member/uploads/images`) */
 export type MemberUploadedImage = Schemas['MemberUploadedImage'];

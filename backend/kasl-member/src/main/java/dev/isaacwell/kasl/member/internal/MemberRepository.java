@@ -776,11 +776,15 @@ public class MemberRepository {
     }
 
     /**
-     * 회원 행을 지운다. 회원을 참조하는 행은 외래 키가 함께 지우거나 참조를 비운다.
+     * 회원 행을 지운다. 회원을 참조하는 행은 외래 키가 함께 지우거나 참조를 비운다. 단체의 용량으로 집계한 업로드는 회원과의 연결만 먼저 끊는다: 파일이 그 단체의 글에 남아 있는 동안 사용량에서 빠지지
+     * 않게 한다.
      *
      * @return 지웠으면 참
      */
     public boolean delete(long id) {
+        jdbcClient.sql("UPDATE kasl.member_upload SET member_id = NULL WHERE member_id = :id AND account IS NOT NULL")
+                .param("id", id)
+                .update();
         return jdbcClient.sql("DELETE FROM kasl.member WHERE id = :id")
                 .param("id", id)
                 .update() == 1;

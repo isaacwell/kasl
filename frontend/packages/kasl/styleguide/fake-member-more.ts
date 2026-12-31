@@ -768,7 +768,9 @@ export function routeMemberMore(
         quotaBytes: state.upload?.quotaBytes ?? 0,
         maxFileBytes: state.upload?.maxFileBytes ?? 0,
         slots: state.upload === null ? [] : ['content'],
-      } satisfies Api['MemberUploadUsage'],
+        // 문서 업로드를 켜지 않은 사이트
+        documents: null,
+      } satisfies Api['MemberUploadStatus'],
     };
   }
   if (key === 'GET /api/member/editor') {

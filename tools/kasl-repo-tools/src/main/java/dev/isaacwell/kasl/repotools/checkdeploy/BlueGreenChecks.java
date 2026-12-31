@@ -365,35 +365,37 @@ final class BlueGreenChecks {
         }
     }
 
-    /** 이전 앱이 보내던 응답은 전환하고 이전 앱을 중지해도 끝까지 받는다. 새 요청은 새 앱이 받고, 표시 파일을 삭제하면 blue로 돌아간다. */
+    /**
+     * 이전 앱이 보내던 응답은 전환한 뒤에도 끝까지 받고, 새 요청은 새 앱이 받는다. 이전 앱은 응답이 끝난 뒤에 중지한다. 앱이 응답을 모두 기록하고 종료해도 방문자가 느리면 커널의 송신 버퍼에 남은
+     * 내용이 컨테이너의 네트워크와 함께 사라지므로, 전환 직후에 중지하면 응답이 멈출 수 있다. 배포가 전환한 뒤 기다렸다가 중지하는 이유다.
+     */
     private void inProgress(BoxPath lab, String domain, String target) {
         switchTo(lab, "blue");
         c.podman("exec", "--detach", PREFIX + "-client", "sh", "-c",
-                "curl --silent --output /dev/null --limit-rate 8M --max-time 60 --write-out '%{http_code} %{size_download} end'"
-                        + " --header 'Host: " + domain + "' " + target + "/slow >/tmp/slow")
+                "curl --silent --output /tmp/slow-body --limit-rate 8M --max-time 60"
+                        + " --write-out '%{http_code} %{size_download} end' --header 'Host: " + domain + "' " + target
+                        + "/slow >/tmp/slow")
                 .quiet()
                 .run();
-        sleep(Duration.ofSeconds(1));
-        switchTo(lab, "green");
+        String receiving = client(
+                "for i in $(seq 1 50); do [ -s /tmp/slow-body ] && echo yes && break; sleep 0.2; done");
+        String wrong = switchTo(lab, "green");
         String next = client("curl --silent --max-time 3 --header 'Host: " + domain + "' " + target + "/");
         String before = client("cat /tmp/slow");
+        String slow = client(
+                "for i in $(seq 1 130); do grep -q end /tmp/slow && break; sleep 0.5; done; cat /tmp/slow");
         c.podman("stop", "--time", "30", PREFIX + "-blue")
                 .quiet()
                 .run();
-        String slow = "";
-        for (int tries = 0; tries < 40; tries++) {
-            slow = client("cat /tmp/slow");
-            if (slow.endsWith("end")) {
-                break;
-            }
-            sleep(Duration.ofMillis(500));
-        }
-        if (!before.isEmpty()) {
-            c.fail("진행 중인 요청의 실험이 전환보다 먼저 끝났습니다(확인하지 못함): " + before);
-        } else if (!next.contains("app green") || !slow.equals("200 " + SLOW_BYTES + " end")) {
-            c.fail("전환한 뒤 새 요청이 새 앱에 닿지 않거나 이전 앱의 응답이 끊겼습니다: " + next + " / " + slow);
+        String after = client("curl --silent --max-time 3 --header 'Host: " + domain + "' " + target + "/");
+        if (!receiving.equals("yes") || !before.isEmpty()) {
+            c.fail("응답을 받는 동안 전환하지 못해 확인하지 못했습니다: 받기 시작 '" + receiving + "', 전환 전에 끝난 응답 '" + before + "'");
+        } else if (!wrong.isEmpty() || !next.contains("app green") || !after.contains("app green")) {
+            c.fail("전환한 뒤 새 요청이 새 앱에 닿지 않습니다: " + next + " / 이전 앱을 중지한 뒤: " + after + wrong);
+        } else if (!slow.equals("200 " + SLOW_BYTES + " end")) {
+            c.fail("전환한 뒤 이전 앱의 응답이 끊겼습니다: " + slow);
         } else {
-            c.say("진행 중인 응답: 전환하고 이전 앱을 중지해도 끝까지 받고, 새 요청은 새 앱이 받습니다");
+            c.say("진행 중인 응답: 전환해도 이전 앱의 응답을 끝까지 받고, 새 요청은 이전 앱을 중지한 뒤에도 새 앱이 받습니다");
         }
     }
 

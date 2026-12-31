@@ -552,7 +552,7 @@ function Detail({ member, extensions, reload }: DetailProps) {
       return t(`kasl.members.${kind}.done`, { name });
     };
     // 목록으로 가는 조치만 알림으로, 이 화면에 머무는 조치는 조치 버튼 아래에 결과를 보인다
-    if (kind === 'reject' || kind === 'withdraw') run(act, true);
+    if (kind === 'reject' || kind === 'withdraw') run(act, { keepOnNavigate: true });
     else runAt(status, act);
   };
 

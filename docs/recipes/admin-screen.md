@@ -68,7 +68,7 @@ export default defineFeatureAdmin({
 | 권한에 따른 버튼 | `useCan('notice:CREATE')`, `useCan('notice:DELETE')`. 버튼을 감추는 데만 사용합니다. 판단은 서버가 합니다 |
 | 휴지통으로 | `MoveToTrashDialog`로 묻고 `api.remove(id)` → 목록 쿼리 무효화(`queryClient.invalidateQueries({ queryKey: [NOTICES_URL] })`) → `notify(…)`. 실패는 `useShowFailure()`의 `showFailure(error)`로 표시합니다(아래 "처리하지 못했을 때") |
 | 초점 | 줄이 사라져 누른 버튼이 없어지면 표 제목으로 옮깁니다: `const [captionRef, focusList] = useRemovedRowFocus<HTMLTableCaptionElement>(ADMIN_MAIN_ID)`를 두고 `DataTable captionRef={captionRef}`(순서 목록은 `ReorderList listRef`), 목록을 다시 불러온 뒤 대화상자를 닫는 자리에서 `focusList()`. 마지막 줄이 사라져 빈 상태가 표시되면 본문으로 갑니다. 마지막 페이지가 비면 앞 페이지로 갑니다 |
-| 불러오는 중·실패 | `LoadingState`, `ErrorState onRetry` |
+| 불러오는 중·실패 | `LoadingState`, `ErrorState onRetry`. 조회가 여럿이면 `WhenSettled`(아래 "조회가 여럿인 화면") |
 
 정렬 목록형의 목록은 쪽을 나누지 않고 `ReorderList`와 `useReorderSave({ items, getId, save: api.reorder, onSettled })`를 사용합니다: 옮기는 즉시 저장하고, 끝나면 서버의 순서로 맞춥니다. `UPDATE` 권한이 없으면 옮기는 버튼 없이 같은 목록만 표시됩니다(예시: `ExampleOrderedAdminListPage.tsx`).
 
@@ -126,6 +126,7 @@ const editKey = (id: number) => [...apiKey(noticeUrl(id)), "edit"] as const;
 - `help`는 입력란 아래에 항상 표시됩니다(필수 안내, 형식, 한도).
 - 글을 작성하는 입력란에는 무엇을 입력하는지와 예를 적고, 이메일이나 공개 화면으로 나가는 글이면 그 사실도 안내합니다.
 - 사유 입력란은 공용 도움말에 화면의 예를 붙입니다(`ReasonDialog`의 `reasonExample`, 직접 그린 입력란은 `useReasonHelp()`).
+- 입력한 사유가 회원이나 신청자에게 그대로 표시되면 `reasonVisibility="recipient"`, 내부 기록에만 남으면 `reasonVisibility="internal"`을 지정합니다(`useReasonHelp()`는 두 번째 인자). 공용 도움말이 그 사실과 다른 사람의 개인정보에 대한 주의를 함께 안내합니다. 지정하지 않으면 감사 로그에 남는다고만 안내합니다. 안내 문구만 정하는 속성이므로 사유를 표시하거나 숨기는 처리는 서버와 화면에서 합니다.
 - 길거나 가끔만 필요한 설명은 `moreHelp`에 작성합니다: 라벨 옆 (?) 버튼을 누르면 라벨 줄 바로 아래, 입력란 앞에 펼쳐집니다.
 - 도움말이 법에서 온 요구("~해야 합니다")를 말하면 `basis={{ law, article, summary, href }}`로 도움말 끝에 "관련 법령" 버튼을 두고 누르면 그 줄 바로 아래에 펼칩니다(국가법령정보센터 주소, 원문으로 확인한 조항만).
 - 툴팁은 사용하지 않습니다.
@@ -178,7 +179,7 @@ const editKey = (id: number) => [...apiKey(noticeUrl(id)), "edit"] as const;
 #### 저장 버튼
 
 - `SaveBar saving canSave cancelTo status`.
-- 둘째 버튼의 글은 부품이 정합니다: 기본 "목록으로", 목록이 없는 단일 페이지는 `back="dashboard"`("대시보드로"). 저장한 뒤에도 남는 버튼이라 "취소"로 표기하지 않습니다.
+- 둘째 버튼의 글은 부품이 정합니다: 기본 "목록으로", 상세 화면에서 연 폼은 `cancelTo`에 그 상세 화면의 주소와 함께 `back="detail"`("상세 화면으로"), 목록이 없는 단일 페이지는 `back="dashboard"`("대시보드로"). 저장한 뒤에도 남는 버튼이라 "취소"로 표기하지 않습니다.
 - 미리보기 링크와 [휴지통으로]는 `SaveBar`의 자식으로 둡니다.
 - `status`는 `useActionStatus()`의 `state`입니다: 입력이 변경되면 `markDirty()`, 저장을 시작하면 `start()`, 성공하면 `succeed()`.
 - 저장하지 못한 이유는 같은 상태 줄을 받은 `useSaveFailure({ status, … })`가 표시합니다.
@@ -206,7 +207,7 @@ const editKey = (id: number) => [...apiKey(noticeUrl(id)), "edit"] as const;
 입력란이나 안내 상자가 이유를 알리는 실패에도 상태 줄에 "저장하지 못했습니다"가 표시됩니다. 본문을 읽지 못해(`body.current.read()`가 `null`) 저장을 그만둘 때는 `status.failAtField()`를 호출합니다.
 
 - 수정 요청에는 화면이 읽은 `version`을 싣습니다. 저장에 성공하면 응답을 `queryClient.setQueryData(editKey(id), saved)`로 화면의 글로 삼습니다(새 `version`이 여기서 옵니다).
-- [최신 내용 다시 불러오기]는 `const reloadLatest = useReloadLatest()`의 `reloadLatest(post, () => { /* 폼의 key를 바꾼다 */ })`로 합니다. 최신 내용을 받은 뒤에만 폼을 새로 만들고 초점을 본문으로 옮깁니다. 받지 못하면 폼을 그대로 두고 이유를 알립니다. `refetch()`는 실패해도 던지지 않으므로 직접 호출하고 폼을 새로 만들면 입력한 내용을 잃습니다.
+- [최신 내용 다시 불러오기]는 `const reloadLatest = useReloadLatest()`의 `reloadLatest(post, () => { /* 폼의 key를 바꾼다 */ })`로 합니다. 최신 내용을 받아 화면에 반영한 뒤에만 폼을 새로 만들고 초점을 본문으로 옮깁니다. 폼의 값을 직접 채우는 화면은 함수가 인자로 받는 조회 결과의 `data`를 사용합니다(아래 "입력 대화상자"). 그 함수가 이미 읽어 둔 화면의 값은 이전 버전입니다. 받지 못하면 폼을 그대로 두고 이유를 알립니다. `refetch()`는 실패해도 던지지 않으므로 직접 호출하고 폼을 새로 만들면 입력한 내용을 잃습니다.
 - 저장하면 폼을 새로 채우려고 버전을 바로 폼의 `key`로 사용하지 않습니다. 같은 화면의 다른 처리, 409 뒤의 다시 받기, 창으로 돌아올 때의 다시 받기가 모두 작성하던 글을 초기화합니다. 아래 "저장 버튼이 여럿인 상세 화면"처럼 `useHeldForms`를 사용합니다.
 - 입력란이 있는 화면은 조회의 `isError`만 확인하고 화면을 전환하지 않습니다. `isLoadFailed(post)`(`@isaacwell/kasl/api`)일 때만 `ErrorState`로 전환합니다: 받은 내용이 없거나, 글이 없어졌거나 열람 권한이 없다고 서버가 답했을 때입니다. 창으로 돌아올 때 뒤에서 다시 받다가 실패해도 `isError`가 되므로, 그것만 보면 작성하던 글이 사라집니다.
 - `description-required`와 `conflict`는 다른 일입니다. 앞의 것에 "다시 불러오기"를 안내하지 않습니다.
@@ -270,7 +271,7 @@ return (
 | ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 되돌릴 수 없는 일의 마지막 확인                       | `ConfirmDialog`. 되돌릴 수 없으면 `danger`를 붙입니다                                                                                                                                                                                                                                                                 |
 | 확인하면서 사유를 받아야 하는 일(권한 변경, 다운로드) | `ReasonDialog`                                                                                                                                                                                                                                                                                                        |
-| 목록의 행이나 떨어진 버튼에서 여는 짧은 입력          | `AdminDialog`와 그 안의 폼. 입력한 내용이 있으면 닫기 전에 묻도록 `useCloseGuard(busy, onClose)`의 값을 `closeGuard`에 주고, `onClose`와 [취소]에는 그 값의 `close`를 지정합니다. 입력란이 있는데 누락되면 린트(`kasl/dialog-close-guard`)가 실패합니다. 대화상자는 열려 있는 동안만 그립니다(`{open && <EditDialog … />}`) |
+| 목록의 행이나 떨어진 버튼에서 여는 짧은 입력          | `FormDialog`(아래 "입력 대화상자"). 버튼 구성이 다르면 `AdminDialog`와 그 안의 폼으로 만듭니다. 이때는 입력한 내용이 있으면 닫기 전에 묻도록 `useCloseGuard(busy, onClose)`의 값을 `closeGuard`에 주고, `onClose`와 [취소]에는 그 값의 `close`를 지정합니다. 입력란이 있는데 누락되면 린트(`kasl/dialog-close-guard`)가 실패합니다. 대화상자는 열려 있는 동안만 그립니다(`{open && <EditDialog … />}`) |
 | 원문이나 기록을 보며 작성하는 폼                          | 대화상자로 만들지 않습니다. 그 자리에 펼친다면 열 때 첫 입력란으로, 닫을 때 연 버튼으로 초점을 옮깁니다. [취소]나 다른 폼으로 전환하는 버튼은 `useCloseGuard`의 `close`를 호출하고 `CloseGuardConfirm`을 함께 그려, 입력한 내용이 있으면 먼저 묻습니다(`AdminForm`의 `onEdit`에 `edited`를 지정합니다)                            |
 
 찾아서 선택하기, 목록 화면의 등록 폼, 탭으로 나눌 화면의 기준은 [components.md](components.md) "대화상자, 별도 화면, 탭 가운데 고르기"에 있습니다.
@@ -290,6 +291,105 @@ return (
 | 저장 전에 폼 안의 항목을 뺌                                 | 다음 항목, 없으면 앞 항목, 그것도 없으면 [추가] 버튼이나 찾는 입력란 | `useRemovedItemFocus()`의 `listRef`·`fallbackRef`·`focusNext(index)`                                 |
 | 처리한 결과가 다른 구역에 보임                              | 그 구역의 제목                                                   | `useHeadingFocus()`                                                                                  |
 | 화면의 구성이 변경되어 가까운 자리가 없음                     | 화면 제목(`main h1`)                                             | `useFocusAfterRender()`. 제목처럼 스스로 초점을 받지 못하는 요소에는 `tabIndex={-1}`을 자동으로 줍니다 |
+
+### 입력 대화상자
+
+입력란이 대여섯 개 안쪽인 등록·수정·처리는 `FormDialog`와 `useManageAction`으로 만듭니다. `FormDialog`는 첫 입력란의 초점, 닫기 전의 확인, 처리 중의 닫기 방지, 409 안내를 맡고, `useManageAction`은 중복 실행 방지와 결과 알림을 맡습니다.
+
+```tsx
+function CoursesPage() {
+  const courses = useQuery({ queryKey: apiKey(COURSES_URL), queryFn: listCourses });
+  const reloadLatest = useReloadLatest();
+  // 연 때의 내용. 뒤에서 목록을 다시 받아도 입력 중인 폼의 버전은 변경하지 않는다
+  const [opened, setOpened] = useState<Course | null>(null);
+  const find = (rows: readonly Course[] | undefined) =>
+    rows?.find((course) => course.id === opened?.id) ?? null;
+  const stale = opened !== null && find(courses.data)?.version !== opened.version;
+  // … 목록과 [수정] 버튼: onClick={() => setOpened(course)}
+  return opened === null ? null : (
+    <CourseDialog
+      key={opened.version}
+      course={opened}
+      onReload={
+        stale
+          ? () => reloadLatest(courses, ({ data }) => setOpened(find(data)))
+          : undefined
+      }
+      onConflict={async () => {
+        const { data } = await courses.refetch();
+        return find(data)?.version === opened.version ? 'reloaded' : 'kept';
+      }}
+      onSaved={async () => {
+        setOpened(null);
+        await courses.refetch();
+      }}
+      onClose={() => setOpened(null)}
+    />
+  );
+}
+
+function CourseDialog({ course, onReload, onConflict, onSaved, onClose }: CourseDialogProps) {
+  const t = useSiteT();
+  const { busy, run } = useManageAction({ onConflict });
+  const form = useForm({
+    initialValues: { name: course.name },
+    validate: ({ name }) => (name.trim() === '' ? { name: t('site.course.name.required') } : {}),
+    onSubmit: ({ name }) => {
+      run(async () => {
+        try {
+          await saveCourse(course.id, { name: name.trim(), version: course.version });
+        } catch (error) {
+          const fields = fieldErrorsFromApi<{ name: string }>(error);
+          if (fields === undefined) throw error;
+          form.showErrors(fields);
+          return null;
+        }
+        await onSaved();
+        return t('site.course.saved');
+      });
+      return undefined;
+    },
+  });
+  return (
+    <FormDialog
+      title={t('site.course.edit')}
+      submitLabel={t('site.course.save')}
+      busy={busy}
+      onReload={onReload}
+      onSubmit={form.handleSubmit}
+      onClose={onClose}
+    >
+      <TextField label={t('site.course.name')} required autoComplete="off" {...form.field('name')} />
+    </FormDialog>
+  );
+}
+```
+
+- 대화상자는 열려 있는 동안만 그립니다. 닫으면 입력한 값이 함께 사라집니다.
+- `run`에 넘긴 함수가 돌려준 글이 성공 알림입니다. `null`이면 알리지 않습니다. 실패는 던지면 열려 있는 대화상자 안에 이유가 표시됩니다. 다른 화면으로 이동하면서 알리면 `run(…, { keepOnNavigate: true })`를 사용합니다.
+- 누른 버튼이 그 자리에 남는 처리는 `run` 대신 `runAt(status, …)`으로 버튼 아래의 `ActionStatus`에 결과를 표시합니다.
+- `onConflict`는 409를 받았을 때 최신 내용을 다시 불러옵니다. 입력한 폼을 그대로 두었으면 `'kept'`를 돌려줍니다. [최신 내용 다시 불러오기]를 누르라는 안내가 표시되므로 `onReload`도 함께 지정합니다.
+- 제출한 뒤 확인 대화상자를 한 번 더 표시하면 그동안 `confirming`을 지정합니다. 두 대화상자가 겹치지 않고, 확인을 취소하면 입력한 그대로 다시 표시됩니다.
+
+### 조회가 여럿인 화면
+
+구역마다 따로 조회하는 화면은 늦게 받은 응답이 위의 구역을 늘려 누르려던 버튼이 밀릴 수 있습니다. 첫 조회의 응답을 모두 받은 뒤 한 번에 표시합니다.
+
+```tsx
+const settled = useFirstLoadsSettled(!course.isPending);
+if (course.isPending) return <WhenSettled settled={false} />;
+return (
+  <WhenSettled settled={settled}>
+    <PageHeader title={…} />
+    <LessonsSection />
+    <StudentsSection />
+  </WhenSettled>
+);
+```
+
+- `useFirstLoadsSettled`는 이 화면이 시작한 조회를 모두 셉니다. 구역마다의 조회를 넘기지 않습니다. 응답이 4초 안에 오지 않으면 받은 것까지 표시합니다.
+- 주소의 번호만 변경되는 상세 화면은 두 번째 인자에 그 번호를 지정합니다(`useFirstLoadsSettled(ready, id)`).
+- 본문은 표시하기 전에도 마운트되어 있습니다. 조회가 하나뿐이면 `LoadingState`로 충분합니다.
 
 ### 이탈 경고
 

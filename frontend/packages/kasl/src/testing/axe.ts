@@ -11,6 +11,8 @@ import { type Page, expect } from '@playwright/test';
 const QUIET = 200;
 /** 계속 바뀌는 화면(자동 넘김 등)은 이만큼(ms)만 기다리고 검사한다 */
 const QUIET_LIMIT = 4000;
+/** 애니메이션이 끝날 시각을 이만큼(ms) 넘겨도 끝나지 않으면 실패시킨다. 부하가 큰 PC에서 화면 갱신이 몇 초씩 밀리는 것보다 길게 둔다 */
+const SETTLE_MARGIN = 10_000;
 
 /**
  * 화면(DOM)이 가라앉을 때까지 기다린다.
@@ -48,7 +50,14 @@ export async function waitForQuietDom(page: Page): Promise<void> {
 
 /**
  * 색이 바뀌는 중(보조 버튼에서 마우스가 떠날 때의 transition-colors 등)이면 끝난 뒤의 색을 재게 기다린다.
- * 끝이 없는 것(로딩 표시)과 멈춘 것은 기다리지 않는다.
+ * 기다리지 않는 것은 다음과 같다. 기다려도 끝나지 않거나, 검사할 색이 바뀌지 않는다.
+ * - 끝이 없는 것(로딩 표시), 멈춘 것, 시간이 아니라 스크롤을 따라 움직이는 것
+ * - 닫힌 `<details>`의 내용처럼 브라우저가 그리지 않는 요소의 것. Firefox는 그리지 않는 요소의 전환을 시작하지 않아(`pending`,
+ *   `currentTime` 0) `finished`가 영원히 오지 않는다. 테마를 바꾸면 접힌 곳의 버튼에도 전환이 생기므로, 접힌 검색 조건이 있는
+ *   화면은 늘 여기서 멈췄다. axe도 그리지 않는 요소의 색은 재지 않는다
+ *
+ * 그 밖에 끝나지 않는 것이 있으면 남은 시간에 `SETTLE_MARGIN`을 더한 만큼만 기다리고 **실패시킨다**. 바뀌는 중의 색으로 재면 위반이
+ * 있다 없다 하므로, 검사를 계속하면 결과를 믿을 수 없다. 상한이 없으면 테스트의 제한 시간까지 멈춰 있고 이유도 남지 않는다.
  *
  * 끝나기를 기다린 뒤에도 **화면 갱신 한 번**(`requestAnimationFrame`)을 더 기다린다. WebKit은 애니메이션의 진행은 실제 시간으로 계산하지만
  * 계산된 스타일(`getComputedStyle`)에는 마지막 화면 갱신 때의 값을 둔다. 부하가 큰 PC에서는 화면 갱신이 몇 초씩 밀려, 150ms 전환이 이미
@@ -57,26 +66,90 @@ export async function waitForQuietDom(page: Page): Promise<void> {
  * `requestAnimationFrame`을 부른다(HTML 표준의 화면 갱신 순서).
  */
 async function waitForSettledAnimations(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    const animations = document.getAnimations();
+  const problem = await page.evaluate(async (margin) => {
+    const within = async (work: Promise<unknown>, ms: number): Promise<boolean> => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const late = new Promise<boolean>((resolve) => {
+        timer = setTimeout(resolve, ms, false);
+      });
+      const done = await Promise.race([work.then(() => true), late]);
+      clearTimeout(timer);
+      return done;
+    };
+    const endOf = (animation: Animation) => Number(animation.effect?.getComputedTiming().endTime);
+    const animations = document.getAnimations().filter((animation) => {
+      const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+      return target === null || target.checkVisibility();
+    });
     const running = animations.filter(
       (animation) =>
         animation.playState === 'running' &&
-        animation.effect?.getComputedTiming().endTime !== Infinity,
+        animation.playbackRate !== 0 &&
+        animation.timeline instanceof DocumentTimeline &&
+        endOf(animation) !== Infinity,
     );
     if (
       running.length === 0 &&
       !animations.some((animation) => animation.playState === 'finished')
     ) {
-      return;
+      return null;
     }
-    await Promise.all(running.map((animation) => animation.finished.catch(() => undefined)));
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => {
-        resolve();
-      }),
+    const pending = new Set(running);
+    const left = running.map((animation) => {
+      const current = Number(animation.currentTime ?? 0);
+      const distance = animation.playbackRate > 0 ? endOf(animation) - current : current;
+      return distance / Math.abs(animation.playbackRate);
+    });
+    const settled = await within(
+      Promise.all(
+        running.map((animation) =>
+          animation.finished
+            .catch(() => undefined)
+            .then(() => {
+              pending.delete(animation);
+            }),
+        ),
+      ),
+      Math.max(0, ...left) + margin,
     );
-  });
+    const visibility = `visibilityState: ${document.visibilityState}`;
+    if (!settled) {
+      const lines = [...pending].slice(0, 10).map((animation) => {
+        const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
+        const name =
+          animation instanceof CSSTransition
+            ? animation.transitionProperty
+            : animation instanceof CSSAnimation
+              ? animation.animationName
+              : animation.id;
+        const element =
+          target === null
+            ? '대상 없음'
+            : `<${target.localName}> "${(target.textContent || '').trim().slice(0, 40)}"`;
+        return (
+          `  ${animation.constructor.name} ${name}: ${element}, playState: ${animation.playState}, ` +
+          `pending: ${String(animation.pending)}, currentTime: ${String(animation.currentTime)}/${String(endOf(animation))}`
+        );
+      });
+      return [
+        `애니메이션이 끝나지 않아 접근성 검사를 시작하지 못했습니다(${String(pending.size)}개, ${visibility}).`,
+        '색이 바뀌는 중에 검사하면 결과가 실행마다 달라집니다. 계속 반복하는 애니메이션이면 검사 전에 멈추세요.',
+        ...lines,
+      ].join('\n');
+    }
+    const painted = await within(
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => {
+          resolve();
+        }),
+      ),
+      margin,
+    );
+    return painted
+      ? null
+      : `화면이 갱신되지 않아 접근성 검사를 시작하지 못했습니다(${visibility}). 다른 탭이 앞에 있으면 page.bringToFront()를 먼저 호출하세요.`;
+  }, SETTLE_MARGIN);
+  if (problem !== null) throw new Error(problem);
 }
 
 /**

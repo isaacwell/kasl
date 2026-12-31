@@ -299,7 +299,6 @@ export const koMember = {
   'kasl.member.me.tab.security': '로그인과 보안',
   'kasl.member.me.tab.withdraw': '회원 탈퇴',
   'kasl.member.me.logout.action': '로그아웃',
-  'kasl.member.me.logout.done': '로그아웃했습니다.',
   'kasl.member.me.withdraw.title': '회원 탈퇴',
   'kasl.member.me.withdraw.help':
     '탈퇴하면 회원 정보가 바로 삭제되고 되돌릴 수 없습니다. 로그인해서 보낸 문의는 계정과의 연결만 끊기고, 양식의 보유 기간까지 보관된 뒤 파기됩니다.',

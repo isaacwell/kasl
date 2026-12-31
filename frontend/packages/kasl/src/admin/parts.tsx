@@ -221,13 +221,25 @@ export function ErrorState({ title, description, error, onRetry, backTo }: Error
   );
 }
 
+export interface WhenSettledProps {
+  /** 첫 조회가 모두 왔는지(`useFirstLoadsSettled`) */
+  settled: boolean;
+  children?: ReactNode;
+}
+
 /**
  * 화면의 첫 조회들이 모두 올 때까지 본문을 감추고 불러오는 중을 보인다. `settled`는 `useFirstLoadsSettled`로 얻는다.
  * 감춘 동안에도 본문은 마운트되어 구역들이 불러온다. 보일 때는 `display: contents`라 틀의 배치(간격)는 그대로다.
  * 그 안의 `PageHeader`는 보인 뒤에야 뒤로 가기의 스크롤을 복원하고 `<h1>`로 초점을 옮긴다(감춘 짧은 문서에 복원하면 위치가 잘린다).
  * 주 조회를 기다리는 동안에도 이것을 `settled={false}`로 그리면 불러오는 중이 한 번만 마운트된다(화면 낭독기가 두 번 읽지 않는다).
+ *
+ * ```tsx
+ * const settled = useFirstLoadsSettled(!list.isPending);
+ * if (list.isPending) return <WhenSettled settled={false} />;
+ * return <WhenSettled settled={settled}><PageHeader … />…</WhenSettled>;
+ * ```
  */
-export function WhenSettled({ settled, children }: { settled: boolean; children?: ReactNode }) {
+export function WhenSettled({ settled, children }: WhenSettledProps) {
   const revealed = useBodyRevealed();
   // 보인 커밋에서 감싸개에 알린다: 머리말이 이 밖에 있으면(대시보드) 뒤로 가기의 스크롤 복원이 감춘 짧은 문서에서 이미 잘렸다.
   // 머리말이 안에 있으면 복원이 아직이라 알려도 하는 일이 없다

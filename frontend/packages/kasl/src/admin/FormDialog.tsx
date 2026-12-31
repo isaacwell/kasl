@@ -23,20 +23,27 @@ export interface FormDialogProps {
   submitLabel: string;
   /** 제출 버튼을 위험 모양으로 그릴지 */
   danger?: boolean;
-  /** 처리 중인지. 다시 제출하거나 닫지 못한다 */
+  /** 처리 중인지(`useManageAction`의 `busy`). 다시 제출하거나 닫지 못한다 */
   busy: boolean;
   /**
    * 제출한 뒤의 확인 대화상자가 떠 있는지. 대화상자를 겹치지 않게 그동안 이 대화상자를 거둔다. 칸의 값은 이 대화상자를 그리는
    * 컴포넌트가 쥐므로 확인을 취소하면 입력한 그대로 다시 열린다
    */
   confirming?: boolean;
-  /** 이 폼을 여는 동안 다른 곳에서 먼저 바뀌었으면 준다: 안내와 [최신 내용 다시 불러오기]를 폼 위에 보인다 */
+  /**
+   * 이 폼을 여는 동안 다른 곳에서 먼저 변경되었으면 준다(`useHeldForms`의 `stale`): 안내와 [최신 내용 다시 불러오기]를 폼 위에
+   * 표시하고, 누르면 이 함수를 부른다(`useReloadLatest`)
+   */
   onReload?: (() => void) | undefined;
   /** 처음 초점. 없으면 첫 입력란 */
   initialFocus?: RefObject<HTMLElement | null> | undefined;
-  /** 칸이 많아 스크롤되는 폼이면 버튼 줄을 대화상자의 아래에 붙여 늘 보이게 한다(`Dialog`의 `pinFooter`). 기본은 붙이지 않는다 */
+  /** 입력란이 많아 스크롤되는 폼이면 버튼 줄을 대화상자의 아래에 고정해 늘 보이게 한다. 기본은 고정하지 않는다 */
   pinFooter?: boolean;
-  onSubmit: () => void;
+  /**
+   * 제출했을 때. 처리 중에는 부르지 않는다. 검증과 오류 입력란으로 초점을 옮기는 일은 화면이 한다.
+   * 폼의 제출 이벤트를 넘기므로 `useForm().handleSubmit`을 그대로 줄 수 있다
+   */
+  onSubmit: (event: SyntheticEvent) => void;
   onClose: () => void;
   children: ReactNode;
 }
@@ -122,7 +129,7 @@ export function FormDialog({
         }}
         onSubmit={(event: SyntheticEvent) => {
           event.preventDefault();
-          if (!busy) onSubmit();
+          if (!busy) onSubmit(event);
         }}
       >
         <div ref={fieldsRef} className="contents">

@@ -45,7 +45,7 @@ export function useAttached(): boolean {
 /**
  * 회원 가입 링크를 보일지. 가입 방식은 백엔드의 설정이라 미리 만든 HTML에는 링크가 있다. 그 위에 잇는 첫 렌더는 같게 그리고
  * 이은 뒤에 뺀다. 그동안 링크가 보이지 않게 `styles/public.css`가 `data-kasl-signup-entry`를 붙인 요소를 숨긴다: 이 훅을 쓰는
- * 링크에는 그 표시를 함께 붙인다. 새로 그리는 화면은 처음부터 그리지 않는다.
+ * 링크에는 그 표시를 함께 붙인다(`@isaacwell/kasl/member`의 `SignupLink`에는 붙어 있다). 새로 그리는 화면은 처음부터 그리지 않는다.
  */
 export function useSignupEntry(): boolean {
   const closed = useContext(NoSignupContext);

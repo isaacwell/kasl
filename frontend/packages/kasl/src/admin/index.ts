@@ -226,19 +226,24 @@ export {
   ReauthPrompt,
   useCloseGuard,
 } from './AdminDialog.tsx';
-export { useReasonHelp } from './reason-help.ts';
+export { type FormDialogProps, FormDialog } from './FormDialog.tsx';
+export { type ReasonVisibility, useReasonHelp } from './reason-help.ts';
 export { type ShowFailure, type ShowFailureOptions, useShowFailure } from './Failure.tsx';
 export {
   type EmptyStateProps,
   type ErrorStateProps,
   type LoadingStateProps,
   type PageHeaderProps,
+  type WhenSettledProps,
   AdminTabs,
   EmptyState,
   ErrorState,
   LoadingState,
   PageHeader,
+  WhenSettled,
 } from './parts.tsx';
+// `WhenSettled`의 `settled`를 얻는 훅
+export { useFirstLoadsSettled } from '../api/first-loads.ts';
 export { type ReorderListProps, type ReorderMove, ReorderList } from './ReorderList.tsx';
 export { type TabParam, TAB_PARAM, tabPath, useTabParam } from './tab-param.ts';
 export { type LocaleTabsProps, LocaleTabs } from './LocaleTabs.tsx';
@@ -436,6 +441,8 @@ export {
 export { type ReorderSave, type ReorderSaveOptions, useReorderSave } from './content/reorder.ts';
 export { BodyHtml } from '../site/BodyHtml.tsx';
 export { describeConflict, describeManageError } from './manage/describe-error.ts';
+// 처리의 실행: 중복 실행 방지, 결과 알림, 409 뒤 다시 불러오기
+export { type ManageAction, type ManageActionOptions, useManageAction } from './manage/actions.ts';
 
 // 번역 묶음과 "번역 만들기" (코어 화면 `/translations/:type/:id/new`). AI 모듈 없이도 동작한다.
 // 번역 만들기를 지원하는 기능은 편집 화면에 `TranslationPanel`을 두고 `createAdminApp({ translations })`에 종류를 등록한다

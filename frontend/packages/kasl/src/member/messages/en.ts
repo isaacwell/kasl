@@ -296,7 +296,6 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.tab.security': 'Sign-in and security',
   'kasl.member.me.tab.withdraw': 'Delete account',
   'kasl.member.me.logout.action': 'Sign out',
-  'kasl.member.me.logout.done': 'You are signed out.',
   'kasl.member.me.withdraw.title': 'Delete account',
   'kasl.member.me.withdraw.help':
     'Deleting your account erases your information right away. This cannot be undone. Inquiries you sent while signed in are only unlinked from your account; they are kept until the form’s retention period ends and then destroyed.',

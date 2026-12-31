@@ -97,6 +97,7 @@ export const koContent = defineMessages({
   'kasl.content.save.savedAndPublished': '{time}에 저장하고 공개했습니다.',
   'kasl.content.save.savedNotPublished': '저장했지만 공개하지 못했습니다. {reason}',
   'kasl.content.save.backToList': '목록으로',
+  'kasl.content.save.backToDetail': '상세 화면으로',
   'kasl.content.save.backToOriginal': '원문으로',
   'kasl.content.save.action': '저장',
   'kasl.content.save.saving': '저장하는 중입니다.',

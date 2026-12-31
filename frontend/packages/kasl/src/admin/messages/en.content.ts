@@ -90,6 +90,7 @@ export const enContent: Dictionary<typeof koContent> = {
   'kasl.content.save.savedAndPublished': 'Saved and published at {time}.',
   'kasl.content.save.savedNotPublished': 'Saved, but could not publish. {reason}',
   'kasl.content.save.backToList': 'Back to list',
+  'kasl.content.save.backToDetail': 'Back to details',
   'kasl.content.save.backToOriginal': 'Back to original',
   'kasl.content.save.action': 'Save',
   'kasl.content.save.saving': 'Saving…',

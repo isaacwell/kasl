@@ -452,6 +452,26 @@ test.describe('정보주체 요구', () => {
     await expect(again).toBeFocused();
   });
 
+  test('저장한 결정이 화면에 늦게 반영되어도 폼이 사라진 뒤 결정 수정 버튼으로 초점이 간다', async ({
+    page,
+  }) => {
+    // 새 데이터의 알림은 0초 타이머로 온다. 그 타이머를 늦춰, 결과를 알린 뒤에도 폼이 잠시 남는 느린 기기를 만든다
+    await page.addInitScript(() => {
+      const original = window.setTimeout.bind(window);
+      window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) =>
+        original(handler, delay === undefined || delay <= 0 ? 200 : delay, ...args)) as never;
+    });
+    await openLoggedIn(page, '/privacy-requests/1');
+
+    await main(page)
+      .getByRole('textbox', { name: /본인 확인 방법/ })
+      .fill('회신 메일로 받은 내용 대조');
+    await main(page).getByRole('radio', { name: '요구대로 처리함' }).check();
+    await checkUnlisted(page);
+    await main(page).getByRole('button', { name: '결정 기록' }).click();
+    await expect(main(page).getByRole('button', { name: '결정 수정' })).toBeFocused();
+  });
+
   test('메뉴의 조회 권한만 있는 담당자는 보류에 이어진 요구에서 최고관리자의 확인이 필요하다는 것만 본다', async ({
     page,
   }) => {

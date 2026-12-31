@@ -7,6 +7,7 @@ import {
   type RefObject,
   type SyntheticEvent,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
@@ -1076,16 +1077,28 @@ function RequestDetail({
       () => section.current?.querySelector<HTMLElement>('form :is(input, textarea)') ?? null,
     );
   };
-  /** 결정을 저장해 폼이 사라진 뒤: [결정 수정], 다시 정할 수 없으면 구역 제목. 그 사이 다른 곳으로 옮긴 초점은 건드리지 않는다 */
+  /**
+   * 결정을 저장해 폼이 사라진 뒤: [결정 수정], 다시 정할 수 없으면 구역 제목. 그 사이 다른 곳으로 옮긴 초점은 건드리지 않는다.
+   * 저장한 데이터는 이 함수를 부른 렌더보다 늦게 그려질 수 있다(TanStack Query의 알림은 `setTimeout(0)`이다). 그때까지는 폼의
+   * 버튼에 초점이 남아 있으므로, 폼이 사라진 렌더까지 기다린다
+   */
+  const decidedFocusPending = useRef(false);
+  const [, setDecidedFocusRequests] = useState(0);
   const focusDecided = () => {
-    focusAfterRender(() => {
-      const active = document.activeElement;
-      if (active !== null && active !== document.body) return null;
-      const title = decisionRef.current?.querySelector('h2') ?? null;
-      if (title !== null) title.tabIndex = -1;
-      return redecideRef.current ?? title;
-    });
+    decidedFocusPending.current = true;
+    setDecidedFocusRequests((count) => count + 1);
   };
+  const decisionFormShown = data.outcome === null || redeciding;
+  useLayoutEffect(() => {
+    if (!decidedFocusPending.current || decisionFormShown) return;
+    decidedFocusPending.current = false;
+    const active = document.activeElement;
+    if (active !== null && active !== document.body) return;
+    const title = decisionRef.current?.querySelector('h2') ?? null;
+    if (title !== null) title.tabIndex = -1;
+    const target = redecideRef.current ?? title;
+    if (target !== null) focusByCode(target);
+  });
   const closed = data.state === 'CLOSED';
   // 보류에 이어진 요구는 최고관리자만 결정·연기·통지한다(서버도 409로 막는다)
   const locked = data.superAdminRequired && !me.superAdmin;

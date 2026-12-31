@@ -1,7 +1,7 @@
 /*
  * `@isaacwell/kasl/member`: 회원 모듈(선택 모듈 `kasl-member`)의 **공개 화면**: 가입(이메일 인증 코드), 로그인, 비밀번호 재설정,
  * 초대 가입, 내 정보(이메일 변경의 인증 코드, 패스키·소셜 계정 연결·본인인증 포함), 소셜 로그인에서 돌아오는 화면,
- * 세션 만료 예고, 신고 접수, 회원 글의 본문 칸 (`docs/recipes/modules.md` "회원").
+ * 세션 만료 예고, 신고 접수, 회원 글의 본문 칸과 이미지 칸 (`docs/recipes/modules.md` "회원").
  * 관리자 화면은 `@isaacwell/kasl/member/admin`에 둔다: 공개 번들에 관리자 코드가 섞이지 않게 진입점을 나눈다.
  *
  * 사이트는 `createMemberRoutes()`가 돌려준 라우트를 공개 라우트 목록에 더하고, 레이아웃에 `<MemberSession />`을 하나 둔다.
@@ -108,6 +108,13 @@ export {
   isMemberBodyError,
   isWriterChanged,
 } from './MemberBodyField.tsx';
+export {
+  type MemberImageFieldHandle,
+  type MemberImageFieldProps,
+  type MemberImageRequest,
+  type MemberImageValue,
+  MemberImageField,
+} from './MemberImageField.tsx';
 export {
   type MemberSessionProps,
   MemberSession,

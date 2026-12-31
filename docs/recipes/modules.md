@@ -283,7 +283,8 @@ KASL에는 본인인증 업체의 구현이 없습니다. 사이트가 업체와
 
 - 비공개로 둔 채 `StoredFiles.signedImages`로 내보냅니다.
 - 회원이 작성하는 본문과 그 안의 이미지는 `MemberBodies`가 정화하고 그 회원이 업로드한 이미지인지 확인합니다([member-writing.md](member-writing.md)).
-- 본문 밖에 파일을 붙일 때는 `StoredFiles.link` 앞에서 `MemberUploads.requireLinkable(회원, 파일 id)`를 호출합니다.
+- 본문 밖의 이미지(대표 사진 등)는 화면의 `MemberImageField`로 받고 `MemberUploads.saveImages`로 저장합니다([member-writing.md](member-writing.md) "본문 밖의 이미지").
+- 그 밖의 파일을 붙일 때는 `StoredFiles.link` 앞에서 `MemberUploads.requireLinkable(회원, 파일 id)`를 호출합니다.
 - 글을 삭제할 때는 같은 트랜잭션에서 `StoredFiles.unlinkAll(글)`을 호출합니다. 호출하지 않으면 파일이 남아, 자동으로 작성하는 개인정보 처리방침의 "그 파일을 붙인 글이 모두 삭제되면 파기합니다"와 어긋납니다.
 
 #### 글쓴이의 이름

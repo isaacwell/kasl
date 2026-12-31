@@ -30,6 +30,7 @@ import dev.isaacwell.kasl.files.FileOwnerTypes;
 import dev.isaacwell.kasl.files.FileUploads;
 import dev.isaacwell.kasl.files.HtmlBodies;
 import dev.isaacwell.kasl.files.ImageSlots;
+import dev.isaacwell.kasl.files.LinkedImages;
 import dev.isaacwell.kasl.files.MediaUrls;
 import dev.isaacwell.kasl.files.StoredFileOperations;
 import dev.isaacwell.kasl.forms.FormReplies;
@@ -941,10 +942,11 @@ class KaslMemberAutoConfiguration {
     /** 회원 업로드와 회원당 용량 집계. */
     @Bean
     MemberUploads memberUploads(FileUploads uploads, StoredFileOperations files, ImageSlots slots,
-            JdbcClient jdbcClient,
+            LinkedImages images, JdbcClient jdbcClient,
             AuditLog auditLog, PlatformTransactionManager transactionManager, Clock clock,
             MemberProperties properties, RateLimiter rateLimiter) {
-        return new MemberUploads(uploads, files, slots, jdbcClient, auditLog, transaction(transactionManager), clock,
+        return new MemberUploads(uploads, files, slots, images, jdbcClient, auditLog, transaction(transactionManager),
+                clock,
                 properties.upload(), rateLimiter);
     }
 

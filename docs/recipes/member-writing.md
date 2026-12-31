@@ -95,3 +95,40 @@ body.current?.saved();
 - 작성하던 본문은 `draftTitle`로 넘긴 제목과 함께 이 탭에 자동으로 보관합니다. 제목이 있는 글이면 `draftTitle`과 `onRestoreTitle`을 모두 줍니다. 주지 않으면 복구할 때 제목이 사라집니다. 세션이 끝나 다시 로그인하고 돌아오면 복구할지 묻고, 저장하거나 로그아웃하거나 다른 화면으로 떠나면 삭제합니다. 같은 탭에서 다른 회원이 로그인해도 앞 회원의 것을 삭제합니다. 글을 저장한 뒤 `saved()`를 호출합니다. 떠나기 전에 묻는 `useLeaveConfirm`에는 `keptAfterSession: true`를 지정합니다: 세션이 끝나 로그인 화면으로 갈 때는 묻지 않습니다.
 - 본문을 표시할 때는 서버가 준 `RenderedHtml`을 `BodyHtml`로 그립니다. 모양은 관리자가 작성한 글과 같습니다.
 - 미리보기나 대화상자를 사이트가 따로 만들지 않습니다. 이미지·표·동영상·링크의 입력 자리는 편집기에 있습니다.
+
+## 본문 밖의 이미지
+
+대표 사진처럼 본문 밖에 두는 이미지는 `MemberImageField`로 받습니다. 관리자 화면의 이미지 입력란과 같은 부품이고, 파일 선택과 끌어 놓기, 형식·크기 검사, 미리보기, 이미지 설명을 함께 처리합니다. 이미지 설명은 본문과 같이 대체 텍스트 입력과 장식용 이미지 가운데 선택합니다.
+
+```tsx
+const cover = useRef<MemberImageFieldHandle>(null);
+
+<MemberImageField
+  label={t('site.club-post.field.cover')}
+  slot="card"
+  initialValue={post?.cover}
+  handleRef={cover}
+  error={coverError}
+  onChange={() => setChanged(true)}
+/>;
+
+// 저장할 때
+const read = cover.current?.read();
+if (read === null || read === undefined) return; // 입력란이 이유를 보이고 초점을 옮겼습니다
+await api.put(url, { title, cover: read.image });
+```
+
+- `slot`은 회원에게 허용한 이미지 슬롯(`kasl.member.upload.slots`)이어야 합니다. 허용하지 않은 슬롯이면 업로드할 수 없다고 표시하고 브라우저 콘솔에 설정 이름을 알립니다.
+- `read()`는 이미지가 없으면 `{ image: null }`을 돌려줍니다. 업로드가 끝나지 않았거나, 이미지 설명을 정하지 않았거나, `required`인데 이미지가 없으면 `null`입니다. `check()`는 이유만 표시하고 초점을 옮기지 않습니다.
+- 회원 업로드를 비활성화한 사이트에서는 업로드할 수 없다고 표시하고, 이미 붙어 있던 이미지는 그대로 저장합니다.
+
+서버는 요청의 값을 `@Valid @Nullable ImageDescriptionRequest cover`로 받고, 글을 저장하는 트랜잭션에서 글쓴이 본인인지 확인한 뒤 `MemberUploads.saveImages`로 저장합니다. 그 회원이 업로드한 이미지인지 확인하고, 글에 붙이고, 이미지 설명을 저장합니다.
+
+```java
+ImageDescriptionRequest cover = request.cover();
+uploads.saveImages(member, owner, "cover", "cover", cover == null ? List.of() : List.of(cover));
+```
+
+- 수정 화면에 다시 표시할 값은 `LinkedImages.forEdit(owner, "cover")`가 돌려주는 목록의 첫 항목입니다. 글쓴이 본인에게만 내보냅니다.
+- 글을 읽는 회원에게는 `StoredFiles.signedImages(owner, "cover")`의 서명된 임시 주소로 내보냅니다.
+- 이미지의 대체 텍스트와 이미지 내용도 회원이 작성한 글이므로 개인정보 노출 검사(`Exposures`)에 넘기는 값에 포함합니다.

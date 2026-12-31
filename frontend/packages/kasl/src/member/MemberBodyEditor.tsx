@@ -7,12 +7,12 @@ import { loadEditor } from '../editor/load.ts';
 import { useKaslEditorT } from '../editor/messages/index.ts';
 import type { EditorServices, RichTextEditorProps } from '../editor/types.ts';
 import { DEFAULT_IMAGE_LIMITS } from '../editor/upload/image-file.ts';
-import { uploadErrorFromApi } from '../editor/upload/upload-error.ts';
 import { hasMemberHint } from '../site/member-hint.ts';
 import { Dialog, type DialogProps } from '../ui/Dialog.tsx';
 import type { MemberApi } from './api.ts';
 import { MEMBER_DRAFT_PREFIX } from './drafts.ts';
 import type { MemberEditorSettings } from './types.ts';
+import { memberImageUpload } from './upload-image.ts';
 
 /*
  * 회원의 본문 편집기. 편집기의 구현과 문구가 모두 여기에 딸려 오므로 `MemberBodyField`가 화면에 놓일 때 동적으로만 가져온다.
@@ -62,22 +62,7 @@ function createServices(api: MemberApi, settings: MemberEditorSettings): EditorS
         sizeBytes: source.sizeBytes,
       };
     },
-    uploadImage: async (file, context) => {
-      try {
-        const image = await api.uploadImage(file, 'content', undefined, context.signal);
-        context.onProgress?.(1);
-        return {
-          fileId: image.fileId,
-          name: image.name,
-          width: image.width,
-          height: image.height,
-          sizeBytes: image.sizeBytes,
-          previewUrl: image.previewUrl,
-        };
-      } catch (error) {
-        throw uploadErrorFromApi(error, 'image');
-      }
-    },
+    uploadImage: memberImageUpload(api, 'content'),
     listVideoProviders: () => Promise.resolve(settings.videoProviders),
   };
 }

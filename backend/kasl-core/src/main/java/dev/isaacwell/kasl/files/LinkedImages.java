@@ -96,6 +96,22 @@ public class LinkedImages {
     }
 
     /**
+     * 회원이 쓴 글의 본문 밖 이미지 자리(대표 사진 등)를 이 목록으로 맞춘다. 회원 모듈이 부르고, 사이트 코드는 회원 모듈의 {@code MemberUploads.saveImages}를 쓴다. 관리자의
+     * 것과 다른 점은 회원이 쓴 본문의 이미지와 같다: 새로 붙이는 파일은 {@code author}가 허락한 것만이고, "설명 요청"은 받지 않고, 대체 텍스트의 내용이 설명다운지는 막지 않는다.
+     *
+     * @throws InvalidInputException
+     *             붙일 수 없는 파일, 이미지가 아닌 파일, 빈 대체 텍스트, 설명 상태를 정하지 않은 이미지
+     */
+    public void saveByMember(BodyAuthor author, Owner owner, String role, String field,
+            List<ImageDescriptionRequest> images) {
+        List<String> fileIds = images.stream()
+                .map(ImageDescriptionRequest::fileId)
+                .distinct()
+                .toList();
+        saveByMember(author, owner, role, field, fileIds, images);
+    }
+
+    /**
      * 회원이 쓴 본문의 이미지를 맞춘다. 관리자의 것과 다른 점: 새로 붙이는 파일은 {@code author}가 허락한 것만이고, 관리자끼리의 절차인 "설명 요청"은 받지 않고, 대체 텍스트가 있으면 그
      * 내용이 설명다운지는 막지 않는다(편집기가 안내한다).
      */

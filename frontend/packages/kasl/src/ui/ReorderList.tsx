@@ -1,4 +1,3 @@
-import { useKaslAdminT } from './messages/index.ts';
 import {
   type DragEvent,
   type ReactNode,
@@ -10,6 +9,7 @@ import {
 } from 'react';
 import { focusByCode } from '../headless/a11y/focus.tsx';
 import { announce } from '../headless/a11y/live-region.tsx';
+import { useKaslT } from '../i18n/react.tsx';
 import { ChevronDownIcon, ChevronUpIcon, GripIcon } from './icons.tsx';
 
 export interface ReorderMove {
@@ -79,7 +79,7 @@ export function ReorderList<Item>({
   dragHandleOnly = false,
   listRef: givenRef,
 }: ReorderListProps<Item>) {
-  const t = useKaslAdminT();
+  const t = useKaslT();
   const ownRef = useRef<HTMLOListElement>(null);
   const listRef = givenRef ?? ownRef;
   const helpId = useId();

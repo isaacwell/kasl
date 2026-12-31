@@ -239,7 +239,7 @@ export {
   LoadingState,
   PageHeader,
 } from './parts.tsx';
-export { type ReorderListProps, type ReorderMove, ReorderList } from './ReorderList.tsx';
+export { type ReorderListProps, type ReorderMove, ReorderList } from '../ui/ReorderList.tsx';
 export { type TabParam, TAB_PARAM, tabPath, useTabParam } from './tab-param.ts';
 export { type LocaleTabsProps, LocaleTabs } from './LocaleTabs.tsx';
 export {

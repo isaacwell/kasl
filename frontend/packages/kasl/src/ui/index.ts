@@ -25,6 +25,7 @@ export { type CheckboxGroupProps, type CheckboxOption, CheckboxGroup } from './C
 export { type DateFieldProps, DateField } from './DateField.tsx';
 export { type DisclosureProps, Disclosure } from './Disclosure.tsx';
 export { type FeedProps, Feed } from './Feed.tsx';
+export { type ImageFilePreviewProps, ImageFilePreview } from './ImageFilePreview.tsx';
 export { type MeterProps, Meter } from './Meter.tsx';
 export { type MultiThumbSliderProps, MultiThumbSlider } from './MultiThumbSlider.tsx';
 export { type NumberFieldProps, NumberField } from './NumberField.tsx';
@@ -105,6 +106,8 @@ export { type ComboboxProps, Combobox } from './Combobox.tsx';
 export { type ListboxProps, Listbox } from './Listbox.tsx';
 export { type MenuButtonProps, MenuButton } from './MenuButton.tsx';
 export { type MenubarProps, Menubar } from './Menubar.tsx';
+export { type ReorderListProps, type ReorderMove, ReorderList } from './ReorderList.tsx';
+export { type SearchPickerPage, type SearchPickerProps, SearchPicker } from './SearchPicker.tsx';
 export { type TooltipProps, Tooltip } from './Tooltip.tsx';
 export { type UiColorToken, UI_COLOR_TOKENS, UI_RADIUS_TOKENS } from './tokens.ts';
 // 구조와 탐색

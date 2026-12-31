@@ -31,6 +31,9 @@ import { MenuButtonDemo } from './MenuButtonDemo.tsx';
 import { MenubarDemo } from './MenubarDemo.tsx';
 import { TooltipDemo } from './TooltipDemo.tsx';
 import { CharacterCountDemo } from './CharacterCountDemo.tsx';
+import { ImageFilePreviewDemo } from './ImageFilePreviewDemo.tsx';
+import { ReorderListDemo } from './ReorderListDemo.tsx';
+import { SearchPickerDemo } from './SearchPickerDemo.tsx';
 import { FieldHelpDemo } from './FieldHelpDemo.tsx';
 
 export interface ComponentDemo {
@@ -56,6 +59,8 @@ export const COMPONENT_DEMOS: readonly ComponentDemo[] = [
   { id: 'combobox', title: '콤보 상자', Demo: ComboboxDemo },
   { id: 'select', title: '선택 칸', Demo: SelectDemo },
   { id: 'listbox', title: '목록 상자', Demo: ListboxDemo },
+  { id: 'search-picker', title: '찾아서 선택하는 칸', Demo: SearchPickerDemo },
+  { id: 'reorder-list', title: '순서 변경', Demo: ReorderListDemo },
   { id: 'menu-button', title: '메뉴 버튼', Demo: MenuButtonDemo },
   { id: 'tooltip', title: '툴팁', Demo: TooltipDemo },
   { id: 'menubar', title: '메뉴 막대', Demo: MenubarDemo },
@@ -66,6 +71,7 @@ export const COMPONENT_DEMOS: readonly ComponentDemo[] = [
   { id: 'disclosure', title: '디스클로저', Demo: DisclosureDemo },
   { id: 'table', title: '표', Demo: TableDemo },
   { id: 'checkbox-group', title: '체크박스 묶음', Demo: CheckboxGroupDemo },
+  { id: 'image-file-preview', title: '이미지 파일 미리보기', Demo: ImageFilePreviewDemo },
   { id: 'toggle-button', title: '토글 버튼', Demo: ToggleButtonDemo },
   { id: 'carousel', title: '캐러셀', Demo: CarouselDemo },
   { id: 'spinbutton', title: '스핀 버튼', Demo: SpinbuttonDemo },

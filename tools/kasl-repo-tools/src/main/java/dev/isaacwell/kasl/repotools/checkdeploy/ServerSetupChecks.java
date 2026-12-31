@@ -21,6 +21,8 @@ import dev.isaacwell.kasl.repotools.linuxcheck.BoxPath;
  * <li>{@code server-setup}: 끝의 안내에 서버 별칭이 나오는지, sshd 설정이 검사에서 떨어지면 처음 설치면 지우고 다시 설치면 이전 파일로 되돌리는지
  * <li>{@code server-setup}: 들어올 수 있는 root 작업 운영자가 없으면 무엇도 바꾸기 전에 멈추는지, 그 운영자가 자기 계정으로 실행했을 때만 SSH를 좁히고 클라우드의 기본 계정을
  * 정리하는지, 다른 설정 파일이 KASL의 sshd 설정을 이기면 되돌리는지
+ * <li>{@code server-setup}: 비상 접속(Lightsail)은 CA 파일이 있을 때만 넣고, 0.1.1의 설정에서 올려도 보안 키 운영자의 접속이 유지되는지, OTP를 확인하는 PAM 설정이
+ * 다르면 되돌리는지, 첫 운영자가 OTP 방식이면 접속을 좁히기 전에 등록하는지
  * <li>{@code server-check}: 배포 설정이 있을 때, 없을 때, {@code /etc/kasl/setup.conf}에 틀린 줄이 있을 때 모두 마지막 절까지 가서 건수를 찍는지(중간에 멈추면 그
  * 뒤의 문제가 보이지 않는다)
  * </ul>
@@ -116,6 +118,24 @@ final class ServerSetupChecks {
             echo 1 >/lab/sshd-exit
             step again-bad-sshd setup --provider lightsail --wg-address 10.88.4.1
             echo 0 >/lab/sshd-exit
+            # 0.1.1의 설정에서 올린다: OTP의 그룹과 PAM 파일이 없고 기록에 접속 방식이 없다. 이번에는 Lightsail의 CA 파일이 있다
+            cat /lab/sshd-0.1.1.conf >@SSHD_CONF@
+            groupdel kasl-otp
+            groupdel kasl-otp-pending
+            rm -rf /etc/pam.d/kasl-sshd-otp /usr/lib/pam.d/kasl-sshd-otp /var/lib/kasl-operators/otp
+            ssh-keygen -q -t rsa -N '' -f /lab/lightsail-ca
+            install -m 0644 /lab/lightsail-ca.pub /etc/ssh/lightsail_instance_ca.pub
+            # 스냅샷으로 만든 서버에는 같은 줄이 두 번 있다. ubuntu의 그룹은 Lightsail 이미지의 것
+            for _ in 1 2; do printf '\nTrustedUserCAKeys /etc/ssh/lightsail_instance_ca.pub\n' >>/etc/ssh/sshd_config; done
+            groupadd --force lxd
+            usermod --groups adm,cdrom,sudo,dip,lxd ubuntu
+            step upgrade setup --provider lightsail --wg-address 10.88.3.1
+            /usr/sbin/sshd -T -C user=kim,host=x,addr=10.88.3.2 |
+                grep -E '^(allowgroups|authenticationmethods|pubkeyacceptedalgorithms|authorizedkeysfile|trustedusercakeys) ' |
+                sort >/lab/out/upgrade.effective
+            id -Gn ubuntu >/lab/out/upgrade.ubuntu
+            step ec2 setup --provider ec2 --wg-address 10.88.3.1
+            step lightsail setup --provider lightsail --wg-address 10.88.3.1
             step check-without-conf /opt/kasl/server/server-check @SITE@
             install -d -o kasl -g kasl ~kasl/.config ~kasl/.config/kasl
             cp -R /lab/conf ~kasl/.config/kasl/@SITE@
@@ -149,8 +169,57 @@ final class ServerSetupChecks {
             sed -i 1d /etc/bash.bashrc
             echo 'EGRESS_EXTRA_PORTS 8443' >>/etc/kasl/setup.conf
             step check-bad-record /opt/kasl/server/server-check @SITE@
+            sed -i '$d' /etc/kasl/setup.conf
+            # 첫 운영자가 OTP 방식인 새 서버: 시작 스크립트부터 다시 한다
+            userdel kim
+            rm -f @SSHD_CONF@ /etc/wireguard/wg0.conf /etc/ssh/kasl-keys/kim /var/lib/kasl-operators/history.jsonl
+            ssh-keygen -q -t ed25519 -N '' -C '' -f /lab/min
+            wg_key="$(/usr/bin/wg genkey | /usr/bin/wg pubkey)"
+            sed -e 's|^FIRST_OPERATOR=.*|FIRST_OPERATOR="min"|' -e "s|^FIRST_OPERATOR_SSH_KEY=.*|FIRST_OPERATOR_SSH_KEY=\\"$(cat /lab/min.pub)\\"|" \
+                -e "s|^FIRST_OPERATOR_WG_KEY=.*|FIRST_OPERATOR_WG_KEY=\\"$wg_key\\"|" -e 's|^SERVER_NUMBER=.*|SERVER_NUMBER="3"|' \
+                /src/server/user-data.sh >/lab/user-data.sh
+            step otp-user-data bash /lab/user-data.sh
+            id -nG min >/lab/out/otp-user-data.groups
+            export SUDO_USER=min SUDO_UID="$(id -u min)"
+            echo 'min 10.88.3.2' >/lab/session
+            before="$(files)"
+            step otp-no-terminal setup --provider lightsail --wg-address 10.88.3.1
+            if [ "$before" = "$(files)" ]; then echo same >/lab/out/otp-no-terminal.same; fi
+            printf '#!/bin/bash\nexec /src/server/server-setup --site @SITE@ --name prod-1 --production yes --size standard "$@"\n' >/lab/otp-setup.sh
+            step otp-first python3 /lab/drive.py /lab/out/otp-first.screen \
+                'bash /lab/otp-setup.sh --provider lightsail --wg-address 10.88.3.1' 'Enter를' '' 'k\\): ' k '키 .*(\n|.)*k\\): ' \
+                '!grep -aoE "([A-Z2-7]{4} ){8}" | tail -n 1 | tr -d " \n" | oathtool --totp --base32 -'
+            id -nG min >/lab/out/otp-first.groups
+            # OTP를 확인하는 PAM 설정이 설치한 것과 다르면 sshd 설정을 되돌린다
+            touch /lab/pam-broken
+            rm /etc/pam.d/kasl-sshd-otp
+            step otp-bad-pam setup --provider lightsail --wg-address 10.88.4.1
+            rm /lab/pam-broken
             # 이 PC의 사용자가 지울 수 있게 둔다
             chmod -R a+rwX /lab/out
+            """;
+
+    /** 0.1.1의 server-setup이 Lightsail 서버에 쓴 sshd 설정(주석은 뺐다). */
+    private static final String SSHD_0_1_1 = """
+            PermitRootLogin no
+            PasswordAuthentication no
+            KbdInteractiveAuthentication no
+            PubkeyAuthentication yes
+            PubkeyAcceptedAlgorithms sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com
+            AuthenticationMethods publickey
+            AuthorizedKeysFile /etc/ssh/kasl-keys/%u
+            AuthorizedKeysCommand none
+            AllowAgentForwarding no
+            AllowTcpForwarding no
+            X11Forwarding no
+            PermitTunnel no
+            MaxAuthTries 3
+            LoginGraceTime 30
+            LogLevel VERBOSE
+            AllowGroups rescue
+
+            Match Address 10.88.3.0/24
+                AllowGroups kasl-operator
             """;
 
     private final Checker c;
@@ -181,7 +250,8 @@ final class ServerSetupChecks {
         serverCheck("check-first-day", "[알림] 전체 검사: 아직 실행하지 않았습니다. 첫 실행 예정: ");
         serverCheck("check-first-day", "[문제] 서버 접속기록 내보내기: 결과 파일이 없거나 읽을 수 없습니다");
         serverCheck("check", "[문제] 비상 계정 rescue의 비밀번호가 없습니다");
-        serverCheck("check", "[경고] 브라우저 SSH로 비상 접속이 되는지 이 명령은 확인하지 않습니다");
+        serverCheck("check", "[확인] sshd: WireGuard 밖에서는 ubuntu만 인증서로 받고, 셸 대신 su - rescue를 실행합니다");
+        serverCheck("check", "[확인] sshd: 보안 키 방식의 운영자는 보안 키만 받습니다");
         serverCheck("check-ec2", "[확인] 비상 계정 rescue의 비밀번호가 있습니다");
         serverCheck("check-ec2", "[문제] SSM 에이전트가 실행 중이 아닙니다");
         serverCheck("check-ec2", "[경고] 인스턴스 역할을 확인하지 못했습니다");
@@ -220,6 +290,15 @@ final class ServerSetupChecks {
         c.writeScript(bin.resolve("podman"), "#!/bin/sh\necho 'podman version 5.7.0'\n");
         c.writeScript(bin.resolve("sshd"),
                 "#!/bin/sh\n[ \"$1\" = -t ] || exec /usr/sbin/sshd \"$@\"\nexit \"$(cat /lab/sshd-exit)\"\n");
+        // OTP의 PAM 설정이 다른 내용으로 설치된 상황을 만든다
+        c.writeScript(bin.resolve("install"), """
+                #!/bin/sh
+                for last; do :; done
+                case "$last" in
+                    */pam.d/kasl-sshd-otp) [ ! -e /lab/pam-broken ] || { echo broken >"$last" && exit 0; } ;;
+                esac
+                exec /usr/bin/install "$@"
+                """);
         // server-check가 쓰는 두 형식: sudo -u <사용자> -H <명령…>, sudo -l -U <사용자>
         c.writeScript(bin.resolve("sudo"), """
                 #!/bin/sh
@@ -229,6 +308,8 @@ final class ServerSetupChecks {
                 shift 3
                 exec setpriv --reuid "$(id -u "$user")" --regid "$(id -g "$user")" --clear-groups -- "$@"
                 """);
+        c.copy(c.src(OperatorChecks.DRIVE), lab.resolve("drive.py"));
+        c.writeScript(lab.resolve("sshd-0.1.1.conf"), SSHD_0_1_1);
         BoxPath site = c.work()
                 .resolve("site/" + SITE);
         c.copy(site.resolve("deploy/site.conf"), lab.resolve("conf/deploy/site.conf"));
@@ -251,6 +332,7 @@ final class ServerSetupChecks {
 
     private void setupChecks() {
         operatorChecks();
+        loginChecks();
         // 여러 번 설치한 뒤다. 한 줄만 있어야 하고, 로그인 셸과 로그인 셸이 아닌 셸 모두에 15분이 걸려야 한다
         if (c.lines(out("setup", "idle"))
                 .equals(List.of("1")) && c.contains(log("check"), "서버의 셸: 15분 동안 입력이 없으면 닫힙니다")) {
@@ -316,7 +398,7 @@ final class ServerSetupChecks {
             problem("by-public", "WireGuard로 들어올 수 있는지 모르는 접속에서 SSH를 좁혔거나 이유를 알리지 않았습니다");
         }
         BoxPath conf = out("setup", "sshd");
-        if (!c.exists(out("setup", "key")) && c.hasLine(conf, "AllowGroups rescue")
+        if (!c.exists(out("setup", "key")) && c.hasLine(conf, "AllowGroups kasl-no-login")
                 && c.hasLine(conf, "    AllowGroups kasl-operator")
                 && c.lines(out("setup", "defs"))
                         .equals(List.of("UID_MAX 19999", "GID_MAX 19999"))
@@ -332,6 +414,54 @@ final class ServerSetupChecks {
             c.say("server-setup: 다른 파일이 KASL의 sshd 설정을 이기면 이전 파일로 되돌리고 멈춥니다");
         } else {
             problem("overridden", "운영자가 들어올 수 없는 sshd 설정을 남겼습니다");
+        }
+    }
+
+    /** 접속 방식과 비상 접속: 예전 설정에서 올리기, 클라우드별 차이, 첫 운영자의 OTP 등록, PAM 설정의 검사. */
+    private void loginChecks() {
+        String emergency = "Match User ubuntu Address *,!10.88.3.0/24";
+        if (!c.contains(out("setup", "sshd"), "Match User ubuntu")
+                && c.contains(log("setup"), "CA 파일(/etc/ssh/lightsail_instance_ca.pub)을 읽을 수 없어")
+                && c.hasLine(out("upgrade", "sshd"), emergency)
+                && !c.contains(out("ec2", "sshd"), "Match User ubuntu")
+                && c.hasLine(out("ec2", "sshd"), "PubkeyAcceptedAlgorithms sk-ssh-ed25519@openssh.com")
+                && c.hasLine(out("ec2", "sshd"), "ListenAddress 10.88.3.1")) {
+            c.say("server-setup: 비상 접속은 Lightsail이고 CA 파일이 있을 때만 넣고, EC2는 보안 키만 받습니다");
+        } else {
+            problem("upgrade", "비상 접속의 설정이 클라우드나 CA 파일의 유무와 맞지 않습니다");
+        }
+        if (code("upgrade").equals("0") && c.lines(out("upgrade", "effective"))
+                .equals(List.of("allowgroups kasl-operator", "authenticationmethods publickey",
+                        "authorizedkeysfile /etc/ssh/kasl-keys/%u",
+                        "pubkeyacceptedalgorithms sk-ssh-ed25519@openssh.com", "trustedusercakeys none"))
+                && c.lines(out("upgrade", "ubuntu"))
+                        .equals(List.of("ubuntu"))) {
+            c.say("server-setup: 0.1.1의 설정에서 올려도 보안 키 운영자의 접속이 유지됩니다");
+        } else {
+            problem("upgrade", "0.1.1의 설정에서 올린 뒤 보안 키 운영자의 유효 설정이 다릅니다");
+        }
+        if (code("otp-no-terminal").equals("1") && c.exists(out("otp-no-terminal", "same"))
+                && c.contains(log("otp-no-terminal"), "OTP를 등록하지 않아 서버 설정을 시작하지 않았습니다")
+                && c.lines(out("otp-user-data", "groups"))
+                        .equals(List.of("min kasl-operator kasl-admin kasl-otp kasl-otp-pending"))) {
+            c.say("server-setup: OTP 방식의 첫 운영자가 등록하지 않으면 무엇도 바꾸기 전에 멈춥니다");
+        } else {
+            problem("otp-no-terminal", "OTP를 등록하지 않았는데 멈추지 않았거나 서버를 변경했습니다");
+        }
+        if (code("otp-first").equals("0") && c.lines(out("otp-first", "groups"))
+                .equals(List.of("min kasl-operator kasl-admin kasl-otp"))
+                && c.contains(out("otp-first", "screen"), "새 터미널에서 ssh min@10.88.3.1 로 접속해 키와 OTP로")
+                && c.hasLine(out("otp-first", "sshd"), "AllowGroups kasl-no-login")) {
+            c.say("server-setup: OTP 방식의 첫 운영자는 접속을 좁히기 전에 OTP를 등록합니다");
+        } else {
+            problem("otp-first", "OTP 방식의 첫 운영자가 등록하고 설정을 마치지 못했습니다");
+        }
+        if (code("otp-bad-pam").equals("1") && c.contains(log("otp-bad-pam"), "/etc/pam.d/kasl-sshd-otp")
+                && c.contains(log("otp-bad-pam"), "이전 내용으로 되돌렸습니다")
+                && c.sameContent(out("otp-first", "sshd"), out("otp-bad-pam", "sshd"))) {
+            c.say("server-setup: OTP를 확인하는 PAM 설정이 다르면 sshd 설정을 되돌리고 멈춥니다");
+        } else {
+            problem("otp-bad-pam", "PAM 설정이 다른데 새 sshd 설정을 남겼습니다");
         }
     }
 

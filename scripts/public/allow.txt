@@ -36,7 +36,7 @@ internal-host | * | ://host\.containers\.internal | Podman이 컨테이너에 �
 internal-host | frontend/packages/kasl/test/fixtures/paste/* | /Users/user/ | 붙여넣기 견본(워드·엑셀·한글이 넣는 경로). 사용자 이름을 user로 바꿔 둔 것
 internal-host | infra/server/server/* | /home/ubuntu/ | Ubuntu 이미지의 기본 계정
 internal-host | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checkdeploy/ServerSetupChecks.java | /home/ubuntu/ | 서버 설정 검사가 컨테이너 안에 만드는 Ubuntu 이미지의 기본 계정
-internal-host | tools/kasl-repo-tools/src/main/linux-check/operators-lab.sh | /home/(ubuntu|kasl)/ | 운영자 계정 검사가 컨테이너 안에 만드는 Ubuntu 이미지의 기본 계정과 서비스 사용자
+internal-host | tools/kasl-repo-tools/src/main/linux-check/operators-lab.sh | /home/(ubuntu|kasl|seo)/ | 운영자 계정 검사가 컨테이너 안에 만드는 Ubuntu 이미지의 기본 계정, 서비스 사용자, 테스트용 운영자
 internal-host | tools/kasl-repo-tools/src/*/java/dev/isaacwell/kasl/repotools/linuxcheck/* | [/\\]{1,2}(Users|home)[/\\]{1,2}me[/\\]{1,2} | 컨테이너 검사의 경로 바꾸기 설명과 테스트가 지어낸 사용자 이름 me(실제 PC의 경로가 아님)
 internal-host | examples/demo-site/frontend/e2e/public/ai.spec.ts | stored\.local | 테스트가 지어낸 저장소 키의 일부
 internal-host | tools/kasl-new-site/src/test/java/dev/isaacwell/kasl/newsite/SitePackagesTest.java | * | 개발용 도메인 판정의 견본 도메인(myorg.local, nas.home.arpa 등). 실제 내부 주소가 아니다
@@ -44,7 +44,7 @@ internal-host | tools/kasl-new-site/src/test/java/dev/isaacwell/kasl/newsite/Sit
 # --- email ---
 email | infra/server/* | [a-z0-9-]+@openssh\.com | OpenSSH의 키 알고리즘 이름(주소가 아니다)
 email | docs/manual/operator/02-server-setup.md | sk-ssh-ed25519@openssh\.com | OpenSSH의 키 알고리즘 이름(주소가 아니다)
-email | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checkdeploy/ServerSetupChecks.java | sk-ssh-ed25519@openssh\.com | OpenSSH의 키 알고리즘 이름(주소가 아니다)
+email | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checkdeploy/ServerSetupChecks.java | sk-ssh-ed25519(-cert-v01)?@openssh\.com | OpenSSH의 키 알고리즘 이름(주소가 아니다)
 email | tools/kasl-repo-tools/src/main/linux-check/operators-lab.sh | sk-ssh-ed25519@openssh\.com | OpenSSH의 키 알고리즘 이름(주소가 아니다)
 email | infra/kasl-infra-tools/src/*/java/dev/isaacwell/kasl/infra/servers/* | sk-ssh-ed25519@openssh\.com | OpenSSH의 키 알고리즘 이름(주소가 아니다)
 email | tools/kasl-repo-tools/src/main/java/dev/isaacwell/kasl/repotools/checktemplate/CheckTemplateCommand.java | sk-ssh-ed25519@openssh\.com | OpenSSH의 키 알고리즘 이름(주소가 아니다)

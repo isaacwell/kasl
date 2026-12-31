@@ -1,5 +1,7 @@
 package dev.isaacwell.kasl.moderation;
 
+import dev.isaacwell.kasl.moderation.internal.ReportObjections;
+import dev.isaacwell.kasl.moderation.internal.ReportObjectionChannel;
 import dev.isaacwell.kasl.moderation.internal.Reports.AutoBlockLimits;
 import dev.isaacwell.kasl.settings.SettingAccess;
 import dev.isaacwell.kasl.settings.SettingForm;
@@ -53,6 +55,27 @@ final class ReportSettings {
     public static final SettingKey<Long> GUEST_AUTO_BLOCK_PER_GROUP_HOUR = limit(
             "kasl.report.auto-block.guest-per-group-hour", 3, 1_000);
 
+    /**
+     * 조치에 대한 게시자의 의견을 받는 방법. 기본은 문의처다: 의견 제출 화면은 사이트가 라우트를 추가해야 생긴다. 날수와 함께 검사해야 해서 전용 폼에서만 변경한다.
+     */
+    public static final SettingKey<ReportObjectionChannel> OBJECTION_CHANNEL = SettingKey
+            .builder("kasl.report.objection.channel", SettingTypes.enumOf(ReportObjectionChannel.class),
+                    ReportObjectionChannel.CONTACT)
+            .group(GROUP)
+            .access(SettingAccess.superAdmin())
+            .requiresReason()
+            .readOnly()
+            .build();
+
+    /** 삭제를 알린 날부터 의견을 받는 날수. 0은 아직 정하지 않은 것이다: 법이 기간을 정하지 않아 기본값을 두지 않고 의견 제출 화면을 선택할 때 정하게 한다. */
+    public static final SettingKey<Long> OBJECTION_REMOVAL_DAYS = SettingKey
+            .builder("kasl.report.objection.removal-days", SettingTypes.LONG, 0L)
+            .group(GROUP)
+            .access(SettingAccess.superAdmin())
+            .requiresReason()
+            .readOnly()
+            .build();
+
     private ReportSettings() {
     }
 
@@ -61,7 +84,8 @@ final class ReportSettings {
      */
     public static List<SettingKey<?>> all() {
         return List.of(SHOW_BLOCKED_TITLES, MEMBER_AUTO_BLOCK_PER_DAY, GUEST_AUTO_BLOCK_PER_REPORTER_DAY,
-                GUEST_AUTO_BLOCK_PER_GROUP_HOUR, GUEST_AUTO_BLOCK_PER_SITE_HOUR);
+                GUEST_AUTO_BLOCK_PER_GROUP_HOUR, GUEST_AUTO_BLOCK_PER_SITE_HOUR, OBJECTION_CHANNEL,
+                OBJECTION_REMOVAL_DAYS);
     }
 
     /**
@@ -74,6 +98,20 @@ final class ReportSettings {
         return new AutoBlockLimits(value(settings, GUEST_AUTO_BLOCK_PER_REPORTER_DAY),
                 value(settings, GUEST_AUTO_BLOCK_PER_SITE_HOUR), value(settings, MEMBER_AUTO_BLOCK_PER_DAY),
                 value(settings, GUEST_AUTO_BLOCK_PER_GROUP_HOUR));
+    }
+
+    /**
+     * 지금 의견을 받는 방법.
+     *
+     * @param settings
+     *            설정 저장소. 없는 실행 모드면 {@code null}이고 기본값을 사용한다
+     * @param pagePath
+     *            의견 제출 화면의 경로. 설정하지 않았으면 {@code null}
+     */
+    static ReportObjections.Rules objectionRules(@Nullable Settings settings, @Nullable String pagePath) {
+        return new ReportObjections.Rules(settings == null
+                ? OBJECTION_CHANNEL.defaultValue()
+                : settings.get(OBJECTION_CHANNEL), value(settings, OBJECTION_REMOVAL_DAYS), pagePath);
     }
 
     private static int value(@Nullable Settings settings, SettingKey<Long> key) {

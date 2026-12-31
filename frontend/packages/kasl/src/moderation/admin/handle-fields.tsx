@@ -1,5 +1,10 @@
-import { type RefObject, useId } from 'react';
-import { CheckboxField, RadioGroupField, TextAreaField, TextField } from '../../admin/AdminForm.tsx';
+import { type RefObject, useId, useState } from 'react';
+import {
+  CheckboxField,
+  RadioGroupField,
+  TextAreaField,
+  TextField,
+} from '../../admin/AdminForm.tsx';
 import { useLawBasis } from '../../admin/legal-basis.ts';
 import { formatDate, isoDate } from '../../i18n/format.ts';
 import { useLocale } from '../../i18n/react.tsx';
@@ -112,6 +117,7 @@ export function InvestigatorFields({
   onChange: (value: InvestigatorValue) => void;
 }) {
   const t = useReportsAdminT();
+  const [today] = useState(() => isoDate(Date.now()));
   const lawBasis = useLawBasis();
   return (
     <fieldset
@@ -136,7 +142,7 @@ export function InvestigatorFields({
         required
         type="date"
         autoComplete="off"
-        max={isoDate(Date.now())}
+        max={today}
         value={value.on}
         error={errors.investigatorReportedOn}
         inputRef={onRef}
@@ -243,6 +249,7 @@ export function ApplicantNoticeFields({
   onChange: (value: ApplicantNoticeValue) => void;
 }) {
   const t = useReportsAdminT();
+  const [today] = useState(() => isoDate(Date.now()));
   const lawBasis = useLawBasis();
   return (
     <fieldset
@@ -284,7 +291,7 @@ export function ApplicantNoticeFields({
             type="date"
             autoComplete="off"
             min={minDate}
-            max={isoDate(Date.now())}
+            max={today}
             value={value.on}
             error={errors.applicantNotifiedOn}
             inputRef={onRef}

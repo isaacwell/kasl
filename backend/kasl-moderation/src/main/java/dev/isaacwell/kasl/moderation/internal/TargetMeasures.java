@@ -1,5 +1,8 @@
 package dev.isaacwell.kasl.moderation.internal;
 
+import java.util.Map;
+import java.time.Clock;
+import dev.isaacwell.kasl.moderation.ObjectionStatus;
 import dev.isaacwell.kasl.moderation.AuthorDisclosure;
 import dev.isaacwell.kasl.moderation.AuthorMeasure;
 import dev.isaacwell.kasl.moderation.MeasureGround;
@@ -22,8 +25,14 @@ final class TargetMeasures {
 
     private final JdbcClient jdbcClient;
 
-    TargetMeasures(JdbcClient jdbcClient) {
+    private final ReportObjections objections;
+
+    private final Clock clock;
+
+    TargetMeasures(JdbcClient jdbcClient, ReportObjections objections, Clock clock) {
         this.jdbcClient = jdbcClient;
+        this.objections = objections;
+        this.clock = clock;
     }
 
     /**
@@ -40,6 +49,9 @@ final class TargetMeasures {
      */
     List<AuthorMeasure> forAuthor(String targetType, long targetId) {
         List<Row> rows = rows(targetType, targetId);
+        Map<Long, ObjectionStatus> statuses = rows.isEmpty()
+                ? Map.of()
+                : objections.statuses(targetType, targetId, clock.instant());
         List<TargetMeasure> hidden = rows.stream()
                 .map(Row::measure)
                 .filter(measure -> measure.endedAt() == null
@@ -51,19 +63,36 @@ final class TargetMeasures {
                     .filter(Objects::nonNull)
                     .min(Instant::compareTo)
                     .orElse(null);
-            return List.of(new AuthorMeasure(MeasureState.BLOCK, since, null, null, true, true, null, null));
+            return List.of(new AuthorMeasure(MeasureState.BLOCK, since, null, null, true, true, hiddenObjection(rows,
+                    statuses), null));
         }
         return rows.stream()
-                .map(TargetMeasures::authorMeasure)
+                .map(row -> authorMeasure(row, statuses.get(row.measure()
+                        .reportId())))
                 .toList();
     }
 
-    private static AuthorMeasure authorMeasure(Row row) {
+    /** 진행 중인 조치를 하나로 표시할 때의 의견 상태: 제출할 수 있으면 그것, 아니면 진행 중인 조치 가운데 가장 최근 의견의 상태다. */
+    private static @Nullable ObjectionStatus hiddenObjection(List<Row> rows, Map<Long, ObjectionStatus> statuses) {
+        if (statuses.containsValue(ObjectionStatus.AVAILABLE)) {
+            return ObjectionStatus.AVAILABLE;
+        }
+        return rows.stream()
+                .filter(row -> row.measure()
+                        .endedAt() == null)
+                .map(row -> statuses.get(row.measure()
+                        .reportId()))
+                .filter(Objects::nonNull)
+                .findFirst()
+                .orElse(null);
+    }
+
+    private static AuthorMeasure authorMeasure(Row row, @Nullable ObjectionStatus objection) {
         TargetMeasure measure = row.measure();
         boolean factOnly = measure.disclosure() == AuthorDisclosure.HIDDEN_FACT_ONLY;
         return new AuthorMeasure(measure.state(), measure.startedAt(), measure
                 .disclosure() == AuthorDisclosure.DISCLOSED ? measure.until() : null, measure.endedAt(), factOnly,
-                measure.disclosure() != AuthorDisclosure.NOT_NOTIFIED, null, factOnly ? null : row.legalBasis());
+                measure.disclosure() != AuthorDisclosure.NOT_NOTIFIED, objection, factOnly ? null : row.legalBasis());
     }
 
     private List<Row> rows(String targetType, long targetId) {

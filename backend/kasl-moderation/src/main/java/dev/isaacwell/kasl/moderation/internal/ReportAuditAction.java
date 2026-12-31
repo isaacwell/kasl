@@ -17,6 +17,12 @@ public enum ReportAuditAction implements AuditActionType {
     /** 불법촬영물 정식 신고·삭제요청서 접수. 신고인의 정보는 남기지 않는다. */
     FORMAL("report.formal", AuditCategory.PERSONAL_DATA),
 
+    /** 조치에 대한 게시자의 의견 접수. 의견의 내용은 남기지 않는다. */
+    OBJECTION_SUBMIT("report.objection.submit", AuditCategory.CONTENT),
+
+    /** 게시자의 의견에 회신했다. 결과와 회신을 남긴다. */
+    OBJECTION_ANSWER("report.objection.answer", AuditCategory.CONTENT),
+
     /** 정식 신고의 처리 결과 통지 기한 연장. */
     NOTICE_EXTEND("report.notice-extend", AuditCategory.CONTENT),
 

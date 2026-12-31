@@ -149,10 +149,12 @@ public class ReportMails {
      *            임시조치가 끝나는 시각. 임시조치가 아니면 {@code null}
      * @param measuredAt
      *            조치한 시각. 운영자가 직접 한 조치의 메일에 적는다
+     * @param objection
+     *            의견 제출 링크. 없으면 {@code null}이고 문의처를 안내한다
      */
     public void measure(String address, String localeTag, String name, ReportView report,
             Function<Locale, @Nullable String> url, @Nullable String title, @Nullable Instant until,
-            Instant measuredAt) {
+            Instant measuredAt, @Nullable ObjectionLink objection) {
         Locale locale = locale(localeTag);
         String noun = noun(report.targetType(), locale);
         MailTemplate.Builder builder = MailTemplate.builder(KEY + name + ".subject", noun)
@@ -179,10 +181,14 @@ public class ReportMails {
             // 임시조치의 기간은 법적 통지라 한국어 메일에도 시간대를 밝힌다
             builder.fact(KEY + "until", KstTime.formatWithZone(until, locale));
         }
-        if (!WITHOUT_NEXT.contains(name)) {
-            builder.paragraph(KEY + name + ".next", contactPlace(locale), noun);
+        if (objection != null) {
+            objection(builder, objection.until() == null ? "blocked" : "removed", objection, noun, locale);
+        } else {
+            if (!WITHOUT_NEXT.contains(name)) {
+                builder.paragraph(KEY + name + ".next", contactPlace(locale), noun);
+            }
+            builder.paragraph(KEY + "no-link");
         }
-        builder.paragraph(KEY + "no-link");
         outbox.enqueue(KIND, composer.compose(address, locale, builder.build()));
     }
 
@@ -193,18 +199,90 @@ public class ReportMails {
      *            받는 사람의 언어로 글을 여는 전체 주소. 없으면 {@code null}
      * @param hiddenAt
      *            가린 시각
+     * @param objection
+     *            의견 제출 링크. 없으면 {@code null}이고 문의처를 안내한다
      */
     public void hidden(String address, String localeTag, String targetType, long targetId,
-            Function<Locale, @Nullable String> url, Instant hiddenAt) {
+            Function<Locale, @Nullable String> url, Instant hiddenAt, @Nullable ObjectionLink objection) {
         Locale locale = locale(localeTag);
         String noun = noun(targetType, locale);
         MailTemplate.Builder builder = MailTemplate.builder(KEY + "author.hidden.subject", noun)
                 .paragraph(KEY + "author.hidden.body", composer.siteLabel(locale), noun);
         target(builder, targetType, targetId, null, url.apply(locale), locale);
-        builder.fact(KEY + "hidden-on", KstTime.formatDate(KstTime.toDate(hiddenAt), locale))
-                .paragraph(KEY + "author.hidden.next", contactPlace(locale), noun)
+        builder.fact(KEY + "hidden-on", KstTime.formatDate(KstTime.toDate(hiddenAt), locale));
+        if (objection != null) {
+            objection(builder, "hidden", objection, noun, locale);
+        } else {
+            builder.paragraph(KEY + "author.hidden.next", contactPlace(locale), noun)
+                    .paragraph(KEY + "no-link");
+        }
+        outbox.enqueue(KIND, composer.compose(address, locale, builder.build()));
+    }
+
+    /** 의견 제출 링크와 안내. 링크가 있는 메일이라 "링크가 없습니다"라는 문장 대신 링크에서 묻지 않는 것을 적는다. */
+    private static void objection(MailTemplate.Builder builder, String name, ObjectionLink objection, String noun,
+            Locale locale) {
+        builder.paragraph(KEY + "objection." + name, noun);
+        Instant until = objection.until();
+        if (until != null) {
+            // 기한은 마지막 날의 자정이라 그 앞 순간의 날짜가 마지막 날이다
+            builder.fact(KEY + "objection.until", KstTime.formatDate(KstTime.toDate(until.minusMillis(1)), locale));
+        }
+        if (objection.member()) {
+            builder.paragraph(KEY + "objection.login", noun);
+        }
+        builder.link(KEY + "objection.link", objection.url()
+                .apply(locale))
+                .paragraph(KEY + "objection.link-note");
+    }
+
+    /** 게시자의 의견을 받았다는 안내. 의견의 내용은 넣지 않는다. */
+    public void objectionReceived(String address, String localeTag, String targetType, Instant receivedAt) {
+        Locale locale = locale(localeTag);
+        String noun = noun(targetType, locale);
+        outbox.enqueue(KIND, composer.compose(address, locale, MailTemplate.builder(KEY + "objection-received.subject")
+                .paragraph(KEY + "objection-received.body", composer.siteLabel(locale), noun)
+                .fact(KEY + "objection-received.on", KstTime.formatDate(KstTime.toDate(receivedAt), locale))
+                .paragraph(KEY + "no-link")
+                .build()));
+    }
+
+    /**
+     * 게시자의 의견을 검토한 결과와 회신. 조치의 사유와 신고가 있었는지는 적지 않는다: 불법촬영물등에 대한 조치이면 회신에서도 알리지 않는다.
+     *
+     * @param removed
+     *            의견을 받았을 때 이미 삭제한 글이었는지
+     * @param answer
+     *            관리자의 회신
+     */
+    public void objectionAnswered(String address, String localeTag, String targetType, long targetId,
+            Function<Locale, @Nullable String> url, ReportObjectionResult result, boolean removed, String answer) {
+        Locale locale = locale(localeTag);
+        String noun = noun(targetType, locale);
+        MailTemplate.Builder builder = MailTemplate.builder(KEY + "objection-answered.subject")
+                .paragraph(KEY + "objection-answered.body", composer.siteLabel(locale), noun);
+        target(builder, targetType, targetId, null, url.apply(locale), locale);
+        builder.fact(KEY + "objection-answered.result",
+                messages.getMessage(KEY + "objection-answered.result." + (removed
+                        ? "KEPT_REMOVED"
+                        : result.name()), new Object[]{noun}, locale))
+                .fact(KEY + "objection-answered.answer", answer)
+                .paragraph(KEY + "objection-answered.next", contactPlace(locale))
                 .paragraph(KEY + "no-link");
         outbox.enqueue(KIND, composer.compose(address, locale, builder.build()));
+    }
+
+    /**
+     * 메일에 넣는 의견 제출 링크.
+     *
+     * @param url
+     *            받는 사람의 언어로 여는 의견 제출 화면의 주소. 일회용 값이 들어 있다
+     * @param until
+     *            의견을 받는 기한. 숨김 처리되어 있는 동안 받으면 {@code null}
+     * @param member
+     *            그 회원으로 로그인해야 제출할 수 있는지
+     */
+    record ObjectionLink(Function<Locale, String> url, @Nullable Instant until, boolean member) {
     }
 
     /**

@@ -65,6 +65,55 @@ export const koReportsAdmin = {
   'kasl.reports.alertOnReceipt.body':
     '이 종류는 신고를 접수해도 자동으로 숨김 처리되지 않습니다. 불법촬영물 등은 인식하면 지체 없이 조치해야 합니다(전기통신사업법 제22조의5).',
   'kasl.reports.alertOnReceipt.reason': '자동으로 숨김 처리하지 않는 이유: {reason}',
+  // 조치에 대한 게시자의 의견과 회신
+  'kasl.reports.filter.objection': '게시자의 의견에 회신하지 않은 신고만',
+  'kasl.reports.emptyObjection': '게시자의 의견에 회신하지 않은 신고가 없습니다.',
+  'kasl.reports.objection.badge': '의견 접수',
+  'kasl.reports.section.objection': '게시자의 의견',
+  'kasl.reports.objection.submittedAt': '의견 접수 일시',
+  'kasl.reports.objection.body': '의견',
+  'kasl.reports.objection.answer': '회신',
+  'kasl.reports.objection.waiting': '아직 회신하지 않았습니다.',
+  'kasl.reports.objection.result': '결과',
+  'kasl.reports.objection.result.KEPT': '조치 유지',
+  'kasl.reports.objection.result.RELEASED': '숨김 처리 해제',
+  'kasl.reports.objection.result.REMOVED': '삭제',
+  'kasl.reports.objection.answeredAt': '회신 일시',
+  'kasl.reports.objection.answeredBy': '회신한 관리자',
+  'kasl.reports.objection.guide':
+    '의견을 검토한 뒤 조치를 해제하거나 삭제하거나 임시조치 기간을 다시 정하려면 아래의 조치에서 회신과 함께 저장합니다. 지금 조치를 그대로 유지하려면 회신만 보냅니다.',
+  'kasl.reports.objection.guide.removed':
+    '이미 삭제한 글이라 복구할 수 없습니다. 의견을 검토한 결과를 게시자에게 회신해 주세요.',
+  'kasl.reports.objection.answer.open': '조치를 유지하고 회신',
+  'kasl.reports.objection.answer.title': '게시자의 의견에 회신',
+  'kasl.reports.objection.answer.description':
+    '지금 조치를 유지한다는 결과와 회신을 게시자에게 이메일로 보냅니다. 회신은 한 번만 할 수 있습니다.',
+  'kasl.reports.objection.answer.description.removed':
+    '삭제를 유지한다는 결과와 회신을 게시자에게 이메일로 보냅니다. 회신은 한 번만 할 수 있습니다.',
+  'kasl.reports.objection.answer.field': '게시자에게 보낼 회신',
+  'kasl.reports.objection.answer.help':
+    '회신은 게시자에게 그대로 발송됩니다. 신고한 사람이 누구인지, 신고 내용을 적지 마세요.',
+  'kasl.reports.objection.answer.required': '게시자에게 보낼 회신을 입력해 주세요.',
+  'kasl.reports.objection.answer.submit': '회신 보내기',
+  'kasl.reports.objection.answered': '게시자에게 회신을 보냈습니다.',
+  'kasl.reports.objection.otherReport': '같은 글의 다른 신고에 연결된 의견입니다.',
+  'kasl.reports.objection.otherReport.link': '신고 {id} 열기',
+  'kasl.reports.objection.settings.title': '조치에 대한 게시자의 의견',
+  'kasl.reports.objection.settings.body':
+    '숨김 처리하거나 임시조치하거나 삭제한 글의 게시자에게 이메일로 알릴 때, 의견을 어디로 보내도록 안내할지 정합니다.',
+  'kasl.reports.objection.settings.form.help':
+    '게시자가 이메일의 링크나 사이트의 화면에서 의견을 제출하고, 관리자는 신고 상세에서 확인해 회신합니다. 의견은 조치 한 건에 한 번 받습니다.',
+  'kasl.reports.objection.settings.contact.help':
+    '게시자에게 사이트의 문의처를 안내합니다. 관리자가 문의를 직접 확인해 회신합니다.',
+  'kasl.reports.objection.settings.noPage':
+    '이 사이트에는 의견 제출 화면이 없어 선택할 수 없습니다. 사이트를 개발한 담당자에게 추가하도록 요청해 주세요.',
+  'kasl.reports.objection.settings.days.help':
+    '법은 의견을 받는 기간을 정하지 않았습니다. 이용자가 많은 큰 서비스에서는 게시자가 통지를 받은 날부터 6개월 이내에 이의신청을 할 수 있습니다. 신고 처리 기록의 보관 기간({months}개월)보다 길게 정할 수 없습니다. 최대 {max}일입니다. 정한 기간은 이용약관에도 적어 주세요.',
+  'kasl.reports.objection.settings.days.basis.article': '제44조의12 ④',
+  'kasl.reports.objection.settings.days.basis.summary':
+    '대통령령으로 정하는 대규모 정보통신서비스 제공자가 정보의 삭제 등의 조치를 통지하면, 게시자 등은 통지를 받은 날부터 6개월 이내에 이의신청을 할 수 있습니다.',
+  'kasl.reports.objection.settings.days.error': '1에서 {max} 사이의 날수를 입력해 주세요.',
+  'kasl.reports.objection.settings.saved': '조치에 대한 게시자의 의견 설정을 저장했습니다({time}).',
   'kasl.reports.alertOnReceipt.settings.title': '자동으로 숨김 처리하지 않는 종류',
   'kasl.reports.alertOnReceipt.settings.body':
     '아래 종류는 불법촬영물 등 신고를 접수해도 자동으로 숨김 처리하지 않고 운영 담당자에게 이메일로 바로 알립니다. 처리할 때까지 한 시간마다 다시 알립니다. 불법촬영물 등은 인식하면 지체 없이 조치해야 합니다(전기통신사업법 제22조의5). 이 목록은 사이트를 만들 때 정한 것이라 여기에서 변경할 수 없습니다.',
@@ -106,6 +155,8 @@ export const koReportsAdmin = {
     '이메일로 알리는 사람은 조치마다 다르며 각 조치의 설명에 기재되어 있습니다. 이메일 주소가 없는 사람에게는 알릴 수 없습니다. 모든 조치는 감사 로그에 남습니다.',
   'kasl.reports.handle.action.help.authorOnly':
     '신고한 사람이 연락처를 남기지 않아 신고한 사람에게는 이메일로 알릴 수 없습니다. 작성자에게 이메일로 알리는지는 조치마다 다르며 각 조치의 설명에 기재되어 있습니다. 이메일 주소가 없는 작성자에게는 알릴 수 없습니다. 모든 조치는 감사 로그에 남습니다.',
+  'kasl.reports.handle.action.help.registered':
+    '관리자가 직접 등록한 신고 기록이라 신고하거나 요청한 사람에게는 이메일을 보내지 않습니다. 작성자에게 이메일로 알리는지는 조치마다 다르며 각 조치의 설명에 기재되어 있습니다. 이메일 주소가 없는 작성자에게는 알릴 수 없습니다. 모든 조치는 감사 로그에 남습니다.',
   'kasl.reports.handle.action.more':
     '삭제를 선택하면 법적 보류가 걸려 있는 글도 바로 삭제합니다. 영장·법원 명령이나 법령상 보존 의무에 따른 보류는 등록할 때 그 글의 내용과 파일을 따로 보관해 두었으므로, 보관한 내용은 보류 화면에서 최고관리자가 볼 수 있습니다. 글을 숨기거나 삭제해도 이미 본 사람의 브라우저에는 이미지가 최대 1일, 이미 공유된 링크의 미리보기와 검색 결과에는 한동안 더 남을 수 있습니다. 급히 없애야 하면 카카오톡이나 검색엔진 등 그 서비스에 삭제를 요청해 주세요.',
   'kasl.reports.handle.action.required': '어떤 조치를 할지 선택해 주세요.',
@@ -394,7 +445,8 @@ export const koReportsAdmin = {
   'kasl.reports.agency.wholeType.title': '전체 숨김 처리 확인',
   'kasl.reports.agency.wholeType.body':
     '이 종류는 숨김 처리하면 선택한 {type} 전체가 방문자에게 표시되지 않습니다. 계속하시겠습니까?',
-  'kasl.reports.agency.description': '기관·단체나 개인이 문의·이메일·전화로 보낸 삭제 요청을 신고로 등록하거나, 신고나 요청이 없어도 운영자가 판단해 게시물을 조치합니다. 행정기관이 법에 근거해 보낸 요청과 저작권 게시중단은 [기관 요청] 메뉴에서 등록합니다.',
+  'kasl.reports.agency.description':
+    '기관·단체나 개인이 문의·이메일·전화로 보낸 삭제 요청을 신고로 등록하거나, 신고나 요청이 없어도 운영자가 판단해 게시물을 조치합니다. 행정기관이 법에 근거해 보낸 요청과 저작권 게시중단은 [기관 요청] 메뉴에서 등록합니다.',
   'kasl.reports.agency.kind': '구분',
   'kasl.reports.agency.kind.AGENCY': '기관·단체 요청',
   'kasl.reports.agency.kind.PERSONAL': '개인 요청(피해자 등)',
@@ -431,8 +483,10 @@ export const koReportsAdmin = {
   'kasl.reports.agency.detail.help.PERSONAL':
     '무엇을 해 달라는 요청인지와 문의 접수 번호를 입력합니다. 이 기록은 신고 기록 다운로드 파일에도 담기므로 요청한 사람의 이름·연락처와 주민등록번호 등 신분증의 번호는 입력하지 마세요. 예: 게시물 삭제 요청, 1:1 문의 ○○번',
   'kasl.reports.agency.blockNotice': '등록하면 해당 글이 바로 가려지고 감사 로그에 남습니다.',
-  'kasl.reports.agency.openNotice': '등록해도 글은 숨김 처리되지 않습니다. 등록한 뒤 신고 상세에서 글을 확인하고 임시조치나 삭제 등으로 처리해 주세요.',
-  'kasl.reports.agency.openNotice.RIGHTS_INFRINGEMENT': '권리침해 삭제 요청은 지체 없이 조치하고, 처리 결과를 요청받은 경로로 요청한 사람에게 직접 알려 주세요. 처리할 때 알린 날과 경로를 기록합니다.',
+  'kasl.reports.agency.openNotice':
+    '등록해도 글은 숨김 처리되지 않습니다. 등록한 뒤 신고 상세에서 글을 확인하고 임시조치나 삭제 등으로 처리해 주세요.',
+  'kasl.reports.agency.openNotice.RIGHTS_INFRINGEMENT':
+    '권리침해 삭제 요청은 지체 없이 조치하고, 처리 결과를 요청받은 경로로 요청한 사람에게 직접 알려 주세요. 처리할 때 알린 날과 경로를 기록합니다.',
   'kasl.reports.agency.submit': '등록하고 숨김 처리하기',
   'kasl.reports.agency.submit.OPEN': '등록하기',
   'kasl.reports.agency.submit.OPERATOR': '조치하기',
@@ -440,26 +494,41 @@ export const koReportsAdmin = {
   'kasl.reports.agency.done.PERSONAL': '개인 요청을 등록하고 글을 숨김 처리했습니다.',
   'kasl.reports.agency.done.OPEN': '개인 요청을 등록했습니다. 글을 확인하고 처리해 주세요.',
   'kasl.reports.agency.done.OPERATOR': '운영자의 직접 조치를 적용했습니다.',
-  'kasl.reports.operator.terms': '시행 중인 이용약관이 없습니다. 임시조치의 내용과 절차는 이용약관에 미리 밝혀야 합니다. 이용약관을 먼저 시행해 주세요. 급하면 조치를 먼저 할 수 있습니다.',
+  'kasl.reports.operator.terms':
+    '시행 중인 이용약관이 없습니다. 임시조치의 내용과 절차는 이용약관에 미리 밝혀야 합니다. 이용약관을 먼저 시행해 주세요. 급하면 조치를 먼저 할 수 있습니다.',
   'kasl.reports.operator.terms.basis.article': '제44조의2 ⑤, 제44조의3 ②',
-  'kasl.reports.operator.terms.basis.summary': '정보통신서비스 제공자는 필요한 조치의 내용과 절차 등을 미리 약관에 구체적으로 밝혀야 하고, 스스로 하는 임시조치에도 이 규정을 준용합니다.',
-  'kasl.reports.operator.rights': '신고나 요청이 없어도 게시물이 다른 사람의 권리를 침해한다고 판단하면 {max}일 안에서 임시조치할 수 있습니다.',
+  'kasl.reports.operator.terms.basis.summary':
+    '정보통신서비스 제공자는 필요한 조치의 내용과 절차 등을 미리 약관에 구체적으로 밝혀야 하고, 스스로 하는 임시조치에도 이 규정을 준용합니다.',
+  'kasl.reports.operator.rights':
+    '신고나 요청이 없어도 게시물이 다른 사람의 권리를 침해한다고 판단하면 {max}일 안에서 임시조치할 수 있습니다.',
   'kasl.reports.operator.rights.basis.article': '제44조의3',
-  'kasl.reports.operator.rights.basis.summary': '정보통신서비스 제공자는 자신이 운영·관리하는 정보통신망에 사생활 침해나 명예훼손 등 타인의 권리를 침해하는 정보가 유통된다고 인정하면 임의로 임시조치를 할 수 있습니다.',
-  'kasl.reports.operator.other': '이 사유의 조치는 이용약관에 따른 것입니다. 이용약관에 게시물을 제한하는 조항이 있는지 확인해 주세요.',
-  'kasl.reports.operator.action.TEMPORARY_BLOCK.help': '정한 기간 동안 다른 사람이 볼 수 없게 합니다. 작성자에게 조치한 사실과 사유의 종류, 기한을 이메일로 알립니다. 기한이 지나도 자동으로 해제되지 않으므로 삭제하거나 해제해야 합니다.',
-  'kasl.reports.operator.action.REMOVE.help': '삭제한 게시물은 복구할 수 없습니다. 작성자에게 삭제한 사실과 사유의 종류를 이메일로 알립니다.',
-  'kasl.reports.operator.action.BLOCK.help': '판단할 때까지 다른 사람이 볼 수 없게 합니다. 작성자에게는 숨김 처리한 사실만 이메일로 알리고 사유는 알리지 않습니다.',
-  'kasl.reports.operator.action.REMOVE.illegal.help': '삭제한 게시물은 복구할 수 없습니다. 같은 이미지를 사용하는 다른 게시물의 이미지도 함께 격리합니다. 작성자에게는 삭제한 사실만 이메일로 알리고 사유는 알리지 않습니다.',
-  'kasl.reports.operator.days.legal': '1일부터 {max}일까지 입력합니다. {max}일은 권리침해 임시조치의 법정 상한입니다.',
-  'kasl.reports.operator.days.policy': '1일부터 {max}일까지 입력합니다. 이 사유의 {max}일은 법정 기한이 아니라 신고 처리와 같은 운영 기준입니다.',
+  'kasl.reports.operator.rights.basis.summary':
+    '정보통신서비스 제공자는 자신이 운영·관리하는 정보통신망에 사생활 침해나 명예훼손 등 타인의 권리를 침해하는 정보가 유통된다고 인정하면 임의로 임시조치를 할 수 있습니다.',
+  'kasl.reports.operator.other':
+    '이 사유의 조치는 이용약관에 따른 것입니다. 이용약관에 게시물을 제한하는 조항이 있는지 확인해 주세요.',
+  'kasl.reports.operator.action.TEMPORARY_BLOCK.help':
+    '정한 기간 동안 다른 사람이 볼 수 없게 합니다. 작성자에게 조치한 사실과 사유의 종류, 기한을 이메일로 알립니다. 기한이 지나도 자동으로 해제되지 않으므로 삭제하거나 해제해야 합니다.',
+  'kasl.reports.operator.action.REMOVE.help':
+    '삭제한 게시물은 복구할 수 없습니다. 작성자에게 삭제한 사실과 사유의 종류를 이메일로 알립니다.',
+  'kasl.reports.operator.action.BLOCK.help':
+    '판단할 때까지 다른 사람이 볼 수 없게 합니다. 작성자에게는 숨김 처리한 사실만 이메일로 알리고 사유는 알리지 않습니다.',
+  'kasl.reports.operator.action.REMOVE.illegal.help':
+    '삭제한 게시물은 복구할 수 없습니다. 같은 이미지를 사용하는 다른 게시물의 이미지도 함께 격리합니다. 작성자에게는 삭제한 사실만 이메일로 알리고 사유는 알리지 않습니다.',
+  'kasl.reports.operator.days.legal':
+    '1일부터 {max}일까지 입력합니다. {max}일은 권리침해 임시조치의 법정 상한입니다.',
+  'kasl.reports.operator.days.policy':
+    '1일부터 {max}일까지 입력합니다. 이 사유의 {max}일은 법정 기한이 아니라 신고 처리와 같은 운영 기준입니다.',
   'kasl.reports.operator.note': '판단한 이유',
-  'kasl.reports.operator.note.help': '신고 처리 기록과 감사 로그에만 남고 작성자에게 보내지 않습니다. 다른 사람의 개인정보는 입력하지 마세요.',
-  'kasl.reports.operator.remove.body': '선택한 게시물을 삭제합니다. 삭제한 게시물은 복구할 수 없습니다.',
+  'kasl.reports.operator.note.help':
+    '신고 처리 기록과 감사 로그에만 남고 작성자에게 보내지 않습니다. 다른 사람의 개인정보는 입력하지 마세요.',
+  'kasl.reports.operator.remove.body':
+    '선택한 게시물을 삭제합니다. 삭제한 게시물은 복구할 수 없습니다.',
   'kasl.reports.applicant.legend': '요청한 사람에게 결과 알림',
-  'kasl.reports.applicant.help': '요청한 사람의 연락처를 저장하지 않아 이메일이 자동으로 발송되지 않습니다. 요청받은 경로로 요청한 사람에게 처리 결과를 직접 알리고 기록해 주세요.',
+  'kasl.reports.applicant.help':
+    '요청한 사람의 연락처를 저장하지 않아 이메일이 자동으로 발송되지 않습니다. 요청받은 경로로 요청한 사람에게 처리 결과를 직접 알리고 기록해 주세요.',
   'kasl.reports.applicant.basis.article': '제44조의2 ②',
-  'kasl.reports.applicant.basis.summary': '정보통신서비스 제공자는 권리침해 정보의 삭제 등을 요청받으면 지체 없이 삭제·임시조치 등 필요한 조치를 하고 즉시 신청인과 정보게재자에게 알려야 합니다.',
+  'kasl.reports.applicant.basis.summary':
+    '정보통신서비스 제공자는 권리침해 정보의 삭제 등을 요청받으면 지체 없이 삭제·임시조치 등 필요한 조치를 하고 즉시 신청인과 정보게재자에게 알려야 합니다.',
   'kasl.reports.applicant.told': '요청한 사람에게 결과를 알렸습니까?',
   'kasl.reports.applicant.told.required': '요청한 사람에게 결과를 알렸는지 선택해 주세요.',
   'kasl.reports.applicant.told.YES': '알렸습니다',
@@ -469,7 +538,8 @@ export const koReportsAdmin = {
   'kasl.reports.applicant.channel': '알린 경로',
   'kasl.reports.applicant.channel.required': '결과를 알린 경로를 선택해 주세요.',
   'kasl.reports.applicant.reason': '알리지 못한 이유',
-  'kasl.reports.applicant.reason.help': '요청한 사람의 이름과 연락처는 입력하지 마세요. 예: 발신 번호 표시 제한으로 온 전화라 연락할 수 없음',
+  'kasl.reports.applicant.reason.help':
+    '요청한 사람의 이름과 연락처는 입력하지 마세요. 예: 발신 번호 표시 제한으로 온 전화라 연락할 수 없음',
   'kasl.reports.applicant.reason.required': '알리지 못한 이유를 입력해 주세요.',
   'kasl.reports.applicant.notified': '{on}에 알림({channel})',
   'kasl.reports.applicant.skipped': '알리지 못함: {reason}',

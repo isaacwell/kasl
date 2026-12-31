@@ -1,5 +1,16 @@
 package dev.isaacwell.kasl.moderation.internal;
 
+import java.time.Duration;
+import dev.isaacwell.kasl.security.RateLimitExceededException;
+import dev.isaacwell.kasl.security.RateLimitResult;
+import dev.isaacwell.kasl.security.RateLimitPolicy;
+import dev.isaacwell.kasl.security.RateLimiter;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import dev.isaacwell.kasl.core.NotFoundException;
+import dev.isaacwell.kasl.moderation.internal.Reports.ReportMemberObjectionRequest;
+import dev.isaacwell.kasl.moderation.internal.Reports.ReportObjectionRequest;
+import dev.isaacwell.kasl.moderation.internal.Reports.ReportObjectionAnswerRequest;
 import dev.isaacwell.kasl.retention.RetentionHoldCandidate;
 import org.springframework.context.MessageSource;
 import dev.isaacwell.kasl.audit.NotPersonalData;
@@ -68,8 +79,18 @@ public class ReportController {
     /** 연락처를 받는 신고 화면에 보일 국외 이전 안내의 주소. */
     public static final String TRANSFERS_PATH = "/api/public/reports/overseas-transfers";
 
+    /** 메일의 링크로 게시자의 의견을 제출하는 주소. 로그인 없이 부른다(CSRF, IP별 횟수 제한). */
+    public static final String OBJECTION_PATH = "/api/public/report-objections";
+
+    /** 로그인한 회원 게시자가 의견을 제출하는 주소. */
+    public static final String MEMBER_OBJECTION_PATH = "/api/member/report-objections";
+
     /** 신고 처리 주소. */
     public static final String ADMIN_BASE = "/api/admin/reports";
+
+    /** 회원마다 의견을 제출하는 횟수의 제한. */
+    private static final RateLimitPolicy MEMBER_OBJECTION_POLICY = RateLimitPolicy.of("report-objection-member", 5,
+            Duration.ofMinutes(10));
 
     private final Reports reports;
 
@@ -84,6 +105,8 @@ public class ReportController {
     private final ReportTargetSearches targetSearches;
 
     private final MessageSource messages;
+
+    private final RateLimiter rateLimiter;
 
     /**
      * @param reports
@@ -100,11 +123,14 @@ public class ReportController {
      *            대신 등록하는 요청의 대상 글 찾기
      * @param messages
      *            글의 상태 이름
+     * @param rateLimiter
+     *            회원마다 의견을 제출하는 횟수의 제한
      */
     public ReportController(Reports reports, ReportRecords records, ReportTransfers transfers,
             ClientIpResolver clientIpResolver, @Nullable ReportParticipants participants,
-            ReportTargetSearches targetSearches, MessageSource messages) {
+            ReportTargetSearches targetSearches, MessageSource messages, RateLimiter rateLimiter) {
         this.reports = reports;
+        this.rateLimiter = rateLimiter;
         this.records = records;
         this.transfers = transfers;
         this.clientIpResolver = clientIpResolver;
@@ -214,8 +240,8 @@ public class ReportController {
     @RequiresPermission(menu = ReportLookup.MENU, action = PermissionAction.VIEW)
     PageResponse<ReportView> list(@RequestParam(required = false) @Nullable ReportStatus status,
             @RequestParam(defaultValue = "false") boolean held, @RequestParam(defaultValue = "false") boolean overdue,
-            PageRequestParams page) {
-        return reports.shown(reports.list(status, held, overdue, page));
+            @RequestParam(defaultValue = "false") boolean objection, PageRequestParams page) {
+        return reports.shown(reports.list(status, held, overdue, objection, page));
     }
 
     @GetMapping(ADMIN_BASE + "/{id}")
@@ -272,6 +298,39 @@ public class ReportController {
     ReportView handle(@PathVariable long id, @CurrentAdmin AdminPrincipal admin,
             @Valid @RequestBody ReportHandleRequest body) {
         return reports.shown(reports.handle(id, body, admin));
+    }
+
+    /** 조치를 유지하면서 게시자의 의견에 회신한다. 해제하거나 삭제할 때의 회신은 처리 요청에 함께 싣는다. */
+    @PostMapping(ADMIN_BASE + "/{id}/objection-answer")
+    @RequiresPermission(menu = ReportLookup.MENU, action = PermissionAction.UPDATE)
+    ReportView answerObjection(@PathVariable long id, @CurrentAdmin AdminPrincipal admin,
+            @Valid @RequestBody ReportObjectionAnswerRequest body) {
+        return reports.shown(reports.answerObjection(id, body, admin));
+    }
+
+    /** 조치를 알린 메일의 링크로 게시자의 의견을 받는다. 회원 게시자이면 그 회원의 로그인도 확인한다. */
+    @PostMapping(OBJECTION_PATH)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void objection(@Valid @RequestBody ReportObjectionRequest body, HttpServletRequest request) {
+        reports.submitObjection(body.token(), body.body(), participants == null
+                ? null
+                : participants.currentMemberId(request), LocaleContextHolder.getLocale());
+    }
+
+    /** 사이트의 화면에서 로그인한 회원 게시자의 의견을 받는다. 그 회원이 작성한 글이 아니면 없는 글과 같다. */
+    @PostMapping(MEMBER_OBJECTION_PATH)
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void memberObjection(@Valid @RequestBody ReportMemberObjectionRequest body, HttpServletRequest request) {
+        Long memberId = participants == null ? null : participants.currentMemberId(request);
+        if (memberId == null) {
+            throw new NotFoundException();
+        }
+        RateLimitResult limit = rateLimiter.hit(MEMBER_OBJECTION_POLICY, Long.toString(memberId));
+        if (!limit.allowed()) {
+            throw new RateLimitExceededException(limit);
+        }
+        reports.submitObjection(body.targetType(), body.targetId(), body.body(), memberId, LocaleContextHolder
+                .getLocale());
     }
 
     /**

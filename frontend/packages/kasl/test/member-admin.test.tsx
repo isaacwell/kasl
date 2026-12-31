@@ -1430,6 +1430,8 @@ describe('신고 처리', () => {
     applicantNoticeRequired: false,
     applicantNotice: null,
     alertOnReceiptReason: null,
+    objectionStatus: null,
+    objection: null,
     confirmNotIllegal: null,
     legalRequestId: null,
     blockedByOther: false,
@@ -2132,6 +2134,250 @@ describe('신고 처리', () => {
       targetId: 31,
       channel: 'INQUIRY',
       illegalKinds: ['NONCONSENSUAL_DISTRIBUTION'],
+    });
+  });
+
+  describe('운영자의 직접 조치', () => {
+    const OPERATOR = 'POST /api/admin/reports/operator';
+    const SEARCH = `GET /api/admin/reports/targets/member-post?q=${encodeURIComponent('견본')}&page=1&size=20`;
+    const registration = (overrides: Record<string, unknown> = {}) => ({
+      termsInForce: true,
+      maxMeasureDays: 30,
+      alertOnReceiptTypes: [],
+      alertRecipients: true,
+      ...overrides,
+    });
+
+    /** 직접 조치를 선택하고 회원 글 12번을 고른다 */
+    const openOperator = async (view: Record<string, unknown>) => {
+      const backend = createBackend({
+        [ME]: () => json(200, admin()),
+        [NOTICES]: legalNotices(true),
+        'GET /api/admin/reports/target-types': () => json(200, ['member-post']),
+        'GET /api/admin/type-names': () => json(200, { 'member-post': '회원 글' }),
+        'GET /api/admin/reports/registration': () => json(200, view),
+        [SEARCH]: () =>
+          json(
+            200,
+            foundPage([
+              {
+                type: 'member-post',
+                id: 12,
+                label: '견본 글',
+                author: '회원',
+                date: '2026-12-01',
+                status: '공개',
+                detail: null,
+                publicPath: null,
+              },
+            ]),
+          ),
+        [OPERATOR]: () => json(201, report({ reporter: 'OPERATOR', status: 'REMOVED' })),
+        'GET /api/admin/reports/4': () =>
+          json(200, report({ reporter: 'OPERATOR', status: 'REMOVED' })),
+      });
+      mountApp(backend.client, '/reports/agency', moderation);
+      await heading('요청 등록·직접 조치');
+      fireEvent.click(screen.getByRole('radio', { name: /직접 조치/ }));
+      const type = screen.getByRole('combobox', { name: /^글 종류/ });
+      await waitFor(() => {
+        expect(optionsOf(type).map((option) => option.textContent)).toContain('회원 글');
+      });
+      chooseOption(type, 'member-post');
+      await pickFrom('회원 글 찾기', '견본', ['견본 글 (12번)']);
+      return backend;
+    };
+    const submit = () => {
+      fireEvent.click(screen.getByRole('button', { name: '조치하기' }));
+    };
+
+    it('삭제는 확인을 거쳐 사유와 처리 사유를 보내고, 신고한 사람에 관한 것은 묻지 않는다', async () => {
+      const backend = await openOperator(registration());
+      expect(screen.queryByRole('radio', { name: '1:1 문의' })).toBeNull();
+      fireEvent.click(screen.getByRole('radio', { name: '광고·도배' }));
+      fireEvent.click(screen.getByRole('radio', { name: '삭제' }));
+      fireEvent.change(screen.getByRole('textbox', { name: /^판단한 이유/ }), {
+        target: { value: '광고 글임을 확인함' },
+      });
+      submit();
+      const confirm = within(await screen.findByRole('alertdialog'));
+      expect(backend.count(OPERATOR)).toBe(0);
+      fireEvent.click(confirm.getByRole('button', { name: /삭제/ }));
+
+      await waitFor(() => {
+        expect(backend.count(OPERATOR)).toBe(1);
+      });
+      expect(backend.bodyOf(OPERATOR)).toEqual({
+        targetType: 'member-post',
+        targetId: 12,
+        reason: 'SPAM',
+        action: 'REMOVE',
+        note: '광고 글임을 확인함',
+      });
+    });
+
+    it('이용약관이 없으면 알리고, 서비스 단위 전체가 숨겨지는 종류는 확인을 거친다', async () => {
+      const backend = await openOperator(
+        registration({
+          termsInForce: false,
+          alertOnReceiptTypes: [{ type: 'member-post', name: '회원 글', reason: '전체가 숨겨짐' }],
+        }),
+      );
+      expect(screen.getByText(/이용약관/, { selector: 'main *' })).toBeDefined();
+      fireEvent.click(screen.getByRole('radio', { name: '광고·도배' }));
+      fireEvent.click(screen.getByRole('radio', { name: '임시조치' }));
+      fireEvent.change(screen.getByLabelText(/^임시조치 기간/), { target: { value: '7' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /^판단한 이유/ }), {
+        target: { value: '확인하는 동안 숨김 처리함' },
+      });
+      submit();
+
+      expect((await screen.findByRole('alertdialog')).textContent).toContain('회원 글');
+      expect(backend.count(OPERATOR)).toBe(0);
+    });
+  });
+
+  it('대신 등록한 요청을 처리할 때는 요청한 사람에게 결과를 알린 기록이 없으면 보내지 않는다', async () => {
+    const HANDLE = 'POST /api/admin/reports/4/handle';
+    const backend = createBackend({
+      [ME]: () => json(200, admin()),
+      [NOTICES]: legalNotices(true),
+      'GET /api/admin/reports/4': () =>
+        json(
+          200,
+          report({
+            reporter: 'PERSONAL',
+            agencyChannel: 'PHONE',
+            applicantNoticeRequired: true,
+            createdAt: '2026-11-27T00:00:00Z',
+          }),
+        ),
+      [HANDLE]: () => json(200, report({ status: 'DISMISSED', version: 1 })),
+    });
+    mountApp(backend.client, '/reports/4', moderation);
+    await heading('신고: 회원 글 12번');
+    const form = openHandle();
+    fireEvent.click(form.getByRole('radio', { name: /^조치하지 않음/ }));
+    fireEvent.change(form.getByLabelText(/^처리 사유/), { target: { value: '침해가 아님' } });
+    fireEvent.click(form.getByRole('button', { name: '조치 저장' }));
+
+    expect(form.getByText('요청한 사람에게 결과를 알렸는지 선택해 주세요.')).toBeDefined();
+    expect(backend.count(HANDLE)).toBe(0);
+  });
+
+  describe('게시자의 의견', () => {
+    const ANSWER = 'POST /api/admin/reports/4/objection-answer';
+    const HANDLE = 'POST /api/admin/reports/4/handle';
+    const objection = {
+      reportId: 4,
+      body: '제가 찍은 사진입니다.',
+      status: 'RECEIVED',
+      result: null,
+      answer: null,
+      submittedAt: '2026-11-28T00:00:00Z',
+      answeredAt: null,
+      answeredByName: null,
+    } as const;
+    const objected = (overrides: Partial<AdminReport> = {}) =>
+      report({
+        status: 'BLOCKED',
+        measureUntil: '2099-12-05T00:00:00Z',
+        objectionStatus: 'RECEIVED',
+        objection,
+        version: 1,
+        ...overrides,
+      });
+    const open = async (
+      shown: AdminReport,
+      replies: Parameters<typeof createBackend>[0] = {},
+      me: AdminMe = admin(),
+    ) => {
+      const backend = createBackend({
+        [ME]: () => json(200, me),
+        [NOTICES]: legalNotices(true),
+        'GET /api/admin/reports/4': () => json(200, shown),
+        ...replies,
+      });
+      mountApp(backend.client, '/reports/4', moderation);
+      await heading('신고: 회원 글 12번');
+      return backend;
+    };
+    const section = () => within(screen.getByRole('region', { name: '게시자의 의견' }));
+
+    it('조치를 유지하고 회신하면 버전과 함께 보내고, 결과를 그 구역에 표시한다', async () => {
+      const backend = await open(objected(), {
+        [ANSWER]: () =>
+          json(
+            200,
+            objected({
+              objectionStatus: 'ANSWERED',
+              objection: {
+                ...objection,
+                status: 'ANSWERED',
+                result: 'KEPT',
+                answer: '확인했습니다.',
+                answeredAt: '2026-11-29T00:00:00Z',
+                answeredByName: '김관리',
+              },
+              version: 2,
+            }),
+          ),
+      });
+      expect(section().getByText('제가 찍은 사진입니다.')).toBeDefined();
+      fireEvent.click(section().getByRole('button', { name: '조치를 유지하고 회신' }));
+      const dialog = within(screen.getByRole('dialog', { name: '게시자의 의견에 회신' }));
+      expect(dialog.getByText(/신고한 사람이 누구인지, 신고 내용을 적지 마세요/)).toBeDefined();
+      fireEvent.click(dialog.getByRole('button', { name: '회신 보내기' }));
+      expect(dialog.getByText('게시자에게 보낼 회신을 입력해 주세요.')).toBeDefined();
+      expect(backend.count(ANSWER)).toBe(0);
+      fireEvent.change(dialog.getByRole('textbox'), { target: { value: '확인했습니다.' } });
+      fireEvent.click(dialog.getByRole('button', { name: '회신 보내기' }));
+
+      expect(await screen.findByText('게시자에게 회신을 보냈습니다.')).toBeDefined();
+      expect(backend.bodyOf(ANSWER)).toEqual({ answer: '확인했습니다.', version: 1 });
+      expect(section().getByText('조치 유지')).toBeDefined();
+      expect(section().queryByRole('button')).toBeNull();
+    });
+
+    it('의견에 회신하지 않은 채 해제하려면 회신이 필요하고, 처리 사유와 따로 보낸다', async () => {
+      const backend = await open(objected(), {
+        [HANDLE]: () => json(200, objected({ status: 'RESTORED', version: 2 })),
+      });
+      const form = openHandle();
+      fireEvent.click(form.getByRole('radio', { name: /^임시조치 해제/ }));
+      fireEvent.change(form.getByLabelText(/^처리 사유/), { target: { value: '침해가 아님' } });
+      fireEvent.click(form.getByRole('button', { name: '조치 저장' }));
+      expect(form.getByText('게시자에게 보낼 회신을 입력해 주세요.')).toBeDefined();
+      expect(backend.count(HANDLE)).toBe(0);
+      fireEvent.change(form.getByLabelText(/^게시자에게 보낼 회신/), {
+        target: { value: '다시 공개합니다.' },
+      });
+      fireEvent.click(form.getByRole('button', { name: '조치 저장' }));
+
+      await waitFor(() => {
+        expect(backend.count(HANDLE)).toBe(1);
+      });
+      expect(backend.bodyOf(HANDLE)).toMatchObject({
+        action: 'RESTORE',
+        note: '침해가 아님',
+        objectionAnswer: '다시 공개합니다.',
+      });
+    });
+
+    it('같은 글의 다른 신고에 연결된 의견이면 회신 대신 그 신고로 가는 링크를 둔다', async () => {
+      await open(objected({ objectionStatus: null, objection: { ...objection, reportId: 9 } }));
+
+      expect(section().queryByRole('button')).toBeNull();
+      expect(section().getByRole('link', { name: '신고 9 열기' }).getAttribute('href')).toMatch(
+        /\/reports\/9$/,
+      );
+    });
+
+    it('조회 권한만 있으면 의견을 볼 수 있지만 회신 버튼은 없다', async () => {
+      await open(objected(), {}, admin({ permissions: ['reports:VIEW'] }));
+
+      expect(section().getByText('제가 찍은 사진입니다.')).toBeDefined();
+      expect(section().queryByRole('button')).toBeNull();
     });
   });
 

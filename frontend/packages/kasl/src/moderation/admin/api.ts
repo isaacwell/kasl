@@ -47,11 +47,13 @@ export const reportExportUrl = (from: string, to: string, reason: string) => {
 };
 /**
  * 신고 목록의 필터. `held`는 삭제 요청으로 내용을 잠가 둔, 처리 중인 신고만,
- * `overdue`는 결과 통지 기한을 넘겼는데 아직 결과를 알리지 않은 정식 신고만
+ * `overdue`는 결과 통지 기한을 넘겼는데 아직 결과를 알리지 않은 정식 신고만,
+ * `objection`은 게시자의 의견에 아직 회신하지 않은 신고만
  */
 export interface ReportListFilters {
   held?: boolean;
   overdue?: boolean;
+  objection?: boolean;
 }
 
 export const reportsUrl = (
@@ -64,6 +66,7 @@ export const reportsUrl = (
   if (status !== '') params.set('status', status);
   if (filters.held === true) params.set('held', 'true');
   if (filters.overdue === true) params.set('overdue', 'true');
+  if (filters.objection === true) params.set('objection', 'true');
   return `${REPORTS_URL}?${params.toString()}`;
 };
 
@@ -85,6 +88,13 @@ export const REPORT_STATUSES = [
 
 /** 신고 처리 요청. `days`는 `TEMPORARY_BLOCK`일 때만: 1~30 */
 export type ReportHandleRequest = ModerationSchemas['ReportHandleRequest'];
+/** 조치에 대한 게시자의 의견. 같은 글의 다른 신고에 연결된 의견일 수 있다(`reportId`) */
+export type ReportObjection = ModerationSchemas['ReportObjectionView'];
+export type ReportObjectionAnswerRequest = ModerationSchemas['ReportObjectionAnswerRequest'];
+/** 조치에 대한 게시자의 의견을 받는 방법(최고관리자) */
+export const REPORT_OBJECTION_SETTINGS_URL = '/api/admin/report-objection-settings';
+export type ReportObjectionSettings = ModerationSchemas['ReportObjectionSettingsView'];
+export type ReportObjectionSettingsRequest = ModerationSchemas['ReportObjectionSettingsRequest'];
 /** 신고 기록의 보관 햇수: 고른 값과 불법촬영물등 신고에 적용하는 값 */
 export type ReportRetentionView = ModerationSchemas['ReportRetentionView'];
 export type ReportAction = ReportHandleRequest['action'];
@@ -253,6 +263,13 @@ export function createReportsAdminApi(client: ApiClient) {
     /** 지금 상태에서 할 수 없는 조치나 `version`이 다르면 409 */
     handleReport: (id: number, request: ReportHandleRequest) =>
       client.post<AdminReport>(`${reportUrl(id)}/handle`, request),
+    /** 조치는 그대로 두고 게시자의 의견에 회신한다. 이미 회신했거나 `version`이 다르면 409 */
+    answerReportObjection: (id: number, request: ReportObjectionAnswerRequest) =>
+      client.post<AdminReport>(`${reportUrl(id)}/objection-answer`, request),
+    objectionSettings: (options?: RequestOptions) =>
+      client.get<ReportObjectionSettings>(REPORT_OBJECTION_SETTINGS_URL, options),
+    updateObjectionSettings: (request: ReportObjectionSettingsRequest) =>
+      client.put<ReportObjectionSettings>(REPORT_OBJECTION_SETTINGS_URL, request),
     /** 정식 신고서. 재인증이 필요하다(클라이언트가 재인증 창을 띄운다). 신고인 정보를 파기했으면 404 */
     reportFormal: (id: number, options?: RequestOptions) =>
       client.get<ReportFormal>(reportFormalUrl(id), options),

@@ -42,7 +42,7 @@ final class PolicyFactUse {
             "ai.transfer.basis",
             "comment.ip-hash-retention", "comment.block-max", "comment.guest", "comment.member",
             "report.targets", "report.illegal-filming-reporter", "report.rights-email", "report.records",
-            "report.review-provision", "legal-request.documents", "legal-request.documents-reason",
+            "report.review-provision", "report.objections", "legal-request.documents", "legal-request.documents-reason",
             "member.upload", "member.identity.providers", "member.identity.store", "member.social.providers",
             "member.signup-mode", "member.termination-opinion-days", "member.under-14", "member.under-14.guardian",
             "member.keep-login", "member.dormant-purge", "member.dormant-notice", "member.approval-retention",

@@ -20,13 +20,17 @@ export {
   type ReportApi,
   type ReportFormalReceipt,
   type ReportFormalRequest,
+  type ReportMemberObjectionRequest,
+  type ReportObjectionRequest,
   type ReportReason,
   type ReportReceipt,
   type ReportRequest,
   type ReportTransfers,
   ILLEGAL_FILMING_KINDS,
+  MEMBER_REPORT_OBJECTIONS_URL,
   REPORTS_URL,
   REPORT_FORMAL_URL,
+  REPORT_OBJECTIONS_URL,
   REPORT_REASONS,
   REPORT_TRANSFERS_URL,
   createReportApi,
@@ -45,4 +49,14 @@ export {
   COPYRIGHT_AGENT_URL,
   CopyrightPage,
 } from './CopyrightPage.tsx';
-export { COPYRIGHT_PATH, createCopyrightRoutes } from './routes.tsx';
+export {
+  type ReportObjectionClassNames,
+  type ReportObjectionPageProps,
+  ReportObjectionPage,
+} from './ReportObjectionPage.tsx';
+export {
+  type ReportObjectionRoutesOptions,
+  COPYRIGHT_PATH,
+  createCopyrightRoutes,
+  createReportObjectionRoutes,
+} from './routes.tsx';

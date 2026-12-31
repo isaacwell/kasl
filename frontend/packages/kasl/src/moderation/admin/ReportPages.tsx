@@ -3,8 +3,8 @@ import { useShowFailure } from '../../admin/Failure.tsx';
 import { useReportsAdminT } from './messages/index.ts';
 import { type UseQueryResult, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFirstLoadsSettled } from '../../api/first-loads.ts';
-import { type RefObject, type SyntheticEvent, useId, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { type RefObject, useId, useRef, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router';
 import { ConfirmDialog } from '../../admin/AdminDialog.tsx';
 import { PersonalDataDownloadCare } from '../../admin/PersonalDataNotice.tsx';
 import {
@@ -15,10 +15,9 @@ import {
   SelectField,
   TextAreaField,
   TextField,
-  useFormGuard,
 } from '../../admin/AdminForm.tsx';
 import { useLawBasis } from '../../admin/legal-basis.ts';
-import { CheckboxGroupError, HelpParagraph } from '../../ui/form.tsx';
+import { HelpParagraph } from '../../ui/form.tsx';
 import { type ActionState, useActionStatus } from '../../admin/ActionStatus.tsx';
 import { useCan } from '../../admin/auth/AuthProvider.tsx';
 import { Button, LinkButton, TextLink } from '../../admin/Button.tsx';
@@ -40,10 +39,8 @@ import {
 } from '../../admin/parts.tsx';
 import { PeriodDownload } from '../../admin/PeriodDownload.tsx';
 import { PersonalDataNotice } from '../../admin/PersonalDataNotice.tsx';
-import { useTypeNames } from '../../admin/type-names.ts';
 import { LEGAL_NOTICES_URL, useSiteApi } from '../../admin/site/site-api.ts';
 import { StatusBadge } from '../../admin/StatusBadge.tsx';
-import { TargetPicker } from '../../admin/TargetPicker.tsx';
 import { isApiError, isConflict } from '../../api/errors.ts';
 import { apiKey, isLoadFailed } from '../../api/query.ts';
 import { focusByCode, useFocusAfterRender, useHeadingFocus } from '../../headless/a11y/focus.tsx';
@@ -51,11 +48,6 @@ import { fieldErrorsFromApi } from '../../api/form-errors.ts';
 import { formatDate, formatDateTime, formatLocalDateTime, isoDate } from '../../i18n/format.ts';
 import { useLocale } from '../../i18n/react.tsx';
 import {
-  AGENCY_CHANNELS,
-  type AgencyChannel,
-  PERSONAL_CHANNELS,
-  REQUEST_KINDS,
-  type RequestKind,
   ILLEGAL_FILMING_KINDS,
   type IllegalFilmingKind,
   type AdminReport,
@@ -69,6 +61,7 @@ import {
   REPORT_STATUSES,
   type ReportAction,
   type ReportFormal,
+  type ReportObjection,
   type ReportStatus,
   type ReviewResult,
   comparesWithMeasure,
@@ -221,15 +214,18 @@ export function ReportListPage() {
   const held = params.get('held') === 'true';
   // 결과 통지 기한을 넘겼는데 아직 알리지 않은 정식 신고만. 넘겼는지는 서버가 정한다
   const overdue = params.get('overdue') === 'true';
+  // 게시자의 의견에 아직 회신하지 않은 신고만
+  const objection = params.get('objection') === 'true';
   const { draft, setDraft, willApply } = useFilterDraft<{
     status: string;
     held: boolean;
     overdue: boolean;
-  }>({ status, held, overdue }, `${status}:${held}:${overdue}`);
+    objection: boolean;
+  }>({ status, held, overdue, objection }, `${status}:${held}:${overdue}:${objection}`);
   const reports = useQuery({
-    queryKey: apiKey(reportsUrl(status, paging.page, { held, overdue }, paging.size)),
+    queryKey: apiKey(reportsUrl(status, paging.page, { held, overdue, objection }, paging.size)),
     queryFn: ({ signal }) =>
-      api.reports(status, paging.page, { held, overdue }, paging.size, { signal }),
+      api.reports(status, paging.page, { held, overdue, objection }, paging.size, { signal }),
     placeholderData: (previous) => previous,
   });
   // 처리를 마친 기록이 언제 자동으로 파기되는지: 사이트가 시스템 설정에서 고른 햇수다. 사전조치의무사업자면 불법촬영물등 신고는 3년
@@ -283,11 +279,12 @@ export function ReportListPage() {
         className="mb-4"
         onSubmit={(event) => {
           event.preventDefault();
-          willApply(`${draft.status}:${draft.held}:${draft.overdue}`);
+          willApply(`${draft.status}:${draft.held}:${draft.overdue}:${draft.objection}`);
           setParams({
             ...(draft.status === ALL ? {} : { status: draft.status }),
             ...(draft.held ? { held: 'true' } : {}),
             ...(draft.overdue ? { overdue: 'true' } : {}),
+            ...(draft.objection ? { objection: 'true' } : {}),
             ...keepSize(params),
           });
         }}
@@ -308,7 +305,7 @@ export function ReportListPage() {
             ]}
           />
           <FilterBarControls checkbox>
-            {/* 체크박스 둘은 한 칸에 위아래로 둔다(칸을 늘리면 [적용]이 다음 줄로 밀린다) */}
+            {/* 체크박스들은 한 칸에 위아래로 둔다(칸을 늘리면 [적용]이 다음 줄로 밀린다) */}
             <div className="flex flex-col gap-2">
               <CheckboxField
                 label={t('kasl.reports.filter.held')}
@@ -322,6 +319,13 @@ export function ReportListPage() {
                 value={draft.overdue}
                 onChange={(next) => {
                   setDraft((current) => ({ ...current, overdue: next }));
+                }}
+              />
+              <CheckboxField
+                label={t('kasl.reports.filter.objection')}
+                value={draft.objection}
+                onChange={(next) => {
+                  setDraft((current) => ({ ...current, objection: next }));
                 }}
               />
             </div>
@@ -343,9 +347,11 @@ export function ReportListPage() {
               ? 'kasl.reports.emptyHeld'
               : overdue
                 ? 'kasl.reports.emptyOverdue'
-                : status === ALL
-                  ? 'kasl.reports.empty'
-                  : 'kasl.reports.emptyFiltered',
+                : objection
+                  ? 'kasl.reports.emptyObjection'
+                  : status === ALL
+                    ? 'kasl.reports.empty'
+                    : 'kasl.reports.emptyFiltered',
           )}
           columns={[
             {
@@ -389,6 +395,9 @@ export function ReportListPage() {
                   )}
                   {holdsContent(report) && (
                     <StatusBadge tone="warning">{t('kasl.reports.held.badge')}</StatusBadge>
+                  )}
+                  {report.objectionStatus === 'RECEIVED' && (
+                    <StatusBadge tone="warning">{t('kasl.reports.objection.badge')}</StatusBadge>
                   )}
                   <MeasureNote report={report} now={now} />
                   <NoticeOverdue report={report} />
@@ -570,8 +579,8 @@ function useReviewAllowed(): boolean {
 /** 위원회의 조치의무사업자 전용 심의요청 화면 */
 const REVIEW_REQUEST_URL = 'https://report.kocsc.or.kr/report/digitalSexualAssaultCp';
 
-/** 처리한 뒤 초점을 받을 구역: 처리 기록, 결과 통지 */
-type ReportPlace = 'handled' | 'notice';
+/** 처리한 뒤 초점을 받을 구역: 처리 기록, 결과 통지, 게시자의 의견 */
+type ReportPlace = 'handled' | 'notice' | 'objection';
 
 const IDLE: ActionState = { kind: 'idle' };
 
@@ -591,7 +600,7 @@ interface DialogPartProps {
 
 /** 열어 둔 처리 대화상자. 여는 동안 다른 관리자가 처리해도 칸이 사라지지 않게 연 때의 신고를 붙들어 둔다 */
 interface OpenedPart {
-  part: 'handle' | 'extend';
+  part: 'handle' | 'extend' | 'answer';
   report: AdminReport;
 }
 
@@ -612,6 +621,7 @@ function ReportDetail({
   const actions = reportActions(report, reviewAllowed);
   const handledRef = useReloadedHeading(reloadFocus, report, 'handled');
   const noticeRef = useReloadedHeading(reloadFocus, report, 'notice');
+  const objectionRef = useReloadedHeading(reloadFocus, report, 'objection');
   const showFailure = useShowFailure();
   const focusAfterRender = useFocusAfterRender();
   const [opened, setOpened] = useState<OpenedPart | null>(null);
@@ -627,7 +637,11 @@ function ReportDetail({
   const stale = opened !== null && opened.report.version !== report.version;
   /** 그 신고에서 할 수 있는 일이 남아 있는지 */
   const possible = (part: OpenedPart['part'], each: AdminReport) =>
-    part === 'handle' ? reportActions(each, reviewAllowed).length > 0 : noticeExtendable(each);
+    part === 'handle'
+      ? reportActions(each, reviewAllowed).length > 0
+      : part === 'extend'
+        ? noticeExtendable(each)
+        : objectionAnswerable(each);
   const close = () => {
     setOpened(null);
     // 여는 동안 다른 관리자가 처리해 연 버튼이 사라졌으면 본문으로 간다
@@ -793,6 +807,18 @@ function ReportDetail({
       {report.targetPreview !== null && (
         <PreviewSection key={report.targetPreview} report={report} mode={report.targetPreview} />
       )}
+      {report.objection !== null && (
+        <ObjectionSection
+          report={report}
+          objection={report.objection}
+          canUpdate={canUpdate}
+          headingRef={objectionRef}
+          status={statusOf('objection')}
+          onAnswer={() => {
+            open('answer');
+          }}
+        />
+      )}
       {report.deletion !== null && <DeletionSection report={report} />}
       {report.formal && <FormalSection report={report} />}
       <SameImagesSection report={report} />
@@ -909,6 +935,7 @@ function ReportDetail({
         />
       )}
       {opened?.part === 'extend' && <ExtendNoticeDialog key={dialogKey} {...dialog} />}
+      {opened?.part === 'answer' && <ObjectionAnswerDialog key={dialogKey} {...dialog} />}
     </>
   );
 }
@@ -1427,6 +1454,165 @@ function ExtendNoticeDialog({
   );
 }
 
+/** 이 신고에 연결된 의견에 아직 회신하지 않았는지. 같은 글의 다른 신고에 연결된 의견은 그 신고에서 회신한다 */
+const objectionAnswerable = (report: AdminReport) =>
+  report.objection?.status === 'RECEIVED' && report.objection.reportId === report.id;
+
+/** 조치에 대해 게시자가 제출한 의견과 회신 */
+function ObjectionSection({
+  report,
+  objection,
+  canUpdate,
+  headingRef,
+  status,
+  onAnswer,
+}: {
+  report: AdminReport;
+  objection: ReportObjection;
+  canUpdate: boolean;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  status: ActionState;
+  /** 회신 버튼을 눌렀다 */
+  onAnswer: () => void;
+}) {
+  const t = useReportsAdminT();
+  const locale = useLocale();
+  return (
+    <Section title={t('kasl.reports.section.objection')} headingRef={headingRef} status={status}>
+      <dl className="flex flex-col gap-2" data-kasl-report-objection="">
+        <Row label={t('kasl.reports.objection.submittedAt')}>
+          {formatDateTime(objection.submittedAt, locale)}
+        </Row>
+        <Row label={t('kasl.reports.objection.body')}>
+          <span className="break-words whitespace-pre-wrap">{objection.body}</span>
+        </Row>
+        {objection.answeredAt === null ? (
+          <Row label={t('kasl.reports.objection.answer')}>
+            {t('kasl.reports.objection.waiting')}
+          </Row>
+        ) : (
+          <>
+            {objection.result !== null && (
+              <Row label={t('kasl.reports.objection.result')}>
+                {t(`kasl.reports.objection.result.${objection.result}`)}
+              </Row>
+            )}
+            <Row label={t('kasl.reports.objection.answer')}>
+              <span className="break-words whitespace-pre-wrap">{objection.answer ?? ''}</span>
+            </Row>
+            <Row label={t('kasl.reports.objection.answeredAt')}>
+              {formatDateTime(objection.answeredAt, locale)}
+            </Row>
+            <Row label={t('kasl.reports.objection.answeredBy')}>
+              {objection.answeredByName ?? t('kasl.reports.handledBy.unknown')}
+            </Row>
+          </>
+        )}
+      </dl>
+      {objection.reportId !== report.id && (
+        <Notice tone="info">
+          {t('kasl.reports.objection.otherReport')}{' '}
+          <TextLink to={reportPath(objection.reportId)}>
+            {t('kasl.reports.objection.otherReport.link', { id: objection.reportId })}
+          </TextLink>
+        </Notice>
+      )}
+      {canUpdate && objectionAnswerable(report) && (
+        <div className="flex max-w-2xl flex-col items-start gap-3">
+          <p>
+            {t(
+              report.status === 'BLOCKED'
+                ? 'kasl.reports.objection.guide'
+                : 'kasl.reports.objection.guide.removed',
+            )}
+          </p>
+          <Button onClick={onAnswer}>{t('kasl.reports.objection.answer.open')}</Button>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+/** 조치는 그대로 두고 게시자의 의견에 회신한다. 해제하거나 삭제하면서 하는 회신은 조치 대화상자에서 입력한다 */
+function ObjectionAnswerDialog({
+  report,
+  reloadFocus,
+  onConflict,
+  onResult,
+  onReload,
+  onClose,
+}: DialogPartProps) {
+  const t = useReportsAdminT();
+  const api = useReportsAdminApi();
+  const queryClient = useQueryClient();
+  const [answer, setAnswer] = useState('');
+  const [error, setError] = useState<string | undefined>(undefined);
+  const answerRef = useRef<HTMLTextAreaElement>(null);
+  const { busy, run } = useManageAction({ onConflict });
+  const show = (message: string) => {
+    setError(message);
+    if (answerRef.current !== null) focusByCode(answerRef.current);
+  };
+  const submit = () => {
+    if (answer.trim() === '') {
+      show(t('kasl.reports.objection.answer.required'));
+      return;
+    }
+    setError(undefined);
+    run(async () => {
+      try {
+        const updated = await api.answerReportObjection(report.id, {
+          answer: answer.trim(),
+          version: report.version,
+        });
+        // 결과는 이 구역의 제목 아래에 표시한다: 초점도 연 버튼이 아니라 그 제목으로 옮긴다
+        reloadFocus.mark({ id: report.id, version: report.version, place: 'objection' });
+        onClose();
+        queryClient.setQueryData(apiKey(reportUrl(report.id)), updated);
+        await queryClient.invalidateQueries({ queryKey: [REPORTS_URL] });
+        await reloadedResultsShown();
+        onResult('objection', t('kasl.reports.objection.answered'));
+        return null;
+      } catch (failure) {
+        const message = fieldErrorsFromApi<{ answer: string }>(failure)?.answer;
+        if (message !== undefined) {
+          show(message);
+          return null;
+        }
+        throw failure;
+      }
+    });
+  };
+  return (
+    <FormDialog
+      title={t('kasl.reports.objection.answer.title')}
+      description={t(
+        report.status === 'BLOCKED'
+          ? 'kasl.reports.objection.answer.description'
+          : 'kasl.reports.objection.answer.description.removed',
+      )}
+      submitLabel={t('kasl.reports.objection.answer.submit')}
+      busy={busy}
+      onReload={onReload}
+      onSubmit={submit}
+      onClose={onClose}
+    >
+      <TextAreaField
+        label={t('kasl.reports.objection.answer.field')}
+        help={t('kasl.reports.objection.answer.help')}
+        required
+        rows={5}
+        maxLength={2000}
+        autoComplete="off"
+        value={answer}
+        error={error}
+        inputRef={answerRef}
+        onChange={setAnswer}
+      />
+    </FormDialog>
+  );
+}
+
 interface HandleErrors {
   action?: string | undefined;
   illegalKinds?: string | undefined;
@@ -1441,6 +1627,7 @@ interface HandleErrors {
   applicantNotifiedOn?: string | undefined;
   applicantNoticeChannel?: string | undefined;
   applicantNoticeSkipReason?: string | undefined;
+  objectionAnswer?: string | undefined;
   note?: string | undefined;
 }
 
@@ -1542,6 +1729,8 @@ function HandleDialog({
   // 심의 요청·회신 날과 수사기관에 신고한 날은 오늘을 채워 둔다. 다른 날이면 고친다
   const [reviewDate, setReviewDate] = useState(() => isoDate(Date.now()));
   const [note, setNote] = useState('');
+  // 게시자의 의견에 보내는 회신. 처리 사유와 따로 받는다: 처리 사유는 내부 기록이고 회신은 게시자에게 그대로 간다
+  const [objectionAnswer, setObjectionAnswer] = useState('');
   const [investigator, setInvestigator] = useState<InvestigatorValue>({
     on: today,
     agency: '',
@@ -1576,6 +1765,7 @@ function HandleDialog({
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   const dateRef = useRef<HTMLInputElement>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
+  const answerRef = useRef<HTMLTextAreaElement>(null);
   const investigatorOnRef = useRef<HTMLInputElement>(null);
   const investigatorAgencyRef = useRef<HTMLInputElement>(null);
   const applicantToldRef = useRef<HTMLInputElement>(null);
@@ -1603,13 +1793,15 @@ function HandleDialog({
     (action === 'REMOVE' || (action === 'REVIEW_RESULT' && reviewResult === 'APPLICABLE'));
 
   // 연락처를 저장하지 않아 이메일로 알리지 못하므로, 임시조치를 적용할 때와 처리를 마칠 때 알린 기록을 받는다(서버도 같은 조건)
-  const needsApplicantNotice =
-    report.applicantNoticeRequired &&
-    (action === 'TEMPORARY_BLOCK' ||
-      action === 'REMOVE' ||
-      action === 'DISMISS' ||
-      action === 'RESTORE' ||
-      (action === 'REVIEW_RESULT' && reviewResult === 'APPLICABLE'));
+  const settles =
+    action === 'TEMPORARY_BLOCK' ||
+    action === 'REMOVE' ||
+    action === 'DISMISS' ||
+    action === 'RESTORE' ||
+    (action === 'REVIEW_RESULT' && reviewResult === 'APPLICABLE');
+  const needsApplicantNotice = report.applicantNoticeRequired && settles;
+  // 의견을 받아 두고 조치를 변경하면 게시자에게 회신도 함께 보낸다(서버도 같은 조건)
+  const needsAnswer = objectionAnswerable(report) && settles;
 
   const invalidField = (found: HandleErrors) =>
     found.action !== undefined
@@ -1638,7 +1830,9 @@ function HandleDialog({
                             ? applicantChannelRef.current
                             : found.applicantNoticeSkipReason !== undefined
                               ? applicantReasonRef.current
-                              : noteRef.current;
+                              : found.objectionAnswer !== undefined
+                                ? answerRef.current
+                                : noteRef.current;
   const show = (found: HandleErrors) => {
     setErrors(found);
     const target = invalidField(found);
@@ -1679,6 +1873,9 @@ function HandleDialog({
     if (needsApplicantNotice) {
       Object.assign(found, applicantNoticeErrors(applicant, isoDate(report.createdAt), today, t));
     }
+    if (needsAnswer && objectionAnswer.trim() === '') {
+      found.objectionAnswer = t('kasl.reports.objection.answer.required');
+    }
     if (note.trim() === '') found.note = t('kasl.reports.handle.note.required');
     if (action === '' || Object.keys(found).length > 0) {
       show(found);
@@ -1704,6 +1901,7 @@ function HandleDialog({
         ...(reviewing ? { reviewDate } : {}),
         ...(needsInvestigator ? investigatorRequest(investigator) : {}),
         ...(needsApplicantNotice ? applicantNoticeRequest(applicant) : {}),
+        ...(needsAnswer ? { objectionAnswer: objectionAnswer.trim() } : {}),
         note: note.trim(),
         version: report.version,
       })
@@ -1770,7 +1968,9 @@ function HandleDialog({
           help={t(
             tellsReporter(report)
               ? 'kasl.reports.handle.action.help'
-              : 'kasl.reports.handle.action.help.authorOnly',
+              : report.reporter === 'GUEST'
+                ? 'kasl.reports.handle.action.help.authorOnly'
+                : 'kasl.reports.handle.action.help.registered',
           )}
           moreHelp={t('kasl.reports.handle.action.more')}
           name="action"
@@ -1970,6 +2170,20 @@ function HandleDialog({
               onChange={setConfirmed}
             />
           </>
+        )}
+        {needsAnswer && (
+          <TextAreaField
+            label={t('kasl.reports.objection.answer.field')}
+            help={t('kasl.reports.objection.answer.help')}
+            required
+            rows={4}
+            maxLength={2000}
+            autoComplete="off"
+            value={objectionAnswer}
+            error={errors.objectionAnswer}
+            inputRef={answerRef}
+            onChange={setObjectionAnswer}
+          />
         )}
         <TextAreaField
           label={t('kasl.reports.handle.note')}

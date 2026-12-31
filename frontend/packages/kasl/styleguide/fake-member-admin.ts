@@ -218,6 +218,8 @@ function reportView(state: MemberState, report: FakeReport, list = false): CoreA
     applicantNoticeRequired: false,
     applicantNotice: null,
     alertOnReceiptReason: null,
+    objectionStatus: null,
+    objection: null,
     confirmNotIllegal: null,
     deletion: null,
     investigatorReport: report.investigatorReport ?? null,

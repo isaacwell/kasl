@@ -11,6 +11,7 @@ import {
   LegalRequestListPage,
 } from './LegalRequestPages.tsx';
 import { reportsAdminI18n } from './messages/index.ts';
+import { OBJECTION_SETTING_KEYS, ObjectionSettingsSection } from './ObjectionSettingsSection.tsx';
 import { ReportDetailPage, ReportListPage } from './ReportPages.tsx';
 import { ReportAgencyPage } from './ReportRegisterPage.tsx';
 
@@ -86,6 +87,12 @@ export function createModerationAdmin(): ModerationAdminModule {
     extensions: {
       settingsSections: [
         { group: 'report', keys: [], component: AlertOnReceiptSection, superAdminOnly: true },
+        {
+          group: 'report',
+          keys: OBJECTION_SETTING_KEYS,
+          component: ObjectionSettingsSection,
+          superAdminOnly: true,
+        },
         {
           group: 'copyright',
           keys: COPYRIGHT_AGENT_SETTING_KEYS,

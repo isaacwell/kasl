@@ -119,16 +119,21 @@ public class ReportDeadlineAlerts {
         return jdbcClient.sql("""
                 SELECT count(*) FILTER (WHERE illegal AND created_at <= :illegalBefore),
                        count(*) FILTER (WHERE NOT illegal AND created_at <= :otherBefore),
-                       min(created_at) FILTER (WHERE (illegal AND created_at <= :illegalBefore)
-                                                  OR (NOT illegal AND created_at <= :otherBefore))
+                       least(min(created_at) FILTER (WHERE (illegal AND created_at <= :illegalBefore)
+                                                        OR (NOT illegal AND created_at <= :otherBefore)),
+                             (SELECT min(submitted_at) FROM kasl.report_objection
+                               WHERE status = 'RECEIVED' AND submitted_at <= :objectionBefore)),
+                       (SELECT count(*) FROM kasl.report_objection
+                         WHERE status = 'RECEIVED' AND submitted_at <= :objectionBefore)
                   FROM kasl.report
                  WHERE %s
                 """.formatted(UNDECIDED))
+                .param("objectionBefore", Timestamp.from(now.minus(ReportObjections.OVERDUE_AFTER)))
                 .param("illegalBefore", Timestamp.from(now.minus(ILLEGAL_FILMING_OVERDUE_AFTER)))
                 .param("otherBefore", Timestamp.from(now.minus(OVERDUE_AFTER)))
                 .query((result, rowNumber) -> {
                     Timestamp oldest = result.getTimestamp(3);
-                    return new Overdue(result.getInt(1), result.getInt(2), oldest == null
+                    return new Overdue(result.getInt(1), result.getInt(2), result.getInt(4), oldest == null
                             ? 0
                             : (int) Duration.between(oldest.toInstant(), now)
                                     .toDays());
@@ -211,13 +216,18 @@ public class ReportDeadlineAlerts {
             details.put("illegalFilming", overdue.illegalFilming());
             details.put("other", overdue.other());
             details.put("oldestDays", overdue.oldestDays());
+            MailTemplate.Builder mail = MailTemplate.builder(OVERDUE_MAIL + "subject")
+                    .paragraph(OVERDUE_MAIL + "body")
+                    .fact("kasl.mail.ops.common.at", at)
+                    .fact(OVERDUE_MAIL + "illegal-filming", String.valueOf(overdue.illegalFilming()))
+                    .fact(OVERDUE_MAIL + "other", String.valueOf(overdue.other()));
+            if (overdue.objections() > 0) {
+                details.put("objections", overdue.objections());
+                mail.fact(OVERDUE_MAIL + "objections", String.valueOf(overdue.objections()));
+            }
             if (alerts.sendIfDue(ReportAuditAction.OVERDUE_ALERT, "report-overdue-alert", OVERDUE_KIND, MAIL_INTERVAL,
-                    ReportContacts.PURGE_INTERVAL, MailTemplate.builder(OVERDUE_MAIL + "subject")
-                            .paragraph(OVERDUE_MAIL + "body")
-                            .fact("kasl.mail.ops.common.at", at)
-                            .fact(OVERDUE_MAIL + "illegal-filming", String.valueOf(overdue.illegalFilming()))
-                            .fact(OVERDUE_MAIL + "other", String.valueOf(overdue.other()))
-                            .fact(OVERDUE_MAIL + "oldest-days", String.valueOf(overdue.oldestDays()))
+                    ReportContacts.PURGE_INTERVAL,
+                    mail.fact(OVERDUE_MAIL + "oldest-days", String.valueOf(overdue.oldestDays()))
                             .paragraph(OVERDUE_MAIL + "action")
                             .build(),
                     details)) {
@@ -325,14 +335,16 @@ public class ReportDeadlineAlerts {
      *            불법촬영물 등 신고 가운데 {@link #ILLEGAL_FILMING_OVERDUE_AFTER}가 지난 것의 수
      * @param other
      *            그 밖의 신고 가운데 {@link #OVERDUE_AFTER}가 지난 것의 수
+     * @param objections
+     *            접수하고 {@link ReportObjections#OVERDUE_AFTER}가 지나도록 회신하지 않은 게시자의 의견의 수
      * @param oldestDays
-     *            그 가운데 가장 오래된 신고가 접수된 뒤 지난 날수
+     *            그 가운데 가장 오래된 것이 접수된 뒤 지난 날수
      */
-    public record Overdue(int illegalFilming, int other, int oldestDays) {
+    public record Overdue(int illegalFilming, int other, int objections, int oldestDays) {
 
-        /** 늦어진 신고의 수. */
+        /** 늦어진 신고와 의견의 수. */
         public int total() {
-            return illegalFilming + other;
+            return illegalFilming + other + objections;
         }
     }
 

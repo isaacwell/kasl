@@ -159,6 +159,14 @@ while IFS= read -r entry; do
     api_caller_lines+="$(app_secret_line "${entry%%|*}")"$'\n'
 done <<<"$entries"
 values[API_CALLER_SECRETS]="${api_caller_lines%$'\n'}"
+# 외부 서버를 확인하는 비밀 값: site.conf의 INBOUND_CALLERS와 INBOUND_CALLERS_ROTATING에 적은 이름의 것만 앱 컨테이너에 넣는다
+inbound_caller_lines=""
+entries="$(kasl_inbound_caller_secrets "${values[INBOUND_CALLERS]:-}" "${values[INBOUND_CALLERS_ROTATING]:-}")" || exit 1
+while IFS= read -r entry; do
+    [[ -n "$entry" ]] || continue
+    inbound_caller_lines+="$(app_secret_line "${entry%%|*}")"$'\n'
+done <<<"$entries"
+values[INBOUND_CALLER_SECRETS]="${inbound_caller_lines%$'\n'}"
 # 사이트 기능의 비밀 값: site.conf의 SITE_SECRETS에 적은 이름만 앱 컨테이너에 넣는다
 site_secret_lines=""
 entries="$(kasl_site_secrets "${values[SITE_SECRETS]:-}")" || exit 1

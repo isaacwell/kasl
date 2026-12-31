@@ -35,7 +35,6 @@ final class SiteExtensionChecks {
 
     private static final String HOST = "files.example.kr";
     private static final String NETWORK = "10.90.7.";
-    private static final String LAB_NETWORK = "10.91.19.";
     private static final String PREFIX = CaddyChecks.LAB_PREFIX + "-ext";
     private static final String CADDY = PREFIX + "-caddy";
     private static final String VISITOR = "203.0.113.9";
@@ -44,6 +43,8 @@ final class SiteExtensionChecks {
     private final Checker c;
     private final BoxPath work;
     private final BoxPath siteConf;
+    /** 검사용 추가 컨테이너 네트워크의 대역의 앞 세 자리. Podman이 비어 있는 대역을 배정한다. */
+    private String labNetwork = "";
 
     SiteExtensionChecks(Checker checker) {
         this.c = checker;
@@ -223,7 +224,7 @@ final class SiteExtensionChecks {
 
     // --- ⑥-10 실제 Caddy ------------------------------------------------------------
 
-    /** ⑥-10. 고정 서브넷(10.91.18.0/24, 10.91.19.0/24)을 사용하므로 ⑥의 PC 전체 잠금 안에서 실행한다. */
+    /** ⑥-10. 컨테이너와 네트워크의 이름이 고정되어 있으므로 ⑥의 PC 전체 잠금 안에서 실행한다. */
     void lab(@Nullable String caddyImage, List<Cleanups.Registration> cleanups) {
         String check = "추가 호스트를 Caddy로 실행해 보기";
         BoxPath rendered = work.resolve(OUT + "/caddy");
@@ -243,9 +244,6 @@ final class SiteExtensionChecks {
         BoxPath lab = work.resolve("ext-lab");
         c.delete(lab);
         c.mkdirs(lab.resolve("maint"), lab.resolve("caddy"));
-        // 운영의 대역은 이 PC의 개발용 컨테이너와 겹칠 수 있으므로 검사용 대역으로 변경한다
-        c.write(lab.resolve("caddy/Caddyfile"), c.read(rendered.resolve("Caddyfile"))
-                .replace(NETWORK, LAB_NETWORK));
         c.copy(rendered.resolve("down.html"), lab.resolve("caddy/down.html"));
         c.copy(rendered.resolve("maintenance.html"), lab.resolve("maint/notice.html"));
         for (String name : List.of("app", "viewer")) {
@@ -264,12 +262,13 @@ final class SiteExtensionChecks {
                 .resolve("ext-lab-podman.err");
         Checker.delete(errors);
         down();
-        boolean started = run(errors, "network", "create", "--internal", "--subnet", "10.91.18.0/24", PREFIX + "-edge")
-                && run(errors, "network", "create", "--internal", "--subnet", LAB_NETWORK + "0/24", PREFIX + "-ext")
+        boolean started = run(errors, "network", "create", "--internal", PREFIX + "-edge")
+                && run(errors, "network", "create", "--internal", PREFIX + "-ext") && assigned()
+                && writeCaddyfile(rendered, lab)
                 && server(errors, lab, "app", "-edge:alias=" + SITE + "-app", image)
                 && server(errors, lab, "viewer", "-ext:alias=" + SITE + "-ext-viewer", image)
                 && run(errors, "run", "--detach", "--name", CADDY, "--security-opt", "label=disable", "--network",
-                        PREFIX + "-edge", "--network", PREFIX + "-ext:ip=" + LAB_NETWORK + "10", "--tmpfs",
+                        PREFIX + "-edge", "--network", PREFIX + "-ext:ip=" + labNetwork + "10", "--tmpfs",
                         "/run/caddy:rw,mode=1777", "--tmpfs", "/var/log/caddy:rw,mode=1777",
                         mount(lab.resolve("caddy"), "/etc/caddy"), mount(lab.resolve("maint"), "/srv/maint"), image,
                         "caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile")
@@ -282,6 +281,28 @@ final class SiteExtensionChecks {
             c.skip(check, "검사용 네트워크나 컨테이너를 만들지 못했습니다");
         }
         down();
+    }
+
+    /** Podman이 추가 컨테이너의 네트워크에 배정한 대역(/24)을 읽는다. */
+    private boolean assigned() {
+        String subnet = c.podman("network", "inspect", "--format", "{{range .Subnets}}{{.Subnet}}{{end}}",
+                PREFIX + "-ext")
+                .capture()
+                .run()
+                .stdout()
+                .strip();
+        if (!subnet.endsWith(".0/24")) {
+            return false;
+        }
+        labNetwork = subnet.substring(0, subnet.length() - "0/24".length());
+        return true;
+    }
+
+    /** 운영의 대역은 이 PC의 다른 네트워크와 겹칠 수 있으므로 배정받은 대역으로 변경한다. */
+    private boolean writeCaddyfile(BoxPath rendered, BoxPath lab) {
+        c.write(lab.resolve("caddy/Caddyfile"), c.read(rendered.resolve("Caddyfile"))
+                .replace(NETWORK, labNetwork));
+        return true;
     }
 
     private void labChecks(BoxPath lab) {
@@ -338,7 +359,7 @@ final class SiteExtensionChecks {
 
     /** 컨테이너에서 Caddy의 8080으로 요청해 "본문 상태 코드"를 받는다. */
     private String request(String from, String host, String ip, String options) {
-        String address = from.equals("viewer") ? LAB_NETWORK + "10" : CADDY;
+        String address = from.equals("viewer") ? labNetwork + "10" : CADDY;
         return c.podman("exec", PREFIX + "-" + from, "sh", "-c",
                 "[ -e /tmp/big ] || truncate -s 3000000 /tmp/big; curl --silent --max-time 10 --header 'Host: " + host
                         + "' --header 'CF-Connecting-IP: " + ip + "' " + options + "--write-out ' %{http_code}' http://"

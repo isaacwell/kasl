@@ -476,10 +476,11 @@ if ((${#extra_hosts[@]} > 0)); then
     # 추가 컨테이너에서 온 요청은 어느 호스트로 왔든 거부한다: 앱은 이 Caddy가 넘긴 방문자 IP 헤더를 믿으므로, 그 컨테이너가 헤더를 지어내 넘길 수
     # 없어야 한다. 점검 모드보다 먼저 판단하므로 추가 호스트에는 점검 안내를 내지 않는다
     values[EXTRA_HOST_ROUTES]=$'\n\n\t'"# 추가 호스트(EXTRA_HOSTS)의 컨테이너에서 온 요청은 거부한다(방문자 IP 헤더를 지어낼 수 없게 한다)"$'\n\t'"@ext_network remote_ip $KASL_EXT_SUBNET"$'\n\t'"handle @ext_network {"$'\n\t\t'"request_header -${values[CLIENT_IP_HEADER]}"$'\n\t\t'"respond 403"$'\n\t'"}"
+    # 본문 한도 2MB와 접속 로그만 적용한다. 압축, 업로드 한도 확대, 앱의 보안 헤더는 적용하지 않는다. 컨테이너가 응답하지 않으면 장애 안내를 낸다
     number=0
     for entry in "${extra_hosts[@]}"; do
         number=$((number + 1))
-        values[EXTRA_HOST_ROUTES]+=$'\n\t'"@extra_host_$number host ${entry%%=*}"$'\n\t'"handle @extra_host_$number {"$'\n\t\t'"import extra_host $site-${entry#*=}"$'\n\t'"}"
+        values[EXTRA_HOST_ROUTES]+=$'\n\t'"@extra_host_$number host ${entry%%=*}"$'\n\t'"handle @extra_host_$number {"$'\n\t\t'"request_body {"$'\n\t\t\t'"max_size 2MB"$'\n\t\t'"}"$'\n\t\t'"reverse_proxy $site-${entry#*=} {"$'\n\t\t\t'"transport http {"$'\n\t\t\t\t'"dial_timeout 3s"$'\n\t\t\t\t'"response_header_timeout 2m"$'\n\t\t\t'"}"$'\n\t\t'"}"$'\n\t'"}"
     done
 fi
 

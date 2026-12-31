@@ -226,7 +226,7 @@ final class BlueGreenChecks {
 
     // --- ⑥-9 전환 실험 --------------------------------------------------------------
 
-    /** ⑥-9. 고정 서브넷(10.91.17.0/24)을 사용하므로 ⑥의 PC 전체 잠금 안에서 실행한다. */
+    /** ⑥-9. 컨테이너와 네트워크의 이름이 고정되어 있으므로 ⑥의 PC 전체 잠금 안에서 실행한다. */
     void lab(@Nullable String caddyImage, List<Cleanups.Registration> cleanups) {
         String check = "무중단 배포의 전환을 Caddy로 실행해 보기";
         BoxPath rendered = work.resolve(OUT + "/caddy");
@@ -275,7 +275,7 @@ final class BlueGreenChecks {
                 .resolve("slot-lab-podman.err");
         Checker.delete(errors);
         down();
-        boolean started = run(errors, "network", "create", "--internal", "--subnet", "10.91.17.0/24", PREFIX);
+        boolean started = run(errors, "network", "create", "--internal", PREFIX);
         for (String color : List.of("blue", "green")) {
             started = started && run(errors, "run", "--detach", "--name", PREFIX + "-" + color, "--security-opt",
                     "label=disable", "--network", PREFIX + ":alias=" + SITE + "-app-" + color,

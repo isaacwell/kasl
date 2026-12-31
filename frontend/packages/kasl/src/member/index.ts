@@ -100,6 +100,10 @@ export type { MemberOptions } from './auth-pages.tsx';
 export { safeNext } from './safe-next.ts';
 export { isTermsAgreementRequired, useMemberTermsUnagreed } from '../site/member-terms.ts';
 export { useMemberLoginRedirect } from './login-redirect.ts';
+// 가입을 받는 사이트인지(서버가 첫 HTML에 적은 것)와 그에 맞춰 보이는 가입 링크
+export { useSignupEntry } from '../site/served-name.ts';
+export { type SignupLinkProps, SignupLink } from './SignupLink.tsx';
+export { type MemberLogout, type MemberLogoutOptions, useMemberLogout } from './logout.ts';
 export {
   type MemberBodyFieldHandle,
   type MemberBodyRequest,

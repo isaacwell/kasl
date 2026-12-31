@@ -1,24 +1,16 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { isApiError } from '../api/errors.ts';
-import { apiKey } from '../api/query.ts';
 import { useFocusAfterRender } from '../headless/a11y/focus.tsx';
 import { announce } from '../headless/a11y/live-region.tsx';
 import { useForm } from '../headless/form.ts';
 import { formatDateTime } from '../i18n/format.ts';
 import { useLocale } from '../i18n/react.tsx';
 import { useLocalePath } from '../routing/RouterShell.tsx';
-import { useNavigateWithNotice } from '../site/navigation-notice.tsx';
 import { ToneIcon } from '../ui/Alert.tsx';
-import {
-  MEMBER_LOGIN_PATH,
-  MEMBER_ME_URL,
-  type SuspendedLogin,
-  isSuspendedLoginAgain,
-} from './api.ts';
-import { Frame, type PageContext, Result, meCacheEntry } from './auth-pages.tsx';
-import { setMemberHint } from './MemberSession.tsx';
+import { MEMBER_LOGIN_PATH, type SuspendedLogin, isSuspendedLoginAgain } from './api.ts';
+import { Frame, type PageContext, Result } from './auth-pages.tsx';
+import { useLeaveSignedOut } from './logout.ts';
 import { useMemberT } from './messages/index.ts';
 import { ChoiceRow, ConfirmStep, FailureAlert, type MemberClassNames } from './parts.tsx';
 import type {
@@ -87,8 +79,7 @@ export function SuspendedSelfService({
   const { api, classNames, options } = context;
   const t = useMemberT();
   const to = useLocalePath();
-  const navigateWithNotice = useNavigateWithNotice();
-  const queryClient = useQueryClient();
+  const leaveSignedOut = useLeaveSignedOut();
   const focusAfterRender = useFocusAfterRender();
   const rootRef = useRef<HTMLDivElement>(null);
   // 표의 시간이 지났거나 정지가 풀렸다: 할 수 있는 일은 다시 로그인하는 것뿐이다
@@ -103,9 +94,7 @@ export function SuspendedSelfService({
     setEnded(true);
   }, []);
   const goHome = (message: string) => {
-    setMemberHint(false);
-    queryClient.setQueryData(apiKey(MEMBER_ME_URL), meCacheEntry(null));
-    void navigateWithNotice(to(options.afterLogout ?? '/'), message);
+    leaveSignedOut(message, options.afterLogout ?? '/');
   };
   const leave = () => {
     if (leaving) return;

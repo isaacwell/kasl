@@ -2,9 +2,11 @@ package dev.isaacwell.kasl.files;
 
 import dev.isaacwell.kasl.audit.AuditEntry;
 import dev.isaacwell.kasl.audit.AuditLog;
+import dev.isaacwell.kasl.core.InvalidInputException;
 import dev.isaacwell.kasl.files.ImageIngest.IngestedImage;
 import dev.isaacwell.kasl.files.ImageIngest.Rendition;
 import dev.isaacwell.kasl.files.UploadRejectedException.Reason;
+import dev.isaacwell.kasl.files.internal.DocumentRules;
 import dev.isaacwell.kasl.files.internal.DocumentTypes;
 import dev.isaacwell.kasl.files.internal.FileAuditAction;
 import dev.isaacwell.kasl.files.internal.FileRepository;
@@ -92,11 +94,9 @@ public class FileUploads {
 
     private final TransactionTemplate transaction;
 
-    private final long documentMaxBytes;
+    private final DocumentRules documentRules;
 
     private final long imageMaxBytes;
-
-    private final boolean allowZip;
 
     private final Supplier<@Nullable Path> partDirectory;
 
@@ -117,12 +117,10 @@ public class FileUploads {
      *            앱의 트랜잭션 관리자
      * @param clock
      *            현재 시각의 출처
-     * @param documentMaxBytes
-     *            문서 첨부의 용량 한도
+     * @param documentRules
+     *            문서 첨부가 받을 형식과 용량 한도
      * @param imageMaxBytes
      *            이미지 원본의 용량 한도
-     * @param allowZip
-     *            ZIP 첨부를 받을지
      * @param partDirectory
      *            서블릿 컨테이너가 멀티파트 파트 파일을 두는 폴더({@code ReceivedPart.partDirectory}). 모르면 {@code null}을 돌려준다(그러면 파트를 읽지 못한
      *            실패는 {@code failed}다)
@@ -130,7 +128,7 @@ public class FileUploads {
     public FileUploads(FileStore store, MalwareScanner scanner, ImageIngest imageIngest, FileRepository repository,
             AuditLog auditLog, UploadBlockAlerts blockAlerts, PlatformTransactionManager transactionManager,
             Clock clock,
-            long documentMaxBytes, long imageMaxBytes, boolean allowZip, Supplier<@Nullable Path> partDirectory) {
+            DocumentRules documentRules, long imageMaxBytes, Supplier<@Nullable Path> partDirectory) {
         this.store = store;
         this.scanner = scanner;
         this.imageIngest = imageIngest;
@@ -139,9 +137,8 @@ public class FileUploads {
         this.blockAlerts = blockAlerts;
         this.transaction = new TransactionTemplate(transactionManager);
         this.clock = clock;
-        this.documentMaxBytes = documentMaxBytes;
+        this.documentRules = documentRules;
         this.imageMaxBytes = imageMaxBytes;
-        this.allowZip = allowZip;
         this.partDirectory = partDirectory;
     }
 
@@ -264,10 +261,49 @@ public class FileUploads {
      *             받지 않을 때. 이유는 {@link UploadRejectedException#reason()}
      */
     public StoredFile uploadDocument(Upload upload) {
+        return uploadDocument(upload, documentRules.defaults());
+    }
+
+    /**
+     * 정한 자리에 붙일 문서를 그 자리의 규칙({@link DocumentRule})으로 올린다. 올리는 사람이 그 자리를 다루는 관리자인지는 부르는 쪽이 먼저 확인한다
+     * ({@link FileAccess#canUploadTo}).
+     *
+     * @param ownerType
+     *            글의 종류
+     * @param role
+     *            글 안에서의 자리
+     * @throws UploadRejectedException
+     *             받지 않을 때
+     * @throws InvalidInputException
+     *             규칙을 등록하지 않은 자리일 때. 이름을 잘못 적은 화면이 사이트 전체의 설정으로 조용히 올리지 않게 한다
+     */
+    public StoredFile uploadDocument(Upload upload, String ownerType, String role) {
+        return uploadDocument(upload, documentRules.find(ownerType, role)
+                .orElseThrow(() -> InvalidInputException.of("role", "kasl.files.error.unknown-document-rule")));
+    }
+
+    private StoredFile uploadDocument(Upload upload, DocumentRules.Limits limits) {
         String name = cleanName(upload.originalName());
-        return withSpool(upload, name, FileKind.DOCUMENT, documentMaxBytes, Reason.TOO_LARGE, spool -> {
+        try {
+            return storeDocument(upload, name, limits);
+        } catch (UploadRejectedException e) {
+            // 기본 문구는 사이트 전체의 형식을 안내한다. 규칙이 있는 자리는 그 자리의 형식과 크기를 알린다
+            if (limits.ruled() && e.reason() == Reason.UNSUPPORTED) {
+                throw new UploadRejectedException(e.reason(), "kasl.files.upload.error.unsupported.types",
+                        limits.typeNames());
+            }
+            if (limits.ruled() && e.reason() == Reason.TOO_LARGE) {
+                throw new UploadRejectedException(e.reason(), "kasl.files.upload.error.tooLarge.size",
+                        limits.maxSize());
+            }
+            throw e;
+        }
+    }
+
+    private StoredFile storeDocument(Upload upload, String name, DocumentRules.Limits limits) {
+        return withSpool(upload, name, FileKind.DOCUMENT, limits.maxBytes(), Reason.TOO_LARGE, spool -> {
             requireClean(spool.scan(scanner), name, FileKind.DOCUMENT);
-            DocumentTypes.Detected type = DocumentTypes.detect(name, spool.path(), allowZip);
+            DocumentTypes.Detected type = DocumentTypes.detect(name, spool.path(), limits.types());
 
             Instant now = clock.instant();
             String fileId = StorageKeys.newFileId();

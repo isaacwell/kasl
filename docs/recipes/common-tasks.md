@@ -115,6 +115,7 @@
 | 하려는 일 | 사용할 것 | 샘플 | 설명 |
 | --- | --- | --- | --- |
 | 글에 첨부 문서 붙이기 | `StoredFiles.link`, `AttachmentsField` | `examplepost` | [코어가 제공하는 기능](README.md#코어가-제공하는-기능-직접-만들지-않습니다) |
+| 첨부하는 자리마다 허용할 형식과 크기 정하기(한 자리에만 ZIP 허용 등) | `DocumentRule`, `AttachmentsField place` | 없음 | [자리마다 허용할 형식과 크기](post.md#자리마다-허용할-형식과-크기) |
 | 대표 이미지 같은 이미지 자리 | `ImageSlotField` | `exampleordered` | [이미지 자리](admin-screen.md#이미지-자리-대표-이미지-인물-사진) |
 | 저장소, 악성 코드 검사기, 이미지 처리기 변경 | 덮어쓸 수 있는 빈 | 없음 | [덮어쓸 수 있는 빈](overrides.md#백엔드-덮어쓸-수-있는-빈) |
 

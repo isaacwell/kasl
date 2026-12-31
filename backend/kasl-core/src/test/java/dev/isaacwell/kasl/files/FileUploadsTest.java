@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.files.UploadRejectedException.Reason;
+import dev.isaacwell.kasl.files.internal.DocumentRules;
 import dev.isaacwell.kasl.files.internal.FileAuditAction;
 import dev.isaacwell.kasl.files.internal.FileRepository;
 import dev.isaacwell.kasl.files.internal.LocalFileStore;
@@ -140,7 +141,9 @@ class FileUploadsTest {
     /** 앱의 빈으로 만들되 검사기만 바꾼 업로드 서비스. */
     private FileUploads createUploads(MalwareScanner malwareScanner) {
         return new FileUploads(store, malwareScanner, imageIngest, repository, auditLog, blockAlerts,
-                transactionManager, clock, 64 * 1024, 64 * 1024, false, () -> null);
+                transactionManager, clock,
+                new DocumentRules(List.of(), new FileOwnerTypes(List.of()), 64 * 1024, false), 64 * 1024,
+                () -> null);
     }
 
     /** 운영 알림을 받는 사람이 없는 사이트의 업로드 서비스. */
@@ -148,7 +151,8 @@ class FileUploadsTest {
         UploadBlockAlerts noRecipients = new UploadBlockAlerts(jdbcClient, new OpsAlerts(outbox, composer, List.of()),
                 auditLog, transactionManager, clock);
         return new FileUploads(store, scanner, imageIngest, repository, auditLog, noRecipients, transactionManager,
-                clock, 64 * 1024, 64 * 1024, false, () -> null);
+                clock, new DocumentRules(List.of(), new FileOwnerTypes(List.of()), 64 * 1024, false), 64 * 1024,
+                () -> null);
     }
 
     /** 알림 대기열에 쌓인 업로드 차단의 탐지한 곳, 원인, 탐지 이름, 임시 파일 이름을 넣은 순서로. */

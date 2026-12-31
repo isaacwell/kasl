@@ -6,6 +6,7 @@ import dev.isaacwell.kasl.core.ConflictException;
 import dev.isaacwell.kasl.core.InvalidInputException;
 import dev.isaacwell.kasl.core.ModuleApi;
 import dev.isaacwell.kasl.core.NotFoundException;
+import dev.isaacwell.kasl.files.internal.DocumentRules;
 import dev.isaacwell.kasl.files.internal.FileAuditAction;
 import dev.isaacwell.kasl.files.internal.FilePurgeJobs;
 import dev.isaacwell.kasl.files.internal.FileRepository.FileRow;
@@ -66,6 +67,8 @@ public class StoredFileOperations implements StoredFiles {
 
     private final Predicate<String> privateOnlyOwnerTypes;
 
+    private final DocumentRules documentRules;
+
     private final OgImageJobs ogJobs;
 
     private final MediaUrls mediaUrls;
@@ -91,11 +94,14 @@ public class StoredFileOperations implements StoredFiles {
      *            연결되지 않은 임시 파일을 두는 시간(24시간)
      * @param privateOnlyOwnerTypes
      *            파일을 공개하지 않는 소유자 종류인지(회원만 보는 콘텐츠 종류와 신고 대상)
+     * @param documentRules
+     *            자리마다 받을 문서의 형식과 크기
      */
     public StoredFileOperations(FileRepository repository, FilePurgeJobs purgeJobs, OgImageJobs ogJobs,
             MediaUrls mediaUrls,
             FileOwnerTypes ownerTypes, AuditLog auditLog, ReplayLog replayLog, Clock clock,
-            Duration temporaryRetention, Predicate<String> privateOnlyOwnerTypes) {
+            Duration temporaryRetention, Predicate<String> privateOnlyOwnerTypes,
+            DocumentRules documentRules) {
         this.repository = repository;
         this.purgeJobs = purgeJobs;
         this.ogJobs = ogJobs;
@@ -106,6 +112,7 @@ public class StoredFileOperations implements StoredFiles {
         this.clock = clock;
         this.temporaryRetention = temporaryRetention;
         this.privateOnlyOwnerTypes = privateOnlyOwnerTypes;
+        this.documentRules = documentRules;
     }
 
     // ---- 조회 ----
@@ -405,6 +412,10 @@ public class StoredFileOperations implements StoredFiles {
                 if (row.file()
                         .quarantined()) {
                     throw InvalidInputException.of("fileIds", "kasl.files.error.quarantined");
+                }
+                // 번역 글처럼 같은 종류의 다른 글이 같은 자리에 쓰고 있는 파일은 다시 보지 않는다: 그 사이 설정을 좁혔어도 원문의 첨부를 복사할 수 있다
+                if (!repository.linkedAt(row.dbId(), owner.type(), role)) {
+                    documentRules.requireLinkable(owner.type(), role, row.file());
                 }
                 added.add(row);
             }

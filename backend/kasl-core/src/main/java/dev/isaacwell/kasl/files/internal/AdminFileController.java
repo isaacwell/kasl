@@ -3,8 +3,12 @@ package dev.isaacwell.kasl.files.internal;
 import dev.isaacwell.kasl.auth.AdminPrincipal;
 import dev.isaacwell.kasl.auth.CurrentAdmin;
 import dev.isaacwell.kasl.core.ConflictException;
+import dev.isaacwell.kasl.core.ForbiddenException;
+import dev.isaacwell.kasl.core.InvalidInputException;
 import dev.isaacwell.kasl.core.NotFoundException;
 import dev.isaacwell.kasl.files.AltState;
+import dev.isaacwell.kasl.files.DocumentRule;
+import dev.isaacwell.kasl.files.DocumentType;
 import dev.isaacwell.kasl.files.FileAccess;
 import dev.isaacwell.kasl.files.FileKind;
 import dev.isaacwell.kasl.files.FileLink;
@@ -18,6 +22,7 @@ import dev.isaacwell.kasl.files.StoredFile;
 import dev.isaacwell.kasl.security.AuthenticatedOnly;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -47,6 +52,9 @@ public class AdminFileController {
     /** 문서를 올리는 주소. */
     public static final String DOCUMENTS_PATH = "/api/admin/files/documents";
 
+    /** 문서를 받는 자리마다의 규칙을 받는 주소. */
+    public static final String DOCUMENT_RULES_PATH = "/api/admin/document-rules";
+
     /** 파일 하나의 주소. */
     public static final String FILE_PATH = "/api/admin/files/{id}";
 
@@ -61,6 +69,8 @@ public class AdminFileController {
 
     private final MediaUrls mediaUrls;
 
+    private final DocumentRules rules;
+
     /**
      * @param uploads
      *            올리기
@@ -70,25 +80,71 @@ public class AdminFileController {
      *            볼 수 있는지 판단
      * @param mediaUrls
      *            주소 만들기
+     * @param rules
+     *            자리마다 받을 문서의 형식과 크기
      */
     public AdminFileController(FileUploads uploads, StoredFileOperations files, FileAccess access,
-            MediaUrls mediaUrls) {
+            MediaUrls mediaUrls, DocumentRules rules) {
         this.uploads = uploads;
         this.files = files;
         this.access = access;
         this.mediaUrls = mediaUrls;
+        this.rules = rules;
     }
 
     /**
      * 문서 첨부를 올린다(멀티파트, 필드 이름 {@code file}). 악성프로그램 검사를 통과해야 저장된다. 올린 파일은 임시 상태이고 글에 붙이지 않으면 24시간 뒤에 지워진다.
+     *
+     * @param ownerType
+     *            붙일 글의 종류. {@code role}과 함께 주면 그 자리의 규칙({@link DocumentRule})으로 받고, 그 메뉴의 등록이나 수정 권한이 있어야 한다
+     * @param role
+     *            글 안에서의 자리
      */
     @PostMapping(path = DOCUMENTS_PATH, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @AuthenticatedOnly
     ResponseEntity<UploadedDocument> uploadDocument(@CurrentAdmin AdminPrincipal admin,
-            @RequestParam("file") MultipartFile file) {
-        StoredFile stored = uploads.uploadDocument(FileUploads.Upload.of(file, admin.id()));
+            @RequestParam("file") MultipartFile file, @RequestParam(required = false) @Nullable String ownerType,
+            @RequestParam(required = false) @Nullable String role) {
+        FileUploads.Upload upload = FileUploads.Upload.of(file, admin.id());
+        StoredFile stored;
+        if (ownerType == null && role == null) {
+            stored = uploads.uploadDocument(upload);
+        } else if (ownerType == null || role == null) {
+            throw InvalidInputException.of(ownerType == null ? "ownerType" : "role",
+                    "kasl.files.error.unknown-document-rule");
+        } else {
+            if (!access.canUploadTo(admin, ownerType)) {
+                throw new ForbiddenException();
+            }
+            stored = uploads.uploadDocument(upload, ownerType, role);
+        }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new UploadedDocument(stored.id(), stored.originalName(), stored.sizeBytes()));
+    }
+
+    /**
+     * 문서를 받는 자리마다의 규칙. 화면의 첨부 칸이 받을 형식과 크기를 안내하는 데 쓴다.
+     */
+    @GetMapping(DOCUMENT_RULES_PATH)
+    @AuthenticatedOnly
+    DocumentRulesView documentRules() {
+        return new DocumentRulesView(rules.all()
+                .entrySet()
+                .stream()
+                .map(rule -> new DocumentRuleView(rule.getKey()
+                        .ownerType(),
+                        rule.getKey()
+                                .role(),
+                        rule.getValue()
+                                .types()
+                                .stream()
+                                .map(DocumentType::extension)
+                                .toList(),
+                        rule.getValue()
+                                .maxBytes()))
+                .sorted(Comparator.comparing(DocumentRuleView::ownerType)
+                        .thenComparing(DocumentRuleView::role))
+                .toList());
     }
 
     /**
@@ -173,6 +229,30 @@ public class AdminFileController {
         files.deleteTemporary(file.id());
         return ResponseEntity.noContent()
                 .build();
+    }
+
+    /**
+     * 문서를 받는 자리마다의 규칙.
+     *
+     * @param rules
+     *            규칙을 등록한 자리
+     */
+    public record DocumentRulesView(List<DocumentRuleView> rules) {
+    }
+
+    /**
+     * 자리 하나의 규칙.
+     *
+     * @param ownerType
+     *            글의 종류
+     * @param role
+     *            글 안에서의 자리
+     * @param extensions
+     *            받을 확장자(소문자, 점 없음)
+     * @param maxBytes
+     *            크기 한도(바이트)
+     */
+    public record DocumentRuleView(String ownerType, String role, List<String> extensions, long maxBytes) {
     }
 
     /**

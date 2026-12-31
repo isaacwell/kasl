@@ -147,6 +147,19 @@ public class FileRepository {
                 .list();
     }
 
+    /** 그 종류의 글 가운데 하나라도 같은 자리에 이 파일을 연결하고 있는지. */
+    public boolean linkedAt(long fileDbId, String ownerType, String role) {
+        return jdbcClient.sql("""
+                SELECT EXISTS (SELECT 1 FROM kasl.file_link
+                                WHERE file_id = :fileId AND owner_type = :ownerType AND role = :role)
+                """)
+                .param("fileId", fileDbId)
+                .param("ownerType", ownerType)
+                .param("role", role)
+                .query(Boolean.class)
+                .single();
+    }
+
     /** 그 소유자에 연결된 파일 행을 id 순서로 잠그고 읽는다. */
     public List<FileRow> lockLinkedTo(Owner owner) {
         return jdbcClient.sql("SELECT " + FILE_COLUMNS + """

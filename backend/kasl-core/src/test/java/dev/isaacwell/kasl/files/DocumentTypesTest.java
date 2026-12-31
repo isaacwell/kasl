@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -86,7 +87,7 @@ class DocumentTypesTest {
 
     private static Reason rejectionOf(String name, Path file) {
         try {
-            DocumentTypes.detect(name, file, false);
+            DocumentTypes.detect(name, file, DocumentType.DEFAULTS);
         } catch (UploadRejectedException e) {
             return e.reason();
         } catch (IOException e) {
@@ -284,7 +285,7 @@ class DocumentTypesTest {
                     rels.getBytes(StandardCharsets.UTF_8), "word/media/image1.png", new byte[]{1, 2, 3})));
 
             // When
-            Detected detected = DocumentTypes.detect("보고서.docx", file, false);
+            Detected detected = DocumentTypes.detect("보고서.docx", file, DocumentType.DEFAULTS);
 
             // Then
             assertThat(detected.extension()).isEqualTo("docx");
@@ -332,7 +333,7 @@ class DocumentTypesTest {
             Path file = createFile(PDF);
 
             // When
-            Detected detected = DocumentTypes.detect("안내문.PDF", file, false);
+            Detected detected = DocumentTypes.detect("안내문.PDF", file, DocumentType.DEFAULTS);
 
             // Then
             assertThat(detected).isEqualTo(new Detected("pdf", "application/pdf"));
@@ -346,7 +347,7 @@ class DocumentTypesTest {
             Path file = createFile(OLE2);
 
             // When
-            Detected detected = DocumentTypes.detect(name, file, false);
+            Detected detected = DocumentTypes.detect(name, file, DocumentType.DEFAULTS);
 
             // Then
             assertThat(detected.extension()).isEqualTo(name.substring(name.lastIndexOf('.') + 1));
@@ -359,7 +360,7 @@ class DocumentTypesTest {
             Path file = createFile(createDocx(Map.of()));
 
             // When
-            Detected detected = DocumentTypes.detect("보고서.docx", file, false);
+            Detected detected = DocumentTypes.detect("보고서.docx", file, DocumentType.DEFAULTS);
 
             // Then
             assertThat(detected.extension()).isEqualTo("docx");
@@ -372,7 +373,7 @@ class DocumentTypesTest {
             Path file = createFile(createZip("mimetype", "Contents/content.hpf"));
 
             // When
-            Detected detected = DocumentTypes.detect("공문.hwpx", file, false);
+            Detected detected = DocumentTypes.detect("공문.hwpx", file, DocumentType.DEFAULTS);
 
             // Then
             assertThat(detected.contentType()).isEqualTo("application/hwp+zip");
@@ -386,7 +387,7 @@ class DocumentTypesTest {
             Path file = createFile(createZip(header, "Contents/section0.xml"));
 
             // When
-            Detected detected = DocumentTypes.detect("법령.hwp", file, false);
+            Detected detected = DocumentTypes.detect("법령.hwp", file, DocumentType.DEFAULTS);
 
             // Then
             assertThat(detected).isEqualTo(new Detected("hwp", "application/x-hwp"));
@@ -410,7 +411,7 @@ class DocumentTypesTest {
             Path file = createFile(createZip("payload.exe"));
 
             // When & Then
-            assertThatThrownBy(() -> DocumentTypes.detect("법령.hwp", file, true))
+            assertThatThrownBy(() -> DocumentTypes.detect("법령.hwp", file, Set.of(DocumentType.values())))
                     .isInstanceOfSatisfying(UploadRejectedException.class,
                             e -> assertThat(e.reason()).isEqualTo(Reason.UNSUPPORTED));
         }
@@ -433,7 +434,7 @@ class DocumentTypesTest {
             Path file = createFile(createZip("payload.exe"));
 
             // When & Then
-            assertThatThrownBy(() -> DocumentTypes.detect("보고서.docx", file, true))
+            assertThatThrownBy(() -> DocumentTypes.detect("보고서.docx", file, Set.of(DocumentType.values())))
                     .isInstanceOfSatisfying(UploadRejectedException.class,
                             e -> assertThat(e.reason()).isEqualTo(Reason.UNSUPPORTED));
         }
@@ -445,7 +446,7 @@ class DocumentTypesTest {
             Path file = createFile(EXECUTABLE);
 
             // When & Then
-            assertThatThrownBy(() -> DocumentTypes.detect("안내문.pdf", file, false))
+            assertThatThrownBy(() -> DocumentTypes.detect("안내문.pdf", file, DocumentType.DEFAULTS))
                     .isInstanceOfSatisfying(UploadRejectedException.class,
                             e -> assertThat(e.reason()).isEqualTo(Reason.UNSUPPORTED));
         }
@@ -457,7 +458,7 @@ class DocumentTypesTest {
             Path file = createFile(PDF);
 
             // When & Then
-            assertThatThrownBy(() -> DocumentTypes.detect("안내문.hwp", file, false))
+            assertThatThrownBy(() -> DocumentTypes.detect("안내문.hwp", file, DocumentType.DEFAULTS))
                     .isInstanceOfSatisfying(UploadRejectedException.class,
                             e -> assertThat(e.reason()).isEqualTo(Reason.UNSUPPORTED));
         }
@@ -471,7 +472,7 @@ class DocumentTypesTest {
             Path file = createFile(PDF);
 
             // When & Then
-            assertThatThrownBy(() -> DocumentTypes.detect(name, file, true))
+            assertThatThrownBy(() -> DocumentTypes.detect(name, file, Set.of(DocumentType.values())))
                     .isInstanceOfSatisfying(UploadRejectedException.class,
                             e -> assertThat(e.reason()).isEqualTo(Reason.UNSUPPORTED));
         }
@@ -483,7 +484,7 @@ class DocumentTypesTest {
             Path file = createFile(createZip("a.txt"));
 
             // When & Then
-            assertThatThrownBy(() -> DocumentTypes.detect("자료.zip", file, false))
+            assertThatThrownBy(() -> DocumentTypes.detect("자료.zip", file, DocumentType.DEFAULTS))
                     .isInstanceOfSatisfying(UploadRejectedException.class,
                             e -> assertThat(e.reason()).isEqualTo(Reason.UNSUPPORTED));
         }
@@ -495,7 +496,7 @@ class DocumentTypesTest {
             Path file = createFile(createZip("a.txt"));
 
             // When
-            Detected detected = DocumentTypes.detect("자료.zip", file, true);
+            Detected detected = DocumentTypes.detect("자료.zip", file, Set.of(DocumentType.values()));
 
             // Then
             assertThat(detected.contentType()).isEqualTo("application/zip");
@@ -508,7 +509,7 @@ class DocumentTypesTest {
             Path file = createFile(OLE2);
 
             // When & Then
-            assertThatThrownBy(() -> DocumentTypes.detect("급여.xlsx", file, false))
+            assertThatThrownBy(() -> DocumentTypes.detect("급여.xlsx", file, DocumentType.DEFAULTS))
                     .isInstanceOfSatisfying(UploadRejectedException.class,
                             e -> assertThat(e.reason()).isEqualTo(Reason.UNSCANNABLE));
         }
@@ -520,7 +521,7 @@ class DocumentTypesTest {
             Path file = createFile("안내 말씀드립니다.\n".getBytes(StandardCharsets.UTF_8));
 
             // When
-            Detected detected = DocumentTypes.detect("안내.txt", file, false);
+            Detected detected = DocumentTypes.detect("안내.txt", file, DocumentType.DEFAULTS);
 
             // Then
             assertThat(detected.contentType()).isEqualTo("text/plain");
@@ -533,7 +534,7 @@ class DocumentTypesTest {
             Path file = createFile(EXECUTABLE);
 
             // When & Then
-            assertThatThrownBy(() -> DocumentTypes.detect("안내.txt", file, false))
+            assertThatThrownBy(() -> DocumentTypes.detect("안내.txt", file, DocumentType.DEFAULTS))
                     .isInstanceOfSatisfying(UploadRejectedException.class,
                             e -> assertThat(e.reason()).isEqualTo(Reason.UNSUPPORTED));
         }

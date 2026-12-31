@@ -386,6 +386,28 @@ function FilesPage() {
   );
 }
 
+function PlacedFilesPage() {
+  const [forms, setForms] = useState<Attachment[]>([]);
+  return (
+    <>
+      <PageHeading>자리별 파일</PageHeading>
+      <AttachmentsField
+        label="서식 묶음"
+        place={{ ownerType: 'notice', role: 'form' }}
+        value={forms}
+        onChange={setForms}
+      />
+      <output aria-label="서식 id">{forms.map((item) => item.fileId).join(',')}</output>
+      <AttachmentsField
+        label="없는 자리"
+        place={{ ownerType: 'notice', role: 'nope' }}
+        value={[]}
+        onChange={setForms}
+      />
+    </>
+  );
+}
+
 const ROUTES = [
   { path: '/notices/:id', page: EditPage, title: '공지 편집', menu: 'notice' },
   { path: '/body', page: BodyPage, title: '본문 칸' },
@@ -394,6 +416,7 @@ const ROUTES = [
   { path: '/list', page: ListPage, title: '목록' },
   { path: '/preview', page: PreviewPage, title: '미리 보기' },
   { path: '/files', page: FilesPage, title: '파일' },
+  { path: '/placed-files', page: PlacedFilesPage, title: '자리별 파일' },
 ];
 
 function mount(path: string, routes: Parameters<typeof createBackend>[0] = {}) {
@@ -1116,6 +1139,68 @@ describe('첨부 파일과 이미지 자리', () => {
     fireEvent.click(list.getByRole('button', { name: 'd2.pdf 제거' }));
 
     expect(ids()).toBe('d1,d3');
+  });
+
+  const RULES = 'GET /api/admin/document-rules';
+  const rules = {
+    rules: [
+      {
+        ownerType: 'notice',
+        role: 'form',
+        extensions: ['pdf', 'zip'],
+        maxBytes: 5 * 1024 * 1024,
+      },
+    ],
+  };
+
+  it('자리를 정한 첨부 칸은 서버의 규칙으로 안내하고, 없는 규칙은 올릴 수 없다고 알린다', async () => {
+    const backend = mount('/placed-files', { [RULES]: () => json(200, rules) });
+    await heading('자리별 파일');
+
+    expect(await screen.findByText(/PDF, ZIP/)).toBeDefined();
+    expect(screen.getByText(/5\s?MB/)).toBeDefined();
+    expect(
+      screen.getByText(
+        /없는 자리: 문서 규칙 "notice, nope"의 정의가 없어 파일을 업로드할 수 없습니다\./,
+      ),
+    ).toBeDefined();
+    // 두 칸이 규칙을 한 번만 읽는다
+    expect(backend.count(RULES)).toBe(1);
+  });
+
+  it('자리를 정한 첨부 칸은 그 자리의 규칙이 받는 ZIP을 올린다', async () => {
+    mount('/placed-files', {
+      [RULES]: () => json(200, rules),
+      'POST /api/admin/files/documents': () =>
+        json(201, { fileId: 'z1', name: 'a.zip', sizeBytes: 1 }),
+    });
+    await heading('자리별 파일');
+    await screen.findByText(/PDF, ZIP/);
+    const input = document.querySelector<HTMLInputElement>(
+      '[data-kasl-attachments-field] input[type="file"]',
+    );
+    if (input === null) throw new Error('파일 입력이 없습니다');
+
+    fireEvent.change(input, { target: { files: [new File(['a'], 'a.zip')] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('status', { name: '서식 id' }).textContent).toBe('z1');
+    });
+  });
+
+  it('문서 규칙을 읽지 못하면 다시 시도할 수 있다', async () => {
+    let fail = true;
+    mount('/placed-files', {
+      [RULES]: () => (fail ? problem(500, 'internal') : json(200, rules)),
+    });
+    await heading('자리별 파일');
+
+    const retry = await screen.findAllByRole('button', { name: '다시 시도' }, { timeout: 5000 });
+    expect(screen.getByText('서식 묶음 항목을 불러오지 못했습니다')).toBeDefined();
+    fail = false;
+    fireEvent.click(retry[0]!);
+
+    expect(await screen.findByText(/PDF, ZIP/)).toBeDefined();
   });
 
   it('이미지 자리 칸은 서버의 슬롯 정의로 안내하고, 없는 슬롯은 올릴 수 없다고 알린다', async () => {

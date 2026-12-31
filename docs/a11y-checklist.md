@@ -14,7 +14,7 @@ KASL의 접근성 요구를 KWCAG 2.2 검사항목별로 "자동 검사가 보�
 | 묶음 | 위치 | 실행 | 엔진·테마 |
 | --- | --- | --- | --- |
 | 린트 | `frontend/packages/kasl-config/config/eslint.js`(`jsx-a11y` 엄격, `kasl/no-raw-color`, `kasl/no-hardcoded-text`, 입력란의 placeholder 금지 `kasl/no-placeholder`), `config/stylelint.js`(`outline: none` 금지) | `./kasl-repo build frontend`(`./kasl-repo build`에서도) | — |
-| 토큰 대비 | `frontend/packages/kasl/src/theme/contrast.ts`, 명령 `kasl-contrast`, 테스트 `test/contrast.test.ts` | 코어는 `npm run build`의 `contrast`(`styles/admin-tokens.css`), 사이트는 `kasl()` 플러그인(`tokens: ['src/ui/tokens.css']`) | 밝은·어두운 테마, 대비 증가 값, 초점 표시 3:1 |
+| 토큰 대비 | `frontend/packages/kasl/src/theme/contrast.ts`, 명령 `kasl-contrast`, 테스트 `test/contrast.test.ts` | 코어는 `npm run build`의 `contrast`(`styles/admin-tokens.css`), 사이트는 `kasl()` 플러그인(기본 토큰 뒤에 `src/ui/tokens.css`를 합쳐 검사). 여러 파일을 합친 값은 `kasl-contrast --merge` | 밝은·어두운 테마, 대비 증가 값, 초점 표시 3:1 |
 | 타입·빌드 검사 | 라우트의 제목·`render` 선언은 타입(`src/routing/routes.ts`의 `PublicRoute`)이 강제하고, 빌드(`src/vite/`)가 공개 앱 HTML 템플릿의 `<html lang>`과 프리렌더 결과를 확인합니다 | `./kasl-repo build frontend` | — |
 | 부품 단위 테스트 | `frontend/packages/kasl/test/`(`headless-a11y.test.tsx`, `headless-parts.test.tsx`, `router-shell.test.tsx`, `session.test.tsx`, `public-form.test.tsx`, `editor-rules.test.ts` 등) | `./kasl-repo build frontend` | jsdom |
 | 코어 화면 E2E (가짜 API) | `frontend/packages/kasl/e2e/*.spec.ts`. axe는 `src/testing/axe.ts`(`@isaacwell/kasl/testing/axe`)의 `expectNoViolations`(위반 0건). 데모와 사이트도 같은 것을 사용합니다 | `./kasl-repo test ui core` | Chromium, Firefox, WebKit(Playwright의 Linux 빌드). 화면마다 밝은·어두운 테마 |

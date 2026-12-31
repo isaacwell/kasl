@@ -279,6 +279,75 @@ describe('kasl-contrast 명령', () => {
     expect(run(TOKENS.replace('#a8a8a8', '#5a5a5a'), ['--light-only']).code).toBe(0);
   });
 
+  describe('--merge', () => {
+    /** 파일을 차례로 만들어 함께 준다 */
+    function runFiles(files: Record<string, string>, flags: string[]) {
+      const directory = mkdtempSync(path.join(tmpdir(), 'kasl-contrast-'));
+      try {
+        for (const [name, css] of Object.entries(files))
+          writeFileSync(path.join(directory, name), css);
+        const lines: string[] = [];
+        const paths = Object.keys(files).map((name) => path.join(directory, name));
+        const code = main([...flags, ...paths], (text) => lines.push(text));
+        return { code, output: lines.join('\n') };
+      } finally {
+        rmSync(directory, { recursive: true, force: true });
+      }
+    }
+    const change = (value: string) => `:root { --color-text-muted: ${value}; }`;
+
+    it('뒤 파일이 바꾼 값을 앞 파일의 조합으로 검사한다. 선언은 한 파일에만 있어도 된다', () => {
+      const good = runFiles({ 'base.css': TOKENS, 'site.css': change('#6b6b6b') }, [
+        '--merge',
+        '--light-only',
+      ]);
+      expect(good.code).toBe(0);
+      expect(good.output).toMatch(/base\.css \+ .*site\.css/);
+      expect(good.output).toMatch(/조합 3개 모두 통과/);
+
+      const bad = runFiles({ 'base.css': TOKENS, 'site.css': change('#aaa') }, [
+        '--merge',
+        '--light-only',
+      ]);
+      expect(bad.code).toBe(1);
+      expect(bad.output).toMatch(/미달 .*--color-text-muted on --color-surface/);
+    });
+
+    it('순서대로 합친다: 같은 이름은 마지막 파일의 값이다', () => {
+      const files = { '1.css': TOKENS, '2.css': change('#aaa'), '3.css': change('#333') };
+
+      expect(runFiles(files, ['--merge', '--light-only']).code).toBe(0);
+    });
+
+    it('대비 증가에서만 바꾼 값도 합쳐 검사한다', () => {
+      const more = `@media (prefers-contrast: more) { ${change('#aaa')} }`;
+      const result = runFiles({ 'base.css': TOKENS, 'site.css': more }, [
+        '--merge',
+        '--light-only',
+      ]);
+
+      expect(result.code).toBe(1);
+      expect(result.output).toMatch(/\[light, 대비 증가\]/);
+    });
+
+    it('잘못된 선언은 그 파일의 이름과 줄로 알린다', () => {
+      const result = runFiles({ 'base.css': TOKENS, 'site.css': '\n/* @contrast wrong */' }, [
+        '--merge',
+      ]);
+
+      expect(result.code).toBe(1);
+      expect(result.output).toMatch(/site\.css:2: @contrast 선언을 해석할 수 없습니다/);
+    });
+
+    it('주지 않으면 전처럼 파일마다 따로 검사한다', () => {
+      const result = runFiles({ 'base.css': TOKENS, 'site.css': change('#6b6b6b') }, []);
+
+      expect(result.code).toBe(1);
+      expect(result.output.match(/대비 검사:/g)).toHaveLength(2);
+      expect(result.output).toMatch(/@contrast 선언이 하나도 없습니다/);
+    });
+  });
+
   it('파일을 주지 않으면 사용법을 보이고 종료 코드 2다', () => {
     const lines: string[] = [];
 

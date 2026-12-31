@@ -3736,27 +3736,28 @@ kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase#registrationN
 kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase#registrationNumber:java.lang.String component
 kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase#url():java.lang.String
 kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase#url:java.lang.String component
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord record
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#<init>(long,java.util.Set<dev.isaacwell.kasl.sales.TradeRecordKind>,java.lang.String,java.time.Instant,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List<dev.isaacwell.kasl.retention.RetainedField>)
+kasl-core dev.isaacwell.kasl.sales.SalesBusinessDays interface
+kasl-core dev.isaacwell.kasl.sales.SalesBusinessDays#add(java.time.LocalDate,int):java.util.Optional<java.time.LocalDate> abstract
+kasl-core dev.isaacwell.kasl.sales.SalesBusinessDays#saturday():java.util.Optional<dev.isaacwell.kasl.compliance.BusinessDays.Saturday> abstract
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord class final
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#address():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#address:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#builder(long,java.util.Set<dev.isaacwell.kasl.sales.TradeRecordKind>,java.lang.String,java.time.Instant):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder static
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#completedAt():java.time.Instant
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#completedAt:java.time.Instant component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#email():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#email:java.lang.String component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#fields():java.util.List<dev.isaacwell.kasl.retention.RetainedField>
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#fields:java.util.List<dev.isaacwell.kasl.retention.RetainedField> component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#kinds():java.util.Set<dev.isaacwell.kasl.sales.TradeRecordKind>
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#kinds:java.util.Set<dev.isaacwell.kasl.sales.TradeRecordKind> component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#name():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#name:java.lang.String component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#phone():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#phone:java.lang.String component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#reference():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#reference:java.lang.String component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#retention():java.time.Period
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#sourceId():long
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#sourceId:long component
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder class final
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#address(java.lang.String):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#build():dev.isaacwell.kasl.sales.SeparatedTradeRecord
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#email(java.lang.String):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#fields(java.util.List<dev.isaacwell.kasl.retention.RetainedField>):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#name(java.lang.String):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#phone(java.lang.String):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord record
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#<init>(long,java.lang.String,long,java.util.Set<dev.isaacwell.kasl.sales.TradeRecordKind>,java.lang.String,java.time.Instant,java.time.LocalDate,java.time.Instant,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List<dev.isaacwell.kasl.retention.RetainedField>)
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#address():java.lang.String
@@ -3785,12 +3786,11 @@ kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#sourceId():long
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#sourceId:long component
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#sourceKey():java.lang.String
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#sourceKey:java.lang.String component
-kasl-core dev.isaacwell.kasl.sales.TradeRecordItem record
-kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#<init>(java.lang.String,boolean)
+kasl-core dev.isaacwell.kasl.sales.TradeRecordItem class final
 kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#labelKey():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#labelKey:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#optional(java.lang.String):dev.isaacwell.kasl.sales.TradeRecordItem static
 kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#required():boolean
-kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#required:boolean component
+kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#required(java.lang.String):dev.isaacwell.kasl.sales.TradeRecordItem static
 kasl-core dev.isaacwell.kasl.sales.TradeRecordKind enum
 kasl-core dev.isaacwell.kasl.sales.TradeRecordKind#ADVERTISEMENT constant
 kasl-core dev.isaacwell.kasl.sales.TradeRecordKind#COMPLAINT constant
@@ -3815,8 +3815,8 @@ kasl-core dev.isaacwell.kasl.sales.TradeRecords#HOLD_TYPE:java.lang.String stati
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#MIN_QUERY:int static final
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#count(java.lang.String):long
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#find(long):java.util.Optional<dev.isaacwell.kasl.sales.StoredTradeRecord>
-kasl-core dev.isaacwell.kasl.sales.TradeRecords#findAllForBuyer(java.lang.String,java.lang.String,java.lang.String):java.util.List<dev.isaacwell.kasl.sales.StoredTradeRecord>
-kasl-core dev.isaacwell.kasl.sales.TradeRecords#findForBuyer(java.lang.String,java.lang.String,java.lang.String):java.util.Optional<dev.isaacwell.kasl.sales.StoredTradeRecord>
+kasl-core dev.isaacwell.kasl.sales.TradeRecords#findAllForBuyer(java.lang.String,java.lang.String,java.lang.String,dev.isaacwell.kasl.security.ClientAddress):java.util.List<dev.isaacwell.kasl.sales.StoredTradeRecord>
+kasl-core dev.isaacwell.kasl.sales.TradeRecords#findForBuyer(java.lang.String,java.lang.String,java.lang.String,dev.isaacwell.kasl.security.ClientAddress):java.util.Optional<dev.isaacwell.kasl.sales.StoredTradeRecord>
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#held(dev.isaacwell.kasl.sales.StoredTradeRecord):boolean
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#purgeExpired():void
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#search(java.lang.String,long,int):java.util.List<dev.isaacwell.kasl.sales.StoredTradeRecord>

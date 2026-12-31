@@ -10,6 +10,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -61,7 +62,7 @@ public final class OpenApiExporter {
      * 앱의 명세를 읽어 정렬한 JSON 글자로 돌려준다.
      *
      * @throws IllegalStateException
-     *             명세 주소가 꺼져 있거나 읽지 못했을 때
+     *             명세 주소가 꺼져 있거나 읽지 못했을 때, 단순 이름이 같은 클래스가 둘 이상 있을 때
      */
     public static String fetch(MockMvc mockMvc) {
         MockHttpServletResponse response;
@@ -78,7 +79,20 @@ public final class OpenApiExporter {
             throw new IllegalStateException("OpenAPI 명세 주소가 " + response.getStatus()
                     + "로 답했습니다. 테스트에 springdoc.api-docs.enabled=true를 줬는지 확인하세요");
         }
+        requireDistinctNames(JSON.readTree(body)
+                .path(OpenApiExportConfiguration.SCHEMA_CONFLICTS));
         return normalize(body);
+    }
+
+    private static void requireDistinctNames(JsonNode conflicts) {
+        if (conflicts.isEmpty()) {
+            return;
+        }
+        String lines = conflicts.valueStream()
+                .map(conflict -> "\n- " + conflict.asString())
+                .collect(Collectors.joining());
+        throw new IllegalStateException("API의 요청·응답에 단순 이름이 같은 클래스가 있어 명세를 만들지 않았습니다. 명세에는 하나만 남아 "
+                + "다른 API의 프론트 타입이 틀리게 됩니다. 사이트 쪽 클래스의 이름을 변경하세요(예: Item → NoticeItem)" + lines);
     }
 
     /**

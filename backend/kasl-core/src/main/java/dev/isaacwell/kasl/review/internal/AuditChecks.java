@@ -238,7 +238,11 @@ public class AuditChecks {
             return new Target(null, "not-admin");
         }
         if (actorId == viewer.id()) {
-            return new Target(null, "self");
+            // 확인할 다른 최고관리자가 없으면 "다른 최고관리자가 확인해야 한다"는 안내로는 점검을 끝낼 수 없다
+            boolean alone = accounts.activeSuperAdmins()
+                    .stream()
+                    .noneMatch(other -> other.id() != viewer.id() && other.status() == AdminAccountStatus.ACTIVE);
+            return new Target(null, alone ? "self-alone" : "self");
         }
         AdminAccount account;
         try {

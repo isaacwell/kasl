@@ -16,6 +16,7 @@
 - 명세는 백엔드의 테스트(`SiteOpenApiExportTest`를 상속한 테스트 하나. 사이트 플러그인이 `KaslOpenApiExportTest`로 만들어 추가합니다, [README.md](README.md#테스트) "테스트")가 사용합니다. 그래서 **백엔드가 먼저입니다.**
 - API를 변경하면 `./kasl build`가 타입을 다시 만들고, 끝에 "생성 파일이 변경되었습니다. 커밋에 추가하세요"와 파일 목록을 알립니다. 커밋에 포함하지 않으면 CI가 실패합니다. 테스트를 건너뛰면(`-x test`) 타입을 다시 만들지 않습니다.
 - 응답 record의 `@Nullable`이 아닌 항목은 타입에서 꼭 있는 값이고, `@Nullable` 항목은 `값 | null`입니다(생략되지 않습니다). 요청(이름이 `Request`로 끝나는 타입)의 `@Nullable` 항목은 보내지 않아도 됩니다.
+- 요청과 응답 record의 이름은 사이트 전체에서 겹치지 않게 지정합니다(`Item`이 아니라 `NoticeItem`). 명세는 패키지를 제외한 클래스 이름만 사용하므로, 이름이 같으면 하나만 남아 다른 API의 타입이 틀리게 됩니다. 겹치면 명세를 만드는 테스트가 두 클래스의 이름을 알리고 실패합니다. KASL의 클래스와 겹쳐도 사이트 쪽의 이름을 변경합니다.
 - 화면에 HTML로 표시할 본문은 백엔드에서 `RenderedHtml`로 냅니다. 화면의 타입도 `string`이 아니라 `RenderedHtml`이 되어 `Prose`와 `BodyHtml`에 넣을 수 있습니다([README.md](README.md#html은-renderedhtml로만-내보냅니다)). 편집기에 넣는 저장본은 `string`입니다.
 - 값의 목록이 정해진 응답 항목은 백엔드에서 `String`이 아니라 enum으로 냅니다. 그래야 화면의 타입이 값마다 구분됩니다.
 - 타입을 만드는 것은 `@isaacwell/kasl-config`의 `kasl-gen-api`(사이트 `package.json`의 `gen:api` 스크립트)입니다. 사이트에 스크립트 파일은 없습니다.
@@ -89,6 +90,7 @@
 
 ```
 ./kasl test e2e                              # 실행 → Chromium·Firefox로 확인 → 중지(실패해도 중지)
+./kasl test e2e --only-browser=chromium      # 엔진 하나만 실행한다. 실행하지 않은 엔진은 끝에 표시한다
 ./kasl test e2e -- --project=webkit          # 기본 두 엔진에 WebKit을 추가한다
 ./kasl test e2e -- site.spec.ts              # 파일 하나만(이름으로 거른다)
 ```

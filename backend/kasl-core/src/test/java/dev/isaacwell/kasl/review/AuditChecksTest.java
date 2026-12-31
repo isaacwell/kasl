@@ -369,6 +369,65 @@ class AuditChecksTest {
             // Then
             assertThat(response.getStatus()).isEqualTo(400);
         }
+
+        @Test
+        @DisplayName("내가 한 일이고 다른 최고관리자가 있으면 그 사람이 확인하라고 알린다")
+        void history_ownActionWithOtherSuperAdmin_isSelf() {
+            // Given
+            admins.createSuperAdmin();
+            AdminBrowser reviewer = admins.loginAsSuperAdmin();
+            long id = createView(reviewer.admin()
+                    .id());
+
+            // When
+            JsonNode history = history(reviewer, id);
+
+            // Then
+            assertThat(history.path("explanationUnavailable")
+                    .asString()).isEqualTo("self");
+        }
+
+        @Test
+        @DisplayName("내가 한 일이고 다른 최고관리자가 없으면 직접 확인하라고 알리고, 확인 결과를 적을 수 있다")
+        void history_ownActionWithoutOtherSuperAdmin_isSelfAloneAndRecordable() {
+            // Given
+            AdminBrowser reviewer = admins.loginAsSuperAdmin();
+            long reviewerId = reviewer.admin()
+                    .id();
+            long id = createView(reviewerId);
+            List<Long> others = suspendOtherAdmins(reviewerId);
+            try {
+                // When
+                JsonNode history = history(reviewer, id);
+                MockHttpServletResponse recorded = recordResult(reviewer, id, "LEGITIMATE", List.of("NONE"));
+
+                // Then
+                assertThat(history.path("explanationUnavailable")
+                        .asString()).isEqualTo("self-alone");
+                assertThat(recorded.getStatus()).isEqualTo(201);
+            } finally {
+                activate(others);
+            }
+        }
+
+        /** 나를 뺀 사용 중인 계정을 정지하고 그 번호를 돌려준다. 다른 테스트가 만든 최고관리자가 남아 있기 때문이다. */
+        private List<Long> suspendOtherAdmins(long me) {
+            return ReviewTestSupport.db()
+                    .sql("UPDATE kasl.admin_user SET status = 'DISABLED' WHERE status = 'ACTIVE' AND id <> :me RETURNING id")
+                    .param("me", me)
+                    .query((result, rowNumber) -> result.getLong(1))
+                    .list();
+        }
+
+        private void activate(List<Long> ids) {
+            if (ids.isEmpty()) {
+                return;
+            }
+            ReviewTestSupport.db()
+                    .sql("UPDATE kasl.admin_user SET status = 'ACTIVE' WHERE id IN (:ids)")
+                    .param("ids", ids)
+                    .update();
+        }
     }
 
     @Nested

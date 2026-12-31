@@ -14,6 +14,7 @@ import dev.isaacwell.kasl.testapp.TestFileFeatures;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -238,6 +239,55 @@ class PublicImagesTest {
             assertThat(images.get(0)
                     .variants()).extracting(PublicImage.Variant::width)
                     .containsExactly(480, 960, 1440);
+        }
+
+        @Test
+        @DisplayName("여러 글을 한 번에 읽으면 준 순서대로, 글마다의 결과가 하나씩 읽은 것과 같다")
+        void publicImages_owners_sameAsEachOwner() {
+            // Given
+            Owner other = Owner.of(TestFileFeatures.ARCHIVE, 11);
+            Owner empty = Owner.of(TestFileFeatures.POST, 12);
+            StoredFile first = uploadDescribed(3000, 2000);
+            StoredFile second = uploadDescribed(600, 400);
+            files.setOwnerVisibility(POST, OwnerVisibility.PUBLIC);
+            files.link(POST, GALLERY, List.of(second.id(), first.id()));
+            files.setOwnerVisibility(other, OwnerVisibility.PUBLIC);
+            files.link(other, GALLERY, List.of(first.id()));
+
+            // When
+            Map<Owner, List<PublicImage>> images = files.publicImages(List.of(empty, other, POST, other), GALLERY);
+
+            // Then
+            assertThat(images).containsExactly(Map.entry(empty, List.of()),
+                    Map.entry(other, files.publicImages(other, GALLERY)),
+                    Map.entry(POST, files.publicImages(POST, GALLERY)));
+            assertThat(images.get(POST)).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("다른 자리와 설명이 정해지지 않은 이미지는 여러 글을 읽을 때도 내보내지 않는다")
+        void publicImages_ownersOtherRoleOrUndescribed_isExcluded() {
+            // Given
+            files.link(POST, TestFileFeatures.COVER, List.of(uploadDescribed(600, 400).id()));
+            StoredFile undescribed = testFiles.uploadImage("사진.jpg", TestImages.jpeg(600, 400), "content", null,
+                    null);
+            files.link(POST, GALLERY, List.of(undescribed.id()));
+
+            // When
+            Map<Owner, List<PublicImage>> images = files.publicImages(List.of(POST), GALLERY);
+
+            // Then
+            assertThat(images).containsExactly(Map.entry(POST, List.of()));
+        }
+
+        @Test
+        @DisplayName("글을 하나도 주지 않으면 빈 결과다")
+        void publicImages_noOwners_isEmpty() {
+            // Given & When
+            Map<Owner, List<PublicImage>> images = files.publicImages(List.of(), GALLERY);
+
+            // Then
+            assertThat(images).isEmpty();
         }
     }
 

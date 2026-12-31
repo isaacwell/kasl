@@ -254,7 +254,7 @@ test.describe('휴지통', () => {
     await chooseAction(page, ITEM_5, '영구 삭제');
     const dialog = page.getByRole('alertdialog', { name: '영구 삭제' });
     await expect(dialog).toHaveAccessibleDescription(
-      `"${ITEM_5}"을 영구 삭제합니다. 연결된 파일도 함께 삭제되며 되돌릴 수 없습니다.`,
+      `"${ITEM_5}"을 영구 삭제합니다. 연결된 파일도 함께 삭제되며 되돌릴 수 없습니다. 이미 본 사람의 브라우저에는 이미지가 최대 1일 더 남을 수 있습니다.`,
     );
     // 처음 초점은 취소다. Enter를 잘못 눌러 지워지지 않는다
     await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused();

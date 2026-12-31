@@ -156,6 +156,58 @@ export default defineFeature({
 
 화면까지 갖춘 샘플은 데모의 동호회 게시판입니다. 회원이 신청해야 보내는 새 글 알림이고, 백엔드는 `memberpost/MemberPostNotices`, 화면은 `features/member-post/MemberPostNotice.tsx`입니다.
 
+## 이메일 주소로 초대하기
+
+동호회 운영자가 이메일 주소를 입력해 다른 사람을 초대하는 기능처럼, 회원 번호를 모르는 사람에게 보내는 초대입니다. 초대는 **이메일 주소에 대해** 만들고, 그 주소의 회원이 로그인해 수락합니다.
+
+이메일로 회원을 찾는 API는 없습니다. 있으면 아무 주소나 입력해 그 사람이 이 사이트의 회원인지 알아낼 수 있기 때문입니다. 이 방법은 회원인지 조회하지 않고, 아직 가입하지 않은 사람도 같은 메일로 초대할 수 있습니다.
+
+```sql
+CREATE TABLE site.club_invitation (
+    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    club_id     bigint      NOT NULL REFERENCES site.club (id) ON DELETE CASCADE,
+    email       text        NOT NULL,
+    invited_at  timestamptz NOT NULL,
+    expires_at  timestamptz NOT NULL,
+    accepted_at timestamptz,
+    UNIQUE (club_id, email)
+);
+```
+
+```java
+/** 로그인한 회원의 이메일로 받은 초대를 수락한다. 다른 사람의 초대, 기한이 지난 초대, 이미 수락한 초대는 모두 같은 404다. */
+@Transactional
+public void accept(long invitationId, long memberId) {
+    String email = members.contact(memberId)
+            .map(contact -> contact.email()
+                    .toLowerCase(Locale.ROOT))
+            .orElseThrow(NotFoundException::new);
+    long clubId = jdbcClient.sql("""
+            UPDATE site.club_invitation SET accepted_at = :now
+             WHERE id = :id AND email = :email AND accepted_at IS NULL AND expires_at > :now
+            RETURNING club_id
+            """)
+            .param("now", Timestamp.from(clock.instant()))
+            .param("id", invitationId)
+            .param("email", email)
+            .query(Long.class)
+            .optional()
+            .orElseThrow(NotFoundException::new);
+    clubMembers.join(clubId, memberId);
+}
+```
+
+1. **저장**: 입력한 주소는 `EmailAddresses.normalize`로 검사하고 소문자로 변경해 저장합니다. 회원 모듈도 주소를 소문자로 저장하므로 그대로 비교할 수 있습니다.
+2. **메일**: 저장한 주소로 `MailOutbox.enqueue`를 호출합니다. 링크는 초대 목록 화면(예: `/clubs/invitations`)의 주소이고 토큰을 포함하지 않습니다. 회원의 이메일은 가입하거나 변경할 때 인증 코드로 확인한 주소이므로, 로그인한 회원의 이메일과 초대의 이메일이 같으면 받는 사람이 맞습니다. 메일을 전달받은 다른 사람은 수락할 수 없습니다.
+3. **화면**: 초대 목록은 회원만 열람하는 화면입니다. 로그인하지 않았으면 로그인한 뒤 돌아오고, 회원이 아니면 초대받은 주소로 가입한 뒤 엽니다. 초대받은 주소로 가입하거나 로그인해야 한다는 것을 메일과 빈 목록에 안내합니다.
+4. **응답**: 초대한 사람에게는 주소가 회원이든 아니든 **같은 응답과 같은 문구**("초대 메일을 보냈습니다")를 보입니다. 초대 목록에도 "회원 아님" 같은 표시를 두지 않습니다. 수락한 뒤에만 회원의 닉네임을 보입니다.
+5. **횟수**: 다른 사람의 주소로 메일을 보내는 기능이므로 `RateLimiter`로 초대하는 회원마다, 받는 주소마다 횟수를 제한합니다. 메일에는 누가 어느 모임에 초대했는지만 작성하고 초대한 사람이 입력한 글은 넣지 않습니다(광고나 사칭에 이용됩니다).
+6. **보관**: 회원이 아닌 사람의 이메일도 저장하므로 수락했거나 기한이 지난 초대는 예약 작업으로 삭제하고([법적 보류와 사이트의 자동 삭제 작업](modules.md#법적-보류와-사이트의-자동-삭제-작업)), 처리 내용과 보관 기간을 `PersonalDataProcessing`으로 선언하고, 열람·삭제 요구에서 찾을 수 있게 `DataSubjectKind`로 등록합니다([README.md](README.md) "개인정보를 다루는 메뉴").
+
+테스트로 확인할 것: 다른 회원이 수락하면 404, 기한이 지난 초대와 두 번째 수락도 404, 회원의 주소와 회원이 아닌 주소로 초대했을 때 응답이 같은지.
+
+가입 자체를 초대로만 받는 것은 다른 기능입니다. 설정 `kasl.member.signup-mode: invite`를 사용합니다([modules.md](modules.md) "회원").
+
 ## 처리방침에 적기
 
 알림도 개인정보를 처리하는 목적입니다. 기능의 `PersonalDataProcessing` 선언에 `withEmails()`를 붙이고, 문구의 목적(`.purpose`)에 알림 메일 발송을, 항목(`.items`)에 알림 설정을 작성합니다. 예: `질문의 접수와 답변, 답변 알림 메일 발송`. 선언하는 방법은 [README.md](README.md) "처리방침에 처리 내용 선언하기"에 있습니다. 이메일을 보내는데 `withEmails()`를 붙이지 않은 것은 KASL이 알 수 없습니다.

@@ -572,7 +572,8 @@ public class KaslFilesAutoConfiguration {
         KaslHttpSecurityCustomizer mediaHttpSecurityCustomizer(MediaUrls mediaUrls, FileRepository repository,
                 FileStore store, FileSettings settings, KaslProperties properties) {
             MediaServingFilter filter = new MediaServingFilter(mediaUrls, repository, store, settings.siteOrigin(),
-                    properties.environment() == KaslEnvironment.PRODUCTION);
+                    properties.environment() == KaslEnvironment.PRODUCTION, properties.media()
+                            .browserMaxAge());
             return http -> http.addFilterBefore(filter, HeaderWriterFilter.class);
         }
 

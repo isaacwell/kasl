@@ -186,7 +186,7 @@ export const enContent: Dictionary<typeof koContent> = {
   'kasl.trash.slug.taken': '{slug} is also used by another post. Enter a different post address.',
   'kasl.trash.purge.action': 'Delete permanently',
   'kasl.trash.purge.body':
-    '"{title}" will be deleted permanently, together with its files. This cannot be undone.',
+    '"{title}" will be deleted permanently, together with its files. This cannot be undone. Images can remain for up to 1 day in the browsers of people who already saw them.',
   'kasl.trash.purge.done': '"{title}" was deleted permanently.',
   'kasl.trash.purge.held':
     '"{title}" or a comment on it has a report being handled, so its content was kept. It is deleted permanently once the reports are closed.',

@@ -14,7 +14,7 @@ KASL 사이트에 기능을 추가하는 방법입니다. 목표는 어떤 사�
 | [components.md](components.md) | 화면 부품 목록: WAI-ARIA APG 패턴마다 사용할 부품(기본 UI `/ui`, 동작 부품 `/headless`), 토큰 계약, 모양 클래스 |
 | [modules.md](modules.md) | 선택 모듈(게시판, 회원, 댓글, 신고, AI) 활성화, 회원만 열람하는 콘텐츠, 법적 보류와 테이블의 보관 성격 |
 | [member-writing.md](member-writing.md) | 회원이 글을 작성하는 화면: 관리자와 같은 본문 편집기, 회원의 본문을 정화해 저장하기, 관리자 화면에서 회원의 글 보기 |
-| [member-mail.md](member-mail.md) | 회원에게 알림 메일 보내기: 회원의 메일 주소와 언어, 알림을 비활성화하는 설정, 처리방침, 가입 직후의 글쓰기 제한 |
+| [member-mail.md](member-mail.md) | 회원에게 알림 메일 보내기: 회원의 메일 주소와 언어, 알림을 비활성화하는 설정, 이메일 주소로 초대하기, 처리방침, 가입 직후의 글쓰기 제한 |
 | [external-services.md](external-services.md) | 외부 업체의 API를 호출하는 기능: 외부 주소의 연결 확인, 운영에 꼭 있어야 하는 비밀 값, 업체에 넘기는 개인정보 |
 | [public-api-clients.md](public-api-clients.md) | 다른 서버에서 공개 API 호출하기: 서버 호출자의 별도 횟수 제한과 비밀 값, 조회수, 다른 출처의 화면에 허용하기(CORS) |
 | [checks.md](checks.md) | API 타입 생성(`gen:api`), 검사 순서, 실행해서 확인, E2E |
@@ -53,6 +53,18 @@ KASL 사이트에 기능을 추가하는 방법입니다. 목표는 어떤 사�
 패키지 밖의 기능 파일은 자원 폴더(`src/main/resources/`)에 기능마다 하나씩 둡니다: 스키마 변경 파일 `db/site/V…__<기능>.sql`과 문구 파일 `messages/site/<기능>.properties`(다른 언어는 `<기능>_<언어>.properties`). 둘 다 샘플 기능의 파일을 복사해 이름을 변경하며 등록할 곳이 없습니다. 샘플은 서로 다른 기능이라 샘플마다 폴더와 이력 테이블을 나누고 저마다 `V1`만 둡니다(`db/example-post/V1__example_post.sql`, 데모의 `SampleMigrations`가 등록). 사이트는 나누지 않고 `db/site`에 하나로 쌓으므로, 복사할 때 사이트의 다음 번호를 붙입니다.
 
 - 하위 패키지를 만들지 않습니다. 다른 기능의 패키지를 참조하지 않습니다(빌드가 차단합니다).
+- 여러 기능이 함께 사용하는 코드는 사이트의 최상위 패키지(main 클래스가 있는 패키지)에 직접 둡니다. 이 패키지에 직접 둔 클래스는 모든 기능이 참조할 수 있습니다. 클래스가 많아 패키지를 나누려면 하위 패키지 **하나**를 공용 패키지로 정합니다. `backend/src/test/java`의 최상위 패키지에 아래 테스트를 두면 플러그인이 만들던 `KaslArchitectureRulesTest`를 대신합니다. 공용 패키지가 기능을 참조하는 것은 계속 차단합니다(공용 패키지를 거쳐 기능끼리 다시 연결되기 때문입니다).
+
+  ```java
+  class SiteRulesTest extends SiteArchitectureTest {
+
+      @Override
+      protected String sharedPackage() {
+          return "shared";
+      }
+  }
+  ```
+
 - 코어의 `internal` 패키지와 자동 구성 패키지(`dev.isaacwell.kasl.autoconfigure`. `KaslProperties`도 여기 있습니다)를 사용하지 않습니다(빌드가 차단합니다). 사이트의 설정은 사이트의 `@ConfigurationProperties` record로 읽습니다.
 - `@ModuleApi`가 붙은 KASL 타입과 메서드를 사용하지 않습니다(빌드가 차단합니다). public이지만 KASL 모듈끼리만 사용하는 것이라 버전 사이에 예고 없이 변경됩니다.
 - 사이트에는 보안 설정, 엔티티 스캔, 스키마 실행 코드가 없습니다. 코어의 자동 구성이 합니다.
@@ -92,6 +104,7 @@ frontend/src/features/notice/
 | API | 복수형 | `/api/public/notices`, `/api/admin/notices` |
 | 문구 키 | `site.<기능>.…`, 감사 기록은 `site.audit.action.<기능>.<동작>`(관리자 화면·내보내기는 DB의 작업 코드에 `kasl.audit.action.`과 이 접두어만 붙여 이름을 찾습니다. `messageKey()`가 다른 접두어를 사용하면 작업이 코드 그대로 표시됩니다) | `site.notice.menu` |
 | 프론트 폴더 | `src/features/<기능 이름>/` | `src/features/notice/` |
+| 백엔드 클래스 | 기능 이름을 앞에 붙입니다. `PolicyAdminController`, `BoardService`처럼 KASL의 빈과 이름이 같으면 앱이 시작하지 않고, 이름을 변경할 사이트의 클래스를 알립니다 | `NoticeService`, `NoticeAdminController` |
 | 공개 화면의 주소 | 프론트 라우트의 `path`와 백엔드 `PublicPageProvider`의 패턴이 같은 글자 | `/notices`, `/notices/:id` |
 | 관리자 화면의 주소 | 관리자 주소 아래의 경로. 미리보기는 `/preview/<기능 이름>/:id` | `/notices`, `/notices/new`, `/notices/:id`, `/preview/notice/:id` |
 
@@ -105,7 +118,8 @@ frontend/src/features/notice/
 | 예약 공개 | 코어의 예약 작업이 매분 합니다. 기능은 아무것도 하지 않습니다 |
 | 휴지통 | 엔티티에 `Trashable` + `@SQLRestriction("deleted_at is null")`, 삭제 API에서 `trash.moveToTrash(entity)`. 목록·복구·영구 삭제·보관 기간은 코어의 휴지통이 합니다 |
 | 에디터 본문 | 저장 `bodies.save(admin, owner, request.body())` → 엔티티에 `changeBody(saved.html(), saved.sanitizerVersion())`. 편집 화면에 넣기 `bodies.forEdit(owner, html)`. 화면용 출력 `bodies.render(owner, html, locale)`, 미리보기 `bodies.renderPreview(…)` |
-| 본문 밖의 이미지 자리(대표 이미지, 인물 사진) | `images.save(admin, owner, "자리", "필드", 목록)`, 공개 응답은 `files.publicImages(owner, "자리")` |
+| 본문 밖의 이미지 자리(대표 이미지, 인물 사진) | `images.save(admin, owner, "자리", "필드", 목록)`, 공개 응답은 `files.publicImages(owner, "자리")`. 목록은 글마다 호출하지 않고 `files.publicImages(글들의 owner, "자리")`로 한 번에 읽습니다 |
+| 본문의 앞부분을 글자로 사용하기(목록의 요약, 색인) | `BodyExcerpt.of(본문 저장본, 최대 길이)`. 태그를 정규식으로 제거하지 않습니다. 결과는 HTML이 아니라 글자입니다 |
 | 파일 올리기 | 코어의 업로드 API(`/api/admin/files/*`)로 받고 기능은 받은 파일 id를 연결만 합니다. 파일을 받는 API를 직접 만들지 않습니다. 권장 인프라의 앞단은 코어와 회원 모듈의 업로드 경로만 큰 본문을 받고, 그 밖의 경로는 2MB까지만 받습니다. 경로를 추가하는 설정은 없습니다 |
 | 첨부 문서 | `fileAccess.requireLinkable(admin, 새 파일 id)` → `files.link(owner, "attachment", 파일 id 목록)`, 공개 응답은 `files.publicDocuments(owner, "attachment")` |
 | 순서 변경 | 엔티티에 `Sortable`, 서비스에서 `Reorder.apply(repository.findAll(), ids)` |
@@ -220,12 +234,12 @@ public void deleteExpired() {
 ```
 
 - **잠금**: 앱이 여럿이어도 한 번만 실행됩니다. 이름은 작업마다 다르게 `site.<기능>.<하는 일>`로 지정합니다. 잠금을 누락하면 앱의 수만큼 실행되지만 **앱은 알리지 못합니다.**
-- **메소드는 `void`로 둡니다.** 값을 돌려주는 메소드는 잠그지 못합니다. 하는 일은 서비스에 두고, 작업은 서비스를 호출하고 로그를 남깁니다.
+- **메소드는 `void`로 둡니다.** `int`, `boolean` 같은 기본형을 반환하면 ShedLock이 예외를 던져 작업이 한 번도 실행되지 않습니다(빌드의 `architecture` 검사가 거부합니다). 하는 일은 서비스에 두고, 작업은 서비스를 호출하고 로그를 남깁니다.
 - `lockAtMostFor`는 작업이 가장 오래 걸릴 때보다 길게 지정합니다. 앱이 도중에 종료되면 이 시간이 지나야 다음 실행이 됩니다.
 - 날짜 기준 시각은 `zone = "Asia/Seoul"`입니다. "오늘"은 `Instant.now()`가 아니라 `Clock`에서 구합니다.
 - 작업은 빈의 메소드여야 합니다. 스케줄러를 활성화하는 설정은 코어에 있습니다.
 - **개인정보나 글을 기한으로 삭제하는 작업**이면 법적 보류를 먼저 확인합니다([modules.md](modules.md) "법적 보류와 사이트의 자동 삭제 작업").
-- **테스트**: 통합 테스트에서는 스케줄러가 비활성화되어 있으므로 작업 메소드나 서비스를 직접 호출합니다. 기한의 경계는 `MutableClock`(`kasl-test`)으로 시각을 옮겨 확인합니다.
+- **테스트**: 통합 테스트에서는 스케줄러가 비활성화되어 있으므로 작업 메소드나 서비스를 직접 호출합니다. 기한의 경계는 `MutableClock`(`kasl-test`)으로 시각을 옮겨 확인합니다. 직접 호출하는 테스트는 잠금을 거치지 않으므로, 작업이 등록되고 잠금을 거쳐 실행되는지는 스케줄러를 활성화한 테스트 하나로 확인합니다. `@KaslIntegrationTest(…, properties = "kasl.scheduling.enabled=true")`에서 `ScheduledAnnotationBeanPostProcessor.getScheduledTasks()`로 등록된 작업을 찾아 `getRunnable().run()`으로 실행합니다. 예약된 시각의 실행은 예외를 로그에만 남기지만 이 방법은 예외가 테스트로 전달됩니다. 샘플은 `examples/demo-site/backend/src/test/…/clubroom/ClubRoomJobsTest`입니다.
 
 ### 처리방침에 적히는 사실
 
@@ -600,7 +614,7 @@ ContentType.of("notice", Notice.class, "notice", "site.notice.label", Notice::ge
 | --- | --- |
 | 기록 | 삭제하거나 숨기는 트랜잭션에서 `ReplayLog.record("<기능>.<동작>", ReplayTarget.of("<종류>", id), 값)`. 값에는 다시 적용에 꼭 필요한 것만 포함합니다 |
 | 포함하지 않는 값 | **정보주체를 식별하는 값(이메일, 이름, 닉네임)과 사람이 작성한 글(사유, 메모, 본문, 제목).** 대상은 id로 가리킵니다. 기록은 서버 밖 버킷에 오래 잠겨 삭제할 수 없습니다 |
-| 처리기 | 그 종류의 `ReplayHandler` 빈을 `<기능>Feature`에 등록합니다. 대상이 이미 그 상태이거나 없으면 `ReplayResult.skipped(…)`로 건너뜁니다 |
+| 처리기 | 그 종류의 `ReplayHandler` 빈을 `<기능>Feature`에 등록합니다. 대상이 이미 그 상태이거나 없으면 `ReplayResult.skipped(…)`로 건너뜁니다. 건너뛴 처리기는 저장한 것이 없어야 합니다(되돌려질 수 있습니다). 저장한 것이 하나라도 있으면 `ReplayResult.applied()`를 돌려줍니다 |
 | 넓히는 변경 | 되돌리기(가린 것을 다시 보이기)는 기록하지 않습니다. 복원 뒤에는 더 닫힌 상태가 안전합니다 |
 | 테스트 | 실제 API로 삭제합니다 → 복원을 흉내 내 행을 되살립니다 → `ReplayRunner.run`을 실행합니다 → 다시 삭제되었는지 확인합니다(테스트에는 `kasl.replay.dir`을 지정합니다) |
 
@@ -623,7 +637,7 @@ ContentType.of("notice", Notice.class, "notice", "site.notice.label", Notice::ge
 | 이름(`exclude`에 지정하는 것) | 상속하는 계약 | 만드는 클래스 | 확인하는 것 |
 | --- | --- | --- | --- |
 | `startup` | `SiteStartupTest` | `KaslStartupTest` | 앱이 실제 PostgreSQL 위에서 실행되는지, 웹 서버 없이 실행되는 서버 명령(`--kasl.ops`)으로도 시작하는지, 테이블의 보관 성격 선언, `backup`의 읽기 범위, 외래 키의 인덱스, 사이트가 등록한 보류 종류와 수정하는 경로가 있는 신고 대상, 개인정보 노출 점검의 대상, 정보주체의 종류마다 계약 테스트(`HoldSnapshotContractTest`·`ReportEditContractTest`·`ExposureHiddenContractTest`·`DataSubjectKindContractTest`의 하위 클래스)가 있는지 |
-| `architecture` | `SiteArchitectureTest` | `KaslArchitectureRulesTest` | 코어의 내부 패키지와 자동 구성 패키지, KASL 모듈끼리만 사용하는 타입(`@ModuleApi`) 사용, 기능끼리의 참조, 휴지통 엔티티의 조회 제한, 계약 테스트 상속 여부 |
+| `architecture` | `SiteArchitectureTest` | `KaslArchitectureRulesTest` | 코어의 내부 패키지와 자동 구성 패키지, KASL 모듈끼리만 사용하는 타입(`@ModuleApi`) 사용, 기능끼리의 참조, 휴지통 엔티티의 조회 제한, 잠금을 붙인 예약 작업의 반환형, 계약 테스트 상속 여부 |
 | `openapi` | `SiteOpenApiExportTest` | `KaslOpenApiExportTest` | API 명세를 `build/openapi/site.json`으로 내보냅니다(프론트 타입 생성의 입력) |
 | `permissions` | `AdminPermissionTableTest` | `KaslPermissionTableTest` | 모든 관리자 API가 로그인 없이 401, 권한 없이 403인지 |
 | `personal-data` | `PersonalDataAccessRecordTest` | `KaslPersonalDataRecordTest` | 개인정보 조회 API가 감사 로그에 열람 기록을 남기는지 |

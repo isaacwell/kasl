@@ -26,7 +26,7 @@ public final class DevRunCommands {
                    ./kasl dev [옵션은 ./kasl help dev]
               이 PC의 개발용 실행입니다. 운영 서버와는 관계없습니다.
               start      개발용 컨테이너(PostgreSQL, imgproxy, 이메일 수신 mailpit)를 실행하고 실행 jar(화면 포함)를 빌드해 앱(백엔드)을 실행해 둡니다
-                         --no-app이면 개발용 컨테이너만 실행합니다(IDE에서 앱을 실행할 때)
+                         --no-app이면 개발용 컨테이너만 실행하고, IDE의 앱에 필요한 값을 모두 담은 build/run-dev/ide.env를 작성합니다
                          앱이 보내는 이메일은 외부로 나가지 않고 mailpit이 받습니다. 끝에 알리는 "이메일 보기" 주소에서 확인합니다
               stop       앱(백엔드)과 개발용 컨테이너를 중지합니다. 데이터(DB, 업로드한 파일)는 남습니다
               status     실행 중인 것과 주소, 첫 관리자 설정 링크의 위치

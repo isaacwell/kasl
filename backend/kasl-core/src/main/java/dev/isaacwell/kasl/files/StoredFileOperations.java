@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -183,6 +184,20 @@ public class StoredFileOperations implements StoredFiles {
 
     @Override
     @Transactional(readOnly = true)
+    public Map<Owner, List<PublicImage>> publicImages(Collection<Owner> owners, String role) {
+        Map<Owner, List<FileLink>> links = new LinkedHashMap<>();
+        for (Owner owner : owners) {
+            links.put(owner, new ArrayList<>());
+        }
+        for (FileLink link : repository.links(links.keySet(), role)) {
+            links.computeIfAbsent(link.owner(), key -> new ArrayList<>())
+                    .add(link);
+        }
+        return images(links, false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<PublicImage> previewImages(Owner owner, String role) {
         return images(owner, role, true);
     }
@@ -233,8 +248,15 @@ public class StoredFileOperations implements StoredFiles {
     }
 
     private List<PublicImage> images(Owner owner, String role, boolean preview) {
-        List<FileLink> links = repository.links(owner, role)
+        return images(Map.of(owner, repository.links(owner, role)), preview)
+                .getOrDefault(owner, List.of());
+    }
+
+    /** 글마다의 연결을 공개 응답의 이미지로 바꾼다. 사본은 모든 글의 것을 한 번에 읽는다. */
+    private Map<Owner, List<PublicImage>> images(Map<Owner, List<FileLink>> linksByOwner, boolean preview) {
+        List<FileLink> links = linksByOwner.values()
                 .stream()
+                .flatMap(List::stream)
                 .filter(link -> link.file()
                         .kind() == FileKind.IMAGE
                         && !link.file()
@@ -246,7 +268,10 @@ public class StoredFileOperations implements StoredFiles {
                 .map(link -> link.file()
                         .id())
                 .toList());
-        List<PublicImage> images = new ArrayList<>();
+        Map<Owner, List<PublicImage>> images = new LinkedHashMap<>();
+        for (Owner owner : linksByOwner.keySet()) {
+            images.put(owner, new ArrayList<>());
+        }
         for (FileLink link : links) {
             StoredFile file = link.file();
             Integer width = file.width();
@@ -265,8 +290,9 @@ public class StoredFileOperations implements StoredFiles {
             PublicImage.FocalPoint focalPoint = focalX == null || focalY == null
                     ? null
                     : new PublicImage.FocalPoint(focalX.doubleValue(), focalY.doubleValue());
-            images.add(new PublicImage(address(file.storageKey(), preview), width, height, sized, alt,
-                    link.longDescription(), focalPoint));
+            images.computeIfAbsent(link.owner(), key -> new ArrayList<>())
+                    .add(new PublicImage(address(file.storageKey(), preview), width, height, sized, alt,
+                            link.longDescription(), focalPoint));
         }
         return images;
     }

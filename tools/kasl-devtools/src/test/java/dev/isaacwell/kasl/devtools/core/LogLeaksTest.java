@@ -87,7 +87,7 @@ class LogLeaksTest {
             List<LogLeaks.Finding> found = LogLeaks.scan(List.of(log), new LogLeaks.Markers(Set.of(), Set.of()));
 
             // Then
-            assertThat(found).containsExactly(new LogLeaks.Finding("email", "visitor-0199@example.org", "app.log"));
+            assertThat(found).containsExactly(new LogLeaks.Finding("email", "visitor-0199@example.org", "app.log", 1));
         }
 
         @Test
@@ -103,8 +103,21 @@ class LogLeaksTest {
 
             // Then
             assertThat(found).containsExactlyInAnyOrder(
-                    new LogLeaks.Finding("marker", "Another-Good-Password-2", "app.log"),
-                    new LogLeaks.Finding("marker-head", "Zx9_secretToken-0123", "app.log"));
+                    new LogLeaks.Finding("marker", "Another-Good-Password-2", "app.log", 1),
+                    new LogLeaks.Finding("marker-head", "Zx9_secretToken-0123", "app.log", 2));
+        }
+
+        @Test
+        @DisplayName("같은 값이 여러 줄에 나오면 처음 나온 줄 하나만 알린다")
+        void scan_repeatedValue_reportsFirstLine() throws IOException {
+            // Given
+            Path log = createLog("app.log", "시작\na-0199@example.org\n중간\na-0199@example.org\n");
+
+            // When
+            List<LogLeaks.Finding> found = LogLeaks.scan(List.of(log), new LogLeaks.Markers(Set.of(), Set.of()));
+
+            // Then
+            assertThat(found).containsExactly(new LogLeaks.Finding("email", "a-0199@example.org", "app.log", 2));
         }
 
         @Test
@@ -215,13 +228,13 @@ class LogLeaksTest {
         void report_masksValues() {
             // Given
             List<LogLeaks.Finding> found = List
-                    .of(new LogLeaks.Finding("email", "visitor-0199@example.org", "app.log"));
+                    .of(new LogLeaks.Finding("email", "visitor-0199@example.org", "app.log", 7));
 
             // When
             String text = LogLeaks.report("실제 서버 E2E", found);
 
             // Then
-            assertThat(text).contains("email vi…(24자): app.log")
+            assertThat(text).contains("email vi…(24자): app.log:7\n", "폴더·패키지·계정 이름")
                     .doesNotContain("visitor-0199");
         }
     }

@@ -7730,13 +7730,8 @@ export interface components {
             username: string;
         };
         ActionRequest: {
-            /** @enum {string} */
-            action: "APPROVE" | "HIDE" | "UNHIDE" | "DELETE";
-            holdReason?: null | string;
-            /** @enum {null|string} */
-            reason?: "SPAM" | "ABUSE" | "PERSONAL_DATA" | "RIGHTS" | "OFF_TOPIC" | "OTHER" | null;
-            /** Format: int64 */
-            version?: number | null;
+            decision: string;
+            state: string;
         };
         ActionResult: {
             /** Format: date-time */
@@ -8561,6 +8556,15 @@ export interface components {
             primary: string;
             selected: string;
         };
+        CommentActionRequest: {
+            /** @enum {string} */
+            action: "APPROVE" | "HIDE" | "UNHIDE" | "DELETE";
+            holdReason?: null | string;
+            /** @enum {null|string} */
+            reason?: "SPAM" | "ABUSE" | "PERSONAL_DATA" | "RIGHTS" | "OFF_TOPIC" | "OTHER" | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
         CommentAdminView: {
             authorKind: string;
             authorName: null | string;
@@ -9363,14 +9367,20 @@ export interface components {
             contentType: string;
             /** Format: date-time */
             createdAt: string;
-            createdByName: string;
-            /** Format: int64 */
-            id: number;
+            fileId: string;
+            /** Format: int32 */
+            height: number | null;
             /** @enum {string} */
-            kind: "REQUEST" | "RESUME_REQUEST" | "ATTACHMENT";
+            kind: "IMAGE" | "DOCUMENT";
             name: string;
+            /** Format: int32 */
+            ownerCount: number;
             /** Format: int64 */
-            size: number;
+            sizeBytes: number;
+            statuses: string[];
+            temporary: boolean;
+            /** Format: int32 */
+            width: number | null;
         };
         FocalPoint: {
             /** Format: double */
@@ -10355,6 +10365,19 @@ export interface components {
             intakeNo: number;
             requests: components["schemas"]["LegalRequestView"][];
         };
+        LegalRequestFileView: {
+            contentType: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "REQUEST" | "RESUME_REQUEST" | "ATTACHMENT";
+            name: string;
+            /** Format: int64 */
+            size: number;
+        };
         LegalRequestView: {
             actions: ("NOTE" | "AUTHOR_NOTIFIED" | "SITE_OBJECTION" | "AUTHOR_OBJECTION" | "OBJECTION_RESULT" | "WITHDRAWN" | "RELEASE_ORDER" | "CONFIRMED" | "REMOVE" | "RESTORE" | "RESULT_REPORTED" | "WARNING_DELIVERED" | "BOARD_NOTICE_POSTED" | "CLAIMANT_NOTIFIED" | "COPY_SENT" | "NOTICE_DONE" | "RESUME_REQUESTED" | "RESUME_DECISION" | "SUIT_FILED" | "KEEP" | "NOT_SUSPENDED" | "CLOSE")[];
             /** @enum {string} */
@@ -10375,7 +10398,7 @@ export interface components {
             /** Format: date */
             dueOn: null | string;
             events: components["schemas"]["EventView"][];
-            files: components["schemas"]["FileView"][];
+            files: components["schemas"]["LegalRequestFileView"][];
             /** Format: int64 */
             id: number;
             /** Format: int64 */
@@ -17329,7 +17352,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ActionRequest"];
+                "application/json": components["schemas"]["CommentActionRequest"];
             };
         };
         responses: {

@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.NoSuchFileException;
+import java.time.Duration;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -35,8 +36,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *
  * <ul>
  * <li>요청마다 DB의 {@code file.visibility}와 {@code quarantined_at}으로 판단한다. 파일 위치는 공개 여부와 무관하다.
- * <li>공개 파일: 200, {@code Cache-Control: public, max-age=86400, s-maxage=31536000}. 방문자 브라우저는 1일, Cloudflare(공유 캐시)는
- * 1년이다. 브라우저 캐시는 원격으로 지울 수 없어 짧게 두고, 엣지는 삭제·비공개 때 주소 단위로 퍼지한다.
+ * <li>공개 파일: 200, {@code Cache-Control: public, max-age=86400, s-maxage=31536000}. 방문자 브라우저는
+ * 1일({@code kasl.media.browser-max-age}로 줄일 수 있다), Cloudflare(공유 캐시)는 1년이다. 브라우저 캐시는 원격으로 지울 수 없어 짧게 두고, 엣지는 삭제·비공개 때
+ * 주소 단위로 퍼지한다.
  * <li>주소 단위 퍼지가 지우지 못하는 변형을 만들지 않는다: 서명 없는 요청에 쿼리가 있으면 쿼리를 뗀 주소로 보내는 302({@code private, no-store}), {@code Origin}이 실린
  * 요청은 내용을 내주되 {@code private, no-store}다.
  * <li>비공개·격리·없는 파일·모양이 틀린 경로: <b>404와 {@code Cache-Control: private, no-store}</b>. 사유를 구분하지 않는다.
@@ -50,8 +52,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  */
 public final class MediaServingFilter extends OncePerRequestFilter {
 
-    /** 공개 파일의 캐시 헤더: 브라우저 1일, 공유 캐시(Cloudflare) 1년. */
-    public static final String PUBLIC_CACHE_CONTROL = "public, max-age=86400, s-maxage=31536000";
+    /** 공유 캐시(Cloudflare)의 보관 시간: 1년. 삭제·비공개 때 주소 단위로 지운다. */
+    private static final long EDGE_MAX_AGE_SECONDS = 31_536_000;
 
     /** 비공개·격리·없는 파일과 서명된 주소의 캐시 헤더. */
     public static final String PRIVATE_CACHE_CONTROL = "private, no-store";
@@ -73,6 +75,8 @@ public final class MediaServingFilter extends OncePerRequestFilter {
 
     private final boolean hsts;
 
+    private final String publicCacheControl;
+
     /**
      * @param mediaUrls
      *            media 요청 판정과 서명 검증
@@ -84,14 +88,17 @@ public final class MediaServingFilter extends OncePerRequestFilter {
      *            본 사이트의 출처(CORS). 없으면 {@code null}
      * @param hsts
      *            HSTS를 붙일지(운영)
+     * @param browserMaxAge
+     *            방문자 브라우저가 공개 파일을 보관하는 시간
      */
     public MediaServingFilter(MediaUrls mediaUrls, FileRepository repository, FileStore store,
-            @Nullable String siteOrigin, boolean hsts) {
+            @Nullable String siteOrigin, boolean hsts, Duration browserMaxAge) {
         this.mediaUrls = mediaUrls;
         this.repository = repository;
         this.store = store;
         this.siteOrigin = siteOrigin;
         this.hsts = hsts;
+        this.publicCacheControl = "public, max-age=" + browserMaxAge.toSeconds() + ", s-maxage=" + EDGE_MAX_AGE_SECONDS;
     }
 
     @Override
@@ -153,7 +160,7 @@ public final class MediaServingFilter extends OncePerRequestFilter {
         boolean cacheable = !signed && request.getHeader(HttpHeaders.ORIGIN) == null;
         try (InputStream content = store.open(storageKey)) {
             response.setStatus(HttpServletResponse.SC_OK);
-            response.setHeader(HttpHeaders.CACHE_CONTROL, cacheable ? PUBLIC_CACHE_CONTROL : PRIVATE_CACHE_CONTROL);
+            response.setHeader(HttpHeaders.CACHE_CONTROL, cacheable ? publicCacheControl : PRIVATE_CACHE_CONTROL);
             if (signed) {
                 response.setHeader("X-Robots-Tag", "noindex");
             }

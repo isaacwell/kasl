@@ -17,7 +17,7 @@
 | `./kasl test unit` | 백엔드와 프론트의 단위·통합 테스트만 |
 | `./kasl test unit backend` | 백엔드 테스트만. 뒤의 인자는 Gradle에 넘깁니다 |
 | `./kasl test unit frontend` | 프론트 테스트만 |
-| `./kasl test e2e` | 사이트를 실제로 실행하고 브라우저 E2E를 실행한 뒤 중지합니다. `-- <Playwright 인자>`를 넘길 수 있습니다 |
+| `./kasl test e2e` | 사이트를 실제로 실행하고 브라우저 E2E를 실행한 뒤 중지합니다. `-- <Playwright 인자>`를 넘길 수 있습니다. `--only-browser=chromium\|firefox\|webkit`이면 그 엔진 하나만 실행합니다. 실행하지 않은 엔진은 끝에 표시합니다 |
 | `./kasl format` | 백엔드와 프론트의 포맷을 맞춥니다. 커밋 전에 실행합니다 |
 | `./kasl format backend` | 백엔드만(`./gradlew spotlessApply`) |
 | `./kasl format frontend` | 프론트만(`npm run format`) |
@@ -28,7 +28,7 @@
 
 | 명령 | 하는 일 |
 | --- | --- |
-| `./kasl start` | 사이트를 빌드하고 실행해 둡니다. 끝에 주소를 알립니다. `--no-app`이면 개발용 컨테이너만(앱은 IDE에서 실행할 때) |
+| `./kasl start` | 사이트를 빌드하고 실행해 둡니다. 끝에 주소를 알립니다. `--no-app`이면 개발용 컨테이너만 실행하고 IDE의 앱에 필요한 값을 모두 `build/run-dev/ide.env`에 작성합니다(`--app-port N`: IDE의 앱이 사용할 포트, 기본 8080) |
 | `./kasl status` | 실행해 둔 것과 주소를 표시합니다 |
 | `./kasl restart` | 다시 빌드하고 앱만 다시 실행합니다 |
 | `./kasl stop` | 앱과 개발용 컨테이너를 중지합니다. 데이터는 남습니다 |

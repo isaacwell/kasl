@@ -1175,12 +1175,12 @@ final class ServerCommandChecks {
         BoxPath out = rest.resolve("old-out");
         BoxPath calls = rest.resolve("old-calls");
         BoxPath empty = rest.resolve("empty-out");
-        String password = "old-repository-password";
-        recover(rest, data, password + "\n", out, calls, "--repo-prefix", "repo-old", "--ask-restic-password");
+        String typed = "typed-at-the-prompt";
+        recover(rest, data, typed + "\n", out, calls, "--repo-prefix", "repo-old", "--ask-restic-password");
         boolean used = c.contains(calls, "/repo-old ") && c.contains(calls, "RESTIC_PASSWORD_FILE=/tmp/restic-password")
                 && c.lines(rest.resolve("old-calls.stdin"))
-                        .equals(List.of(password));
-        boolean hidden = !c.contains(calls, password) && !c.contains(out, password)
+                        .equals(List.of(typed));
+        boolean hidden = !c.contains(calls, typed) && !c.contains(out, typed)
                 && !c.contains(calls, SITE + ".backup.restic-password");
         int withoutPassword = recover(rest, data, "", empty, rest.resolve("empty-calls"), "--ask-restic-password");
         if (used && hidden && withoutPassword != 0 && c.contains(empty, "restic 암호를 받지 못했습니다")) {

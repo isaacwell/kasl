@@ -19,7 +19,7 @@ export {
   noticeClass,
 } from './Alert.tsx';
 export { type BreadcrumbItem, type BreadcrumbProps, Breadcrumb } from './Breadcrumb.tsx';
-export { type CarouselProps, Carousel } from './Carousel.tsx';
+export { CAROUSEL_CLASS_NAMES, type CarouselProps, Carousel } from './Carousel.tsx';
 export { type ChatBubbleProps, type ChatLogProps, ChatBubble, ChatLog } from './ChatBubble.tsx';
 export { type CheckboxGroupProps, type CheckboxOption, CheckboxGroup } from './CheckboxGroup.tsx';
 export { type DateFieldProps, DateField } from './DateField.tsx';

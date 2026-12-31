@@ -29,6 +29,7 @@ final class UnitChecks {
         List<String> outs = new ArrayList<>(List.of("out", "out-large", "out-member", "out-ai",
                 RenderChecks.EXTERNAL_OUT, RenderChecks.EXTERNAL_DBA_OUT));
         outs.addAll(RoleChecks.OUTS);
+        outs.add(BlueGreenChecks.OUT);
         return List.copyOf(outs);
     }
 
@@ -128,7 +129,14 @@ final class UnitChecks {
             }
             c.write(verify.resolve(name.replaceFirst("@\\.", "@" + SITE + ".")), joinLines(lines));
         }
-        for (BoxPath unit : c.list(work.resolve("out/systemd-user"))) {
+        List<BoxPath> userUnits = new ArrayList<>(c.list(work.resolve("out/systemd-user")));
+        // 무중단 배포에만 있는 유닛
+        userUnits.addAll(c.list(work.resolve(BlueGreenChecks.OUT + "/systemd-user"))
+                .stream()
+                .filter(unit -> unit.name()
+                        .equals(SITE + "-app-active.service"))
+                .toList());
+        for (BoxPath unit : userUnits) {
             List<String> lines = new ArrayList<>();
             for (String line : c.lines(unit)) {
                 lines.add(line.replaceFirst("^ExecStart=/opt/kasl/tools/", "ExecStart=/usr/bin/true "));

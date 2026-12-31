@@ -69,7 +69,7 @@ import dev.isaacwell.kasl.repotools.linuxcheck.LocalBoxFs;
  * kasl-cmd, restore)와 리눅스 도구가 필요한 검사(bash -n, Quadlet 생성기, systemd-analyze, visudo, nft). OS와 상관없이 운영 서버와 같은 환경이다. 이
  * PC의 폴더를 마운트하지 않고 실행마다 만든 볼륨 안에서 돈다. 띄울 수 없으면(podman 없음, 이미지 빌드 실패) 그 이유로 건너뛴 검사로 적는다.
  * <li>이 PC: 규칙 검사(업로드 컨트롤러, YAML, root 작업의 금지 패턴, 유닛 하드닝)와 shellcheck 컨테이너.
- * <li>이 PC의 Podman으로 띄우는 실험(⑥-2, ⑥-4~⑥-8). 소켓을 넘겨받는 실험(⑥-4~⑥-7)은 리눅스 검사 이미지의 컨테이너 안에서 {@code systemd-socket-activate}가
+ * <li>이 PC의 Podman으로 띄우는 실험(⑥-2, ⑥-4~⑥-9). 소켓을 넘겨받는 실험(⑥-4~⑥-7)은 리눅스 검사 이미지의 컨테이너 안에서 {@code systemd-socket-activate}가
  * 소켓을 열어 운영과 같은 Caddy에 넘기므로 리눅스 호스트가 아니어도 같다.
  * </ul>
  *
@@ -191,6 +191,7 @@ public final class CheckDeployCommand implements Command {
                 "out-unknown", RenderChecks.OUTBOUND_OUT, RenderChecks.EXTERNAL_OUT, RenderChecks.EXTERNAL_DBA_OUT,
                 "srv", "etc-kasl"));
         olds.addAll(RoleChecks.OUTS);
+        olds.add(BlueGreenChecks.OUT);
         for (String old : olds) {
             checker.delete(work.resolve(old));
         }

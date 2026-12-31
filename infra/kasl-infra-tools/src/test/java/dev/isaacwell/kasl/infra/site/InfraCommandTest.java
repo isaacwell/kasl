@@ -488,6 +488,27 @@ class InfraCommandTest {
         }
 
         @Test
+        @DisplayName("무중단 배포는 PROXY=recommended에서만 받고 서버 규모의 조건을 알린다. 모르는 방식은 거부한다")
+        void check_deployStrategy_rules() {
+            // Given
+            Map<String, String> values = createValues();
+            values.put("DEPLOY_STRATEGY", "blue-green");
+
+            // When
+            SiteConf.Result result = check(values);
+
+            // Then
+            assertThat(result.problems()).isEmpty();
+            assertThat(result.notices()).containsExactly(SiteConf.BLUE_GREEN_NOTICE);
+            assertThat(check(createValues()).notices()).isEmpty();
+            assertThat(problemsWith(Map.of("DEPLOY_STRATEGY", "blue-green", "EDGE", "external",
+                    "EDGE_CLIENT_IP_HEADER", "X-Real-IP", "PROXY", "external")))
+                    .anyMatch(p -> p.startsWith("DEPLOY_STRATEGY=blue-green은 PROXY=recommended일 때만"));
+            assertThat(problemsWith(Map.of("DEPLOY_STRATEGY", "rolling")))
+                    .anyMatch(p -> p.equals("DEPLOY_STRATEGY는 single 또는 blue-green이어야 합니다: rolling"));
+        }
+
+        @Test
         @DisplayName("EDGE=external이면 server.conf의 EDGE_TRUSTED가 꼭 있어야 하고, 전체 대역·틀린 모양은 문제, 넓은 대역은 경고다")
         void checkServerConf_edgeTrusted_rules() {
             // Given

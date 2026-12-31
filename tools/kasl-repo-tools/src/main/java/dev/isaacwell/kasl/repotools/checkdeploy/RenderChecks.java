@@ -38,6 +38,7 @@ import dev.isaacwell.kasl.repotools.newsite.RepoSiteTemplate;
  * <li>②-8 예전 마스터 키
  * <li>②-9 사이트 기능의 비밀 값
  * <li>②-10 받는 파일의 종류, sudo로 부를 때의 경로 옵션, 유닛에 들어가는 값의 글자
+ * <li>②-11 무중단 배포({@link BlueGreenChecks})
  * </ul>
  */
 final class RenderChecks {
@@ -74,6 +75,7 @@ final class RenderChecks {
         accessLogRetention();
         outbound();
         callerInput();
+        new BlueGreenChecks(c).render();
     }
 
     /**

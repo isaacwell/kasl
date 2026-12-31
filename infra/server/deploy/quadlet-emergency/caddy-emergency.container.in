@@ -38,7 +38,7 @@ PidsLimit=128
 Environment=XDG_CONFIG_HOME=/tmp/config
 Environment=XDG_DATA_HOME=/data
 Volume=@CONF_DIR@/rendered/caddy:/etc/caddy:ro
-Volume=@SITE_DIR@/maint:/srv/maint:ro
+Volume=@SITE_DIR@/maint:/srv/maint:ro@CADDY_SLOT_VOLUME@
 Volume=@SITE_DIR@/logs/access:/var/log/caddy:rw
 # 인증서와 ACME 계정 (비상 구성에서만 쓴다)
 Volume=@SITE_DIR@/caddy-data:/data:rw

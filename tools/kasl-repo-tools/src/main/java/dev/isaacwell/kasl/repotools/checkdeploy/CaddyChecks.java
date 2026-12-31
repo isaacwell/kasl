@@ -272,6 +272,12 @@ final class CaddyChecks {
         } else {
             c.skipLinuxOnly("아웃바운드 프록시를 HAProxy로 실행해 보기");
         }
+        c.step("⑥-9 무중단 배포의 전환: 표시 파일의 이름을 변경하는 동안 실패하는 요청이 없는지");
+        if (c.linux()) {
+            new BlueGreenChecks(c).lab(caddyImage, labCleanups);
+        } else {
+            c.skipLinuxOnly("무중단 배포의 전환을 Caddy로 실행해 보기");
+        }
     }
 
     private void socketPairLabDown(String name) {
@@ -825,6 +831,8 @@ final class CaddyChecks {
         // 자체 프록시의 연결을 받는 게이트 컨테이너(PROXY=external)의 설정
         validate(work.resolve(RoleChecks.SINGLE_OUTS.get("PROXY") + "/caddy"), List.of("Caddyfile.gate"),
                 "PROXY=external의 ");
+        // 두 색의 대상을 담은 Caddyfile(무중단 배포)
+        validate(work.resolve(BlueGreenChecks.OUT + "/caddy"), CONFIGS, "blue-green의 ");
     }
 
     private void validate(BoxPath dir, List<String> configs, String label) {
@@ -872,7 +880,7 @@ final class CaddyChecks {
                     String text = c.read(caddyDir.resolve(config));
                     int start = text.indexOf("\n(compress_static) {");
                     int end = text.indexOf("\n}\n", start);
-                    boolean used = text.contains("\t\timport compress_static\n");
+                    boolean used = text.contains("\timport compress_static\n");
                     return start < 0 || end < 0 || !used
                             ? ""
                             : text.substring(start, end);

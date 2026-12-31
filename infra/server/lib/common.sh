@@ -783,6 +783,131 @@ kasl_db_external_options() {
     fi
 }
 
+# --- 배포 방식 -----------------------------------------------------------
+#
+# site.conf의 DEPLOY_STRATEGY: single(점검 모드에서 앱을 교체, 기본) | blue-green(무중단 배포: 앱 유닛 둘을 번갈아 사용).
+# blue-green의 상태는 둘뿐이다(<설정 폴더>/state/):
+# - slot/active-green: 있으면 방문자의 요청을 green이, 없으면 blue가 받는다. Caddy가 요청마다 이 파일 하나만 확인하므로 이름 변경 한 번이
+#   전환이고 Caddy를 다시 읽게 하지 않는다. 파일 둘을 각각 확인하면 이름을 변경하는 사이의 요청이 어느 쪽에도 해당하지 않을 수 있다.
+# - slot-images.env: 색마다의 이미지(IMAGE_BLUE, IMAGE_GREEN). 이 파일이 있으면 앱 유닛이 색 둘로 나뉜 상태다.
+# site.conf를 변경한 뒤 첫 배포를 하기 전에는 site.conf의 방식과 유닛의 상태가 다르다. 그동안 모든 도구는 유닛의 상태(kasl_app_layout)를 따른다:
+# 운영 중인 앱의 유닛 파일을 삭제하지 않는다.
+
+# shellcheck disable=SC2034  # 서버 도구가 읽는다
+KASL_SLOT_COLORS=(blue green)
+# Caddy 컨테이너 안에서만 듣는 확인용 포트. 어느 색이 응답했는지 X-Kasl-Slot 헤더로 알린다(방문자의 요청은 이 포트에 닿지 않는다)
+# shellcheck disable=SC2034  # 서버 도구가 읽는다
+KASL_SLOT_PROBE_PORT=8099
+
+# site.conf의 배포 방식. site.conf가 아직 없으면 single이다
+kasl_deploy_strategy() {
+    local _file
+    local -A _strategy=()
+    _file="$(kasl_conf_dir "$1")/deploy/site.conf"
+    if [[ -r "$_file" ]]; then
+        kasl_read_conf _strategy "$_file"
+    fi
+    printf '%s\n' "${_strategy[DEPLOY_STRATEGY]:-single}"
+}
+
+# 앱 유닛의 현재 상태: blue-green(색 유닛 둘) | single(<사이트>-app 하나)
+kasl_app_layout() {
+    if [[ -e "$(kasl_conf_dir "$1")/state/slot-images.env" ]]; then
+        printf 'blue-green\n'
+    else
+        printf 'single\n'
+    fi
+}
+
+# 방문자의 요청을 받는 색. Caddyfile의 @slot_green과 같은 규칙이다
+kasl_slot_active() {
+    if [[ -e "$(kasl_conf_dir "$1")/state/slot/active-green" ]]; then
+        printf 'green\n'
+    else
+        printf 'blue\n'
+    fi
+}
+
+kasl_slot_other() {
+    if [[ "$1" == blue ]]; then
+        printf 'green\n'
+    else
+        printf 'blue\n'
+    fi
+}
+
+# 방문자의 요청을 받는 색을 변경한다. 이름 변경 한 번이라 중간 상태가 없다
+#   kasl_slot_switch <사이트> <색>
+kasl_slot_switch() {
+    local _slot _from
+    _slot="$(kasl_conf_dir "$1")/state/slot"
+    _from="$(kasl_slot_other "$2")"
+    [[ "$(kasl_slot_active "$1")" != "$2" ]] || return 0
+    [[ -e "$_slot/active-$_from" ]] || : >"$_slot/active-$_from" || return 1
+    mv -f -T -- "$_slot/active-$_from" "$_slot/active-$2"
+}
+
+# 그 색의 이미지. 기록이 없으면 아무것도 출력하지 않는다
+#   kasl_slot_image <사이트> <색>
+kasl_slot_image() {
+    local _file
+    local -A _slots=()
+    _file="$(kasl_conf_dir "$1")/state/slot-images.env"
+    [[ -r "$_file" ]] || return 0
+    kasl_read_conf _slots "$_file"
+    printf '%s' "${_slots[IMAGE_${2^^}]:-}"
+}
+
+# 색 하나의 이미지를 기록한다. 다른 색의 값은 그대로 둔다. 파일이 없으면 만든다(색 유닛 둘로 나뉜 상태가 된다)
+#   kasl_slot_image_set <사이트> <색> <이미지>
+kasl_slot_image_set() {
+    local _file _other
+    _file="$(kasl_conf_dir "$1")/state/slot-images.env"
+    _other="$(kasl_slot_other "$2")"
+    {
+        printf 'IMAGE_%s=%s\n' "${2^^}" "$3"
+        printf 'IMAGE_%s=%s\n' "${_other^^}" "$(kasl_slot_image "$1" "$_other")"
+    } >"$_file.tmp" && mv -f -T -- "$_file.tmp" "$_file"
+}
+
+# 이 사이트의 앱 유닛(컨테이너) 이름을 모두 한 줄에 하나씩 출력한다. 앱을 모두 중지하거나 모두 중지되었는지 확인할 때 사용한다
+kasl_app_units() {
+    if [[ "$(kasl_app_layout "$1")" == blue-green ]]; then
+        printf '%s\n' "$1-app-blue" "$1-app-green"
+    else
+        printf '%s\n' "$1-app"
+    fi
+}
+
+# 방문자의 요청을 받는 앱 유닛(컨테이너)의 이름
+kasl_app_active_unit() {
+    if [[ "$(kasl_app_layout "$1")" == blue-green ]]; then
+        printf '%s\n' "$1-app-$(kasl_slot_active "$1")"
+    else
+        printf '%s\n' "$1-app"
+    fi
+}
+
+# 배포 방식의 값과 조합을 확인한다. 배열에는 kasl_role_settings가 채운 값과 서버 규모의 값(DEPLOY_BLUE_GREEN)이 있어야 한다.
+# 운영자 PC의 ops check site-conf(kasl-infra-tools의 SiteConf)와 같은 규칙과 문구다. 규모는 서버의 값이라 여기와 ops deploy가 확인한다.
+#   kasl_deploy_settings <배열 이름> <앱 유닛의 현재 상태(kasl_app_layout)>
+kasl_deploy_settings() {
+    local -n _d="$1"
+    case "${_d[DEPLOY_STRATEGY]:-}" in
+        single)
+            [[ "$2" == single || "${_d[PROXY]}" == recommended ]] ||
+                kasl_die "무중단 배포의 앱이 운영 중입니다. 먼저 PROXY=recommended인 상태에서 DEPLOY_STRATEGY=single로 배포한 뒤 PROXY=external로 변경하세요"
+            ;;
+        blue-green)
+            [[ "${_d[PROXY]}" == recommended ]] ||
+                kasl_die "DEPLOY_STRATEGY=blue-green은 PROXY=recommended일 때만 사용할 수 있습니다(권장 인프라의 리버스 프록시가 두 앱 사이를 전환합니다)"
+            [[ "${_d[DEPLOY_BLUE_GREEN]:-0}" == 1 ]] ||
+                kasl_die "DEPLOY_STRATEGY=blue-green은 메모리 8GB 이상(규모 large)의 서버에서만 사용할 수 있습니다. 앱 둘을 함께 실행할 메모리가 필요합니다"
+            ;;
+        *) kasl_die "DEPLOY_STRATEGY는 single 또는 blue-green이어야 합니다: ${_d[DEPLOY_STRATEGY]:-없음}" ;;
+    esac
+}
+
 # --- 바깥 연결 제한 -----------------------------------------------------
 #
 # 컨테이너는 인터넷 없는 outbound 네트워크에 붙고, 바깥으로는 아웃바운드 프록시(<사이트>-outbound, HAProxy)만 나간다.

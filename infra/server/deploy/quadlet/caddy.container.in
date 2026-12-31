@@ -38,7 +38,7 @@ Environment=XDG_CONFIG_HOME=/tmp/config
 @CADDY_DATA@
 Volume=@CONF_DIR@/rendered/caddy:/etc/caddy:ro
 # 점검 모드 표시 파일 (maint on/off). 확인 쿠키의 서명 키는 여기에 없다(앱의 DB에만 있다)
-Volume=@SITE_DIR@/maint:/srv/maint:ro
+Volume=@SITE_DIR@/maint:/srv/maint:ro@CADDY_SLOT_VOLUME@
 # 방문자 접속 로그 (site.conf의 ACCESS_LOG_KEEP_DAYS만큼 둔다. 백업 제외)
 Volume=@SITE_DIR@/logs/access:/var/log/caddy:rw
 Exec=caddy run --config /etc/caddy/Caddyfile --adapter caddyfile

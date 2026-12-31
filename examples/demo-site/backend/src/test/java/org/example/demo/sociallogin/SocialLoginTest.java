@@ -11,8 +11,8 @@ import dev.isaacwell.kasl.test.LogLeakMarkers;
 import dev.isaacwell.kasl.test.MutableClock;
 import java.net.URI;
 import java.util.List;
-import java.util.UUID;
 import org.example.demo.DemoApplication;
+import org.example.demo.DemoMembers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,13 +34,6 @@ class SocialLoginTest {
 
     private static final String SOCIAL_ID = "demo-social-0199";
 
-    private static final String EMAIL_ID = "demo-social-member-0199";
-
-    private static final String EMAIL = EMAIL_ID + "@example.org";
-
-    /** 실행할 때마다 만든다: 소스에 비밀번호처럼 보이는 값을 두지 않는다. */
-    private static final String PASSWORD = "demo-" + UUID.randomUUID();
-
     @Autowired
     private AdminTestClient admins;
 
@@ -59,18 +52,11 @@ class SocialLoginTest {
         clock.reset();
         // 처리방침과 이용약관을 시행하기 전에는 가입을 받지 않는다
         admins.enforceRequiredDocuments();
-        LogLeakMarkers.register(EMAIL_ID, PASSWORD, SOCIAL_ID);
+        LogLeakMarkers.register(SOCIAL_ID);
     }
 
     private AdminBrowser createLoggedInMember() {
-        AdminBrowser browser = admins.newBrowser();
-        browser.postJson("/api/member/auth/signup/code", "{\"email\":\"" + EMAIL + "\"}");
-        String code = mails.codeOf(mails.lastTo(EMAIL));
-        browser.postJson("/api/member/auth/signup/code/verify", "{\"code\":\"" + code + "\"}");
-        browser.postJson("/api/member/auth/signup", "{\"password\":\"" + PASSWORD
-                + "\",\"nickname\":\"소셜 회원\",\"ageOver14\":true,\"termsVersion\":1}");
-        browser.postJson("/api/member/auth/login", "{\"email\":\"" + EMAIL + "\",\"password\":\"" + PASSWORD + "\"}");
-        return browser;
+        return DemoMembers.create(admins, mails, "social");
     }
 
     /** 제공자로 보내는 주소. */
@@ -93,8 +79,9 @@ class SocialLoginTest {
     }
 
     private static MockHttpServletResponse link(AdminBrowser member) {
-        URI uri = authorizationUri(member, member.postJson(LINK + "/start", "{\"currentPassword\":\"" + PASSWORD
-                + "\"}"));
+        URI uri = authorizationUri(member,
+                member.postJson(LINK + "/start", "{\"currentPassword\":\"" + DemoMembers.PASSWORD
+                        + "\"}"));
         return member.postJson(LINK + "/callback", callbackBody(uri));
     }
 

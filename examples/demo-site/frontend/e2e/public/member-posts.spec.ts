@@ -566,7 +566,7 @@ test.describe('회원만 보는 글', () => {
     const dialog = page.getByRole('alertdialog', { name: '글을 삭제할까요?' });
     await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused();
     await expect(dialog).toHaveAccessibleDescription(
-      '달린 댓글도 함께 지워지고 되돌릴 수 없습니다.',
+      '달린 댓글도 함께 삭제되고 되돌릴 수 없습니다.',
     );
     // Enter를 두 번 눌러도 지워지지 않는다: 처음 초점이 [취소]라 닫히고 [글 삭제]로 돌아온다
     await page.keyboard.press('Enter');

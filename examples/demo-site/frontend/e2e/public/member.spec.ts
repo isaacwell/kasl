@@ -769,7 +769,7 @@ test.describe('내 정보', () => {
     // 저장하지 않은 입력이 있으면 화면을 떠나기 전에 묻는다. 취소하면 그대로 남는다
     await page.getByRole('banner').getByRole('link').first().click();
     const leaving = page.getByRole('alertdialog');
-    await expect(leaving).toContainText('이 화면에서 나가면 입력한 내용이 지워집니다');
+    await expect(leaving).toContainText('이 화면에서 나가면 입력한 내용이 삭제됩니다');
     await leaving.getByRole('button', { name: '계속 작성' }).click();
     await expect(page).toHaveURL(/\/member\/me/);
     await expect(nickname).toHaveValue('쓰던 이름');

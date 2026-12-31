@@ -100,7 +100,14 @@
   --radius-control: 0.5rem;
   --radius-card: 1rem;
   --container-page: 72.5rem;
-  --container-prose: 47.5rem;
+  /*
+   * 글이 이어지는 본문의 최대 폭(`max-w-prose`: 소개, 게시판, 댓글, 폼). 기본 글자 16px의 한글 40자 폭이다(16px × 40 = 640px = 40rem).
+   * WCAG 1.4.8이 한중일 글의 한 줄을 40자까지로 권한다. 한글 한 자의 폭은 글꼴에 따라 0.86~1em이고 띄어쓰기와 어절 단위 줄바꿈이 있어,
+   * 실제 한 줄은 띄어쓰기를 빼고 대략 32~42자다. 47.5rem(760px)이면 1em인 글꼴에서도 40자를 넘는다(띄어쓰기를 빼고 43자).
+   */
+  --container-prose: 40rem;
+  /* Tailwind의 `max-w-prose`는 `--container-prose`보다 자기 기본값 `--max-width-prose`(65ch)를 먼저 읽으므로 위 값을 잇는다 */
+  --max-width-prose: var(--container-prose);
 
   /* 버튼·표 칸의 글자 크기. 공개 화면은 본문과 같다(관리자 화면은 한 단 작다) */
   --text-control: 1rem;

@@ -27,6 +27,7 @@ import {
 } from './trade-records-api.ts';
 
 const DETAIL_ID = 'kasl-trade-record-detail';
+const RELATED_ID = 'kasl-trade-record-related';
 
 /**
  * 분리 보관한 거래 기록 (`/trade-records`, 최고관리자 전용 + 재인증, 물건이나 유료 서비스를 파는 사이트에만 있다).
@@ -143,7 +144,7 @@ export function TradeRecordsPage() {
                 {
                   id: 'name',
                   header: t('kasl.tradeRecords.field.name'),
-                  cell: (record) => record.name,
+                  cell: (record) => record.name ?? t('kasl.tradeRecords.noName'),
                 },
                 {
                   id: 'kinds',
@@ -188,6 +189,11 @@ export function TradeRecordsPage() {
           key={selected}
           id={selected}
           day={day}
+          onOpen={(id) => {
+            setSelected(id);
+            // 누른 단추가 있던 내용이 다른 기록의 내용으로 바뀐다
+            focusAfterRender(() => document.getElementById(DETAIL_ID));
+          }}
           onClose={() => {
             setSelected(null);
             // 누른 [닫기]가 사라진다. 초점이 문서 처음으로 떨어지지 않게 결과의 제목으로 옮긴다
@@ -202,10 +208,12 @@ export function TradeRecordsPage() {
 function TradeRecordDetail({
   id,
   day,
+  onOpen,
   onClose,
 }: {
   id: number;
   day: (value: string) => string;
+  onOpen: (id: number) => void;
   onClose: () => void;
 }) {
   const t = useKaslAdminT();
@@ -222,7 +230,7 @@ function TradeRecordDetail({
       ? []
       : [
           [t('kasl.tradeRecords.field.reference'), data.reference],
-          [t('kasl.tradeRecords.field.name'), data.name],
+          [t('kasl.tradeRecords.field.name'), data.name ?? none],
           [t('kasl.tradeRecords.field.email'), data.email ?? none],
           [t('kasl.tradeRecords.field.phone'), data.phone ?? none],
           [t('kasl.tradeRecords.field.address'), data.address ?? none],
@@ -272,6 +280,30 @@ function TradeRecordDetail({
               </div>
             ))}
           </dl>
+          {data.related.length > 0 && (
+            <section aria-labelledby={RELATED_ID} className="mb-6">
+              <h3 id={RELATED_ID} className="mb-2 text-lg font-bold">
+                {t('kasl.tradeRecords.related.title')}
+              </h3>
+              <p className="mb-3">{t('kasl.tradeRecords.related.description')}</p>
+              <ul className="flex flex-col items-start gap-2">
+                {data.related.map((other) => (
+                  <li key={other.id}>
+                    <Button
+                      onClick={() => {
+                        onOpen(other.id);
+                      }}
+                    >
+                      {t('kasl.tradeRecords.related.open', {
+                        kinds: other.kinds.join(', '),
+                        date: day(other.completedOn),
+                      })}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </>
       )}
       <Button onClick={onClose}>{t('kasl.tradeRecords.close')}</Button>

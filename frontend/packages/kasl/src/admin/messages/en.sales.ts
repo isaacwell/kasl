@@ -121,6 +121,11 @@ export const enSales: Dictionary<typeof koSales> = {
   'kasl.tradeRecords.field.bases': 'Retention period and basis',
   'kasl.tradeRecords.field.expiresOn': 'Destruction due',
   'kasl.tradeRecords.notCollected': 'No value kept',
+  'kasl.tradeRecords.noName': 'Not collected',
+  'kasl.tradeRecords.related.title': 'Other records with the same trade number',
+  'kasl.tradeRecords.related.description':
+    'Records created later for the same trade, such as a withdrawal or complaint handled after the first record was separated. Open a record to check that the buyer is the same.',
+  'kasl.tradeRecords.related.open': 'Open {kinds} (completed {date})',
   'kasl.tradeRecords.open': 'Open record',
   'kasl.tradeRecords.detail.title': 'Contents of the trade record',
   'kasl.tradeRecords.close': 'Close',

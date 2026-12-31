@@ -8436,6 +8436,15 @@ export interface components {
             name: string;
             token: string;
         };
+        RelatedTradeRecordView: {
+            /** Format: date */
+            completedOn: string;
+            /** Format: date */
+            expiresOn: string;
+            /** Format: int64 */
+            id: number;
+            kinds: string[];
+        };
         RenameRequest: {
             name: string;
         };
@@ -9154,9 +9163,10 @@ export interface components {
             /** Format: int64 */
             id: number;
             kinds: string[];
-            name: string;
+            name: null | string;
             phone: null | string;
             reference: string;
+            related: components["schemas"]["RelatedTradeRecordView"][];
             /** Format: date */
             separatedOn: string;
         };
@@ -9172,7 +9182,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             kinds: string[];
-            name: string;
+            name: null | string;
             reference: string;
         };
         TranslationDraftRequest: {

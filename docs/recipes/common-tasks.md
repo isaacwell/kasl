@@ -129,6 +129,8 @@
 | 값을 암호화해 저장하기 | `Sealer`, `SealedColumn`, `RekeyTargetProvider` | `clubroom` | [암호화해 저장하는 열](README.md#암호화해-저장하는-열) |
 | 직접 삭제한 행이 복원 뒤 되살아나지 않게 하기 | `ReplayLog`, `ReplayHandler` | `memberpost` | [다시 적용 기록](README.md#다시-적용-기록-직접-지우거나-숨기는-기능) |
 | 주문의 거래 기록 보관하기 | `TradeRecordSource` | `sampleorder` | [거래 기록 연결](../site-guide/selling.md#거래-기록-연결) |
+| 사업자 정보와 판매 선언 조회하기 | `BusinessInfoLookup`, `SalesLookup` | 없음 | [사이트의 코드에서 조회하기](../site-guide/selling.md#사이트의-코드에서-조회하기) |
+| 영업일로 정한 기한 계산하기 | `BusinessDays` | 없음 | [영업일로 정한 기한 계산하기](../site-guide/selling.md#영업일로-정한-기한-계산하기) |
 
 ## 외부 서비스와 AI
 

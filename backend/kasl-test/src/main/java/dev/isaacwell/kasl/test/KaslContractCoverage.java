@@ -37,7 +37,8 @@ import org.springframework.util.ClassUtils;
  * <li>신고를 받는 종류({@code ReportTarget} 빈, 신고 모듈이 있을 때) 가운데 {@code editPolicy()}가 {@code guarded()}인 것: 고치는 경로가 모두 처리 중인
  * 신고를 확인하는지는 {@link ReportEditContractTest}의 하위 클래스가 확인한다. 하위 클래스가 없으면 실패한다.
  * <li>거래 기록({@link TradeRecordSource} 빈, 물건이나 유료 서비스를 파는 사이트): 탈퇴할 때 분리되고 기간이 지나면 지워지는지는
- * {@link TradeRecordContractTest}의 하위 클래스가 확인한다. 하위 클래스가 없으면 실패한다. 하위 클래스의 {@code sourceKey()}로 맞춘다.
+ * {@link TradeRecordContractTest}의 하위 클래스가 확인한다. 구매자 정보가 없는 표시·광고 기록(담는 종류가 {@code ADVERTISEMENT}뿐이고 개인정보 항목이 없는 것)은
+ * {@link AdvertisementRecordContractTest}의 하위 클래스도 된다. 둘 다 없으면 실패한다. 하위 클래스의 {@code sourceKey()}로 맞춘다.
  * <li>회원이 편집기로 쓰는 본문({@code withMemberBody}를 붙인 {@link FileOwnerType} 빈): 정화한 본문만 저장하고 내보내는지는
  * {@link MemberBodyContractTest}의 하위 클래스가 확인한다. 하위 클래스가 없으면 실패한다. 하위 클래스의 {@code ownerType()}으로 맞춘다.
  * <li>개인정보 노출 점검에 글을 내주는 종류({@link ExposureSource} 빈): 숨긴 글의 자리에 숨긴 사실만 남기고 내용을 내보내지 않는지는
@@ -105,6 +106,7 @@ public final class KaslContractCoverage {
         Set<String> exposureContracts = new LinkedHashSet<>();
         Set<String> bodyContracts = new LinkedHashSet<>();
         Set<String> tradeContracts = new LinkedHashSet<>();
+        Set<String> advertisementContracts = new LinkedHashSet<>();
         Set<String> holdContracts = new LinkedHashSet<>();
         Set<String> reportContracts = new LinkedHashSet<>();
         for (Class<?> found : contractClasses(context, packages)) {
@@ -114,6 +116,9 @@ public final class KaslContractCoverage {
             }
             if (instance instanceof TradeRecordContractTest trade) {
                 tradeContracts.add(trade.sourceKey());
+            }
+            if (instance instanceof AdvertisementRecordContractTest advertisement) {
+                advertisementContracts.add(advertisement.sourceKey());
             }
             if (instance instanceof MemberBodyContractTest body) {
                 bodyContracts.add(body.ownerType());
@@ -129,7 +134,8 @@ public final class KaslContractCoverage {
             }
         }
         List<String> problems = new ArrayList<>(problems(holdTypes, reportTypes, holdContracts, reportContracts));
-        problems.addAll(tradeProblems(tradeRecords, tradeContracts));
+        problems.addAll(tradeProblems(tradeRecords, recordsWithoutBuyer(context), tradeContracts,
+                advertisementContracts));
         problems.addAll(memberBodyProblems(memberBodies, bodyContracts));
         problems.addAll(exposureProblems(exposures, exposureContracts));
         problems.addAll(subjectProblems(subjects, subjectContracts));
@@ -244,19 +250,42 @@ public final class KaslContractCoverage {
      *
      * @param tradeRecords
      *            계약 테스트가 있어야 할 거래 기록: 이름 → 클래스
+     * @param withoutBuyer
+     *            그 가운데 구매자 정보가 없는 표시·광고 기록의 이름
      * @param tradeContracts
      *            찾은 {@link TradeRecordContractTest} 하위 클래스의 이름
+     * @param advertisementContracts
+     *            찾은 {@link AdvertisementRecordContractTest} 하위 클래스의 이름
      */
-    static List<String> tradeProblems(Map<String, String> tradeRecords, Set<String> tradeContracts) {
+    static List<String> tradeProblems(Map<String, String> tradeRecords, Set<String> withoutBuyer,
+            Set<String> tradeContracts, Set<String> advertisementContracts) {
         List<String> problems = new ArrayList<>();
         new TreeMap<>(tradeRecords).forEach((key, owner) -> {
-            if (!tradeContracts.contains(key)) {
-                problems.add("거래 기록 '" + key + "'(" + owner
-                        + ")의 계약 테스트가 없습니다: TradeRecordContractTest를 상속하고 sourceKey()가 '" + key
-                        + "'을 돌려주는 테스트를 사이트 패키지 아래에 두세요");
+            if (tradeContracts.contains(key) || (withoutBuyer.contains(key) && advertisementContracts.contains(key))) {
+                return;
             }
+            String required = withoutBuyer.contains(key)
+                    ? "AdvertisementRecordContractTest(구매자 정보가 없는 표시·광고 기록)나 TradeRecordContractTest를"
+                    : "TradeRecordContractTest를";
+            String wrong = advertisementContracts.contains(key) && !withoutBuyer.contains(key)
+                    ? ". AdvertisementRecordContractTest는 kinds()가 ADVERTISEMENT뿐이고 items()가 비어 있을 때만 됩니다"
+                    : "";
+            problems.add("거래 기록 '" + key + "'(" + owner + ")의 계약 테스트가 없습니다: " + required + " 상속하고 sourceKey()가 '"
+                    + key + "'을 돌려주는 테스트를 사이트 패키지 아래에 두세요" + wrong);
         });
         return problems;
+    }
+
+    /** 구매자 정보가 없는 표시·광고 기록의 이름. */
+    private static Set<String> recordsWithoutBuyer(ApplicationContext context) {
+        Set<String> found = new LinkedHashSet<>();
+        for (TradeRecordSource source : context.getBeansOfType(TradeRecordSource.class)
+                .values()) {
+            if (TradeRecordSource.withoutBuyer(source)) {
+                found.add(source.key());
+            }
+        }
+        return found;
     }
 
     /** 사이트가 등록한 거래 기록: 이름 → 클래스. */
@@ -353,6 +382,7 @@ public final class KaslContractCoverage {
         scanner.addIncludeFilter(new AssignableTypeFilter(HoldSnapshotContractTest.class));
         scanner.addIncludeFilter(new AssignableTypeFilter(ReportEditContractTest.class));
         scanner.addIncludeFilter(new AssignableTypeFilter(TradeRecordContractTest.class));
+        scanner.addIncludeFilter(new AssignableTypeFilter(AdvertisementRecordContractTest.class));
         scanner.addIncludeFilter(new AssignableTypeFilter(MemberBodyContractTest.class));
         scanner.addIncludeFilter(new AssignableTypeFilter(ExposureHiddenContractTest.class));
         scanner.addIncludeFilter(new AssignableTypeFilter(DataSubjectKindContractTest.class));

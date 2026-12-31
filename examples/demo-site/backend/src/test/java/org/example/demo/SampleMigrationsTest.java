@@ -67,7 +67,7 @@ class SampleMigrationsTest {
         assertThat(scripts).containsExactlyInAnyOrder("V1__example_post.sql", "V1__example_ordered.sql",
                 "V1__example_page.sql", "V1__member_post.sql", "V2__member_post_author_name.sql",
                 "V3__member_post_notice.sql",
-                "V1__sample_order.sql", "V1__helpful_vote.sql",
+                "V1__sample_order.sql", "V2__sample_advertisement.sql", "V1__helpful_vote.sql",
                 "V1__seminar.sql", "V1__club_room.sql",
                 "V1__club_profile.sql", "V1__club_grade.sql");
     }

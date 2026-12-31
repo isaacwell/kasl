@@ -23,7 +23,7 @@ import org.jspecify.annotations.Nullable;
  * @param completedAt
  *            거래가 끝난 때. {@link TradeRecordSource}의 설명을 따른다
  * @param name
- *            구매자의 이름
+ *            구매자의 이름. 받지 않았으면 {@code null}. 빈 글도 받지 않은 것으로 본다
  * @param email
  *            구매자의 전자우편주소. 받지 않았으면 {@code null}
  * @param phone
@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  *            번호처럼 암호화해야 하는 값은 거래 기록에 넣지 않는다
  */
 public record SeparatedTradeRecord(long sourceId, Set<TradeRecordKind> kinds, String reference, Instant completedAt,
-        String name, @Nullable String email, @Nullable String phone, @Nullable String address,
+        @Nullable String name, @Nullable String email, @Nullable String phone, @Nullable String address,
         List<RetainedField> fields) {
 
     /**
@@ -44,6 +44,7 @@ public record SeparatedTradeRecord(long sourceId, Set<TradeRecordKind> kinds, St
     public SeparatedTradeRecord {
         kinds = Set.copyOf(kinds);
         fields = List.copyOf(fields);
+        name = name == null || name.isBlank() ? null : name;
         Set<Period> periods = kinds.stream()
                 .map(TradeRecordKind::retention)
                 .collect(Collectors.toSet());

@@ -30,6 +30,8 @@ import dev.isaacwell.kasl.security.internal.NulRejectingInterceptor;
 import dev.isaacwell.kasl.security.internal.PermissionInterceptor;
 import dev.isaacwell.kasl.security.internal.ProblemSecurityHandlers;
 import dev.isaacwell.kasl.security.internal.PublicWriteAdvice;
+import dev.isaacwell.kasl.security.internal.PublicApiCors;
+import dev.isaacwell.kasl.security.internal.PublicApiCorsFilter;
 import dev.isaacwell.kasl.security.internal.PublicWriteEndpoints;
 import dev.isaacwell.kasl.security.internal.PublicWriteFilter;
 import dev.isaacwell.kasl.security.internal.RateLimitFilter;
@@ -352,6 +354,18 @@ public class KaslSecurityAutoConfiguration {
         }
 
         /**
+         * 다른 출처에 허용하는 공개 조회 API. 설정이 틀리면 여기서 시작을 막는다.
+         */
+        @Bean
+        PublicApiCors publicApiCors(KaslProperties properties,
+                ObjectProvider<RequestMappingHandlerMapping> handlerMappings) {
+            KaslProperties.Cors cors = properties.security()
+                    .cors();
+            return new PublicApiCors(cors.allowedOrigins(), cors.paths(),
+                    properties.environment() == KaslEnvironment.PRODUCTION, handlerMappings);
+        }
+
+        /**
          * 등록한 서버 호출자의 비밀 값은 운영 환경에서 꼭 있어야 한다: 없으면 그 서버의 호출이 조용히 IP 하나의 한도로 세어진다.
          */
         @Bean
@@ -375,7 +389,7 @@ public class KaslSecurityAutoConfiguration {
                 ObjectProvider<KaslHttpSecurityCustomizer> customizers, SessionCsrfTokenRepository csrfTokenRepository,
                 SecurityHeaderWriter headerWriter, ProblemSecurityHandlers handlers, ProblemResponseWriter problems,
                 RateLimiter rateLimiter, ClientIpResolver clientIpResolver,
-                EncodedPathRejections encodedPathRejections, PublicWriteEndpoints publicWrites,
+                EncodedPathRejections encodedPathRejections, PublicWriteEndpoints publicWrites, PublicApiCors cors,
                 ApiCallers apiCallers) throws Exception {
             MemberApiAccess member = memberApiAccess.getIfAvailable();
             PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
@@ -422,13 +436,14 @@ public class KaslSecurityAutoConfiguration {
             ApiPathRuleFilter pathRuleFilter = new ApiPathRuleFilter(registry, member != null, problems,
                     encodedPathRejections);
             http.addFilterBefore(pathRuleFilter, CsrfFilter.class);
+            http.addFilterAfter(new PublicApiCorsFilter(cors), ApiPathRuleFilter.class);
             KaslProperties.RateLimit rateLimit = properties.security()
                     .rateLimit();
             if (rateLimit.enabled()) {
                 http.addFilterAfter(new RateLimitFilter(registry, rateLimiter, clientIpResolver,
                         RateLimitPolicy.of("public-api", rateLimit.publicApiLimit(), rateLimit.publicApiWindow()),
                         searchPolicy(rateLimit), apiCallers, problems),
-                        ApiPathRuleFilter.class);
+                        PublicApiCorsFilter.class);
             } else if (properties.environment() == KaslEnvironment.PRODUCTION) {
                 throw new IllegalStateException("운영 환경에서는 kasl.security.rate-limit.enabled를 비활성화할 수 없습니다");
             }

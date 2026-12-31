@@ -137,6 +137,7 @@
 | --- | --- | --- | --- |
 | 외부 업체의 API 호출하기 | `OutboundTargetProvider`, `RequiredSecretProvider` | 없음 | [외부 서비스 연동하기](external-services.md) |
 | 다른 서버가 공개 API를 자주 호출하게 하기 | 설정 `kasl.security.rate-limit.callers` | 없음 | [서버 호출자 등록하기](public-api-clients.md#서버-호출자-등록하기) |
+| 다른 사이트의 화면이 공개 API를 직접 호출하게 하기 | 설정 `kasl.security.cors`, 제외는 `@SameOriginOnly` | 없음 | [다른 출처의 화면에 허용하기](public-api-clients.md#다른-출처의-화면에-허용하기) |
 | 관리자 챗봇과 방문자 AI 활성화하기 | 설정 `kasl.ai.admin-assistant`, `kasl.ai.visitor-assistant` | `application.yaml` | [AI](modules.md#ai-kasl-ai) |
 | 기능에서 AI 작업 실행하기 | `AiTask`, `AiGateway` | 없음 | [AI](modules.md#ai-kasl-ai) |
 | AI가 사이트의 자료로 답하게 하기 | `AiTool`, `AiTools` | `clubroom` | [대화에 사이트의 도구 더하기](modules.md#대화에-사이트의-도구-더하기-aitool) |

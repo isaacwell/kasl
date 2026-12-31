@@ -354,11 +354,14 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      *            값을 풀어 지금 키로 다시 잠그는 데 쓴다. 앱이 지워도 된다고 알린 뒤에 지운다
      * @param lostMasterKeyIds
      *            잃어버려 다시 넣을 수 없는 마스터 키의 지문(16진수 8자). 그 키로 잠근 값이 남아 있어도 앱이 시작한다. 값은 지우지 않고, 시작할 때마다 로그와 감사 기록에 남긴다
+     * @param cors
+     *            다른 출처의 브라우저 스크립트에 읽게 할 공개 조회 API
      */
     public record Security(@Nullable Boolean secureCookies, @DefaultValue @Valid Csp csp,
             @DefaultValue @Valid RateLimit rateLimit, @DefaultValue("4") @Min(1) @Max(64) int passwordHashConcurrency,
             @Nullable String masterKey, @DefaultValue Map<String, String> previousMasterKeys,
-            @DefaultValue List<@Pattern(regexp = "[0-9a-f]{8}") String> lostMasterKeyIds) {
+            @DefaultValue List<@Pattern(regexp = "[0-9a-f]{8}") String> lostMasterKeyIds,
+            @DefaultValue Cors cors) {
 
         /**
          * 마스터 키가 로그에 찍히지 않게 가린다. 라벨은 비밀이 아니다.
@@ -368,8 +371,19 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
             return "Security[secureCookies=" + secureCookies + ", csp=" + csp + ", rateLimit=" + rateLimit
                     + ", passwordHashConcurrency=" + passwordHashConcurrency + ", masterKey="
                     + (masterKey == null ? "없음" : "****") + ", previousMasterKeys=" + previousMasterKeys.keySet()
-                    + ", lostMasterKeyIds=" + lostMasterKeyIds + "]";
+                    + ", lostMasterKeyIds=" + lostMasterKeyIds + ", cors=" + cors + "]";
         }
+    }
+
+    /**
+     * 다른 출처의 브라우저 스크립트가 읽을 수 있는 공개 조회 API. 쿠키를 담지 않은 GET에만 적용한다. 둘 다 비워 두면(기본) 어느 출처에도 허용하지 않는다.
+     *
+     * @param allowedOrigins
+     *            허용 출처({@code https://partner.example.org}). 별표({@code *})와 경로가 있으면 시작하지 않는다
+     * @param paths
+     *            허용할 주소({@code /api/public/news}). 그 아래 주소({@code /api/public/news/3})를 포함한다
+     */
+    public record Cors(@DefaultValue List<String> allowedOrigins, @DefaultValue List<String> paths) {
     }
 
     /**

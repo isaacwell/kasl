@@ -7,12 +7,14 @@ import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import dev.isaacwell.kasl.comment.internal.CommentEmailCodes;
+import dev.isaacwell.kasl.comment.internal.CommentPublicController;
 import dev.isaacwell.kasl.member.internal.MemberEmailCodes;
 import dev.isaacwell.kasl.db.KaslMigrator;
 import dev.isaacwell.kasl.db.MigrationReport;
 import dev.isaacwell.kasl.db.MigrationSettings;
 import dev.isaacwell.kasl.db.SchemaInspector;
 import dev.isaacwell.kasl.db.SchemaViolation;
+import dev.isaacwell.kasl.security.SameOriginOnly;
 import dev.isaacwell.kasl.test.KaslArchitectureRules;
 import dev.isaacwell.kasl.test.KaslPostgres;
 import dev.isaacwell.kasl.test.KaslTestDatabase;
@@ -35,6 +37,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.context.annotation.Bean;
+import org.springframework.web.bind.annotation.GetMapping;
 
 /**
  * 댓글 모듈의 구조: 스키마 변경(코어 → 신고 → 회원 → 게시판 → 댓글 → 회원 연결 순서, 권한 규칙 위반 없음)과 운영 코드의 구조 규칙(ArchUnit).
@@ -42,6 +45,26 @@ import org.springframework.context.annotation.Bean;
 class CommentStructureTest {
 
     private static final String ROOT = "dev.isaacwell.kasl.comment";
+
+    @Nested
+    @DisplayName("다른 출처에 허용하지 않는 조회 테스트")
+    class SameOriginOnlyTest {
+
+        @Test
+        @DisplayName("공개 조회 가운데 작성 표만 다른 출처에 허용하지 않는다")
+        void publicGets_sameOriginOnly_isFormTokenOnly() {
+            // When
+            List<String> excluded = Arrays.stream(CommentPublicController.class.getDeclaredMethods())
+                    .filter(method -> method.isAnnotationPresent(GetMapping.class))
+                    .filter(method -> method.isAnnotationPresent(SameOriginOnly.class))
+                    .flatMap(method -> Arrays.stream(method.getAnnotation(GetMapping.class)
+                            .value()))
+                    .toList();
+
+            // Then
+            assertThat(excluded).containsExactly(CommentPublicController.FORM_TOKEN);
+        }
+    }
 
     @Nested
     @DisplayName("migrate 테스트")

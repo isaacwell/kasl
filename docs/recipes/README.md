@@ -16,7 +16,7 @@ KASL 사이트에 기능을 추가하는 방법입니다. 목표는 어떤 사�
 | [member-writing.md](member-writing.md) | 회원이 글을 작성하는 화면: 관리자와 같은 본문 편집기, 회원의 본문을 정화해 저장하기, 관리자 화면에서 회원의 글 보기 |
 | [member-mail.md](member-mail.md) | 회원에게 알림 메일 보내기: 회원의 메일 주소와 언어, 알림을 비활성화하는 설정, 처리방침, 가입 직후의 글쓰기 제한 |
 | [external-services.md](external-services.md) | 외부 업체의 API를 호출하는 기능: 외부 주소의 연결 확인, 운영에 꼭 있어야 하는 비밀 값, 업체에 넘기는 개인정보 |
-| [public-api-clients.md](public-api-clients.md) | 다른 서버에서 공개 API 호출하기: 서버 호출자의 별도 횟수 제한과 비밀 값, 조회수 |
+| [public-api-clients.md](public-api-clients.md) | 다른 서버에서 공개 API 호출하기: 서버 호출자의 별도 횟수 제한과 비밀 값, 조회수, 다른 출처의 화면에 허용하기(CORS) |
 | [checks.md](checks.md) | API 타입 생성(`gen:api`), 검사 순서, 실행해서 확인, E2E |
 | [overrides.md](overrides.md) | KASL의 기본값을 변경하는 법: 덮어쓸 수 있는 백엔드 빈, 프론트의 덮어쓰기 자리와 swizzle, `defineSite`의 항목, 조건 보고 |
 

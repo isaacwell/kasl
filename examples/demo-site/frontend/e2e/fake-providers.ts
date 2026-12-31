@@ -24,6 +24,7 @@ import type { components } from '../src/generated/site-api.ts';
  * - 회원 모듈의 `MemberOnlyPages`: `/open-posts/new`와 `/open-posts/mine…`(데모의 `OpenPostFeature`가 등록), `/member-posts`와 글 쓰기·상세·수정(데모의 `MemberPostFeature`가 등록)
  * - 회원 모듈의 `MemberSocialCallbackPages`: `/member/social/callback/:provider`(가짜 API의 테스트용 제공자 `fake`만 HTML 템플릿, 그 밖은 404)
  * - 신고 모듈의 `CopyrightPublicPages`: `/copyright`(저작권 보호 안내, 초기 데이터는 수령인 `/api/public/copyright-agent`)
+ * - 신고 모듈의 `ReportObjectionPages`: `/report-objection`(의견 제출을 설정하지 않은 상태와 같이 늘 404)
  * - 선택 모듈의 `BoardPublicPages`: `/boards/:slug`(목록: `board`·`page`는 언제나, `category`·`q`는 있을 때만, `withPaging`), `/boards/:slug/:id`
  */
 
@@ -596,6 +597,12 @@ const boards: FakePageProvider = {
   },
 };
 
+/** 조치에 대한 의견 제출(`ReportObjectionPages`). 관리자가 의견을 받는 방법을 설정하지 않은 기본 상태와 같이 늘 404다 */
+const reportObjection: FakePageProvider = {
+  patterns: ['/report-objection'],
+  page: () => Promise.resolve(null),
+};
+
 /** 비회원에게 공개하는 회원 글의 견본. 화면의 조회와 같은 주소로 빈 목록을 넣는다 */
 const openPosts: FakePageProvider = {
   patterns: ['/open-posts', '/open-posts/:id'],
@@ -653,6 +660,7 @@ export const demoPageProviders: FakePageProvider[] = [
   childPrivacy,
   terms,
   copyright,
+  reportObjection,
   boards,
   examplePosts,
   exampleOrdered,

@@ -23,6 +23,9 @@ public enum RetentionHoldAuditAction implements AuditActionType {
     /** 백업에서 복원한 뒤 사라진 보류를 다시 등록하라고 운영 알림 메일로 알렸다. 기한만 남긴다. */
     RESTORED_ALERT("retention.hold.restored-alert"),
 
+    /** 이 앱보다 새 버전의 스키마에 보관 성격 선언이 없는 테이블이 있다고 운영자에게 이메일로 알렸다. {@code detail}에 테이블과 받는 사람 수가 있다. */
+    NEWER_SCHEMA_ALERT("retention.newer-schema-alert"),
+
     /**
      * 보류가 끝나(해제, 만료) 그 보류를 걸 때 뜬 사본을 지웠다. 종류별 건수와 파일의 결과(지움, 이미 없음)를 남긴다. 파기 기록에 든다. 내용은 남기지 않는다.
      */

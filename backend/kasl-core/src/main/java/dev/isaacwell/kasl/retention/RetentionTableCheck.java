@@ -21,6 +21,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * 것을 가려내야 하고, 코어가 새 테이블을 더하면 코어의 테스트가 이 목록과 어긋남을 잡는다. 콘텐츠 종류의 엔티티 테이블({@link ContentType#table()})은 자동으로 선언된 것으로 본다.
  *
  * <p>
+ * DB의 스키마가 이 앱보다 새 버전이면(이전 버전의 앱으로 되돌렸거나 배포 중에 재부팅) 새 버전이 추가한 테이블의 선언이 이 앱에 없는 것이 당연하다. 이때만 선언 없는 테이블을 문제가 아니라 경고로
+ * 나눈다({@link #check}). 다른 문제는 그대로 시작을 중단한다.
+ *
+ * <p>
  * 문제로 보는 것: 선언 없는 테이블, 선언했지만 없는 테이블(이름이 틀렸거나 스키마 변경 파일이 없다), 두 번 선언한 테이블, 빈으로 등록하지 않은 보류 종류·콘텐츠 종류를 가리킨 선언.
  */
 @ModuleApi
@@ -93,6 +97,17 @@ public final class RetentionTableCheck {
                             "kasl.redirect", "kasl.popup_zone_item", "kasl.exposure_allow_value",
                             "kasl.exposure_finding", "kasl.exposure_finding_item", "kasl.exposure_scan_cursor",
                             "kasl.file_upload_block_alert")));
+
+    /**
+     * 새 버전의 스키마까지 고려한 결과.
+     *
+     * @param problems
+     *            시작을 중단해야 하는 문제
+     * @param newerTables
+     *            선언이 없지만 새 버전의 스키마 변경이 추가한 것으로 보는 테이블. 경고만 한다
+     */
+    public record Outcome(List<String> problems, List<String> newerTables) {
+    }
 
     private RetentionTableCheck() {
     }
@@ -181,6 +196,19 @@ public final class RetentionTableCheck {
     public static List<String> compare(List<String> actualTables, List<RetentionTables> declared,
             List<RetentionHoldType> holdTypes, List<ContentType<?>> contentTypes,
             Map<String, String> membersOnlyTables) {
+        return check(actualTables, declared, holdTypes, contentTypes, membersOnlyTables, Set.of()).problems();
+    }
+
+    /**
+     * 테이블 목록과 선언을 맞춰 보되, 새 버전의 스키마 변경이 적용된 스키마의 선언 없는 테이블은 문제에서 제외하고 따로 돌려준다(DB 없이).
+     *
+     * @param newerSchemas
+     *            이 앱이 모르는 새 버전의 변경이 적용된 스키마. 같은 버전이면 비어 있다
+     * @return 문제와 경고할 테이블
+     */
+    public static Outcome check(List<String> actualTables, List<RetentionTables> declared,
+            List<RetentionHoldType> holdTypes, List<ContentType<?>> contentTypes,
+            Map<String, String> membersOnlyTables, Set<String> newerSchemas) {
         List<String> problems = new ArrayList<>();
         Set<String> holdTypeNames = new TreeSet<>();
         for (RetentionHoldType type : holdTypes) {
@@ -224,9 +252,13 @@ public final class RetentionTableCheck {
             }
         }
         Set<String> actual = new TreeSet<>(actualTables);
-        List<String> undeclared = actual.stream()
-                .filter(table -> !owners.containsKey(table))
-                .toList();
+        List<String> undeclared = new ArrayList<>();
+        List<String> newerTables = new ArrayList<>();
+        for (String table : actual) {
+            if (!owners.containsKey(table)) {
+                (newerSchemas.contains(table.substring(0, table.indexOf('.'))) ? newerTables : undeclared).add(table);
+            }
+        }
         if (!undeclared.isEmpty()) {
             problems.add("보관 성격을 선언하지 않은 테이블이 있습니다: " + String.join(", ", undeclared) + ". " + HOW);
         }
@@ -251,6 +283,6 @@ public final class RetentionTableCheck {
                         + "\")로 선언하세요");
             }
         }
-        return problems;
+        return new Outcome(List.copyOf(problems), List.copyOf(newerTables));
     }
 }

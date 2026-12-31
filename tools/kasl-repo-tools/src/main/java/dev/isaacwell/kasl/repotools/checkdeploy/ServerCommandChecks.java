@@ -1025,6 +1025,7 @@ final class ServerCommandChecks {
             }
         }
         installSiteFileKinds(inst);
+        installSiteBackupTarget(inst);
         c.delete(inst);
     }
 
@@ -1073,6 +1074,28 @@ final class ServerCommandChecks {
             c.fail("kasl-install-site: 일반 파일인 안내 화면을 옮기지 않았거나 server.conf의 권한이 0600이 아닙니다");
         }
         c.say("kasl-install-site: 심볼릭 링크·FIFO·장치 파일을 거부하고 지금 쓰는 배포 설정을 그대로 둡니다");
+    }
+
+    /**
+     * kasl-install-site에 준 server.conf의 백업 저장소가 지금 값과 다르면 알린다. 저장소를 교체한 뒤 옛 사본으로 설치하면 백업이 이전 저장소로 되돌아간다. 같은 값이면 알리지 않고,
+     * 지금 파일에 틀린 줄이 있어도 새 파일로 바꾼다.
+     */
+    private void installSiteBackupTarget(BoxPath inst) {
+        BoxPath given = inst.resolve("up/server.conf");
+        BoxPath current = inst.resolve("conf/" + SITE + "/server.conf");
+        BoxPath out = inst.resolve("out");
+        c.write(given, "R2_BACKUP_BUCKET=x\nRESTIC_REPO_PREFIX=repo-new\n");
+        runInstall(inst, "--deploy-dir", "deploy", "--server-conf", "server.conf");
+        runInstall(inst, "--deploy-dir", "deploy", "--server-conf", "server.conf");
+        boolean quiet = !c.contains(out, "백업 저장소가 변경됩니다");
+        c.write(current, "틀린 줄\nR2_BACKUP_BUCKET=x\nRESTIC_REPO_PREFIX=repo-new\n");
+        c.write(given, "R2_BACKUP_BUCKET=x\nRESTIC_REPO_PREFIX=repo-old\n");
+        runInstall(inst, "--deploy-dir", "deploy", "--server-conf", "server.conf");
+        if (!quiet || !c.contains(out, "RESTIC_REPO_PREFIX: repo-new → repo-old") || !c.sameContent(given, current)) {
+            c.cat(out);
+            c.fail("kasl-install-site: 백업 저장소가 바뀌는 server.conf를 알리지 않았거나, 같은 값인데 알렸거나, 새 파일로 바꾸지 않았습니다");
+        }
+        c.say("kasl-install-site: server.conf의 백업 저장소가 지금 값과 다르면 바꾸기 전에 알립니다");
     }
 
     private void expectInstallRejected(BoxPath inst, String what, String... args) {

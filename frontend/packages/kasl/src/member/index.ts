@@ -109,6 +109,12 @@ export {
   isWriterChanged,
 } from './MemberBodyField.tsx';
 export {
+  type MemberImageDescriptionFieldProps,
+  type MemberImageDescriptionHandle,
+  type MemberImageDescriptionRequest,
+  MemberImageDescriptionField,
+} from './MemberImageDescriptionField.tsx';
+export {
   type MemberSessionProps,
   MemberSession,
   setMemberHint,

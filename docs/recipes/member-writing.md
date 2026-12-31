@@ -95,3 +95,46 @@ body.current?.saved();
 - 작성하던 본문은 `draftTitle`로 넘긴 제목과 함께 이 탭에 자동으로 보관합니다. 제목이 있는 글이면 `draftTitle`과 `onRestoreTitle`을 모두 줍니다. 주지 않으면 복구할 때 제목이 사라집니다. 세션이 끝나 다시 로그인하고 돌아오면 복구할지 묻고, 저장하거나 로그아웃하거나 다른 화면으로 떠나면 삭제합니다. 같은 탭에서 다른 회원이 로그인해도 앞 회원의 것을 삭제합니다. 글을 저장한 뒤 `saved()`를 호출합니다. 떠나기 전에 묻는 `useLeaveConfirm`에는 `keptAfterSession: true`를 지정합니다: 세션이 끝나 로그인 화면으로 갈 때는 묻지 않습니다.
 - 본문을 표시할 때는 서버가 준 `RenderedHtml`을 `BodyHtml`로 그립니다. 모양은 관리자가 작성한 글과 같습니다.
 - 미리보기나 대화상자를 사이트가 따로 만들지 않습니다. 이미지·표·동영상·링크의 입력 자리는 편집기에 있습니다.
+
+## 본문 밖의 이미지
+
+대표 이미지나 사진첩의 사진처럼 본문 편집기 밖에서 붙이는 이미지에도 대체 텍스트를 저장합니다. 서버는 `MemberImages`, 화면은 `MemberImageDescriptionField`가 담당하고, 규칙은 본문의 이미지와 같습니다. 이미지마다 대체 텍스트를 입력하거나 장식용을 선택해야 하고, "설명 요청"은 없습니다. 설명은 글, 자리, 파일의 연결마다 저장합니다.
+
+```java
+// 요청: @Size(max = 20) List<@Valid @NotNull ImageDescriptionRequest> photos
+
+// 컨트롤러: 본문이 없는 기능이면 쓰기 횟수를 직접 센다(MemberBodies.save를 호출하는 기능은 본문에서 이미 센다)
+bodies.countWrite(member);
+
+// 글을 저장하는 트랜잭션 안에서, 이 회원이 이 글을 수정해도 되는지 확인한 뒤
+images.save(member, owner, "photo", "photos", request.photos());
+```
+
+| 필요한 것 | 호출 |
+| --- | --- |
+| 글을 읽는 화면의 응답 | `storedFiles.publicImages(owner, "photo")`. 대체 텍스트와 크기별 주소가 든 `PublicImage`이고, 화면은 `ResponsiveImage`로 표시합니다 |
+| 사진마다 기능의 행(촬영일, 순서 등)이 따로 있을 때 | `storedFiles.publicImagesByFile(owner, "photo")`. 파일 id로 찾습니다 |
+| 글쓴이의 수정 화면 | `images.forEdit(owner, "photo")`. 그 글을 수정할 수 있는 회원에게만 내보냅니다 |
+
+- `save`는 그 자리의 이미지를 목록과 같게 맞춥니다. 목록에 없는 이미지는 연결이 끊기고, 빈 목록이면 모두 끊깁니다.
+- 새로 붙이는 이미지는 저장하는 회원이 올린 것만 받습니다. 이미 붙어 있던 이미지는 다른 회원이 올린 것이어도 유지합니다.
+- `StoredFiles.link`로만 연결해 온 글에는 설명이 없습니다. 이미지는 그대로 표시되고, 글쓴이가 글을 수정할 때 설명을 입력해야 저장됩니다.
+
+```tsx
+const description = useRef<MemberImageDescriptionHandle>(null);
+
+<MemberImageDescriptionField
+  key={fileId}
+  fileId={fileId}
+  label={t('site.album.photo.description')}
+  initialValue={saved}
+  handleRef={description}
+/>;
+
+// 저장할 때
+const image = description.current?.read();
+if (image === null || image === undefined) return; // 입력란이 이유를 표시하고 초점을 옮겼습니다
+await api.post(url, { photos: [image] });
+```
+
+이미지가 여러 장이면 이미지마다 이 부품을 하나씩 두고 `label`을 서로 다르게 정합니다(예: "사진 2 설명").

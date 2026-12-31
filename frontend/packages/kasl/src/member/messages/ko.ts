@@ -551,6 +551,13 @@ export const koMember = {
   'kasl.member.body.loadFailed.help':
     '인터넷 연결을 확인하고 [편집기 다시 불러오기]를 눌러 주세요. 계속되면 다른 입력란의 내용을 복사해 둔 뒤 이 화면을 새로 고쳐 주세요.',
   'kasl.member.body.reload': '편집기 다시 불러오기',
+  'kasl.member.imageDescription.loading': '이미지 설명 입력란을 불러오는 중입니다.',
+  'kasl.member.imageDescription.notReady':
+    '이미지 설명 입력란을 아직 불러오지 못했습니다. 입력란이 나타나면 설명을 입력하고 다시 저장해 주세요.',
+  'kasl.member.imageDescription.loadFailed': '이미지 설명 입력란을 불러오지 못했습니다.',
+  'kasl.member.imageDescription.loadFailed.help':
+    '인터넷 연결을 확인하고 [이미지 설명 다시 불러오기]를 눌러 주세요.',
+  'kasl.member.imageDescription.reload': '이미지 설명 다시 불러오기',
   'kasl.member.error.under14Unavailable': '이 사이트는 만 14세 미만의 가입을 받지 않습니다.',
   'kasl.member.error.under14Invite':
     '초대 가입으로는 만 14세 미만이 가입할 수 없습니다. 사이트 관리자에게 문의해 주세요.',

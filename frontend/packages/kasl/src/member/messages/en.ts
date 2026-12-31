@@ -550,6 +550,13 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.body.loadFailed.help':
     'Check your internet connection and select “Reload the editor”. If it keeps happening, copy what you entered in the other fields and refresh this page.',
   'kasl.member.body.reload': 'Reload the editor',
+  'kasl.member.imageDescription.loading': 'Loading the image description fields.',
+  'kasl.member.imageDescription.notReady':
+    'The image description fields have not loaded yet. Wait until they appear, describe the image and save again.',
+  'kasl.member.imageDescription.loadFailed': 'The image description fields could not be loaded.',
+  'kasl.member.imageDescription.loadFailed.help':
+    'Check your internet connection and select “Reload the image description”.',
+  'kasl.member.imageDescription.reload': 'Reload the image description',
   'kasl.member.error.under14Unavailable':
     'This site does not accept sign-ups from children under 14.',
   'kasl.member.error.under14Invite':

@@ -105,7 +105,7 @@ frontend/src/features/notice/
 | 예약 공개 | 코어의 예약 작업이 매분 합니다. 기능은 아무것도 하지 않습니다 |
 | 휴지통 | 엔티티에 `Trashable` + `@SQLRestriction("deleted_at is null")`, 삭제 API에서 `trash.moveToTrash(entity)`. 목록·복구·영구 삭제·보관 기간은 코어의 휴지통이 합니다 |
 | 에디터 본문 | 저장 `bodies.save(admin, owner, request.body())` → 엔티티에 `changeBody(saved.html(), saved.sanitizerVersion())`. 편집 화면에 넣기 `bodies.forEdit(owner, html)`. 화면용 출력 `bodies.render(owner, html, locale)`, 미리보기 `bodies.renderPreview(…)` |
-| 본문 밖의 이미지 자리(대표 이미지, 인물 사진) | `images.save(admin, owner, "자리", "필드", 목록)`, 공개 응답은 `files.publicImages(owner, "자리")` |
+| 본문 밖의 이미지 자리(대표 이미지, 인물 사진) | `images.save(admin, owner, "자리", "필드", 목록)`, 공개 응답은 `files.publicImages(owner, "자리")`. 회원이 붙이는 자리는 `MemberImages.save(member, owner, "자리", "필드", 목록)`입니다([member-writing.md](member-writing.md#본문-밖의-이미지)) |
 | 파일 올리기 | 코어의 업로드 API(`/api/admin/files/*`)로 받고 기능은 받은 파일 id를 연결만 합니다. 파일을 받는 API를 직접 만들지 않습니다. 권장 인프라의 앞단은 코어와 회원 모듈의 업로드 경로만 큰 본문을 받고, 그 밖의 경로는 2MB까지만 받습니다. 경로를 추가하는 설정은 없습니다 |
 | 첨부 문서 | `fileAccess.requireLinkable(admin, 새 파일 id)` → `files.link(owner, "attachment", 파일 id 목록)`, 공개 응답은 `files.publicDocuments(owner, "attachment")` |
 | 순서 변경 | 엔티티에 `Sortable`, 서비스에서 `Reorder.apply(repository.findAll(), ids)` |

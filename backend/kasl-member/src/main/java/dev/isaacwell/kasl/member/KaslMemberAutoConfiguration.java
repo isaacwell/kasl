@@ -30,6 +30,7 @@ import dev.isaacwell.kasl.files.FileOwnerTypes;
 import dev.isaacwell.kasl.files.FileUploads;
 import dev.isaacwell.kasl.files.HtmlBodies;
 import dev.isaacwell.kasl.files.ImageSlots;
+import dev.isaacwell.kasl.files.LinkedImages;
 import dev.isaacwell.kasl.files.MediaUrls;
 import dev.isaacwell.kasl.files.StoredFileOperations;
 import dev.isaacwell.kasl.forms.FormReplies;
@@ -953,6 +954,12 @@ class KaslMemberAutoConfiguration {
     MemberBodies memberBodies(HtmlBodies bodies, MemberUploads uploads, RateLimiter rateLimiter,
             MemberProperties properties) {
         return new MemberBodies(bodies, uploads, rateLimiter, properties.writing());
+    }
+
+    /** 회원이 본문 밖에 붙이는 이미지와 그 설명. */
+    @Bean
+    MemberImages memberImages(LinkedImages images, MemberUploads uploads) {
+        return new MemberImages(images, uploads);
     }
 
     /** 예약 작업. 테스트에서는 스케줄러가 꺼져 있어도 빈은 있고 테스트가 메소드를 직접 부른다. */

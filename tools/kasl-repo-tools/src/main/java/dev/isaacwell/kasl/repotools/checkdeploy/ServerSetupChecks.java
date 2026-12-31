@@ -113,6 +113,13 @@ final class ServerSetupChecks {
             cp -R /lab/conf ~kasl/.config/kasl/@SITE@
             chown -R kasl:kasl ~kasl/.config/kasl
             step check /opt/kasl/server/server-check @SITE@
+            # 설치한 날: 밤에 도는 작업의 결과가 없는 것은 첫 실행 전이라 문제가 아니다. 예정 시각이 지났으면 문제다
+            wants=/etc/systemd/system/timers.target.wants
+            mkdir -p "$wants"
+            ln -s ../kasl-malware-scan@.timer "$wants/kasl-malware-scan@@SITE@.timer"
+            ln -s ../kasl-access-record-export@.timer "$wants/kasl-access-record-export@@SITE@.timer"
+            touch -h -d '3 days ago' "$wants/kasl-access-record-export@@SITE@.timer"
+            step check-first-day /opt/kasl/server/server-check @SITE@
             # 다른 파일이 먼저 정하면 KASL의 값이 걸리지 않는다
             sed -i '1i readonly TMOUT=99999' /etc/bash.bashrc
             step check-idle /opt/kasl/server/server-check @SITE@
@@ -148,6 +155,8 @@ final class ServerSetupChecks {
         setupChecks();
         serverCheck("check-without-conf", "배포 설정이 없습니다");
         serverCheck("check", "모든 역할이 권장 인프라입니다");
+        serverCheck("check-first-day", "[알림] 전체 검사: 아직 실행하지 않았습니다. 첫 실행 예정: ");
+        serverCheck("check-first-day", "[문제] 서버 접속기록 내보내기: 결과 파일이 없거나 읽을 수 없습니다");
         serverCheck("check-idle", "사용하지 않는 접속을 끊는 설정이 셸에 적용되지 않습니다");
         serverCheck("check-bad-record", "/etc/kasl/setup.conf 의 바깥 연결 값을 읽지 못했습니다");
     }
@@ -159,6 +168,12 @@ final class ServerSetupChecks {
         for (String name : SILENT) {
             c.writeScript(bin.resolve(name), "#!/bin/sh\nexit 0\n");
         }
+        // 유닛 파일의 내용만 답한다
+        c.writeScript(bin.resolve("systemctl"), """
+                #!/bin/sh
+                [ "$1" = cat ] || exit 0
+                cat "/etc/systemd/system/$(printf '%s' "$2" | sed 's/@.*[.]/@./')"
+                """);
         // WireGuard가 듣는 포트는 파일로 정한다(없으면 답하지 않는다)
         c.writeScript(bin.resolve("wg"),
                 "#!/bin/sh\n[ \"$3\" != listen-port ] || [ ! -e /lab/wg-port ] || cat /lab/wg-port\nexit 0\n");

@@ -56,12 +56,35 @@ printable_lines() {
         printf '\n'
     done
 }
-# 작업 결과 파일 하나를 본다. 사용: job_status <작업> <이름>
+# 타이머가 처음 실행될 시각(epoch 초). 알 수 없으면 1로 끝난다. 사용: first_run_due <타이머> <system|user>
+# 타이머를 활성화한 시각(systemctl enable이 만든 링크의 시각. 다시 활성화해도 그대로다)부터 센다. LastTrigger는 쓰지 않는다: 한 번도 실행하지 않은
+# Persistent 타이머도 재부팅하면 활성화한 시각이 LastTrigger로 나온다
+first_run_due() {
+    local timer="$1" enabled calendar due
+    if [[ "$2" == user ]]; then
+        enabled="$(as_service stat -c %Y "$service_home/.config/systemd/user/timers.target.wants/$timer" 2>/dev/null)"
+        calendar="$(as_service systemctl --user cat "$timer" 2>/dev/null | sed -n 's/^OnCalendar=//p' | head -n 1)"
+    else
+        enabled="$(stat -c %Y "/etc/systemd/system/timers.target.wants/$timer" 2>/dev/null)"
+        calendar="$(systemctl cat "$timer" 2>/dev/null | sed -n 's/^OnCalendar=//p' | head -n 1)"
+    fi
+    [[ "$enabled" =~ ^[0-9]{1,12}$ && "$calendar" =~ ^[A-Za-z0-9*][A-Za-z0-9*:,./\ -]{0,99}$ ]] || return 1
+    due="$(TZ=Asia/Seoul systemd-analyze calendar --base-time="@$enabled" -- "$calendar" 2>/dev/null |
+        grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} UTC$' | tail -n 1)"
+    [[ -n "$due" ]] && date -u -d "$due" +%s
+}
+# 작업 결과 파일 하나를 본다. 사용: job_status <작업> <이름> [<타이머> <system|user>]
+# 타이머를 주면 결과 파일이 없을 때 첫 실행 전인지 본다: 설치한 날에는 밤에 도는 작업의 결과가 없는 것이 정상이다.
+# 예정 시각 뒤 1시간까지는 기다린다(타이머의 무작위 지연과 실행 시간)
 # root 권한으로 읽지 않는다: 서비스 사용자 권한으로 내려서 한 번 읽고(kasl_site_read), 읽은 값만 본다.
 # 결과 파일을 다른 파일로 가는 링크로 바꿔 둬도 서비스 사용자가 원래 읽을 수 있는 것만 읽힌다
 job_status() {
-    local job="$1" label="$2" json result next last message
+    local job="$1" label="$2" json result next last message due
     json="$(kasl_site_read "$site_dir/status/$job.json" 2>/dev/null | head -c 65536 || true)"
+    if [[ -z "$json" && -n "${3:-}" ]] && due="$(first_run_due "$3" "$4")" && (($(date -u +%s) < due + 3600)); then
+        note "$label: 아직 실행하지 않았습니다. 첫 실행 예정: $(TZ=Asia/Seoul date -d "@$due" '+%Y-%m-%d %H:%M')(한국 시간). 그 뒤에 다시 점검하세요"
+        return
+    fi
     if [[ -z "$json" ]] || ! jq -e 'type == "object"' <<<"$json" >/dev/null 2>&1; then
         bad "$label: 결과 파일이 없거나 읽을 수 없습니다 ($job)"
         return
@@ -688,7 +711,7 @@ if cmp -s /etc/sudoers.d/kasl "$KASL_HOME/host/etc/sudoers-kasl"; then
 else
     bad "sudo 규칙(/etc/sudoers.d/kasl)이 서버 도구 번들의 것과 다릅니다(server-setup을 다시 실행하세요)"
 fi
-job_status access-log-export "서버 접속기록 내보내기"
+job_status access-log-export "서버 접속기록 내보내기" "kasl-access-record-export@$site.timer" system
 # 서버에 두는 기간이 지났는데 서버 밖 저장소에 올라간 것이 확인되지 않아 남겨 둔 파일
 unconfirmed="$(kasl_site_run find "$site_dir/export/host" -maxdepth 1 -type f ! -name '.*' -mtime "+$((KASL_EXPORT_HOST_KEEP_DAYS - 1))" 2>/dev/null | wc -l)"
 if ((unconfirmed == 0)); then
@@ -702,7 +725,7 @@ if [[ "${db[DB_MODE]}" == external && "${db[DB_BACKUP_KEEP_DAYS]:-}" =~ ^[1-9][0
     replay_days="${db[DB_BACKUP_KEEP_DAYS]}"
 fi
 if [[ "${db[AUDIT_UPLOAD]}" == recommended ]]; then
-    job_status audit-upload "감사 버킷 업로드"
+    job_status audit-upload "감사 버킷 업로드" "$site-audit-upload.timer" user
     # 서버의 자격 증명(Object 읽기·쓰기)으로는 버킷의 규칙을 볼 수 없다
     printf '       감사 버킷의 규칙은 서버에서 볼 수 없습니다. Cloudflare에서 확인하세요: audit/·host/·status/는 1096일 잠금과 1096일 뒤 삭제, replay/는 60일 잠금과 60일 뒤 삭제\n'
     if ((replay_days > KASL_FILE_BACKUP_DAYS)); then
@@ -730,7 +753,7 @@ elif [[ "${db[PROXY]}" == recommended ]]; then
     old_logs="$(kasl_site_run find "$site_dir/logs/access" -maxdepth 1 -type f -mtime "+$((old_days - 1))" 2>/dev/null | wc -l)"
     if ((old_logs == 0)); then ok "보관 기간(${keep_days}일)이 지난 로그 파일이 없습니다"; else bad "보관 기간(${keep_days}일)이 지난 방문자 접속 로그가 ${old_logs}개 있습니다"; fi
     # 법적 보류의 "접속 로그 보전"을 매시 옮겨 적는다(log-preserve/access/, 접속 로그 파기 밖). 해제·만료되면 지운다
-    job_status log-preserve "접속 로그 보전"
+    job_status log-preserve "접속 로그 보전" "$site-log-preserve.timer" user
 fi
 
 section "국내 IP 목록"
@@ -746,7 +769,7 @@ fi
 
 section "백업"
 if [[ "${db[BACKUP]}" == recommended ]]; then
-    job_status backup "백업"
+    job_status backup "백업" "$site-backup.timer" user
 else
     printf '       자체 백업(BACKUP=external). 날마다 끝나는지, 60일보다 오래된 사본이 없는지, 복원 훈련을 하는지 운영 주체가 확인해야 합니다\n'
 fi
@@ -764,8 +787,8 @@ if engine="$(clamdscan --version 2>/dev/null | head -n 1)" && [[ "$engine" == Cl
 else
     bad "clamd가 응답하지 않습니다"
 fi
-job_status signature-update "서명 업데이트"
-job_status malware-scan "전체 검사"
+job_status signature-update "서명 업데이트" "kasl-signature-update@$site.timer" system
+job_status malware-scan "전체 검사" "kasl-malware-scan@$site.timer" system
 clamd_property() { systemctl show clamav-daemon.service --property "$1" --value 2>/dev/null; }
 if [[ "$(clamd_property PrivateNetwork)" == "yes" ]]; then ok "clamd: 네트워크 없음"; else bad "clamd: PrivateNetwork=yes가 아닙니다"; fi
 if [[ "$(clamd_property ProtectSystem)" == "strict" ]]; then ok "clamd: 파일시스템 읽기 전용"; else bad "clamd: ProtectSystem=strict가 아닙니다"; fi

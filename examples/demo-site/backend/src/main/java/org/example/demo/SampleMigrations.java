@@ -146,4 +146,12 @@ public final class SampleMigrations {
             super("partner-visit", FIRST_ORDER + 100);
         }
     }
+
+    /** 회원 이야기 견본. {@code kasl.member}를 참조하므로 회원 모듈 뒤에 돈다. */
+    public static final class OpenPost extends Sample {
+
+        public OpenPost() {
+            super("open-post", FIRST_ORDER + 110);
+        }
+    }
 }

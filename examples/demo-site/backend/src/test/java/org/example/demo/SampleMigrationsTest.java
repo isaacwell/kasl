@@ -49,7 +49,8 @@ class SampleMigrationsTest {
                         tuple("club_room", "site.schema_history_club_room"),
                         tuple("club_profile", "site.schema_history_club_profile"),
                         tuple("club_grade", "site.schema_history_club_grade"),
-                        tuple("partner_visit", "site.schema_history_partner_visit"));
+                        tuple("partner_visit", "site.schema_history_partner_visit"),
+                        tuple("open_post", "site.schema_history_open_post"));
         List<String> scripts = JdbcClient.create(database.appDataSource())
                 .sql("""
                         SELECT script FROM site.schema_history_example_post WHERE version <> '0'
@@ -63,6 +64,7 @@ class SampleMigrationsTest {
                         UNION ALL SELECT script FROM site.schema_history_club_profile WHERE version <> '0'
                         UNION ALL SELECT script FROM site.schema_history_club_grade WHERE version <> '0'
                         UNION ALL SELECT script FROM site.schema_history_partner_visit WHERE version <> '0'
+                        UNION ALL SELECT script FROM site.schema_history_open_post WHERE version <> '0'
                         """)
                 .query((result, rowNumber) -> result.getString("script"))
                 .list();
@@ -71,7 +73,7 @@ class SampleMigrationsTest {
                 "V3__member_post_notice.sql",
                 "V1__sample_order.sql", "V2__sample_advertisement.sql", "V1__helpful_vote.sql",
                 "V1__seminar.sql", "V1__club_room.sql",
-                "V1__club_profile.sql", "V1__club_grade.sql", "V1__partner_visit.sql");
+                "V1__club_profile.sql", "V1__club_grade.sql", "V1__partner_visit.sql", "V1__open_post.sql");
     }
 
     @Test

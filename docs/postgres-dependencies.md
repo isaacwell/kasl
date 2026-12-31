@@ -32,7 +32,7 @@ KASL은 PostgreSQL 18만 사용합니다. 다른 DBMS(Oracle, Tibero, CUBRID, My
 
 ## 1. 스키마 변경 SQL (DDL)
 
-위치: 모듈마다 처음 하나(`backend/kasl-core/src/main/resources/db/kasl/V1__core.sql`, `kasl-moderation`·`kasl-member`·`kasl-board`·`kasl-ai`·`kasl-comment`·`kasl-comment-member`(위치 `db/kasl-comment-member`, 모듈은 `kasl-comment`)의 `V1`). 첫 릴리스 뒤의 변경은 `V2`부터 새 파일로 추가합니다(목록은 부록). 코어 `V1`에는 덤프에서 제외하는 테이블의 목록과 함수 `kasl.backup_exclude`(`MAINTAIN` 권한, plpgsql, `regclass`. 회원 `V1`이 그 함수를 호출합니다)와 감사 스키마의 열 단위 GRANT가 있습니다. 데모 사이트의 샘플마다 하나(`db/example-post`·`db/example-ordered`·`db/example-page`·`db/member-post`·`db/sample-order`·`db/club-profile`·`db/club-grade`·`db/partner-visit`의 `V1`부터), 부트스트랩 `db/bootstrap/bootstrap.sql`. 사이트 템플릿(`tools/kasl-new-site/src/main/site-template`)에는 SQL이 없습니다(`db/site/README.md`만). 업그레이드 테스트의 샘플 데이터 `scripts/upgrade/seed.sql`은 11번에 포함했습니다.
+위치: 모듈마다 처음 하나(`backend/kasl-core/src/main/resources/db/kasl/V1__core.sql`, `kasl-moderation`·`kasl-member`·`kasl-board`·`kasl-ai`·`kasl-comment`·`kasl-comment-member`(위치 `db/kasl-comment-member`, 모듈은 `kasl-comment`)의 `V1`). 첫 릴리스 뒤의 변경은 `V2`부터 새 파일로 추가합니다(목록은 부록). 코어 `V1`에는 덤프에서 제외하는 테이블의 목록과 함수 `kasl.backup_exclude`(`MAINTAIN` 권한, plpgsql, `regclass`. 회원 `V1`이 그 함수를 호출합니다)와 감사 스키마의 열 단위 GRANT가 있습니다. 데모 사이트의 샘플마다 하나(`db/example-post`·`db/example-ordered`·`db/example-page`·`db/member-post`·`db/open-post`·`db/sample-order`·`db/club-profile`·`db/club-grade`·`db/partner-visit`의 `V1`부터), 부트스트랩 `db/bootstrap/bootstrap.sql`. 사이트 템플릿(`tools/kasl-new-site/src/main/site-template`)에는 SQL이 없습니다(`db/site/README.md`만). 업그레이드 테스트의 샘플 데이터 `scripts/upgrade/seed.sql`은 11번에 포함했습니다.
 
 | 항목 | 사용하는 곳 | 분류 | 다른 DBMS에서 |
 | --- | --- | --- | --- |
@@ -375,6 +375,7 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/HoldSnapshotContractTest.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/KaslPostgres.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/KaslTestDatabase.java` | kasl-test | pg_카탈로그 |
+| `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/MemberPublicContentContractTest.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/PersonalDataAccessRecordTest.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/ReportEditContractTest.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/RequiredDocumentsFixture.java` | kasl-test | — |
@@ -387,6 +388,8 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `examples/demo-site/backend/src/main/java/org/example/demo/memberpost/MemberPostHoldSnapshots.java` | 사이트 | ::형변환, timestamptz |
 | `examples/demo-site/backend/src/main/java/org/example/demo/memberpost/MemberPostNotices.java` | 사이트 | RETURNING, ON CONFLICT |
 | `examples/demo-site/backend/src/main/java/org/example/demo/memberpost/MemberPostRepository.java` | 사이트 | RETURNING, 행 잠금, ILIKE, LIMIT/OFFSET |
+| `examples/demo-site/backend/src/main/java/org/example/demo/openpost/OpenPostHoldSnapshots.java` | 사이트 | ::형변환, timestamptz |
+| `examples/demo-site/backend/src/main/java/org/example/demo/openpost/OpenPostRepository.java` | 사이트 | RETURNING, 행 잠금, ILIKE, LIMIT/OFFSET |
 | `examples/demo-site/backend/src/main/java/org/example/demo/partnervisit/PartnerVisitController.java` | 사이트 | — |
 | `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleAdvertisementHoldSnapshots.java` | 사이트 | ILIKE |
 | `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleAdvertisementRecords.java` | 사이트 | — |
@@ -403,6 +406,7 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `examples/demo-site/backend/src/main/resources/db/member-post/V1__member_post.sql` | 스키마 변경 | timestamptz, IDENTITY, 부분 색인 |
 | `examples/demo-site/backend/src/main/resources/db/member-post/V2__member_post_author_name.sql` | 스키마 변경 | — |
 | `examples/demo-site/backend/src/main/resources/db/member-post/V3__member_post_notice.sql` | 스키마 변경 | timestamptz |
+| `examples/demo-site/backend/src/main/resources/db/open-post/V1__open_post.sql` | 스키마 변경 | timestamptz, IDENTITY, 부분 색인 |
 | `examples/demo-site/backend/src/main/resources/db/partner-visit/V1__partner_visit.sql` | 스키마 변경 | timestamptz, IDENTITY |
 | `examples/demo-site/backend/src/main/resources/db/sample-order/V1__sample_order.sql` | 스키마 변경 | timestamptz, IDENTITY |
 | `examples/demo-site/backend/src/main/resources/db/sample-order/V2__sample_advertisement.sql` | 스키마 변경 | timestamptz, IDENTITY |

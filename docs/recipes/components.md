@@ -37,7 +37,7 @@
 | Accordion | `Accordion` · `Accordion` | 직접 (제목 + 버튼) |
 | Alert | `Alert`(나타나면 읽힘), `Notice`(처음부터 있는 상자), 관리자 `useNotify`(성공, 화면을 옮긴 뒤의 결과)·`useActionStatus`(버튼 아래 상태 줄) · `announce`, `LiveRegion` | 직접 (알림 영역 하나로 `announce`, `role="alert"`를 새로 두지 않음) |
 | Alert Dialog | `Dialog role="alertdialog"`, 확인 창 `ConfirmDialog`(관리자는 `@isaacwell/kasl/admin`, 공개 화면은 `@isaacwell/kasl/site-ui`), 오류 창 `useShowFailure`(관리자) · `ConfirmDialog`, `Dialog` | 직접 (처음 초점은 [취소], [취소] → 확인 순서, 처리 중에는 닫히지 않음. 공개용은 `busy`와 `error`가 필수. 사용하는 때는 [admin-screen.md](admin-screen.md) "확인과 대화상자", [public-screen.md](public-screen.md) "되돌릴 수 없는 일의 확인") |
-| Breadcrumb | `Breadcrumb` · — | 기본 요소 (`nav` + `ol` + `aria-current`) |
+| Breadcrumb | `Breadcrumb` · — | 기본 요소 (`nav` + `ol` + `aria-current`). 화면이 없는 상위 메뉴는 주소 없이 `label`만 지정하면 링크가 아닌 글자로 표시됩니다 |
 | Button | `Button`(주·보조·위험), `IconButton`, `LinkButton`, 토글 버튼 `ToggleButton` · — | 기본 요소 (누름 상태는 `aria-pressed`, 사용할 수 없을 때는 `aria-disabled`) |
 | Carousel | `Carousel`, (공개 팝업존 `PopupZoneSlot`) · `Carousel`, (`/site`의 `PopupZone`) | 직접 (정지·이전·다음 버튼, KWCAG 6.2.2) |
 | Checkbox | `CheckboxField`, 일부 선택 묶음 `CheckboxGroup` · `useField` | 기본 요소 (일부 선택은 `indeterminate`) |
@@ -60,7 +60,7 @@
 | (수 입력란, APG 패턴 아님) | `NumberField` · `useNumberInput` | 기본 요소 (`input type="text"`. 숫자만 받고 천 단위 쉼표를 추가합니다. 아래 "수 입력란") |
 | (날짜 입력란, APG 패턴 아님) | `DateField` · `useDateInput` | 기본 요소 (`input type="date"`. 일부만 입력한 입력란을 빈칸과 구분해 알립니다. 아래 "날짜 입력란") |
 | Switch | `SwitchField` · — | 기본 요소 (체크박스 + `role="switch"`) |
-| Table | `Table`(공개용), `DataTable`(관리자) · — | 기본 요소 (`table`, `caption`, `th scope`. 좁은 화면에서는 표 상자 안에서만 가로 스크롤하고, 넘칠 때만 상자가 초점과 이름을 받습니다. 지금 행은 `aria-current`) |
+| Table | `Table`(공개용), `DataTable`(관리자) · — | 기본 요소 (`table`, `caption`, `th scope`. 좁은 화면에서는 표 상자 안에서만 가로 스크롤하고, 넘칠 때만 상자가 초점과 이름을 받습니다. 날짜·이름·금액처럼 짧은 값의 열은 `nowrap: true`로 줄바꿈하지 않습니다. 지금 행은 `aria-current`) |
 | Tabs | `Tabs` · `Tabs` | 직접 (roving tabindex) |
 | Toolbar | `Toolbar`, `ToolbarRadioGroup` · `Toolbar`, `ToolbarRadioGroup` (에디터 도구 모음은 에디터 전용, 아이콘 버튼 + 툴팁) | 직접 (roving tabindex. 여러 줄로 표시되면 위·아래 화살표로 줄 이동) |
 | Tooltip | `Tooltip` · `Tooltip` | 직접 (WCAG 1.4.13, 아래 "툴팁". 에디터 도구 모음은 `passEscape`: 도구에 초점이 있으면 Esc가 툴팁을 닫으며 편집 영역으로 돌아가고, 포인터로만 뜬 툴팁은 Esc가 툴팁만 닫습니다. `disabled`인 동안은 표시하지 않습니다(콤보박스 목록이 열린 동안) |
@@ -70,9 +70,44 @@
 | (대화 말풍선, APG 패턴 아님) | `ChatLog`, `ChatBubble` · — | 기본 요소 (`ol` + `li`. 내 말은 오른쪽·상대는 왼쪽, 말하는 이의 이름이 표시되고 "이름:"으로 읽힘, 바탕은 `surface`(상대)·`selected`(나)라 두 토큰 모두 대비 보장). 관리자 AI 도우미와 방문자 AI가 함께 사용합니다 |
 | (글자 수, APG 패턴 아님) | `TextField`·`TextAreaField`의 `maxLength` · `useCharacterCount` | 기본 요소 (GOV.UK Design System "Character count"를 따름. 입력란 아래 "37/200"은 `aria-hidden`, 한도는 숨은 요소로 입력란의 설명, 단계를 넘을 때만 `aria-live`. 넘친 글을 자르지 않고 오류로 알리며 그 폼의 제출을 차단합니다. 셈은 서버와 같은 UTF-16 단위) |
 
-KASL 기능에 필요한 조합형 화면 부품(폼과 오류 표시, 데이터 표 `DataTable`, 알림·확인 창·세션 경고, 업로드, 본문 편집기, 순서 변경 `ReorderList`, 건너뛰기 링크, 알림 영역)은 위 부품과 기본 요소로 조합한 것이고 새 상호작용을 만들지 않습니다. 관리자 화면 부품의 목록은 `design-guide-kasl.md`에 있습니다.
+| (찾아서 선택하는 입력란, APG 패턴 아님) | `SearchPicker` · — | `Dialog` + `Table` + 라디오·체크박스의 조합. 아래 "찾아서 선택하는 입력란" |
+| (순서 변경, APG 패턴 아님) | `ReorderList` · — | 기본 요소 (`ol` + [위로]·[아래로] 버튼. 마우스로 끌어 놓을 수도 있습니다. 이동하면 새 위치를 알리고 초점은 이동한 항목의 같은 버튼에 남습니다). 관리자 화면의 `ReorderList`와 같은 부품입니다 |
+| (업로드하기 전 이미지 미리보기, APG 패턴 아님) | `ImageFilePreview` · — | `canvas` + 대체 텍스트. 아래 "업로드하기 전 이미지 미리보기" |
+
+KASL 기능에 필요한 조합형 화면 부품(폼과 오류 표시, 데이터 표 `DataTable`, 알림·확인 창·세션 경고, 업로드, 본문 편집기, 건너뛰기 링크, 알림 영역)은 위 부품과 기본 요소로 조합한 것이고 새 상호작용을 만들지 않습니다. 관리자 화면 부품의 목록은 `design-guide-kasl.md`에 있습니다.
 
 관리자 화면에서 글이나 기록을 찾아 선택하는 입력란은 `TargetPicker`입니다. 종류(`type`, `typeName`)와 찾는 함수 `search(검색어, 페이지, 행 수, signal)`를 지정하면 폼에는 선택한 것의 목록과 [〈종류〉 찾기] 버튼을, 대화상자에는 검색 입력란과 결과 표, 페이지 이동을 그립니다. `search`는 서버의 `PageResponse`를 그대로 돌려줍니다(항목은 `id`, `label`, `author`, `date`, `status`, `detail`, 선택 `publicPath`). 어느 행에도 값이 없는 열은 그리지 않습니다. 하나만 선택하면 라디오, `max`를 2 이상으로 주면 체크박스입니다.
+
+### 찾아서 선택하는 입력란
+
+후보가 많아 `Combobox`에 모두 담을 수 없거나 이름만으로 구별되지 않으면 `SearchPicker`(`@isaacwell/kasl/ui`)를 사용합니다. 공개 화면과 회원 화면에서도 사용할 수 있습니다. 폼에는 선택한 것의 목록과 여는 버튼만 표시하고, 검색 입력란과 결과 표, 페이지 이동은 대화상자에 표시합니다.
+
+```tsx
+<SearchPicker
+  label="참여 동호회"
+  openLabel="동호회 찾기"
+  value={clubs} // 항목의 배열
+  onChange={setClubs}
+  max={3} // 기본 1. 1이면 라디오, 2 이상이면 체크박스
+  getId={(club) => club.id}
+  getName={(club) => club.name}
+  nameHeader="동호회 이름"
+  columns={[{ key: 'area', header: '지역', cell: (club) => club.area, nowrap: true }]}
+  search={(query, { page, signal }) => api.searchClubs(query, page, signal)}
+/>
+```
+
+- `search`는 서버의 `PageResponse`를 그대로 돌려줍니다. 검색어의 길이, 조회 권한, 페이지 크기의 상한은 서버가 확인합니다.
+- 저장할 때는 `getId`의 값만 보내고, 그 값을 선택해도 되는지 서버가 다시 확인합니다.
+- `getName`이 라디오와 체크박스의 이름입니다. 이름이 같은 항목이 있으면 구별되는 값을 이름에 포함합니다. `columns`에는 이름을 다시 넣지 않습니다.
+- 기본은 검색하기 전에 목록을 표시하지 않습니다. 누구나 볼 수 있는 짧은 목록이면 `minLength={0}`으로 대화상자를 열 때 첫 페이지를 표시합니다.
+- 관리자 화면에서 글이나 회원을 찾을 때는 아래의 `TargetPicker`를 사용합니다. 종류를 여럿 다루고 삭제된 대상을 표시합니다.
+
+### 업로드하기 전 이미지 미리보기
+
+사이트의 콘텐츠 보안 정책(CSP)은 `blob:` 주소의 이미지를 차단하므로 `URL.createObjectURL`로 만든 주소를 `<img>`에 넣으면 표시되지 않습니다. 정책을 변경하지 말고 `<ImageFilePreview file={file} alt="" />`를 사용합니다. 파일을 읽어 `canvas`에 그립니다. 파일 이름이나 설명을 옆에 글자로 표시하면 `alt=""`, 표시하지 않으면 그림의 설명을 `alt`에 지정합니다.
+
+이미지를 업로드해 글에 붙이는 입력란은 직접 만들지 않습니다. 회원 화면은 `MemberImageField`([member-writing.md](member-writing.md) "본문 밖의 이미지"), 관리자 화면은 `ImageSlotField`입니다. 두 부품에는 미리보기가 있습니다.
 
 행이나 버튼이 사라진 뒤 초점을 옮길 자리는 ref로 받습니다: `DataTable`의 `captionRef`(표 제목), `ReorderList`의 `listRef`(목록), 필터 줄 [적용] 버튼 `FilterApplyButton`의 `ref`. 옮기는 일은 `useRemovedRowFocus`(목록의 행), `useRemountFocus`(저장한 뒤 새로 그린 화면), `useRemovedItemFocus`(저장 전 폼 안의 항목)가 합니다(`admin-screen.md` "확인과 대화상자").
 
@@ -82,7 +117,7 @@ KASL 기능에 필요한 조합형 화면 부품(폼과 오류 표시, 데이터
 
 | 상황 | 만드는 모양 |
 | --- | --- |
-| 글, 댓글, 회원처럼 수가 늘어나는 것을 찾아서 선택하기 | 대화상자. 폼에는 선택한 것과 [게시물 찾기] 같은 버튼만 둡니다. 대화상자 안에는 검색 입력란, 결과 표(제목, 작성자, 작성일, 상태), 전체 건수, 페이지 이동을 둡니다. 여러 개를 선택하면 페이지를 옮겨도 선택한 것이 남고 선택한 수가 표시됩니다. 관리자 화면은 이 모양을 갖춘 `TargetPicker`(`@isaacwell/kasl/admin`)를 사용합니다 |
+| 글, 댓글, 회원처럼 수가 늘어나는 것을 찾아서 선택하기 | 대화상자. 폼에는 선택한 것과 [게시물 찾기] 같은 버튼만 둡니다. 대화상자 안에는 검색 입력란, 결과 표(제목, 작성자, 작성일, 상태), 전체 건수, 페이지 이동을 둡니다. 여러 개를 선택하면 페이지를 옮겨도 선택한 것이 남고 선택한 수가 표시됩니다. 공개 화면과 회원 화면은 `SearchPicker`(`@isaacwell/kasl/ui`), 관리자 화면은 `TargetPicker`(`@isaacwell/kasl/admin`)가 이 모양을 갖추고 있습니다 |
 | 선택지가 적고 늘지 않는 것 선택하기 | 대화상자를 사용하지 않습니다. 라디오, 체크박스, 선택 입력란, `Combobox` |
 | 목록이 있는 화면에서 새로 등록하기 | 목록과 등록 폼을 한 화면에 이어 붙이지 않습니다. 입력란이 대여섯 개 안쪽이면 대화상자, 더 많거나 본문·첨부가 있으면 자기 주소가 있는 별도 화면. 목록 위에는 [규칙 추가]처럼 무엇을 등록하는지 드러나는 버튼을 둡니다 |
 | 상세 화면에서 이어서 하는 처리(조치, 기한 변경, 결과 적기) | 상세에는 지금 상태와 [조치 입력] 같은 버튼만 두고, 입력은 대화상자로 받습니다. 입력란이 한두 개이면 그 자리에 둡니다 |

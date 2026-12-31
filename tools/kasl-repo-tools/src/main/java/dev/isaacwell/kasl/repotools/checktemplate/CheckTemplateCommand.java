@@ -2729,7 +2729,7 @@ public final class CheckTemplateCommand implements Command {
                     "이미 있는 이름입니다")) {
                 fail("이미 있는 이름(greeting)의 ./kasl new feature가 거부되지 않았습니다 (기록: " + again + ")");
             }
-            // 등록: 명령이 알린 줄 그대로(사이트 선언의 features, 사전의 mergeMessages, KASL 기본 테스트의 sitePatterns)
+            // 등록: 명령이 알린 줄 그대로(사이트 선언의 features, 사전의 mergeMessages)
             Path front = site.resolve("frontend");
             OverlayDemo.replaceOnce(front.resolve("src/site.ts"), "import { i18n } from './i18n.ts';\n", """
                     import announcement from './features/announcement/index.ts';
@@ -2750,15 +2750,6 @@ public final class CheckTemplateCommand implements Command {
                     "koExamplePage, koAnnouncement, koBusinessArea, koGreeting)");
             OverlayDemo.replaceOnce(i18n, "enExamplePage)",
                     "enExamplePage, enAnnouncement, enBusinessArea, enGreeting)");
-            OverlayDemo.replaceOnce(front.resolve("test/kasl.test.ts"), "    '/example-page',\n", """
-                        '/example-page',
-                        '/announcements',
-                        '/announcements/:id',
-                        '/announcements/tags',
-                        '/announcements/tags/:tag',
-                        '/business-area',
-                        '/greeting',
-                    """);
             print("견본을 꺼내고(" + NEW_FEATURE_SAMPLE + ", git 제외) 세 유형의 새 기능을 만들어 등록했습니다(V4~V6, 같은 이름은 거부)");
         }
 

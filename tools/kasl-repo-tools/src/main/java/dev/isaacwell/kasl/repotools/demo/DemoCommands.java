@@ -38,7 +38,7 @@ public final class DemoCommands {
                    ./kasl-repo demo dev [옵션은 ./kasl-repo help demo dev]
               이 PC의 개발용 실행입니다(데모 사이트). 실제 서버 E2E(test e2e demo)와는 컨테이너와 데이터가 따로입니다.
               start      개발용 컨테이너(PostgreSQL, imgproxy, 이메일 수신 mailpit)를 실행하고 실행 jar(화면 포함)를 빌드해 앱(백엔드)을 실행해 둡니다
-                         --no-app이면 개발용 컨테이너만 실행합니다(IDE에서 앱을 실행할 때)
+                         --no-app이면 개발용 컨테이너만 실행하고, IDE의 앱에 필요한 값을 모두 담은 build/run-dev/ide.env를 작성합니다
                          앱이 보내는 이메일은 외부로 나가지 않고 mailpit이 받습니다. 끝에 알리는 "이메일 보기" 주소에서 확인합니다
                          --config ai-invite면 AI를 켜고 가입을 초대 가입으로 둡니다(기본 default)
               stop       앱(백엔드)과 개발용 컨테이너를 멈춥니다. 데이터는 남습니다

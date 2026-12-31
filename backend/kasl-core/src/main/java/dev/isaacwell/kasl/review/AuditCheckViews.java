@@ -75,8 +75,9 @@ public final class AuditCheckViews {
      * @param explanationTarget
      *            소명을 요청할 관리자(그 기록의 행위자). 요청할 수 없으면 {@code null}
      * @param explanationUnavailable
-     *            요청할 수 없는 까닭: {@code not-admin}(관리자가 한 일이 아님), {@code self}(내가 한 일), {@code account-missing}(계정이 없음),
-     *            {@code account-inactive}(중지 등으로 로그인할 수 없는 계정). 요청할 수 있으면 {@code null}
+     *            요청할 수 없는 까닭: {@code not-admin}(관리자가 한 일이 아님), {@code self}(내가 한 일), {@code self-alone}(내가 한 일이고 확인할 다른
+     *            최고관리자도 없음), {@code account-missing}(계정이 없음), {@code account-inactive}(중지 등으로 로그인할 수 없는 계정). 요청할 수 있으면
+     *            {@code null}
      */
     public record AuditCheckHistory(long auditLogId, List<AuditCheckEntry> entries,
             @Nullable ExplanationTarget explanationTarget, @Nullable String explanationUnavailable) {

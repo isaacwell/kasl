@@ -1,6 +1,7 @@
 import type { Dictionary } from '../dictionary.ts';
 import { enAuth } from './en.auth.ts';
 import { enForms } from './en.forms.ts';
+import { enParts } from './en.parts.ts';
 import { enSite } from './en.site.ts';
 import { enTerms } from './en.terms.ts';
 import type { ko } from './ko.ts';
@@ -234,6 +235,7 @@ export const en: Dictionary<typeof ko> = {
     'AI translation: this post was translated by AI. The meaning may differ from the original.',
   ...enAuth,
   ...enForms,
+  ...enParts,
   ...enSite,
   ...enTerms,
 };

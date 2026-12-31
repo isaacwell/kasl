@@ -20,9 +20,9 @@ export interface AccordionProps extends Omit<HeadlessAccordionProps, 'classNames
  * - 펼친 내용은 고정 높이를 주지 않는다(글자 간격을 늘려도 잘리지 않게, 1.4.12).
  */
 const ROOT = 'border-line rounded-card border';
-const ITEM = 'border-line border-b last:border-b-0';
+const ITEM = 'kasl-accordion-item border-line border-b last:border-b-0';
 const HEADING = 'm-0 text-base';
-// 초점 선은 다른 부품과 같이 둥근 모서리다. 마우스 바탕은 줄 전체라 각진 채 둔다
+// 초점 선은 다른 부품과 같이 둥근 모서리다. 마우스 바탕은 줄 전체라 각진 채 두고, 상자의 모서리에 닿는 곳만 `kasl-accordion-item`(base.css)이 둥글게 한다
 const BUTTON =
   'text-text hover:not-aria-disabled:kasl-overlay-fill focus-visible:rounded-control flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 px-4 py-2 text-start font-bold group aria-disabled:cursor-default';
 const PANEL = 'text-text px-4 pt-1 pb-4';

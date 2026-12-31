@@ -523,7 +523,7 @@ function RoleForm({ role, catalog, roles, query }: RoleFormProps) {
           };
           if (kind === 'delete' || (kind === 'save' && role === null)) {
             // 목록으로 돌아가는 작업(만들기, 삭제)의 결과는 목록 화면에서 보인다
-            run(act, true);
+            run(act, { keepOnNavigate: true });
           } else runAt(kind === 'clean' ? cleanStatus : saveStatus, act);
         }}
       />

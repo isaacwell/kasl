@@ -160,6 +160,24 @@
 }
 
 /*
+ * 아코디언의 항목: 마우스 바탕과 초점 선이 상자(`rounded-card`)의 둥근 모서리 밖으로 나오지 않게, 첫 머리의 위쪽과 접힌 마지막 머리의
+ * 아래쪽만 상자와 같은 모서리로 한다. 펼친 마지막 머리는 아래에 내용이 있어 각지게 둔다. 반지름은 상자의 테두리(1px)만큼 뺀 안쪽 모서리다.
+ * 상자에 `overflow: hidden`을 두면 초점 선이 잘리므로 쓰지 않는다. 항목에서 머리를 가리키는 선택자라 버튼의
+ * `focus-visible:rounded-control`보다 우선한다.
+ */
+@utility kasl-accordion-item {
+  &:first-child > * > [data-kasl-accordion-button] {
+    border-start-start-radius: calc(var(--radius-card) - 1px);
+    border-start-end-radius: calc(var(--radius-card) - 1px);
+  }
+
+  &:last-child:not([data-open]) > * > [data-kasl-accordion-button] {
+    border-end-start-radius: calc(var(--radius-card) - 1px);
+    border-end-end-radius: calc(var(--radius-card) - 1px);
+  }
+}
+
+/*
  * 표의 행 hover: 표(`Table`)와 관리자 목록 표(`DataTable`)가 `<table>`에 붙인다.
  * hover 바탕 + 그 행의 위아래 구분선 색을 대표 색으로 바꾸고, 행 안쪽 1px 그림자를 더해 2px로 보인다(행 높이·글자 위치는 그대로).
  * 위 선은 앞 행의 아래 테두리(첫 행이면 머리 행의 아래 테두리), 아래 선은 그 행의 아래 테두리다. 마지막 행은 아래 테두리가 없어

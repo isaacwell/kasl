@@ -32,10 +32,10 @@ export const koSales = defineMessages({
     '구매자의 반품이나 불만을 영업소가 아닌 곳에서 받으면 그 주소를 입력합니다. 비워 두면 영업소 주소만 표시합니다.',
   'kasl.businessInfo.field.phone': '전화번호',
   'kasl.businessInfo.field.phone.help':
-    '구매자가 문의할 때 거는 전화번호입니다. 고객 문의를 받는 부서에서 확인합니다. 예: 02-0000-0000',
+    '구매자가 문의할 때 거는 전화번호입니다. 사이트의 문의 양식에서 다른 연락 방법으로 안내할 수도 있습니다. 고객 문의를 받는 부서에서 확인합니다. 예: 02-0000-0000',
   'kasl.businessInfo.field.email': '전자우편주소',
   'kasl.businessInfo.field.email.help':
-    '구매자가 문의를 보낼 주소입니다. 고객 문의를 받는 부서에서 확인합니다. 예: help@example.org',
+    '구매자가 문의를 보낼 주소입니다. 사이트의 문의 양식에서 다른 연락 방법으로 안내할 수도 있습니다. 고객 문의를 받는 부서에서 확인합니다. 예: help@example.org',
   'kasl.businessInfo.field.registrationNumber': '사업자등록번호',
   'kasl.businessInfo.field.registrationNumber.help':
     '사업자등록증에 기재된 10자리 번호입니다. 방문자가 공정거래위원회에서 판매자를 확인할 수 있도록 이 번호의 확인 화면 링크도 함께 표시합니다.',
@@ -119,6 +119,11 @@ export const koSales = defineMessages({
   'kasl.tradeRecords.field.bases': '보존 기간과 근거',
   'kasl.tradeRecords.field.expiresOn': '파기 예정일',
   'kasl.tradeRecords.notCollected': '보관한 값이 없습니다',
+  'kasl.tradeRecords.noName': '받지 않음',
+  'kasl.tradeRecords.related.title': '거래 번호가 같은 다른 기록',
+  'kasl.tradeRecords.related.description':
+    '분리 보관한 뒤에 처리한 청약철회나 불만처럼 같은 거래에서 나중에 생긴 기록이 표시됩니다. 기록을 열어 구매자가 같은지 확인해 주세요.',
+  'kasl.tradeRecords.related.open': '{kinds}({date} 완료) 열람',
   'kasl.tradeRecords.open': '기록 열람',
   'kasl.tradeRecords.detail.title': '거래 기록의 내용',
   'kasl.tradeRecords.close': '닫기',

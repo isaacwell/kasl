@@ -1,13 +1,17 @@
 package dev.isaacwell.kasl.member;
 
 import dev.isaacwell.kasl.core.InvalidInputException;
+import dev.isaacwell.kasl.files.AltState;
+import dev.isaacwell.kasl.files.FileKind;
 import dev.isaacwell.kasl.files.ImageDescriptionRequest;
 import dev.isaacwell.kasl.files.ImageDescriptionView;
 import dev.isaacwell.kasl.files.LinkedImages;
 import dev.isaacwell.kasl.files.Owner;
 import dev.isaacwell.kasl.files.StoredFiles;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 회원이 글의 본문 밖에 붙이는 이미지(대표 이미지, 사진첩의 사진 등)와 그 설명. 본문 안의 이미지는 {@link MemberBodies}가 처리한다.
@@ -30,10 +34,13 @@ public class MemberImages {
 
     private final LinkedImages images;
 
+    private final StoredFiles files;
+
     private final MemberUploads uploads;
 
-    MemberImages(LinkedImages images, MemberUploads uploads) {
+    MemberImages(LinkedImages images, StoredFiles files, MemberUploads uploads) {
         this.images = images;
+        this.files = files;
         this.uploads = uploads;
     }
 
@@ -70,9 +77,24 @@ public class MemberImages {
     }
 
     /**
-     * 글쓴이의 수정 화면에 넣을 이미지와 설명(순서대로). 이 글을 수정할 수 있는 회원에게만 내보낸다.
+     * 글쓴이의 수정 화면에 넣을 이미지와 설명(순서대로). 화면의 {@code MemberImageField}에 그대로 넘긴다. 이 글을 수정할 수 있는 회원에게만 내보낸다.
+     *
+     * <p>
+     * 설명 없이 연결해 둔 이미지({@link StoredFiles#link}만 사용한 글)는 설명이 필요한 상태({@link AltState#REQUESTED})로 돌려준다: 빼고 돌려주면 회원이 글을
+     * 수정해 저장할 때 그 이미지가 알림 없이 삭제된다.
      */
     public List<ImageDescriptionView> forEdit(Owner owner, String role) {
-        return images.forEdit(owner, role);
+        Map<String, ImageDescriptionView> described = new HashMap<>();
+        for (ImageDescriptionView view : images.forEdit(owner, role)) {
+            described.put(view.fileId(), view);
+        }
+        return files.links(owner, role)
+                .stream()
+                .filter(link -> link.file()
+                        .kind() == FileKind.IMAGE)
+                .map(link -> link.file()
+                        .id())
+                .map(id -> described.getOrDefault(id, new ImageDescriptionView(id, AltState.REQUESTED, "", "")))
+                .toList();
     }
 }

@@ -224,14 +224,17 @@ function SubmissionDetail({ submission, formLabel, personalData, query }: Submis
   };
 
   const purge = (cause: FormPurgeCause, reason?: string) => {
-    run(async () => {
-      await api.purge(key, submission.id, cause, reason);
-      queryClient.removeQueries({ queryKey: apiKey(submissionUrl(key, submission.id)) });
-      await queryClient.invalidateQueries({ queryKey: [FORMS_URL] });
-      leave.allowNext();
-      await navigate(formPath(key));
-      return t('kasl.forms.purge.done', { name });
-    }, true);
+    run(
+      async () => {
+        await api.purge(key, submission.id, cause, reason);
+        queryClient.removeQueries({ queryKey: apiKey(submissionUrl(key, submission.id)) });
+        await queryClient.invalidateQueries({ queryKey: [FORMS_URL] });
+        leave.allowNext();
+        await navigate(formPath(key));
+        return t('kasl.forms.purge.done', { name });
+      },
+      { keepOnNavigate: true },
+    );
   };
 
   // 다른 관리자가 처리했으면 서버가 준 이름을 쓴다(없어진 계정이면 이름이 없어 번호로 적는다)

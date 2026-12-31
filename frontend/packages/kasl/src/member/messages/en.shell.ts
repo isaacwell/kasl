@@ -21,6 +21,7 @@ export const enMemberShell: Dictionary<typeof koMemberShell> = {
     'You were signed out because the maximum sign-in time has passed. Sign in again.',
   'kasl.member.me.title': 'My account',
   'kasl.member.me.description': 'View and change your account.',
+  'kasl.member.me.logout.done': 'You are signed out.',
   'kasl.member.terms.reagree.region': 'Changed terms of use',
   'kasl.member.terms.reagree.banner':
     'The terms of use have changed. You cannot use member features until you agree to the new terms.',

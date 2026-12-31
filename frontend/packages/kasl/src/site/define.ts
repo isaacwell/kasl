@@ -156,6 +156,12 @@ export function menuPagePaths(
  * 선택 모듈의 사이트 묶음(`member()`, `ai()`)도 자기 부품을 여기에 더한다. 자리의 순서는 화면 순서와 같다 (KWCAG 5.3.2).
  */
 export interface SiteLayoutParts {
+  /**
+   * 머리글의 사이트 이름 앞 (로고). 주면 기본의 대표 색 띠를 대신한다. 사이트 이름은 늘 글자로 남고 이 자리는 장식이라 화면 낭독기가 읽지
+   * 않는다(배치가 `aria-hidden`으로 감싼다). 첫 화면으로 가는 링크 안이므로 링크나 버튼을 넣지 않는다. 로고는 사이트에 하나라 사이트의
+   * 배치만 채우고, 모듈의 묶음에 있는 것은 그리지 않는다
+   */
+  brandMark?: ComponentType;
   /** 머리글의 오른쪽, 언어 전환 앞 (회원 링크 등) */
   headerEnd?: ComponentType;
   /**

@@ -21,7 +21,8 @@ import org.springframework.test.context.ContextConfiguration;
  * <li>{@link KaslPostgres}: JVM마다 하나인 PostgreSQL 18 컨테이너. 부트스트랩과 스키마 변경이 적용돼 있고 앱은 {@code app} 계정으로 접속한다.
  * <li>{@link MutableClock}: {@code Clock} 빈을 테스트가 옮길 수 있는 시계로 바꾼다.
  * <li>{@code MockMvc}: 웹 요청을 코어의 보안 필터(경로 규칙, CSRF, 보안 헤더, 횟수 제한)와 세션 필터까지 거쳐 보낸다. 서버를 띄우지 않으므로 요청의 원격 주소를 테스트가 정할 수
- * 있다(신뢰 프록시 테스트). 쿠키는 자동으로 이어지지 않으니 앞 응답의 쿠키를 다음 요청에 직접 싣는다.
+ * 있다(신뢰 프록시 테스트). 쿠키는 자동으로 이어지지 않으니 앞 응답의 쿠키를 다음 요청에 직접 싣는다. 테스트가 실패해도 요청과 응답의 내용은 출력하지 않는다. 확인할 때만 그 테스트의
+ * {@code properties}에 {@code "spring.test.mockmvc.print=default"}를 넣는다.
  * </ul>
  *
  * <p>

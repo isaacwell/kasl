@@ -22,6 +22,7 @@ export const koMemberShell = {
     '로그인을 유지할 수 있는 최대 시간이 지나 로그아웃되었습니다. 다시 로그인해 주세요.',
   'kasl.member.me.title': '내 정보',
   'kasl.member.me.description': '회원 정보를 확인하고 수정하는 화면입니다.',
+  'kasl.member.me.logout.done': '로그아웃했습니다.',
   'kasl.member.terms.reagree.region': '변경된 이용약관 안내',
   'kasl.member.terms.reagree.banner':
     '이용약관이 변경되었습니다. 변경된 약관에 동의할 때까지 회원 기능을 사용할 수 없습니다.',

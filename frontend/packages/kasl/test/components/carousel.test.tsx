@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Carousel as HeadlessCarousel } from '../../src/headless/Carousel.tsx';
-import { Carousel } from '../../src/ui/Carousel.tsx';
+import { CAROUSEL_CLASS_NAMES, Carousel, type CarouselProps } from '../../src/ui/Carousel.tsx';
 
 /*
  * APG Carousel (https://www.w3.org/WAI/ARIA/apg/patterns/carousel/, 기본형)의 키보드 표와 역할·속성 표,
@@ -131,6 +131,42 @@ describe.each([
 });
 
 describe('ui Carousel의 모양', () => {
+  const renderStyled = (props: Partial<CarouselProps<string>>) => {
+    render(
+      <Carousel
+        label="Highlights"
+        items={['one', 'two']}
+        getKey={(item) => item}
+        renderItem={(item) => <p>{item}</p>}
+        {...props}
+      />,
+    );
+    return {
+      controls: within(root()).getAllByRole('button')[0]!.parentElement!,
+      slides: within(root()).getAllByRole('group')[0]!.parentElement!,
+    };
+  };
+
+  it('bordered={false}면 슬라이드의 테두리와 안쪽 여백이 없다', () => {
+    expect(renderStyled({}).slides.className).toBe(CAROUSEL_CLASS_NAMES.slides);
+    cleanup();
+    expect(renderStyled({ bordered: false }).slides.className).toBe('');
+  });
+
+  it('classNames는 준 부분만 기본 모양을 대신하고, 정지 버튼은 슬라이드보다 앞에 있다', () => {
+    const { controls, slides } = renderStyled({
+      bordered: false,
+      className: 'mt-4',
+      classNames: { root: 'grid', slides: 'rounded-card' },
+    });
+
+    expect(root().className).toBe('grid mt-4');
+    expect(slides.className).toBe('rounded-card');
+    expect(controls.className).toBe(CAROUSEL_CLASS_NAMES.controls);
+    expect(controls.compareDocumentPosition(slides)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(controls.querySelector('button')?.textContent).toBe('자동 넘김 정지');
+  });
+
   it('바깥 상자에 className을 더하고, 버튼은 글자가 있는 버튼이다', () => {
     render(
       <Carousel

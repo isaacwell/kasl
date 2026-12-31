@@ -9,6 +9,7 @@ import dev.isaacwell.kasl.files.DocumentType;
 import dev.isaacwell.kasl.files.FileKind;
 import dev.isaacwell.kasl.files.FileUploads;
 import dev.isaacwell.kasl.files.FileVariant;
+import dev.isaacwell.kasl.files.ImageSlot;
 import dev.isaacwell.kasl.files.ImageSlots;
 import dev.isaacwell.kasl.files.StoredFile;
 import dev.isaacwell.kasl.files.StoredFileOperations;
@@ -47,7 +48,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 정한다.
  * <li>회원별·IP별 횟수 제한({@code rate})을 넘거나 같은 회원의 올리기가 처리 중이면 429다. 거부된 올리기도 센다.
  * <li>올린 파일은 임시 상태다. 기능이 글에 붙이지 않으면 24시간 뒤에 지워지고 사용량에서 빠진다.
- * <li>회원이 글에 붙이려는 파일은 {@link #requireLinkable}로 "이 회원이 올린 파일인지" 확인한 뒤 {@link StoredFiles#link}에 넘긴다.
+ * <li>본문 밖의 이미지 자리(대표 사진 등)는 {@link MemberImages#save}로 저장한다: 이 회원이 올린 파일인지 확인하고, 글에 붙이고, 이미지 설명을 반영한다.
+ * <li>그 밖에 회원이 글에 붙이려는 파일은 {@link #requireLinkable}로 "이 회원이 올린 파일인지" 확인한 뒤 {@link StoredFiles#link}에 넘긴다.
  * </ul>
  *
  * <p>
@@ -115,11 +117,8 @@ public class MemberUploads {
      * 회원의 사용량과 한도.
      */
     public MemberUploadUsage usage(long memberId) {
-        return new MemberUploadUsage(settings.enabled(), usedBytes(memberId), settings.quota()
-                .toBytes(),
-                settings.imageMaxSize()
-                        .toBytes(),
-                settings.slots());
+        return usage(usedBytes(memberId), settings.quota()
+                .toBytes());
     }
 
     /**
@@ -129,17 +128,24 @@ public class MemberUploads {
      *             이 회원이 올릴 수 없는 범위일 때
      */
     public MemberUploadUsage usage(MemberPrincipal member, MemberUploadScope scope) {
-        if (scope.isOwn()) {
-            return usage(member.id());
-        }
         Account account = account(member, scope);
-        return new MemberUploadUsage(settings.enabled(), account.usedBytes(), account.quotaBytes(), settings
-                .imageMaxSize()
-                .toBytes(), settings.slots());
+        return usage(account.usedBytes(), account.quotaBytes());
+    }
+
+    private MemberUploadUsage usage(long usedBytes, long quotaBytes) {
+        return new MemberUploadUsage(settings.enabled(), usedBytes, quotaBytes, settings.imageMaxSize()
+                .toBytes(), settings.slots(),
+                settings.slots()
+                        .stream()
+                        .flatMap(name -> slots.find(name)
+                                .stream())
+                        .map(MemberImageSlot::of)
+                        .toList(),
+                documentLimits().orElse(null));
     }
 
     /** 이 사이트가 받는 회원 문서의 형식과 크기. 회원의 문서 올리기를 켜지 않았으면 빈 값이다. */
-    public Optional<DocumentLimits> documentLimits() {
+    private Optional<DocumentLimits> documentLimits() {
         MemberProperties.UploadDocuments documents = settings.documents();
         return settings.enabled() && documents.enabled()
                 ? Optional.of(new DocumentLimits(documents.maxSize()
@@ -450,13 +456,40 @@ public class MemberUploads {
      * @param usedBytes
      *            지금까지 쓴 용량(보관본과 사본의 합)
      * @param quotaBytes
-     *            회원 한 명의 한도
+     *            회원 한 명 또는 요청한 범위의 한도
      * @param maxFileBytes
-     *            파일 하나의 한도
+     *            이미지 하나의 한도
      * @param slots
-     *            회원이 쓸 수 있는 이미지 슬롯
+     *            회원이 쓸 수 있는 이미지 슬롯의 이름
+     * @param imageSlots
+     *            그 슬롯의 크기 규칙. 올리는 화면이 권장 크기를 안내한다
+     * @param documents
+     *            받는 문서의 형식과 크기. 회원의 문서 올리기를 켜지 않은 사이트는 {@code null}
      */
     public record MemberUploadUsage(boolean enabled, long usedBytes, long quotaBytes, long maxFileBytes,
-            List<String> slots) {
+            List<String> slots, List<MemberImageSlot> imageSlots, @Nullable DocumentLimits documents) {
+    }
+
+    /**
+     * 회원이 쓸 수 있는 이미지 슬롯의 크기 규칙({@link ImageSlot}의 같은 이름의 값).
+     *
+     * @param name
+     *            슬롯 이름
+     * @param displayWidth
+     *            최대 표시 폭(px)
+     * @param storeWidth
+     *            보관 최대 폭(px)
+     * @param maxHeight
+     *            세로 상한(px). 없으면 {@code null}
+     * @param aspect
+     *            고정 비율({@code 3:4}). 없으면 {@code null}
+     */
+    public record MemberImageSlot(String name, int displayWidth, int storeWidth, @Nullable Integer maxHeight,
+            @Nullable String aspect) {
+
+        static MemberImageSlot of(ImageSlot slot) {
+            return new MemberImageSlot(slot.name(), slot.displayWidth(), slot.storeWidth(), slot.maxHeight(), slot
+                    .aspect());
+        }
     }
 }

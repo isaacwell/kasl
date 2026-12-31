@@ -10,7 +10,6 @@ import {
   linkClass,
   subtleButtonClass,
 } from '../site-ui/parts.tsx';
-import { useSignupEntry } from '../site/served-name.ts';
 import { useMinutesLeft } from '../site/session.ts';
 import {
   alertClass,
@@ -22,12 +21,13 @@ import {
 } from '../site-ui/classes.ts';
 import { TABS_CLASS_NAMES } from '../ui/Tabs.tsx';
 import { toggleButtonClass } from '../ui/ToggleButton.tsx';
-import { MEMBER_LOGIN_PATH, MEMBER_ME_PATH, MEMBER_SIGNUP_PATH } from './api.ts';
+import { MEMBER_LOGIN_PATH, MEMBER_ME_PATH } from './api.ts';
 import type { MemberOptions } from './auth-pages.tsx';
 import { createMemberRoutes } from './index.ts';
 import { useMemberShellT } from './messages/shell.ts';
 import { MemberSession, memberCountdown, useMemberHint } from './MemberSession.tsx';
 import type { MemberClassNames } from './parts.tsx';
+import { SignupLink } from './SignupLink.tsx';
 import { MemberTermsBanner } from './TermsBanner.tsx';
 
 /*
@@ -87,7 +87,7 @@ export interface MemberLinkProps {
 /**
  * 머리글의 회원 링크: 이 브라우저에서 로그인한 적이 있으면 "내 정보", 아니면 "로그인"과 "회원 가입"(첫 HTML에서는 언제나 둘).
  * 처음 온 방문자가 가입 입구를 찾게 둘을 함께 둔다. 방문자의 가입을 받지 않는 사이트(가입 방식 닫힘·초대만)에서는
- * "회원 가입"을 보이지 않는다: 서버가 첫 HTML에 적은 것을 읽으므로 화면마다 묻지 않는다(`useSignupEntry`).
+ * "회원 가입"을 보이지 않는다: 서버가 첫 HTML에 적은 것을 읽으므로 화면마다 묻지 않는다(`SignupLink`).
  * 로그인해 있으면 옆에 "자동 로그아웃까지 N분 [연장]"을 보인다. 남은 분은 알림 영역이 아니라 보통 글이다
  * (화면 낭독기가 계속 읽지 않게. 읽어 주는 것은 2분 전 예고와 1분 전 경고 대화상자다).
  *
@@ -97,7 +97,6 @@ export function MemberLink({ signupLink = true }: MemberLinkProps) {
   const t = useMemberShellT();
   const to = useLocalePath();
   const member = useMemberHint();
-  const signup = useSignupEntry();
   const countdown = memberCountdown.use();
   const left = useMinutesLeft(countdown);
   const extend = countdown?.extend;
@@ -122,15 +121,11 @@ export function MemberLink({ signupLink = true }: MemberLinkProps) {
       >
         {t(member ? 'kasl.member.me.title' : 'kasl.member.login.title')}
       </Link>
-      {!member && signup && signupLink && (
-        <Link
-          to={to(MEMBER_SIGNUP_PATH)}
+      {!member && signupLink && (
+        <SignupLink
           className="rounded-control inline-flex min-h-10 items-center px-3 underline-offset-4 hover:underline"
           data-site-member-signup=""
-          data-kasl-signup-entry=""
-        >
-          {t('kasl.member.signup.title')}
-        </Link>
+        />
       )}
     </>
   );

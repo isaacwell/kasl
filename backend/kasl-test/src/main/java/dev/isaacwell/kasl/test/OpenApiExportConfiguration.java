@@ -3,6 +3,7 @@ package dev.isaacwell.kasl.test;
 import dev.isaacwell.kasl.auth.CurrentAdmin;
 import dev.isaacwell.kasl.core.PageRequestParams;
 import dev.isaacwell.kasl.html.RenderedHtml;
+import dev.isaacwell.kasl.web.PublicPageProvider;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
@@ -20,15 +21,19 @@ import io.swagger.v3.oas.models.servers.Server;
 import java.lang.reflect.RecordComponent;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import org.springdoc.core.customizers.GlobalOperationCustomizer;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.utils.SpringDocUtils;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.MethodParameter;
@@ -55,8 +60,12 @@ import tools.jackson.databind.JavaType;
  * 보고 문자열과 구별되는 타입으로 바꾼다.
  * <li><b>서버가 채워 넣는 인자</b>는 요청의 일부가 아니므로 명세에서 뺀다: {@code @CurrentAdmin}이 붙은 인자(로그인한 관리자)는 통째로 빼고,
  * {@code PageRequestParams}는 쿼리 {@code page}·{@code size} 둘로 풀어 적는다. 그대로 두면 springdoc이 이들을 "쿼리로 받는 객체"나 요청 본문으로 적는다.
+ * <li><b>공개 주소</b>: {@code PublicPageProvider}가 맡는 주소 패턴을 확장 항목 {@code x-kasl-public-pages}에 적는다. 프론트의 타입 생성기가 옮겨 적고,
+ * 사이트의 기본 테스트가 프론트의 라우트와 비교한다.
  * <li><b>멀티파트 요청</b>({@code multipart/form-data})의 {@code @RequestParam}·{@code @RequestPart} 인자는 쿼리가 아니라 요청 본문의 항목으로
  * 적는다(파일은 {@code binary}). 프론트가 생성된 타입으로 {@code FormData}를 만들 수 있다.
+ * <li><b>이름이 겹치는 클래스</b>를 찾는다. 명세의 스키마 이름은 클래스의 단순 이름이라, 패키지가 다른 두 클래스의 이름이 같으면 하나만 남고 다른 API의 타입이 틀린다.
+ * {@link OpenApiExporter#fetch}가 두 클래스를 알리고 실패한다.
  * </ul>
  */
 @TestConfiguration(proxyBeanMethods = false)
@@ -64,6 +73,12 @@ public class OpenApiExportConfiguration {
 
     /** 명세에서 본문 출력본을 가리는 문자열 형식. 타입 생성기({@code kasl-gen-api})가 이 형식을 타입 {@code RenderedHtml}로 바꾼다. */
     static final String RENDERED_HTML_FORMAT = "kasl-rendered-html";
+
+    /** 이름이 겹치는 클래스의 목록을 {@link OpenApiExporter}에 전달하는 명세의 확장 항목. 겹치지 않으면 없다. */
+    static final String SCHEMA_CONFLICTS = "x-kasl-schema-conflicts";
+
+    /** 명세에서 {@code PublicPageProvider}의 주소를 적는 확장 항목. 타입 생성기({@code kasl-gen-api})가 {@code publicPages}로 옮긴다. */
+    static final String PUBLIC_PAGES_EXTENSION = "x-kasl-public-pages";
 
     private static final String MULTIPART = "multipart/form-data";
 
@@ -184,6 +199,21 @@ public class OpenApiExportConfiguration {
     }
 
     /**
+     * 공개 주소의 첫 HTML 제공자마다 맡은 패턴과 프론트 라우트가 꼭 있어야 하는지를 적는다. 빈의 순서가 바뀌어도 명세가 바뀌지 않게 패턴으로 정렬한다.
+     */
+    @Bean
+    OpenApiCustomizer kaslPublicPagesCustomizer(ObjectProvider<PublicPageProvider> providers) {
+        return openApi -> openApi.addExtension(PUBLIC_PAGES_EXTENSION, providers.stream()
+                .map(provider -> new PublicPages(provider.patterns(), provider.routeRequired()))
+                .sorted(Comparator.comparing(pages -> String.join(" ", pages.patterns())))
+                .map(pages -> Map.of("patterns", pages.patterns(), "routeRequired", pages.routeRequired()))
+                .toList());
+    }
+
+    private record PublicPages(List<String> patterns, boolean routeRequired) {
+    }
+
+    /**
      * 본문 출력본({@code RenderedHtml})을 형식이 {@link #RENDERED_HTML_FORMAT}인 문자열로 적는 변환기.
      */
     @Bean
@@ -207,6 +237,82 @@ public class OpenApiExportConfiguration {
                     ? chain.next()
                             .resolve(type, context, chain)
                     : null;
+        }
+    }
+
+    /**
+     * 스키마 이름마다 어느 클래스에서 만들었는지 모으는 변환기.
+     */
+    @Bean
+    ModelConverter kaslSchemaOwnerConverter() {
+        return new SchemaOwnerConverter();
+    }
+
+    /**
+     * 이름이 겹치는 클래스가 있으면 명세에 표시한다. 여기서 예외를 던지면 코어의 오류 응답으로 바뀌어 클래스의 이름이 전달되지 않는다.
+     */
+    @Bean
+    OpenApiCustomizer kaslSchemaConflictCustomizer() {
+        return openApi -> {
+            List<String> conflicts = SchemaOwnerConverter.takeConflicts();
+            if (!conflicts.isEmpty()) {
+                openApi.addExtension(SCHEMA_CONFLICTS, conflicts);
+            }
+        };
+    }
+
+    /**
+     * 스키마 이름과 클래스의 짝을 기록한다. swagger의 변환기 목록이 JVM에 하나라, 앱 컨텍스트가 여럿이면 다른 컨텍스트의 변환기가 호출된다. 그래서 기록도 하나로 두고 명세를 만들 때마다 비운다.
+     */
+    static final class SchemaOwnerConverter implements ModelConverter {
+
+        private static final Map<String, Set<String>> OWNERS = new TreeMap<>();
+
+        @Override
+        @SuppressWarnings("rawtypes")
+        public @Nullable Schema resolve(AnnotatedType type, ModelConverterContext context,
+                Iterator<ModelConverter> chain) {
+            if (!chain.hasNext()) {
+                return null;
+            }
+            Schema<?> schema = chain.next()
+                    .resolve(type, context, chain);
+            if (schema != null) {
+                String reference = schema.get$ref();
+                String name = reference == null
+                        ? schema.getName()
+                        : reference.substring(reference.lastIndexOf('/') + 1);
+                Class<?> raw = Json.mapper()
+                        .constructType(type.getType())
+                        .getRawClass();
+                // Optional<Post>처럼 감싼 타입은 안쪽 클래스의 이름으로 나오므로, 그 클래스의 이름으로 만든 스키마만 센다
+                if (name != null && context.getDefinedModels()
+                        .containsKey(name) && name.startsWith(raw.getSimpleName())) {
+                    record(name, raw.getName());
+                }
+            }
+            return schema;
+        }
+
+        private static void record(String name, String className) {
+            synchronized (OWNERS) {
+                OWNERS.computeIfAbsent(name, key -> new TreeSet<>())
+                        .add(className);
+            }
+        }
+
+        /** 이름이 겹친 것을 한 줄씩 돌려주고 기록을 비운다. */
+        static List<String> takeConflicts() {
+            synchronized (OWNERS) {
+                List<String> conflicts = OWNERS.entrySet()
+                        .stream()
+                        .filter(owner -> owner.getValue()
+                                .size() > 1)
+                        .map(owner -> owner.getKey() + ": " + String.join(", ", owner.getValue()))
+                        .toList();
+                OWNERS.clear();
+                return conflicts;
+            }
         }
     }
 

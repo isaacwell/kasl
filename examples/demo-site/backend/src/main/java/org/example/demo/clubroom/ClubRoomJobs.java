@@ -6,7 +6,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
- * 모임방의 예약 작업. 예약된 시각에 실행되는 메소드는 값을 돌려주지 않는다: 돌려주는 메소드는 ShedLock이 잠그지 못한다. 하는 일은 서비스에 두고, 테스트는 서비스를 부른다.
+ * 모임방의 예약 작업. 예약된 시각에 실행되는 메소드는 void로 선언한다. {@code int} 같은 기본형을 반환하면 ShedLock이 예외를 던져 작업이 실행되지 않는다. 하는 일은 서비스에 두고 테스트도
+ * 서비스를 호출한다. 작업의 등록과 잠금은 {@code ClubRoomJobsTest}가 스케줄러를 활성화해 확인한다.
  */
 public class ClubRoomJobs {
 

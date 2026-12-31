@@ -1,6 +1,7 @@
 import { defineMessages } from '../dictionary.ts';
 import { koAuth } from './ko.auth.ts';
 import { koForms } from './ko.forms.ts';
+import { koParts } from './ko.parts.ts';
 import { koSite } from './ko.site.ts';
 import { koTerms } from './ko.terms.ts';
 
@@ -245,6 +246,7 @@ export const ko = defineMessages({
   // 그 모듈의 `messages`에 있다
   ...koAuth,
   ...koForms,
+  ...koParts,
   ...koSite,
   ...koTerms,
 });

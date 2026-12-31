@@ -79,6 +79,7 @@ JEUS, WebLogic, WebSphere 같은 WAS에 war로 올리는 배포는 지원하지 
 | `kasl.site.base-url` | 사이트 주소(`https://example.org`). 패스키의 origin과 링크의 기준 | ● |
 | `kasl.admin.path` | 관리자 주소(사이트마다 다르게) | ● |
 | `kasl.media.base-url` | 업로드 파일을 내주는 media 도메인(`https://media.example.org`). **https**이고 본 사이트와 다른 호스트여야 합니다 | ● |
+| `kasl.media.browser-max-age` | 방문자의 브라우저가 공개 파일을 보관하는 시간. 기본 `1d`이고 `0s`~`1d`에서 줄이기만 할 수 있습니다. 파일을 삭제하거나 비공개로 변경하면 엣지 캐시는 앱이 바로 지우지만, 이미 본 사람의 브라우저에는 이 시간까지 남습니다. 줄이면 다시 방문한 사람이 같은 파일을 더 자주 받아 전송량이 늘어납니다. `0s`이면 볼 때마다 다시 받습니다 | |
 | `kasl.cache-purge.provider` | 캐시를 삭제하는 방법: `cloudflare` 또는 `none`. **운영 환경에서는 명시해야 합니다** | ● |
 | `kasl.seo.ai-crawlers-edge-sync` | AI 크롤러 설정을 변경하면 운영자에게 "앞단(CDN·WAF)에도 맞춰 주세요"를 알릴지. 기본 `true`. 앞단에 봇 차단 기능이 없으면 `false` | |
 | `kasl.seo.share-image.path`·`kasl.seo.share-image.alt.<언어>` | 메신저와 SNS에 공유한 주소의 미리 보기에 표시될 사이트의 기본 그림과 대체 텍스트. 자기 이미지가 없는 화면에 사용됩니다. 프론트의 `public/`에 PNG나 JPEG를 두고(1200×630 권장) 그 주소를 지정합니다(`public/share.png` → `/share.png`). 대체 텍스트는 활성화한 언어마다 지정합니다. 파일이나 대체 텍스트가 없으면 앱이 시작하지 않습니다 | |

@@ -88,6 +88,8 @@ export interface ImageUploadFieldProps {
   pickRef?: Ref<HTMLButtonElement>;
   /** 오류가 났을 때 초점을 옮길 자리(`useForm`의 `inputRef`): 이미지가 없으면 파일 선택 버튼, 있으면 오류가 보이는 설명 칸 */
   inputRef?: RefCallback<HTMLElement>;
+  /** 파일을 처리하거나 올리는 중인지가 바뀔 때. 끝나기 전에 저장하면 고른 이미지가 빠지므로 바깥 폼이 저장을 멈추는 데 쓴다 */
+  onBusyChange?: (busy: boolean) => void;
   /** 브라우저 변환기. 테스트에서 바꾼다 */
   codec?: ImageCodec;
 }
@@ -129,6 +131,7 @@ export function ImageUploadField({
   limits = DEFAULT_IMAGE_LIMITS,
   pickRef,
   inputRef,
+  onBusyChange,
   codec = browserCodec,
 }: ImageUploadFieldProps) {
   const t = useKaslEditorT();
@@ -151,6 +154,13 @@ export function ImageUploadField({
   const job = useRef<{ controller: AbortController } | null>(null);
   /** 한도 초과로 거부한 파일. [줄여서 업로드]가 쓴다 */
   const rejected = useRef<{ file: File; header: ImageHeader } | null>(null);
+  const notifyBusy = useRef(onBusyChange);
+  useEffect(() => {
+    notifyBusy.current = onBusyChange;
+  }, [onBusyChange]);
+  useEffect(() => {
+    notifyBusy.current?.(busy);
+  }, [busy]);
   const latest = useRef({ value, onChange });
   const cancelRef = useRef<HTMLButtonElement>(null);
   const shrinkRef = useRef<HTMLButtonElement>(null);

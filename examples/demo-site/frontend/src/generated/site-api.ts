@@ -7730,13 +7730,8 @@ export interface components {
             username: string;
         };
         ActionRequest: {
-            /** @enum {string} */
-            action: "APPROVE" | "HIDE" | "UNHIDE" | "DELETE";
-            holdReason?: null | string;
-            /** @enum {null|string} */
-            reason?: "SPAM" | "ABUSE" | "PERSONAL_DATA" | "RIGHTS" | "OFF_TOPIC" | "OTHER" | null;
-            /** Format: int64 */
-            version?: number | null;
+            decision: string;
+            state: string;
         };
         ActionResult: {
             /** Format: date-time */
@@ -8561,6 +8556,15 @@ export interface components {
             primary: string;
             selected: string;
         };
+        CommentActionRequest: {
+            /** @enum {string} */
+            action: "APPROVE" | "HIDE" | "UNHIDE" | "DELETE";
+            holdReason?: null | string;
+            /** @enum {null|string} */
+            reason?: "SPAM" | "ABUSE" | "PERSONAL_DATA" | "RIGHTS" | "OFF_TOPIC" | "OTHER" | null;
+            /** Format: int64 */
+            version?: number | null;
+        };
         CommentAdminView: {
             authorKind: string;
             authorName: null | string;
@@ -9363,14 +9367,20 @@ export interface components {
             contentType: string;
             /** Format: date-time */
             createdAt: string;
-            createdByName: string;
-            /** Format: int64 */
-            id: number;
+            fileId: string;
+            /** Format: int32 */
+            height: number | null;
             /** @enum {string} */
-            kind: "REQUEST" | "RESUME_REQUEST" | "ATTACHMENT";
+            kind: "IMAGE" | "DOCUMENT";
             name: string;
+            /** Format: int32 */
+            ownerCount: number;
             /** Format: int64 */
-            size: number;
+            sizeBytes: number;
+            statuses: string[];
+            temporary: boolean;
+            /** Format: int32 */
+            width: number | null;
         };
         FocalPoint: {
             /** Format: double */
@@ -10355,6 +10365,19 @@ export interface components {
             intakeNo: number;
             requests: components["schemas"]["LegalRequestView"][];
         };
+        LegalRequestFileView: {
+            contentType: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "REQUEST" | "RESUME_REQUEST" | "ATTACHMENT";
+            name: string;
+            /** Format: int64 */
+            size: number;
+        };
         LegalRequestView: {
             actions: ("NOTE" | "AUTHOR_NOTIFIED" | "SITE_OBJECTION" | "AUTHOR_OBJECTION" | "OBJECTION_RESULT" | "WITHDRAWN" | "RELEASE_ORDER" | "CONFIRMED" | "REMOVE" | "RESTORE" | "RESULT_REPORTED" | "WARNING_DELIVERED" | "BOARD_NOTICE_POSTED" | "CLAIMANT_NOTIFIED" | "COPY_SENT" | "NOTICE_DONE" | "RESUME_REQUESTED" | "RESUME_DECISION" | "SUIT_FILED" | "KEEP" | "NOT_SUSPENDED" | "CLOSE")[];
             /** @enum {string} */
@@ -10375,7 +10398,7 @@ export interface components {
             /** Format: date */
             dueOn: null | string;
             events: components["schemas"]["EventView"][];
-            files: components["schemas"]["FileView"][];
+            files: components["schemas"]["LegalRequestFileView"][];
             /** Format: int64 */
             id: number;
             /** Format: int64 */
@@ -10845,6 +10868,16 @@ export interface components {
             provider: string;
             /** Format: date-time */
             verifiedAt: string;
+        };
+        MemberImageSlot: {
+            aspect: null | string;
+            /** Format: int32 */
+            displayWidth: number;
+            /** Format: int32 */
+            maxHeight: number | null;
+            name: string;
+            /** Format: int32 */
+            storeWidth: number;
         };
         MemberImageSource: {
             /** Format: date-time */
@@ -11348,6 +11381,7 @@ export interface components {
         };
         MemberUploadUsage: {
             enabled: boolean;
+            imageSlots: components["schemas"]["MemberImageSlot"][];
             /** Format: int64 */
             maxFileBytes: number;
             /** Format: int64 */
@@ -17329,7 +17363,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ActionRequest"];
+                "application/json": components["schemas"]["CommentActionRequest"];
             };
         };
         responses: {
@@ -28085,3 +28119,20 @@ export interface operations {
         };
     };
 }
+
+/** 백엔드의 `PublicPageProvider`가 맡는 공개 주소. 기본 테스트(`kaslSuites`)가 프론트의 라우트와 비교한다 */
+export const publicPages = [
+  { patterns: ["/"], routeRequired: true },
+  { patterns: ["/boards/:slug","/boards/:slug/:id"], routeRequired: true },
+  { patterns: ["/contact"], routeRequired: true },
+  { patterns: ["/copyright"], routeRequired: false },
+  { patterns: ["/example-ordered"], routeRequired: true },
+  { patterns: ["/example-page"], routeRequired: true },
+  { patterns: ["/example-posts","/example-posts/:id","/example-posts/tags","/example-posts/tags/:tag"], routeRequired: true },
+  { patterns: ["/member-posts","/member-posts/new","/member-posts/:id","/member-posts/:id/edit"], routeRequired: true },
+  { patterns: ["/member/social/callback/:provider"], routeRequired: false },
+  { patterns: ["/privacy","/privacy/:version","/privacy/:version/comparison"], routeRequired: false },
+  { patterns: ["/privacy/children"], routeRequired: false },
+  { patterns: ["/seminar"], routeRequired: true },
+  { patterns: ["/terms","/terms/:version","/terms/:version/comparison"], routeRequired: false },
+] as const;

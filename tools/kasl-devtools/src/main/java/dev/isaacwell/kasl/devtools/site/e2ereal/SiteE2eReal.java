@@ -57,7 +57,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * 것이다.
  *
  * <pre>
- *   ./kasl test e2e [-- &lt;playwright 인자&gt;]       실행하고 → 확인하고(Chromium, Firefox) → 중지한다(실패해도 중지한다)
+ *   ./kasl test e2e [--only-browser=&lt;엔진&gt;] [-- &lt;playwright 인자&gt;]       실행하고 → 확인하고(Chromium, Firefox) → 중지한다(실패해도 중지한다)
  * </pre>
  *
  * <p>
@@ -135,6 +135,7 @@ public final class SiteE2eReal {
 
     /** 띄우기 전에 필요한 것(podman·node, 사이트 코드, 프론트 의존성, 브라우저 컨테이너)을 차례로 확인하고 돌린다. */
     static int main(Context context, List<String> args) throws InterruptedException {
+        List<String> playwrightArgs = playwrightArgs(args);
         Tools.require("podman");
         Tools.require("node");
         String code = siteCode(context.root());
@@ -149,7 +150,7 @@ public final class SiteE2eReal {
             throw DevToolException.fail(problem);
         }
         BrowserContainer.ensureImage(context);
-        return e2e.runAll(args);
+        return e2e.runAll(playwrightArgs);
     }
 
     /** 사이트 코드({@code application.yaml}의 {@code kasl.site.code}, {@link SiteCode}). 없거나 모양이 틀리면 멈춘다. */
@@ -167,13 +168,15 @@ public final class SiteE2eReal {
         return siteCode.substring(0, Math.min(13, siteCode.length())) + "e2e";
     }
 
-    int runAll(List<String> args) throws InterruptedException {
+    /**
+     * @param playwrightArgs
+     *            {@link #playwrightArgs}가 만든 인자
+     */
+    int runAll(List<String> playwrightArgs) throws InterruptedException {
         // 같은 작업 트리에서 두 번 겹치면 앞 실행의 앱과 데이터를 지우게 되므로 늦게 시작한 쪽이 멈춘다(다른 작업 트리와는 이름이 달라 막지 않는다)
         if (!HostLocks.holdUntilExit(LOCK_PREFIX + WorkTreeId.of(root))) {
             throw DevToolException.fail(BUSY);
         }
-        List<String> playwrightArgs = !args.isEmpty() && args.getFirst()
-                .equals("--") ? args.subList(1, args.size()) : args;
         // 중단(Ctrl+C)되어도 앱과 컨테이너가 남지 않게 내린다
         Cleanups.Registration interrupted = context.cleanups()
                 .register("E2E 정리", this::down);
@@ -184,12 +187,14 @@ public final class SiteE2eReal {
         }
         BrowserContainer.removeOrphans(context);
         int status = Exit.OK;
+        boolean tested = false;
         try {
             up();
         } catch (DevToolException e) {
             status = report(e);
         }
         if (status == Exit.OK) {
+            tested = true;
             try {
                 status = playwright(playwrightArgs);
             } catch (DevToolException e) {
@@ -203,6 +208,12 @@ public final class SiteE2eReal {
         }
         interrupted.close();
         down();
+        if (tested) {
+            List<String> skipped = enginesNotRun(playwrightArgs);
+            if (!skipped.isEmpty()) {
+                out.println("실행하지 않은 브라우저 엔진: " + String.join(", ", skipped));
+            }
+        }
         return status;
     }
 
@@ -337,17 +348,72 @@ public final class SiteE2eReal {
                 "KASL_E2E_STATE_DIR=" + stateDir, "KASL_E2E_MAIL_URL=" + mailUrl);
     }
 
-    /** 늘 돌리는 기본 엔진. */
-    static final List<String> DEFAULT_PROJECTS = List.of("--project=chromium", "--project=firefox");
+    /** Playwright 설정의 엔진(프로젝트 이름). */
+    static final List<String> ENGINES = List.of("chromium", "firefox", "webkit");
+
+    /** {@code --only-browser}가 없을 때 실행하는 엔진. */
+    static final List<String> DEFAULT_ENGINES = List.of("chromium", "firefox");
+
+    private static final String ONLY_BROWSER = "--only-browser";
+    private static final String PROJECT = "--project";
 
     /**
-     * Playwright 인자: {@link #DEFAULT_PROJECTS} 뒤에 준 인자를 붙인다. 인자를 주어도 기본 엔진을 빼지 않는다. {@code --project}가 하나도 없으면
-     * Playwright가 WebKit을 포함한 모든 프로젝트를 돌리기 때문이다.
+     * 명령의 인자를 Playwright 인자로 옮긴다: 실행할 엔진의 {@code --project} 뒤에 나머지 인자를 붙인다.
+     *
+     * <p>
+     * {@code --only-browser=<엔진>}이 없으면 {@link #DEFAULT_ENGINES}를 항상 앞에 둔다. {@code --project}가 하나도 없으면 Playwright가
+     * WebKit을 포함한 모든 프로젝트를 실행하기 때문이고, 그래서 {@code -- --project=webkit}은 기본 엔진에 WebKit을 추가하는 뜻이다. 그 뜻을 바꾸지 않으려고 엔진 하나만
+     * 실행하는 옵션을 따로 둔다.
+     *
+     * @throws DevToolException
+     *             모르는 엔진이거나 {@code --only-browser}와 {@code --project}를 함께 주었을 때(사용법 오류)
      */
     static List<String> playwrightArgs(List<String> args) {
-        List<String> result = new ArrayList<>(DEFAULT_PROJECTS);
-        result.addAll(args);
+        int separator = args.indexOf("--");
+        List<String> own = separator < 0 ? args : args.subList(0, separator);
+        List<String> rest = new ArrayList<>(separator < 0 ? List.of() : args.subList(separator + 1, args.size()));
+        String only = null;
+        List<String> before = new ArrayList<>();
+        for (String arg : own) {
+            if (arg.equals(ONLY_BROWSER) || arg.startsWith(ONLY_BROWSER + "=")) {
+                String engine = arg.substring(Math.min(arg.length(), ONLY_BROWSER.length() + 1));
+                if (only != null || !ENGINES.contains(engine)) {
+                    throw DevToolException.usage(ONLY_BROWSER + "=에는 " + String.join(", ", ENGINES)
+                            + " 가운데 하나를 지정하세요");
+                }
+                only = engine;
+            } else {
+                before.add(arg);
+            }
+        }
+        rest.addAll(0, before);
+        if (only != null && rest.stream()
+                .anyMatch(arg -> arg.equals(PROJECT) || arg.startsWith(PROJECT + "="))) {
+            throw DevToolException.usage(ONLY_BROWSER + "와 " + PROJECT + "는 함께 지정할 수 없습니다");
+        }
+        List<String> result = new ArrayList<>();
+        for (String engine : only == null ? DEFAULT_ENGINES : List.of(only)) {
+            result.add(PROJECT + "=" + engine);
+        }
+        result.addAll(rest);
         return result;
+    }
+
+    /** {@link #playwrightArgs}가 만든 인자로 실행하지 않는 엔진. 확인하지 않은 엔진을 통과한 것으로 여기지 않게 끝에 표시한다. */
+    static List<String> enginesNotRun(List<String> playwrightArgs) {
+        List<String> skipped = new ArrayList<>(ENGINES);
+        for (int i = 0; i < playwrightArgs.size(); i++) {
+            String arg = playwrightArgs.get(i);
+            if (arg.startsWith(PROJECT + "=")) {
+                skipped.remove(arg.substring(PROJECT.length() + 1));
+            } else if (arg.equals(PROJECT)) {
+                // --project 뒤에는 이름을 여럿 둘 수 있다
+                for (int j = i + 1; j < playwrightArgs.size() && ENGINES.contains(playwrightArgs.get(j)); j++) {
+                    skipped.remove(playwrightArgs.get(j));
+                }
+            }
+        }
+        return skipped;
     }
 
     int playwright(List<String> args) {
@@ -356,7 +422,7 @@ public final class SiteE2eReal {
         }
         List<String> command = new ArrayList<>(List.of("node", "node_modules/@playwright/test/cli.js", "test",
                 "--config", "playwright.real.config.ts"));
-        command.addAll(playwrightArgs(args));
+        command.addAll(args);
         BrowserContainer browsers = BrowserContainer.start(context, root.resolve("frontend"), "frontend");
         int status = Proc.of(command)
                 .dir(root.resolve("frontend"))

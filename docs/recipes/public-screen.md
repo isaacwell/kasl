@@ -66,9 +66,12 @@ page: lazyPage(async () => (await import('./NoticeWritePage.tsx')).NoticeWritePa
 | 초기 데이터의 주소 | 아래 "초기 데이터의 주소 규칙" |
 | 없는 글 | 서버는 서비스의 `NotFoundException`으로 404 상태 코드를 내고, 화면은 API의 404를 404 화면으로 그립니다 |
 
-사이트의 백엔드 테스트에는 프론트 빌드 산출물이 들어가지 않습니다(코어의 최소 HTML 템플릿으로 첫 HTML을 확인합니다). 그래서 **주소가 어긋난 것은 `./kasl build`의 백엔드 테스트로는 드러나지 않고**, 실행 jar를 실행할 때 드러납니다. 기능을 넘기기 전에 한 번 실행해 봅니다(`checks.md` "띄워서 확인").
+주소가 어긋난 것은 `./kasl build`가 알립니다. 사이트의 백엔드 테스트에는 프론트 빌드 산출물이 들어가지 않아 백엔드 테스트로는 드러나지 않지만, 이어서 실행하는 프론트의 KASL 기본 테스트(`frontend/test/kasl.test.ts`의 `kaslSuites()`)가 앱이 시작할 때와 같은 규칙으로 비교합니다.
 
-프론트 쪽에는 같은 대조를 하는 테스트가 있습니다: `frontend/test/kasl.test.ts`의 `kaslSuites({ sitePatterns })`(`@isaacwell/kasl/testing`)에 사이트 기능의 `…PublicPages`가 담당하는 패턴을 **손으로** 적어 두면, KASL 기본 테스트가 사이트를 한 번 빌드해 빌드 결과의 `server` 라우트와 비교합니다. 코어(처리방침)와 사용하는 선택 모듈의 패턴은 KASL이 추가합니다. `render: 'server'` 라우트를 추가하면 `sitePatterns`에도 그 패턴을 추가합니다(추가하지 않으면 `npm run check`가 실패합니다). 예시: 데모의 `test/kasl.test.ts`.
+- 백엔드 테스트가 `PublicPageProvider`의 주소 패턴을 API 명세에 기록하고, `./kasl build`가 그것을 `src/generated/site-api.ts`의 `publicPages`에 적습니다. 직접 작성하는 목록은 없습니다. 변경된 `site-api.ts`는 함께 커밋합니다.
+- 회원만 열람하는 화면도 같습니다. `MemberOnlyPages.of(…)`에 지정한 주소와 프론트 라우트의 `path`는 `:id`의 이름까지 같은 글자여야 합니다.
+- 백엔드의 주소만 변경하고 프론트 검사만 실행하면 변경하기 전의 목록과 비교합니다. `./kasl build`로 둘을 함께 확인합니다.
+- 첫 HTML의 내용은 이 비교로 확인되지 않습니다. 기능을 넘기기 전에 한 번 실행해 봅니다(`checks.md` "띄워서 확인").
 
 ## 초기 데이터의 주소 규칙
 
@@ -172,7 +175,7 @@ DB 내용이 없는 페이지(소개, 오시는 길의 고정 안내)는 기능�
 - 자리의 최소 높이는 `slotSize`입니다(기본 `popupSlotSize`: 이미지가 있는 공지가 여러 장일 때의 높이). 글뿐인 공지만 올리는 사이트는 낮춥니다(예: `slotSize="min-h-64"`). 공지가 이보다 높으면 공지를 받은 뒤에 아래 내용이 밀립니다.
 - 카드의 글 뒤에 "자세히 보기"를 두려면 `more={t('site.home.popup.more')}`를 지정합니다. 링크가 있는 카드에만, 링크 안에 표시됩니다. 링크의 이름은 "공지 제목 자세히 보기"가 되어 카드마다 구분됩니다.
 - 공지가 여러 장이면 카드 아래의 "알림 전체 보기"가 모든 공지를 목록으로 펼칩니다. 두지 않으려면 `showAll={false}`를 지정합니다. 사이트가 만든 공지 목록 화면으로 연결하려면 `allHref={to('/notices')}`(`to`는 `useLocalePath()`)를 지정합니다. 이때는 펼침 대신 링크가 되고, 공지가 한 장이어도 표시됩니다. KASL은 게시 중인 공지의 목록 화면을 제공하지 않습니다.
-- 정지·이전·다음 버튼을 아이콘 버튼으로 변경하려면 `buttons`에 내용을 줍니다. 지정한 버튼만 글 대신 그 내용을 표시합니다. 이름("자동 넘김 정지", "이전")은 부품이 지정하므로 아이콘에는 `aria-hidden="true"`를 지정합니다. 글을 추가하면 그 글이 이름에 포함되어 있어야 하고(KWCAG 6.5.3), 아니면 개발 서버의 콘솔에 오류로 알립니다. 버튼의 크기와 모양은 `classNames.button`으로 정합니다. `Carousel`도 같은 속성을 받습니다.
+- 정지·이전·다음 버튼을 아이콘 버튼으로 변경하려면 `buttons`에 내용을 줍니다. 지정한 버튼만 글 대신 그 내용을 표시합니다. 이름("자동 넘김 정지", "이전")은 부품이 지정하므로 아이콘에는 `aria-hidden="true"`를 지정합니다. 글을 추가하면 그 글이 이름에 포함되어 있어야 하고(KWCAG 6.5.3), 아니면 개발 서버의 콘솔에 오류로 알립니다. 버튼의 크기와 모양은 `classNames.button`으로 정합니다. `Carousel`(`@isaacwell/kasl/ui`)도 같은 속성을 받습니다.
 
   ```tsx
   <PopupZoneSlot
@@ -183,6 +186,8 @@ DB 내용이 없는 페이지(소개, 오시는 길의 고정 안내)는 기능�
   ```
 
 - 팝업존과 `Carousel`을 감싼 요소에는 상태에 따라 모양을 정할 속성이 있습니다. `data-rotating`은 자동으로 넘어가는 동안, `data-stopped`는 정지 버튼이 "자동 넘김 시작"인 동안(방문자가 정지했거나 자동 넘김을 사용하지 않을 때) 있습니다. 마우스나 초점 때문에 잠시 중지된 동안에는 둘 다 없습니다.
+- 슬라이드에 사진이 꽉 차는 `Carousel`은 `bordered={false}`로 슬라이드의 테두리와 안쪽 여백을 제외합니다. 그 밖의 모양은 `classNames`로 변경합니다. 지정한 부분만 기본 모양(`CAROUSEL_CLASS_NAMES`)을 대신하므로, 기본에 추가하려면 기본값을 앞에 작성합니다: ``classNames={{ controls: `${CAROUSEL_CLASS_NAMES.controls} justify-end` }}``.
+- 정지 버튼은 코드에서 항상 슬라이드보다 앞에 있어 Tab이 먼저 닿습니다(KWCAG 6.2.2). `flex-col-reverse`나 `order-*`로 버튼 줄을 슬라이드 아래에 표시하면 초점 순서가 화면 순서와 달라지므로 사용하지 않습니다(KWCAG 6.1.2). 버튼을 사진과 붙이려면 버튼 줄을 사진의 위쪽에 겹치고, 어떤 사진 위에서도 보이게 버튼의 바탕을 채웁니다.
 - 한 화면에 자리를 둘 이상 놓으면 `title`로 제목을 다르게 줍니다(기본 "알림"). 제목은 화면 낭독기가 읽는 영역의 이름이라, 같으면 두 영역을 구분할 수 없습니다. 배치에 놓은 자리와 페이지에 놓은 자리도 한 화면입니다. 제목이 같으면 개발 서버에서 브라우저 콘솔에 오류로 알립니다. 예: `<PopupZoneSlot placement="TOP" title={t('site.home.popup.urgent')} fallback={…} />`("긴급 알림")와 `<PopupZoneSlot placement="CONTENT" title={t('site.home.popup.news')} fallback={…} />`("새 소식").
 - 화면에 놓은 자리는 백엔드 설정 `kasl.popup-zone.placements`에도 지정합니다(기본 `CONTENT`). 관리자 화면은 여기 기재된 자리만 보이고, 하나뿐이면 묻지 않습니다. 누락하면 관리자가 그 자리에 공지를 올릴 수 없고, 화면에 없는 자리를 지정하면 올린 공지가 표시되지 않습니다.
 - 공지가 없거나 불러오는 동안에는 같은 자리에 `fallback`을 표시합니다. `fallback`도 자리와 같은 높이(`popupSlotSize`)로 그립니다. 공지가 짧아 자리가 남으면 공지 아래의 남은 자리에도 `fallback`을 표시하므로(들어갈 때만), "공지가 없습니다"처럼 공지와 함께 표시되면 맞지 않는 글은 두지 않습니다.
@@ -203,6 +208,7 @@ DB 내용이 없는 페이지(소개, 오시는 길의 고정 안내)는 기능�
 3. 폼 정의를 첫 HTML에 실으려면 제공자가 `request.apiUrl(PublicForm.publicApiPath("contact"))`로 싣습니다. 예시: `ContactPublicPages.java`.
 4. 동의를 받는 폼(근거가 계약이 아닌 폼)에는 코어가 필수 체크박스 "만 14세 이상입니다"를 추가합니다. 만 14세 미만의 개인정보를 동의로 받으려면 법정대리인의 동의를 받고 그것을 확인해야 하는데(개인정보 보호법 제22조의2 ①), 공개 폼에는 그 절차가 없습니다. 체크하지 않으면 서버도 받지 않고, 체크한 사실은 접수의 동의 문구에 남습니다. 비활성화하는 설정은 없습니다.
    - 체크박스 아래의 안내가 만 14세 미만이면 보호자와 함께 `alternativeContact`의 방법으로 연락하라고 알리므로, 그 문구에는 보호자가 실제로 연락할 수 있는 전화나 이메일을 작성합니다. 그렇게 연락받아 개인정보를 받을 때도 법정대리인의 동의를 받고 확인합니다.
+   - 관리자가 저장한 연락처로 안내하려면 `.alternativeContact(…)` 대신 `.alternativeContactFromSettings()`를 사용합니다. 판매하는 사이트는 사업자 정보의 전화번호와 이메일을, 판매하지 않거나 사업자 정보를 아직 입력하지 않은 사이트는 개인정보 보호책임자의 전화번호와 이메일을 안내합니다. 둘 다 없으면 처리방침에 기재된 연락처를 이용하라고 안내합니다. 관리자가 연락처를 변경하면 폼의 안내도 바로 변경되고, 판매 선언(`kasl.legal.sales`)을 변경해도 문구를 수정하지 않습니다. 운영 시간처럼 연락처 외의 안내가 필요하면 `.alternativeContact(…)`로 문구를 직접 작성합니다.
    - 사이트가 나이나 생년월일을 묻는 항목을 따로 만들지 않습니다.
    - 어린이가 주로 신청하는 프로그램이면 공개 폼으로 신청을 받을 수 없습니다. `docs/scale-thresholds.md` 15번을 확인합니다.
 5. 날짜는 `FormField.date(…)`, 인원·수량·금액은 `FormField.number(…)`로 받습니다. 받는 범위는 `withMin`·`withMax`로 정합니다. 화면이 범위를 입력란 위에 안내하고, 화면과 서버가 같은 범위로 검사합니다.
@@ -376,7 +382,7 @@ KASL의 기본 배치(`DefaultLayout`, `@isaacwell/kasl/site-ui`)가 건너뛰�
 
 - 주 메뉴에 기능을 추가하려면 그 라우트에 `menu: i18n.text('site.nav.<기능>')`을 적거나, 순서를 직접 정하려면 `defineSite({ menu: [{ path, label }, …] })`에 한 줄을 추가하고 사전에 이름을 둡니다.
 - 푸터의 연락처는 `defineSite({ footer: { lines } })`에 지정합니다.
-- 배치에 사이트 부품을 추가하려면 `./kasl site customize layout --wrap`으로 `src/ui/SiteLayout.tsx`를 만들어 자리(`headerEnd`, `afterMain`, `footerLinks`, `end`)만 채웁니다. 예시: 데모의 `src/ui/SiteLayout.tsx`([overrides.md](overrides.md)).
+- 배치에 사이트 부품을 추가하려면 `./kasl site customize layout --wrap`으로 `src/ui/SiteLayout.tsx`를 만들어 자리(`brandMark`, `headerEnd`, `afterMain`, `footerLinks`, `end`)만 채웁니다. 예시: 데모의 `src/ui/SiteLayout.tsx`([overrides.md](overrides.md)). 사이트 이름 앞의 로고는 아래 "머리글의 로고"입니다.
 - 메뉴의 이름·순서, 머리글·푸터의 순서, 연락처의 위치는 유지보수 중에 변경하지 않습니다.
 - 넓고 높은 창(너비 64rem, 높이 40rem 이상)에서는 머리글이 스크롤해도 위에 남습니다. 좁거나 낮은 창(확대한 화면 포함), 머리글이 창 높이의 1/4보다 높을 때, 인쇄에서는 고정하지 않습니다. 고정하는 동안에는 키보드 초점과 `#주소` 이동이 머리글에 가리지 않게 여백을 둡니다(WCAG 2.4.11). 비활성화하려면 `src/ui/SiteLayout.tsx`에서 `<DefaultLayout stickyHeader={false} … />`로 지정합니다. 배치를 통째로 꺼낸 사이트는 `<StickyHeader>`(`@isaacwell/kasl/site-ui`)를 사용하면 같은 동작입니다. 사이트가 화면 위에 고정하는 것을 추가하면 이 여백에 그 높이가 들어가지 않으므로 직접 맞춥니다.
 - 좁은 화면(너비 48rem 미만)에서는 주 메뉴와 머리글 오른쪽의 것(`headerEnd`의 부품, 회원 링크, 언어, 화면 모드)을 "메뉴" 버튼 하나로 접어, 머리글이 사이트 이름과 버튼의 한 줄이 됩니다. 넓은 화면은 접지 않습니다. 스크립트를 사용하지 않는 브라우저에서도 접지 않고, 스크립트 파일을 받지 못한 화면에서도 버튼을 누르면 메뉴가 펼쳐집니다. 메뉴 항목이 두세 개뿐이어서 접을 필요가 없으면 `<DefaultLayout collapseMenu={false} … />`로 접지 않습니다.
@@ -386,6 +392,36 @@ KASL의 기본 배치(`DefaultLayout`, `@isaacwell/kasl/site-ui`)가 건너뛰�
 - 펼침 버튼(`Disclosure`, `Accordion`, `NavMenu`)은 스크립트가 준비되기 전에 눌러도 준비된 뒤 한 번 눌린 것으로 처리합니다. 실제 서버 E2E에서는 `page.goto`로 연 뒤 처음 누르기 전에 `waitUntilReady(page)`(`@isaacwell/kasl/testing/e2e-real`)로 기다립니다: 사이트가 직접 만든 버튼은 준비되기 전의 누름을 잃습니다.
 - 모든 페이지의 레이아웃이 사용하는 서버 데이터는 주소마다 싣지 않고 백엔드의 `LayoutDataProvider` 빈으로 내놓습니다. 화면은 그 초기 데이터가 없으면 그 기능이 없는 것으로 보고 API를 호출하지 않게 만듭니다.
 - 화면에 표시되는 사이트 이름은 서버가 첫 HTML에 포함한 값(관리자가 설정에서 정한 값)이 우선입니다. 방문자가 화면에서 언어를 변경해도 그 언어로 정한 값을 사용하고, 그 언어의 값이 없으면 기본 언어의 값을 사용합니다. `defineSite({ name })`은 서버가 채우지 않은 HTML(개발 서버)과, 관리자가 이름을 아직 정하지 않은 사이트의 머리글·바닥글에서 사용됩니다.
+
+### 머리글의 로고
+
+머리글의 사이트 이름 앞에는 기본으로 대표 색 띠가 있습니다. 배치의 `brandMark` 자리에 부품을 지정하면 색 띠 대신 그 부품이 표시됩니다.
+
+```tsx
+// src/ui/SiteLayout.tsx (./kasl site customize layout --wrap으로 만듭니다)
+function BrandMark() {
+  // frontend/public/logo.svg
+  return <img src="/logo.svg" alt="" width={32} height={32} className="kasl-logo-plate rounded-control p-0.5" />;
+}
+
+export function SiteLayout() {
+  return <DefaultLayout parts={{ brandMark: BrandMark }} />;
+}
+```
+
+- **사이트 이름은 항상 글자로 표시됩니다.** 로고는 장식입니다: KASL이 자리 전체를 `aria-hidden`으로 감싸 화면 낭독기는 사이트 이름만 읽습니다. 이미지에는 `alt=""`를 지정합니다. 이 자리는 첫 화면으로 가는 링크 안에 있으므로 링크나 버튼을 넣지 않습니다. 이름까지 그린 가로형 로고를 넣으면 이름이 두 번 표시되므로 심벌만 사용합니다.
+- 이미지 파일은 `frontend/public/`에 두고 `/logo.svg`처럼 주소로 지정합니다. `src/`에 두고 `import`하면 4KB보다 작은 파일은 빌드가 `data:` 주소로 변경하고, 이 주소는 보안 정책(CSP)이 차단해 운영에서 로고가 표시되지 않습니다.
+- `width`와 `height`를 지정해 이미지를 받기 전에도 자리를 확보합니다. 머리글 한 줄에 맞게 높이는 44px 이하로 합니다.
+
+어두운 테마(`kasl.theme.dark`를 활성화한 사이트)에서는 짙은 색의 로고가 바탕에 묻힙니다. 다음 가운데 하나로 처리합니다.
+
+| 로고 | 방법 |
+| --- | --- |
+| 한 가지 색의 심벌 | `<svg>`를 부품에 직접 작성하고 색을 `fill="currentColor"`로 지정합니다. `className="text-primary"`를 지정하면 두 테마의 대표 색을 따르고, Windows 대비 테마에서도 표시됩니다. 예시: 데모의 `src/ui/SiteLayout.tsx` |
+| 색을 변경할 수 없는 이미지 | 위 예처럼 `kasl-logo-plate`를 지정합니다. 어두운 테마에서만 로고 뒤에 흰 배경판이 표시됩니다. 여백은 안쪽 여백(`p-0.5`)으로 정합니다 |
+| 어두운 배경용 파일이 따로 있음 | 두 이미지를 함께 두고 한쪽만 표시합니다: 밝은 테마용은 `className="kasl-logo-plate dark:hidden"`, 어두운 테마용은 `className="hidden dark:block"`. `<picture>`의 `prefers-color-scheme`은 방문자가 화면 모드 메뉴에서 선택한 테마를 따르지 않으므로 사용하지 않습니다 |
+
+다크 모드를 비활성화한 사이트는 처리할 것이 없습니다. `dark:`도 사용하지 않습니다(이 사이트에서는 기기 설정만 보고 적용되어, 밝은 화면에 어두운 테마용 로고가 표시됩니다).
 
 ## 자주 틀리는 점
 

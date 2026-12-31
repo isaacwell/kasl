@@ -296,7 +296,6 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.tab.security': 'Sign-in and security',
   'kasl.member.me.tab.withdraw': 'Delete account',
   'kasl.member.me.logout.action': 'Sign out',
-  'kasl.member.me.logout.done': 'You are signed out.',
   'kasl.member.me.withdraw.title': 'Delete account',
   'kasl.member.me.withdraw.help':
     'Deleting your account erases your information right away. This cannot be undone. Inquiries you sent while signed in are only unlinked from your account; they are kept until the form’s retention period ends and then destroyed.',
@@ -559,13 +558,16 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.body.loadFailed.help':
     'Check your internet connection and select “Reload the editor”. If it keeps happening, copy what you entered in the other fields and refresh this page.',
   'kasl.member.body.reload': 'Reload the editor',
-  'kasl.member.imageDescription.loading': 'Loading the image description fields.',
-  'kasl.member.imageDescription.notReady':
-    'The image description fields have not loaded yet. Wait until they appear, describe the image and save again.',
-  'kasl.member.imageDescription.loadFailed': 'The image description fields could not be loaded.',
-  'kasl.member.imageDescription.loadFailed.help':
-    'Check your internet connection and select “Reload the image description”.',
-  'kasl.member.imageDescription.reload': 'Reload the image description',
+  'kasl.member.image.loading': 'Loading the image field.',
+  'kasl.member.image.notReady':
+    'The image field has not loaded yet. Wait until it appears and save again.',
+  'kasl.member.image.loadFailed': 'The image field could not be loaded.',
+  'kasl.member.image.loadFailed.help':
+    'Check your internet connection and select “Reload the image field”.',
+  'kasl.member.image.reload': 'Reload the image field',
+  'kasl.member.image.unavailable': 'Images cannot be uploaded to this site right now.',
+  'kasl.member.image.required': 'Choose an image and upload it.',
+  'kasl.member.image.busy': 'The image is still uploading. Save again when the upload finishes.',
   'kasl.member.document.loading': 'Checking which documents you can upload.',
   'kasl.member.document.loadFailed': 'The allowed formats and storage could not be checked.',
   'kasl.member.document.reload': 'Check again',

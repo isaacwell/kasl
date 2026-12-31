@@ -97,6 +97,7 @@ export const koContent = defineMessages({
   'kasl.content.save.savedAndPublished': '{time}에 저장하고 공개했습니다.',
   'kasl.content.save.savedNotPublished': '저장했지만 공개하지 못했습니다. {reason}',
   'kasl.content.save.backToList': '목록으로',
+  'kasl.content.save.backToDetail': '상세 화면으로',
   'kasl.content.save.backToOriginal': '원문으로',
   'kasl.content.save.action': '저장',
   'kasl.content.save.saving': '저장하는 중입니다.',
@@ -199,7 +200,7 @@ export const koContent = defineMessages({
   'kasl.trash.slug.taken': '{slug}도 다른 글이 사용하고 있습니다. 다른 글 주소를 입력해 주세요.',
   'kasl.trash.purge.action': '영구 삭제',
   'kasl.trash.purge.body':
-    '"{title}"을(를) 영구 삭제합니다. 연결된 파일도 함께 삭제되며 되돌릴 수 없습니다.',
+    '"{title}"을(를) 영구 삭제합니다. 연결된 파일도 함께 삭제되며 되돌릴 수 없습니다. 이미 본 사람의 브라우저에는 이미지가 최대 1일 더 남을 수 있습니다.',
   'kasl.trash.purge.done': '"{title}"을(를) 영구 삭제했습니다.',
   'kasl.trash.purge.held':
     '"{title}" 또는 그 글에 달린 댓글에 처리 중인 신고가 있어 내용을 남겨 뒀습니다. 신고 처리가 끝나면 자동으로 영구 삭제됩니다.',

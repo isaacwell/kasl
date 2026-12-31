@@ -18,10 +18,13 @@ import dev.isaacwell.kasl.devtools.core.Workspace;
 public final class E2eRealCommand implements CommandAction {
 
     static final String TEST_USAGE = """
-            사용법: ./kasl test e2e [-- <playwright 인자>]     사이트를 실행하고 Chromium·Firefox로 확인한 뒤 중지합니다(실패해도 중지합니다)
+            사용법: ./kasl test e2e [--only-browser=chromium|firefox|webkit] [-- <playwright 인자>]
+              사이트를 실행하고 Chromium·Firefox로 확인한 뒤 중지합니다(실패해도 중지합니다)
+              --only-browser   브라우저 엔진 하나로만 확인합니다. 실행하지 않은 엔진은 끝에 표시합니다
+              -- --project=webkit   기본 두 엔진에 WebKit을 추가합니다
               매번 빈 DB로 시작합니다. 같은 확인을 다시 하려면 ./kasl test e2e를 다시 실행합니다.""";
 
-    /** 등록할 경로. 인자는 그대로 Playwright 인자다({@code --}로 시작해도 된다). */
+    /** 등록할 경로. {@code --only-browser} 말고는 그대로 Playwright 인자다({@code --}로 시작해도 된다). */
     public static List<Command> commands() {
         E2eRealCommand e2e = new E2eRealCommand();
         Set<Workspace.Kind> site = EnumSet.of(Workspace.Kind.SITE);

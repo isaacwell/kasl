@@ -3,6 +3,7 @@ package dev.isaacwell.kasl.member;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 
 import dev.isaacwell.kasl.core.InvalidInputException;
@@ -183,6 +184,44 @@ class MemberImagesTest {
             // When, Then
             assertThatIllegalArgumentException().isThrownBy(() -> images.save(principal("writer"), OWNER,
                     StoredFiles.BODY_ROLE, "photos", List.of()));
+        }
+    }
+
+    @Nested
+    @DisplayName("forEdit 테스트")
+    class ForEditTest {
+
+        @Test
+        @DisplayName("설명 없이 연결한 이미지도 설명이 필요한 상태로 순서대로 돌려준다")
+        void forEdit_linkedWithoutDescription_isIncluded() {
+            // Given
+            AdminBrowser browser = createMember("writer");
+            String plain = upload(browser);
+            String described = upload(browser);
+            files.link(OWNER, PHOTO, List.of(described));
+            images.save(principal("writer"), OWNER, PHOTO, "photos", List.of(described(described, "강가")));
+            files.link(OWNER, PHOTO, List.of(plain, described));
+
+            // When
+            List<ImageDescriptionView> found = images.forEdit(OWNER, PHOTO);
+
+            // Then
+            assertThat(found).extracting(ImageDescriptionView::fileId, ImageDescriptionView::altState)
+                    .containsExactly(tuple(plain, AltState.REQUESTED), tuple(described, AltState.DESCRIBED));
+        }
+
+        @Test
+        @DisplayName("빈 목록을 저장하면 자리를 비운다")
+        void forEdit_afterSavingEmptyList_isEmpty() {
+            // Given
+            String fileId = upload(createMember("writer"));
+            images.save(principal("writer"), OWNER, COVER, "cover", List.of(described(fileId, "강가")));
+
+            // When
+            images.save(principal("writer"), OWNER, COVER, "cover", List.of());
+
+            // Then
+            assertThat(images.forEdit(OWNER, COVER)).isEmpty();
         }
     }
 

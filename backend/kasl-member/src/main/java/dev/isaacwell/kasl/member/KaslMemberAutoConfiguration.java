@@ -980,8 +980,8 @@ class KaslMemberAutoConfiguration {
 
     /** 회원이 본문 밖에 붙이는 이미지와 그 설명. */
     @Bean
-    MemberImages memberImages(LinkedImages images, MemberUploads uploads) {
-        return new MemberImages(images, uploads);
+    MemberImages memberImages(LinkedImages images, StoredFileOperations files, MemberUploads uploads) {
+        return new MemberImages(images, files, uploads);
     }
 
     /** 예약 작업. 테스트에서는 스케줄러가 꺼져 있어도 빈은 있고 테스트가 메소드를 직접 부른다. */

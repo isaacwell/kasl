@@ -47,7 +47,7 @@ import org.jspecify.annotations.Nullable;
  *            근거를 계약으로 둔 사유(개발자와 점검자가 읽는 글). 동의면 {@code null}
  * @param alternativeContactKey
  *            동의하지 않는 방문자에게 안내할 다른 연락 방법(전화, 이메일)의 메시지 키. 개인정보를 받고 근거가 동의면 꼭 있어야 한다. 국외 이전은 운영 중에 처리방침으로 정해지므로 이전이 없는
- *            사이트도 적어 둔다
+ *            사이트도 적어 둔다. 관리자가 저장한 연락처로 안내하는 폼은 {@link #SETTINGS_CONTACT}다
  * @param preContract
  *            "계약 체결 과정"의 폼인지(상담·견적 등). 계약이 맺어지지 않으면 관리자가 바로 지운다. 처리하지 않은 제출도 보유 기간이 지나면 파기하고, 보유 기간이 권장 값
  *            {@link #PRE_CONTRACT_RETENTION_RECOMMENDED}(30일)보다 길면 시작 로그와 점검 알림으로 경고한다
@@ -84,6 +84,11 @@ public record PublicForm(String key, String labelKey, List<FormField> fields, St
 
     /** 접수 목록에 보일 항목({@link FormField#asListColumn()})의 최대 수. 목록은 접수를 가려 고르는 데 필요한 항목만 싣는다. */
     public static final int MAX_LIST_COLUMNS = 2;
+
+    /**
+     * 관리자가 저장한 연락처로 안내한다는 뜻의 메시지 키({@link Builder#alternativeContactFromSettings()}). 이 키의 문구는 저장한 연락처가 없을 때의 안내다.
+     */
+    public static final String SETTINGS_CONTACT = "kasl.forms.alternative.settings";
 
     private static final Pattern KEY = Pattern.compile("[a-z][a-z0-9-]{0,39}");
 
@@ -295,9 +300,21 @@ public record PublicForm(String key, String labelKey, List<FormField> fields, St
             return this;
         }
 
-        /** 동의하지 않는 방문자에게 안내할 다른 연락 방법의 메시지 키. */
+        /** 동의하지 않는 방문자에게 안내할 다른 연락 방법의 메시지 키. 관리자가 저장한 연락처를 쓰려면 {@link #alternativeContactFromSettings()}. */
         public Builder alternativeContact(String messageKey) {
             this.alternativeContactKey = messageKey;
+            return this;
+        }
+
+        /**
+         * 동의하지 않는 방문자에게 관리자가 사이트에 저장한 연락처를 안내한다. 같은 연락처를 문구 파일에 다시 작성하지 않고, 관리자가 변경하면 폼의 안내도 바로 변경된다.
+         *
+         * <p>
+         * 판매하는 사이트는 사업자 정보의 전화번호와 이메일이다. 판매하지 않거나 사업자 정보를 아직 입력하지 않았으면 처리방침에 적는 개인정보 보호책임자의 전화번호와 이메일이다. 둘 다 없으면 처리방침에
+         * 기재된 연락처를 이용하라고 안내한다.
+         */
+        public Builder alternativeContactFromSettings() {
+            this.alternativeContactKey = SETTINGS_CONTACT;
             return this;
         }
 

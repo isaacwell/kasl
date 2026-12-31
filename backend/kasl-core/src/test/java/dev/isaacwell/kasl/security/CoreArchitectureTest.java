@@ -75,6 +75,17 @@ class CoreArchitectureTest {
         }
 
         @Test
+        @DisplayName("코어의 잠금을 붙인 예약 작업은 기본형을 반환하지 않는다")
+        void production_lockedJobs_doNotReturnPrimitives() {
+            // Given
+            JavaClasses classes = importProduction();
+
+            // When, Then
+            KaslArchitectureRules.lockedJobsDoNotReturnPrimitives(ROOT)
+                    .check(classes);
+        }
+
+        @Test
         @DisplayName("코어의 공개 타입은 internal 패키지의 타입을 메서드와 필드로 드러내지 않는다")
         void production_publicTypes_doNotExposeInternals() {
             // Given

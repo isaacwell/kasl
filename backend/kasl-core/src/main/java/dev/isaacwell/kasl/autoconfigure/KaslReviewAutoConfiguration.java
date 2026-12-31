@@ -18,6 +18,7 @@ import dev.isaacwell.kasl.audit.AuditLogQuery;
 import dev.isaacwell.kasl.audit.internal.AuditCheckSummary;
 import dev.isaacwell.kasl.audit.internal.AuditCheckSupport;
 import dev.isaacwell.kasl.i18n.TypeNames;
+import dev.isaacwell.kasl.compliance.BusinessDays;
 import dev.isaacwell.kasl.review.WorkCalendar;
 import dev.isaacwell.kasl.review.internal.AuditCheckController;
 import dev.isaacwell.kasl.review.internal.AuditCheckRepository;
@@ -236,6 +237,12 @@ public class KaslReviewAutoConfiguration {
     WorkCalendar workCalendar(WorkHours workHours, SiteHolidayRepository repository, AuditLog auditLog,
             MessageSource messages, Clock clock) {
         return new WorkCalendar(workHours, repository, auditLog, messages, clock);
+    }
+
+    /** 사이트의 코드가 쓰는 영업일 계산. 최고관리자가 등록한 임시공휴일과 선거일을 반영한다. */
+    @Bean
+    BusinessDays businessDays(WorkCalendar calendar) {
+        return new BusinessDays(calendar::declaredPublicHolidays);
     }
 
     @Bean

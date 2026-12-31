@@ -21,13 +21,14 @@ public final class SeparatedTradeRecordHolds {
     private SeparatedTradeRecordHolds() {
     }
 
-    /** 이름, 전자우편주소, 전화번호, 거래 번호로 찾는 종류. */
+    /** 이름, 전자우편주소, 전화번호, 거래 번호로 찾는 종류. 이름을 받지 않은 기록은 연락처로, 연락처도 없으면 거래 번호로 알아본다. */
     public static RetentionHoldType type(JdbcClient jdbcClient, TradeRecordRepository repository) {
         return RetentionHoldType.of(TradeRecords.HOLD_TYPE, "kasl.retention.type." + TradeRecords.HOLD_TYPE,
                 HoldTargetReauth.REQUIRED,
                 RetentionHoldTargetSearch.sql(jdbcClient,
                         """
-                                SELECT id, name AS label, completed_at AS date, reference AS detail
+                                SELECT id, COALESCE(NULLIF(name, ''), email, phone, reference) AS label, completed_at AS date,
+                                       CASE WHEN COALESCE(NULLIF(name, ''), email, phone) IS NOT NULL THEN reference END AS detail
                                   FROM kasl_retained.trade_record
                                  WHERE name ILIKE :pattern ESCAPE '\\' OR email ILIKE :pattern ESCAPE '\\'
                                     OR phone ILIKE :pattern ESCAPE '\\' OR reference ILIKE :pattern ESCAPE '\\'

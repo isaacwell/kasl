@@ -248,7 +248,7 @@ function BarPage() {
           stage.submitted += 100;
         }}
       >
-        <SaveBar saving={false} cancelTo="/notices" canSave={false} />
+        <SaveBar saving={false} cancelTo="/notices/3" back="detail" canSave={false} />
       </form>
     </>
   );
@@ -879,6 +879,16 @@ describe('저장 줄', () => {
     fireEvent.click(form.getByRole('button', { name: '저장' }));
 
     expect(stage.submitted).toBe(0);
+  });
+
+  it('상세 화면으로 돌아가는 폼은 `back="detail"`로 "상세 화면으로"를 보인다', async () => {
+    mount('/bar');
+    await heading('저장 줄');
+    const form = within(screen.getByRole('form', { name: '권한 없음' }));
+
+    expect(form.getByRole('link', { name: '상세 화면으로' }).getAttribute('href')).toBe(
+      `${BASE}/notices/3`,
+    );
   });
 });
 

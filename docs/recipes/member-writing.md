@@ -98,46 +98,55 @@ body.current?.saved();
 
 ## 본문 밖의 이미지
 
-대표 이미지나 사진첩의 사진처럼 본문 편집기 밖에서 붙이는 이미지에도 대체 텍스트를 저장합니다. 서버는 `MemberImages`, 화면은 `MemberImageDescriptionField`가 담당하고, 규칙은 본문의 이미지와 같습니다. 이미지마다 대체 텍스트를 입력하거나 장식용을 선택해야 하고, "설명 요청"은 없습니다. 설명은 글, 자리, 파일의 연결마다 저장합니다.
+대표 이미지나 사진첩의 사진처럼 본문 밖에 두는 이미지는 화면의 `MemberImageField`로 받고 서버의 `MemberImages`로 저장합니다. 입력란은 관리자 화면의 이미지 입력란과 같은 부품이고, 파일 선택과 끌어 놓기, 형식·크기 검사, 미리보기, 이미지 설명을 함께 처리합니다. 규칙은 본문의 이미지와 같습니다. 이미지마다 대체 텍스트를 입력하거나 장식용을 선택해야 하고, "설명 요청"은 없습니다. 설명은 글, 자리, 파일의 연결마다 저장합니다.
+
+```tsx
+const cover = useRef<MemberImageFieldHandle>(null);
+
+<MemberImageField
+  label={t('site.club-post.field.cover')}
+  slot="card"
+  initialValue={post?.cover}
+  handleRef={cover}
+  error={coverError}
+  onChange={() => setChanged(true)}
+/>;
+
+// 저장할 때
+const read = cover.current?.read();
+if (read === null || read === undefined) return; // 입력란이 이유를 보이고 초점을 옮겼습니다
+await api.put(url, { title, cover: read.image });
+```
+
+- `slot`은 회원에게 허용한 이미지 슬롯(`kasl.member.upload.slots`)이어야 합니다. 허용하지 않은 슬롯이면 업로드할 수 없다고 표시하고 브라우저 콘솔에 설정 이름을 알립니다.
+- `read()`는 이미지가 없으면 `{ image: null }`을 돌려줍니다. 업로드가 끝나지 않았거나, 이미지 설명을 정하지 않았거나, `required`인데 이미지가 없으면 `null`입니다. `check()`는 이유만 표시하고 초점을 옮기지 않습니다.
+- 회원 업로드를 비활성화한 사이트에서는 업로드할 수 없다고 표시하고, 이미 붙어 있던 이미지는 그대로 저장합니다.
+
+- 단체의 용량으로 집계하려면 `scope`를 지정합니다([단체의 용량으로 집계하기](#단체의-용량으로-집계하기)).
+- 이미지가 여러 장이면 이미지마다 이 부품을 하나씩 두고 `label`을 서로 다르게 정합니다(예: "사진 2"). 저장할 때 값이 있는 이미지만 순서대로 모아 보냅니다.
+
+서버는 요청의 값을 `@Valid @Nullable ImageDescriptionRequest cover`로 받습니다. 여러 장이면 `@Size(max = 20) List<@Valid @NotNull ImageDescriptionRequest> photos`로 받습니다.
 
 ```java
-// 요청: @Size(max = 20) List<@Valid @NotNull ImageDescriptionRequest> photos
-
 // 컨트롤러: 본문이 없는 기능이면 쓰기 횟수를 직접 센다(MemberBodies.save를 호출하는 기능은 본문에서 이미 센다)
 bodies.countWrite(member);
 
 // 글을 저장하는 트랜잭션 안에서, 이 회원이 이 글을 수정해도 되는지 확인한 뒤
-images.save(member, owner, "photo", "photos", request.photos());
+ImageDescriptionRequest cover = request.cover();
+images.save(member, owner, "cover", "cover", cover == null ? List.of() : List.of(cover));
 ```
 
 | 필요한 것 | 호출 |
 | --- | --- |
-| 글을 읽는 화면의 응답 | `storedFiles.publicImages(owner, "photo")`. 대체 텍스트와 크기별 주소가 든 `PublicImage`이고, 화면은 `ResponsiveImage`로 표시합니다 |
+| 누구나 열람하는 글의 응답 | `storedFiles.publicImages(owner, "cover")`. 대체 텍스트와 크기별 주소가 있는 `PublicImage`이고, 화면은 `ResponsiveImage`로 표시합니다. 목록은 글마다 호출하지 않고 `storedFiles.publicImages(글들의 owner, "cover")`로 한 번에 읽습니다 |
+| 회원만 열람하는 글의 응답 | 접근 권한을 확인한 뒤 `storedFiles.signedImages(owner, "cover")`. 서명된 임시 주소로 내보냅니다 |
 | 사진마다 기능의 행(촬영일, 순서 등)이 따로 있을 때 | `storedFiles.publicImagesByFile(owner, "photo")`. 파일 id로 찾습니다 |
-| 글쓴이의 수정 화면 | `images.forEdit(owner, "photo")`. 그 글을 수정할 수 있는 회원에게만 내보냅니다 |
+| 글쓴이의 수정 화면 | `images.forEdit(owner, "cover")`. 항목을 `MemberImageField`의 `initialValue`로 넘깁니다. 그 글을 수정할 수 있는 회원에게만 내보냅니다 |
 
 - `save`는 그 자리의 이미지를 목록과 같게 맞춥니다. 목록에 없는 이미지는 연결이 끊기고, 빈 목록이면 모두 끊깁니다.
-- 새로 붙이는 이미지는 저장하는 회원이 올린 것만 받습니다. 이미 붙어 있던 이미지는 다른 회원이 올린 것이어도 유지합니다.
+- 새로 붙이는 이미지는 저장하는 회원이 올린 것만 받습니다. 이미 붙어 있던 이미지는 다른 회원이 올린 것이어도 유지합니다. 다른 회원이 올린 이미지의 미리보기는 입력란에 표시되지 않습니다.
 - `StoredFiles.link`로만 연결해 온 글에는 설명이 없습니다. 이미지는 그대로 표시되고, 글쓴이가 글을 수정할 때 설명을 입력해야 저장됩니다.
-
-```tsx
-const description = useRef<MemberImageDescriptionHandle>(null);
-
-<MemberImageDescriptionField
-  key={fileId}
-  fileId={fileId}
-  label={t('site.album.photo.description')}
-  initialValue={saved}
-  handleRef={description}
-/>;
-
-// 저장할 때
-const image = description.current?.read();
-if (image === null || image === undefined) return; // 입력란이 이유를 표시하고 초점을 옮겼습니다
-await api.post(url, { photos: [image] });
-```
-
-이미지가 여러 장이면 이미지마다 이 부품을 하나씩 두고 `label`을 서로 다르게 정합니다(예: "사진 2 설명").
+- 이미지의 대체 텍스트와 이미지 내용도 회원이 작성한 글이므로 개인정보 노출 검사(`Exposures`)에 넘기는 값에 포함합니다.
 
 ## 문서 첨부
 

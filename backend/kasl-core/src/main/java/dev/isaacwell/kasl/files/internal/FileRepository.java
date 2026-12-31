@@ -501,6 +501,27 @@ public class FileRepository {
                 .list();
     }
 
+    /** 여러 글의 한 자리에 연결된 파일(글마다 순서대로). */
+    public List<FileLink> links(Collection<Owner> owners, String role) {
+        if (owners.isEmpty()) {
+            return List.of();
+        }
+        return jdbcClient.sql("SELECT " + FILE_COLUMNS + """
+                     , l.owner_type, l.owner_id, l.role, l.sort_order, l.focal_x, l.focal_y, l.alt_state, l.alt_text,
+                       l.long_description, l.owner_visibility
+                  FROM kasl.file_link l
+                  JOIN kasl.file f ON f.id = l.file_id
+                 WHERE (l.owner_type, l.owner_id) IN (:owners) AND l.role = :role
+                 ORDER BY l.owner_type, l.owner_id, l.sort_order, l.id
+                """)
+                .param("owners", owners.stream()
+                        .map(owner -> new Object[]{owner.type(), owner.id()})
+                        .toList())
+                .param("role", role)
+                .query(FileRepository::mapLink)
+                .list();
+    }
+
     /** 파일을 쓰는 연결 전부. */
     public List<FileLink> linksOf(long fileDbId) {
         return jdbcClient.sql("SELECT " + FILE_COLUMNS + """

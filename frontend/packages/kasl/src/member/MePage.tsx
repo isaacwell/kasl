@@ -7,7 +7,6 @@ import {
   useSiteMemberSections,
 } from '../site/context.tsx';
 import { TERMS_PATH, termsVersionPath } from '../site/Terms.tsx';
-import { useNavigateWithNotice } from '../site/navigation-notice.tsx';
 import {
   type ComponentType,
   type ReactNode,
@@ -26,7 +25,6 @@ import { focusByCode, useFocusAfterRender, useRemovedRowFocus } from '../headles
 import { announce } from '../headless/a11y/live-region.tsx';
 import { type FormState, useForm } from '../headless/form.ts';
 import { UnsavedInputsProvider, useReportUnsaved, useUnsavedInputs } from '../headless/unsaved.tsx';
-import { useAskToLeave } from '../site/LeaveDialog.tsx';
 import { useLeaveConfirm } from '../site/leave-confirm.ts';
 import { WebAuthnError } from '../site/webauthn.ts';
 import { Tabs } from '../headless/Tabs.tsx';
@@ -57,6 +55,7 @@ import {
 } from './extras.tsx';
 import { GuardianConsentStep } from './guardian-step.tsx';
 import { InquirySection } from './inquiries.tsx';
+import { useLeaveSignedOut, useMemberLogout } from './logout.ts';
 import { setMemberHint, useMember } from './MemberSession.tsx';
 import { SiteSection } from './site-section.tsx';
 import { TermsReagreePanel } from './TermsReagree.tsx';
@@ -1193,7 +1192,6 @@ export function MePage(context: PageContext) {
   const t = useMemberT();
   const to = useLocalePath();
   const locale = useLocale();
-  const navigateWithNotice = useNavigateWithNotice();
   const queryClient = useQueryClient();
   const member = useMember(api, true);
   const signupOptions = useQuery({
@@ -1234,13 +1232,14 @@ export function MePage(context: PageContext) {
   }
   // 탭마다 폼이 여럿이다: 저장하지 않은 입력을 모아 떠나기 전에 한 번 묻는다. 탭을 옮길 때는 입력이 남으므로 묻지 않는다
   const unsaved = useUnsavedInputs();
-  const leaveMessage = t('kasl.member.me.leaveConfirm');
-  const askToLeave = useAskToLeave();
-  const { allowNext } = useLeaveConfirm(unsaved.any, leaveMessage, {
+  useLeaveConfirm(unsaved.any, t('kasl.member.me.leaveConfirm'), {
     // 세션이 끝나 로그인하러 갈 때는 묻지 않는다: 남아 있어도 저장할 수 없다
     keptAfterSession: true,
   });
   // 처음 연 탭의 첫 응답이 모두 올 때까지 감춘다
+  const afterLogout = options.afterLogout ?? '/';
+  const signOut = useMemberLogout({ api, afterLogout });
+  const leaveSignedOut = useLeaveSignedOut();
   const sectionsLoaded = useMemberSectionsLoaded();
   const siteSections = useSiteMemberSections();
   const settled = useFirstLoadsSettled(
@@ -1300,13 +1299,9 @@ export function MePage(context: PageContext) {
     },
     status: statusOf(place),
   });
-  // 로그아웃·탈퇴·이메일 변경: 결과는 옮겨 간 화면의 안내 자리에 보이고 낭독기로도 읽힌다
-  const leave = (message: string, path = options.afterLogout ?? '/') => {
-    // 세션이 이미 끝났다: 남은 입력은 저장할 수 없으므로 묻지 않는다
-    allowNext();
-    setMemberHint(false);
-    queryClient.setQueryData(apiKey(MEMBER_ME_URL), meCacheEntry(null));
-    void navigateWithNotice(to(path), message);
+  // 탈퇴·이메일 변경: 결과는 옮겨 간 화면의 안내 자리에 보이고 낭독기로도 읽힌다
+  const leave = (message: string, path = afterLogout) => {
+    leaveSignedOut(message, path);
   };
   // 지금 비밀번호를 받는 구역에는 지켜보는 API를 준다
   const guarded = { ...context, api: watched };
@@ -1561,20 +1556,13 @@ export function MePage(context: PageContext) {
           <button
             type="button"
             className={classNames.secondaryButton}
-            onClick={() => {
-              // 로그아웃한 뒤에는 돌이킬 수 없으므로 보내기 전에 묻는다
-              const logout = () => {
-                api.logout().then(() => {
-                  leave(t('kasl.member.me.logout.done'));
-                }, setError);
-              };
-              if (unsaved.any) askToLeave({ message: leaveMessage, onLeave: logout });
-              else logout();
-            }}
+            aria-disabled={signOut.busy ? true : undefined}
+            onClick={signOut.logout}
           >
             {t('kasl.member.me.logout.action')}
           </button>
         </p>
+        <FailureAlert error={signOut.error} classNames={classNames} />
         <FailureAlert error={error} classNames={classNames} />
         <UnsavedInputsProvider inputs={unsaved}>
           <Tabs

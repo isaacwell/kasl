@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
  * @param separatedAt
  *            분리한 때
  * @param name
- *            구매자의 이름
+ *            구매자의 이름. 받지 않았으면 {@code null}
  * @param email
  *            전자우편주소
  * @param phone
@@ -38,7 +38,7 @@ import org.jspecify.annotations.Nullable;
  *            거래의 내용
  */
 public record StoredTradeRecord(long id, String sourceKey, long sourceId, Set<TradeRecordKind> kinds,
-        String reference, Instant completedAt, LocalDate expiresOn, Instant separatedAt, String name,
+        String reference, Instant completedAt, LocalDate expiresOn, Instant separatedAt, @Nullable String name,
         @Nullable String email, @Nullable String phone, @Nullable String address, List<RetainedField> fields) {
 
     /**

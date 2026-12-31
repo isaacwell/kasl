@@ -119,6 +119,18 @@ class ReplayRunnerTest {
                 clock);
     }
 
+    private void insertNote() {
+        jdbcClient.sql(
+                "INSERT INTO site.test_note (created_at, updated_at, version, title) VALUES (now(), now(), 0, 'x')")
+                .update();
+    }
+
+    private long noteCount() {
+        return jdbcClient.sql("SELECT count(*) FROM site.test_note")
+                .query(Long.class)
+                .single();
+    }
+
     private static ReplayOptions createOptions(Instant since, boolean dryRun, String... excludes) {
         return new ReplayOptions(since, dryRun, Set.of(excludes));
     }
@@ -350,6 +362,67 @@ class ReplayRunnerTest {
             assertThat(report.outcomes()).extracting(Outcome::status, Outcome::note)
                     .containsExactly(tuple(ReplayStatus.SKIPPED, "이미 숨김"));
             assertThat(report.clean()).isTrue();
+        }
+
+        @Test
+        @DisplayName("건너뛴 처리기의 안쪽 트랜잭션이 되돌리기로 표시했으면 그 기록만 되돌리고 건너뛴 것으로 보고한다")
+        void run_skippedAfterInnerRollback_reportsSkippedAndRollsBack() {
+            // Given
+            ReplayLog log = createLog("app-blue");
+            write(log, "note.hide", "1");
+            ReplayRunner runner = createTrackingRunner(createHandler("note.hide", record -> {
+                new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+                    insertNote();
+                    status.setRollbackOnly();
+                });
+                return ReplayResult.skipped("없는 글");
+            }));
+
+            // When
+            ReplayReport report = runner.run(createOptions(EPOCH, false));
+
+            // Then
+            assertThat(List.of(report.outcomes()
+                    .getFirst()
+                    .status(), noteCount(), report.clean(), new ReplayRuns(jdbcClient).lastCompletedAt() != null))
+                    .containsExactly(ReplayStatus.SKIPPED, 0L, true, true);
+        }
+
+        @Test
+        @DisplayName("안쪽 트랜잭션이 되돌리기로 표시했는데 처리기가 적용했다고 답하면 실패로 보고한다")
+        void run_appliedAfterInnerRollback_reportsFailed() {
+            // Given
+            ReplayLog log = createLog("app-blue");
+            write(log, "note.hide", "1");
+            ReplayRunner runner = createRunner(createHandler("note.hide", record -> {
+                new TransactionTemplate(transactionManager).executeWithoutResult(status -> status.setRollbackOnly());
+                return ReplayResult.applied();
+            }));
+
+            // When
+            ReplayReport report = runner.run(createOptions(EPOCH, false));
+
+            // Then
+            assertThat(report.outcomes()).extracting(Outcome::status)
+                    .containsExactly(ReplayStatus.FAILED);
+        }
+
+        @Test
+        @DisplayName("건너뛴 처리기가 규칙을 어기고 저장한 것이 있어도 되돌리기로 표시하지 않았으면 닫는 변경을 버리지 않는다")
+        void run_skippedAfterWrite_keepsWrite() {
+            // Given
+            ReplayLog log = createLog("app-blue");
+            write(log, "note.hide", "1");
+            ReplayRunner runner = createRunner(createHandler("note.hide", record -> {
+                insertNote();
+                return ReplayResult.skipped("이미 숨김");
+            }));
+
+            // When
+            runner.run(createOptions(EPOCH, false));
+
+            // Then
+            assertThat(noteCount()).isEqualTo(1L);
         }
 
         @Test

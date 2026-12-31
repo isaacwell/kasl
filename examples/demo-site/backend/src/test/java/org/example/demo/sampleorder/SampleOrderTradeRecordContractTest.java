@@ -7,6 +7,7 @@ import dev.isaacwell.kasl.sales.TradeRecordSource;
 import dev.isaacwell.kasl.test.AdminBrowser;
 import dev.isaacwell.kasl.test.AdminTestClient;
 import dev.isaacwell.kasl.test.CapturedMails;
+import dev.isaacwell.kasl.test.KaslContractCoverage;
 import dev.isaacwell.kasl.test.KaslIntegrationTest;
 import dev.isaacwell.kasl.test.KaslPostgres;
 import dev.isaacwell.kasl.test.LogLeakMarkers;
@@ -22,6 +23,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.ApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 주문 견본이 거래 기록의 계약을 지키는지 본다. 회원은 실제 API로 가입하고 탈퇴한다. 데모를 판매하는 사이트로 실행하는 설정이 맞는지도 함께 확인된다. */
@@ -41,7 +44,11 @@ class SampleOrderTradeRecordContractTest extends TradeRecordContractTest {
     private MutableClock clock;
 
     @Autowired
+    @Qualifier("sampleOrderTradeRecords")
     private TradeRecordSource sampleOrderTradeRecords;
+
+    @Autowired
+    private ApplicationContext context;
 
     /** 회원 번호 → 로그인한 브라우저. */
     private final Map<Long, AdminBrowser> members = new HashMap<>();
@@ -141,6 +148,16 @@ class SampleOrderTradeRecordContractTest extends TradeRecordContractTest {
 
         // Then
         assertThat(List.of(early.size(), late.size())).containsExactly(0, 1);
+    }
+
+    @Test
+    @DisplayName("판매하는 사이트로 실행하면 두 거래 기록에 알맞은 계약 테스트가 있다: 표시·광고 기록은 구매자 정보가 없는 기록의 테스트로 충분하다")
+    void findProblems_sellingDemo_hasNoMissingTradeContract() {
+        // When
+        List<String> problems = KaslContractCoverage.findProblems(context);
+
+        // Then
+        assertThat(problems).noneMatch(problem -> problem.startsWith("거래 기록"));
     }
 
     private static JdbcClient superuser() {

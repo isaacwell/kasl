@@ -15,7 +15,7 @@
 2. `frontend/src/site.ts`의 `modules`에 그 모듈의 사이트 묶음을 추가합니다: `board()`(`@isaacwell/kasl/board/site`), `moderation()`(`@isaacwell/kasl/moderation/site`), `member()`(`@isaacwell/kasl/member/site`), `comment()`(`@isaacwell/kasl/comment/site`), `ai()`(`@isaacwell/kasl/ai/site`). 회원·댓글 모듈은 신고 모듈(`kasl-moderation`)을 데려오므로 빌드 파일에 작성하지 않아도 `moderation()`을 함께 추가합니다. 백엔드 의존성과 `modules`가 다르면 빌드의 `checkKaslModules`가 실패합니다.
 3. `application.yaml`에 그 모듈의 설정을 작성합니다. 비밀 값은 작성하지 않습니다. 회원·댓글·신고 모듈을 추가하면 `kasl.legal.request-documents-retention-months`와 `request-documents-retention-reason`(기관 요청의 연락처와 받은 서류를 보관하는 기간과 이유)도 있어야 합니다. 사이트를 만들 때 `later`로 답했으면 주석으로만 있으므로, 고객과 정해 값을 입력합니다. 없으면 앱이 시작하지 않고 테스트도 모두 실패합니다.
 4. `./kasl update dependency-locks backend`(`./gradlew backend:dependencies --write-locks`)로 잠금 파일(`backend/gradle.lockfile`)을 갱신해 함께 커밋합니다. `./gradlew build --write-locks`는 사용하지 않습니다([checks.md](checks.md) "검사 순서"). 잠금 파일을 갱신하기 전에는 `./kasl build`도 "not part of the dependency lock state"로 실패합니다.
-5. `./kasl build`가 `src/generated/site-api.ts`를 다시 만듭니다(모듈의 API가 명세에 추가됩니다). 변경된 파일을 함께 커밋합니다. 모듈의 공개 주소(게시판 `/boards/:slug`, `/boards/:slug/:id` 등)는 `kaslSuites`가 `modules`를 확인하고 추가하므로 `test/kasl.test.ts`에 작성하지 않습니다.
+5. `./kasl build`가 `src/generated/site-api.ts`를 다시 만듭니다(모듈의 API가 명세에 추가됩니다). 변경된 파일을 함께 커밋합니다. 모듈의 공개 주소(게시판 `/boards/:slug`, `/boards/:slug/:id` 등)도 이 파일에 함께 기록되고, KASL 기본 테스트가 프론트의 라우트와 비교합니다.
 6. 운영: 권장 인프라 사이트(`kaslInfra=recommended`)는 `deploy/site.conf`의 `MODULES`에 모듈 이름을 공백으로 나눠 작성합니다. 서버 도구가 여기 기재된 모듈의 비밀 값만 앱에 연결합니다. 사이트 기능의 비밀 값은 `SITE_SECRETS`에 작성합니다([external-services.md](external-services.md)). `./kasl ops check site-conf`가 `MODULES`를 백엔드 의존성과 비교해 다르면 실패합니다(생성기는 `MODULES`를 비워 두므로 모듈을 활성화할 때 함께 작성합니다). 자체 방식 사이트(`kaslInfra=none`)는 모듈의 비밀 값을 앱의 비밀 값 폴더에 둡니다([운영 환경 조건](../environment/README.md) "비밀 값").
 7. 스키마가 변경되므로 배포할 때 `migrate`가 모듈의 변경을 실행합니다(코어 → 선택 모듈 → 사이트 순서).
 
@@ -135,6 +135,27 @@ AdminMenuProvider bookingMenu(BookingProperties properties) {
 - 회원 화면(`/member/…`: 가입, 로그인, 메일의 링크로 여는 화면(재설정, 초대), 내 정보)은 `createMemberRoutes`가 내놓습니다. 가입과 이메일 변경은 메일의 링크가 아니라 같은 화면에 입력하는 6자리 인증 코드입니다: 확인 링크 화면(`/member/verify-email`, `/member/confirm-email`)은 없습니다. 가입 화면은 이메일 → 코드 → 정보의 세 단계이고 사이트가 따로 맞출 것은 없습니다. 내용이 코드에 있어 `prerender`입니다. 모양은 `member({ classNames })`로 넘깁니다(주지 않으면 KASL 기본 `memberClassNames`).
 - 기본 배치의 로그인·내 정보 링크(`member()`가 추가합니다)는 `useMemberHint()`로 구분합니다(첫 HTML에서는 언제나 "로그인"). 배치를 꺼내 직접 둘 때도 같은 훅을 사용하고, 링크 이름 같은 회원 문구는 `useMemberT()`(`@isaacwell/kasl/member`)로 읽습니다.
 - 머리글에서 "회원 가입"만 제외하려면 `member({ headerSignup: false })`로 지정합니다. 머리글에는 "로그인"만 남고, 방문자는 로그인 화면의 가입 링크로 갑니다. 가입을 받지 않으려면 이것이 아니라 `signup-mode`를 변경합니다.
+- 사이트의 화면에 가입 링크를 두려면 `SignupLink`(`@isaacwell/kasl/member`)를 사용합니다. 방문자의 가입을 받지 않는 사이트(`invite`, `closed`)에서는 표시하지 않습니다. 가입 방식은 서버가 첫 HTML에 기재하므로 API(`signup-options`)를 호출하지 않아도 되고, 미리 만든 HTML의 링크는 화면이 준비되기 전에도 숨깁니다. 글과 모양은 `<SignupLink className={buttonClass}>가입하고 시작하기</SignupLink>`처럼 지정하고, 지정하지 않은 글은 "회원 가입"입니다. 로그인한 회원에게 숨기려면 `useMemberHint()`와 함께 사용합니다.
+- 가입을 받지 않을 때 다른 링크를 표시하려면 `useSignupEntry()`로 구분합니다: `useSignupEntry() ? <SignupLink /> : <Link to={to('/contact')}>문의하기</Link>`. 화면이 준비되기 전에는 두 경우 모두 참이고, 가입 링크가 있던 자리는 비어 있습니다. 직접 만든 링크에 훅만 사용하면 준비 전에 링크가 잠깐 표시되므로, 그 링크에 `data-kasl-signup-entry=""`를 지정합니다.
+- 로그아웃 버튼을 내 정보 밖(머리글 등)에도 두려면 `useMemberLogout()`(`@isaacwell/kasl/member`)을 사용합니다. 내 정보의 [로그아웃]과 같은 과정입니다: 저장하지 않은 입력이 있으면(`useLeaveConfirm`을 사용하는 폼) 먼저 확인하고, 자동 보관한 작성 내용과 로그인 표시, 받아 둔 내 정보를 삭제한 뒤 `afterLogout`(기본 `/`)으로 이동하며 결과를 알립니다. `createMemberApi().logout()`만 호출하면 머리글이 로그인한 상태로 남습니다.
+
+  ```tsx
+  function LogoutButton() {
+    const t = useSiteT();
+    const loggedIn = useMemberHint();
+    const { logout, busy, error } = useMemberLogout();
+    if (!loggedIn) return null;
+    return (
+      <>
+        <button type="button" aria-disabled={busy ? true : undefined} onClick={logout}>
+          {t('site.header.logout')}
+        </button>
+        {error !== null && <p role="alert">{t('site.header.logout.failed')}</p>}
+      </>
+    );
+  }
+  ```
+
 - 내 정보(`/member/me`)는 탭 네 개입니다. 사이트 화면이나 메일에서 어느 탭으로 보내려면 `memberMeTabPath('profile' | 'records' | 'security' | 'withdraw')`(`@isaacwell/kasl/member`)로 주소를 만듭니다. 탭의 모양은 `member({ classNames })`의 `tabs`로 변경합니다.
 - 소셜 로그인에서 돌아오는 라우트(`/member/social/callback/:provider`)는 `member()`(`createMemberRoutes`)가 항상 내놓고, 백엔드의 회원 모듈이 그 주소의 첫 HTML을 담당합니다. 따로 활성화할 것이 없습니다: 백엔드에 `SocialLoginProvider` 빈을 등록한 사이트에서만 소셜 버튼과 계정 연결이 보이고, 등록하지 않은 제공자의 주소는 404입니다.
 - 사이트 기능이 로그인한 회원을 알아야 하면 컨트롤러 인자 `@CurrentMember MemberPrincipal`을 사용합니다. 회원 정보에 항목을 추가하려면 `MemberExtension` 빈(탈퇴 등으로 회원을 파기할 때 회원 모듈이 `delete`를 호출하고, 그 뒤에도 `find`가 값을 돌려주면 파기가 실패합니다. 항목의 이름과 필수·선택은 개인정보 처리방침의 초안에 자동으로 들어갑니다. 아래 설명을 참고합니다), 선택 수집 항목은 `MemberConsentItem` 빈입니다(`nameKey`는 상태 줄과 버튼에 사용하는 짧은 명사형 이름, `labelKey`는 가입 화면의 동의 문구, `dataKey`는 그 동의로 처리하는 개인정보 항목(예: "생년월일, 이메일 주소"). 이름과 항목은 개인정보 처리방침 초안의 행으로 자동으로 들어가고, `dataKey`가 없으면 앱이 시작하지 않습니다. 회원이 동의를 철회하면 그 동의로만 받은 정보는 사이트가 삭제합니다. "[선택]" 같은 표시는 화면이 붙이므로 문구에 작성하지 않습니다). 닉네임으로 사용할 수 없는 단어를 추가하려면 `ReservedNameSource` 빈을 등록하고, 닉네임을 받는 사이트 기능은 `ReservedNames`를 주입받아 같은 검사를 사용합니다. 이름 `sensitive-membership`은 예약돼 있습니다: 회원 사실이 민감정보인 사이트(`kasl.legal.sensitive-membership`이 예)이면 회원 모듈이 이 별도 동의를 스스로 추가하므로, 사이트가 같은 이름의 항목을 등록하면 앱이 시작하지 않습니다.
@@ -283,7 +304,8 @@ KASL에는 본인인증 업체의 구현이 없습니다. 사이트가 업체와
 
 - 비공개로 둔 채 `StoredFiles.signedImages`로 내보냅니다.
 - 회원이 작성하는 본문과 그 안의 이미지는 `MemberBodies`가 정화하고 그 회원이 업로드한 이미지인지 확인합니다([member-writing.md](member-writing.md)).
-- 본문 밖에 파일을 붙일 때는 `StoredFiles.link` 앞에서 `MemberUploads.requireLinkable(회원, 파일 id)`를 호출합니다.
+- 본문 밖의 이미지(대표 사진 등)는 화면의 `MemberImageField`로 받고 `MemberImages.save`로 저장합니다([member-writing.md](member-writing.md) "본문 밖의 이미지").
+- 그 밖의 파일을 붙일 때는 `StoredFiles.link` 앞에서 `MemberUploads.requireLinkable(회원, 파일 id)`를 호출합니다.
 - 글을 삭제할 때는 같은 트랜잭션에서 `StoredFiles.unlinkAll(글)`을 호출합니다. 호출하지 않으면 파일이 남아, 자동으로 작성하는 개인정보 처리방침의 "그 파일을 붙인 글이 모두 삭제되면 파기합니다"와 어긋납니다.
 
 #### 글쓴이의 이름

@@ -2,6 +2,7 @@ package dev.isaacwell.kasl.test;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +24,27 @@ public abstract class SiteArchitectureTest {
      */
     protected String sitePackage() {
         return getClass().getPackageName();
+    }
+
+    /**
+     * 모든 기능이 참조할 수 있는 공용 패키지. 사이트 최상위 패키지 바로 아래의 이름 하나이고 기본은 없음({@code null})이다.
+     *
+     * <p>
+     * 여러 기능이 함께 사용하는 클래스는 최상위 패키지에 직접 두면 된다. 클래스가 많아 패키지를 나누려면 이 클래스를 상속한 테스트를 사이트의 테스트 소스에 두고 이름을 반환한다. 그러면 Gradle
+     * 플러그인은 같은 테스트를 만들지 않는다.
+     *
+     * <pre>
+     * class SiteRulesTest extends SiteArchitectureTest {
+     *
+     *     &#64;Override
+     *     protected String sharedPackage() {
+     *         return "shared";
+     *     }
+     * }
+     * </pre>
+     */
+    protected @Nullable String sharedPackage() {
+        return null;
     }
 
     private JavaClasses importSite() {
@@ -151,7 +173,18 @@ public abstract class SiteArchitectureTest {
         JavaClasses classes = importSite();
 
         // When, Then
-        KaslArchitectureRules.featuresDoNotDependOnEachOther(sitePackage())
+        KaslArchitectureRules.featuresDoNotDependOnEachOther(sitePackage(), sharedPackage())
+                .check(classes);
+    }
+
+    @Test
+    @DisplayName("잠금을 붙인 예약 작업은 기본형을 반환하지 않는다(반환하면 작업이 한 번도 실행되지 않는다)")
+    void siteScheduledJobs_locked_doNotReturnPrimitives() {
+        // Given
+        JavaClasses classes = importSite();
+
+        // When, Then
+        KaslArchitectureRules.lockedJobsDoNotReturnPrimitives(sitePackage())
                 .check(classes);
     }
 

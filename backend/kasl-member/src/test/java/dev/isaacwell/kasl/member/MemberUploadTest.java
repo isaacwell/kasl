@@ -281,6 +281,14 @@ class MemberUploadTest {
                     usage.get("slots")
                             .toString()))
                     .containsExactly("true", Long.toString(QUOTA), Long.toString(200L * 1024L), "[\"content\"]");
+            assertThat(usage.get("imageSlots")
+                    .get(0)
+                    .get("name")
+                    .asString()).isEqualTo("content");
+            assertThat(usage.get("imageSlots")
+                    .get(0)
+                    .get("storeWidth")
+                    .asInt()).isPositive();
         }
     }
 }

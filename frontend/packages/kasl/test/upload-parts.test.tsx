@@ -859,6 +859,30 @@ describe('FileDropzone', () => {
     expect(fileInput().multiple).toBe(true);
   });
 
+  it('문서 확장자를 받지 않으면 문서에만 해당하는 안내를 빼고, 형식·용량과 개인정보 안내는 남긴다', () => {
+    const helpText = () =>
+      document.getElementById(
+        screen.getByRole('button', { name: '파일 선택' }).getAttribute('aria-describedby') ?? '',
+      )?.textContent;
+    const field = (extensions: readonly string[]) => (
+      <FileDropzone
+        label="첨부 파일"
+        extensions={extensions}
+        upload={vi.fn<UploadDocument>()}
+        onUploaded={vi.fn()}
+      />
+    );
+    const { rerender } = render(field(['zip']));
+    expect(helpText()).toContain('업로드할 수 있는 형식: ZIP. 파일 하나에 20 MB까지.');
+    expect(helpText()).toContain('개인정보가 있어도');
+    expect(helpText()).not.toContain('본문에도 입력합니다');
+    expect(helpText()).not.toContain('문서 파일의 속성');
+
+    rerender(field(['zip', 'pdf']));
+    expect(helpText()).toContain('본문에도 입력합니다');
+    expect(helpText()).toContain('문서 파일의 속성');
+  });
+
   it('여러 개를 골라도 한 건씩 차례로 보내고, 올라간 것은 onUploaded로 넘긴다', async () => {
     const resolvers: (() => void)[] = [];
     const upload = vi.fn<UploadDocument>(

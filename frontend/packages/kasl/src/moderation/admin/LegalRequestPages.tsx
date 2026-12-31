@@ -1001,49 +1001,52 @@ export function LegalRequestCreatePage() {
       return;
     }
     setErrors({});
-    run(async () => {
-      try {
-        const body: LegalRequestCreate = {
-          basis,
-          measure,
-          requester: takedown ? null : trimmedOrNull(requester),
-          receivedOn,
-          dueOn: dueOn === '' ? null : dueOn,
-          documentNo: trimmedOrNull(documentNo),
-          detail: trimmedOrNull(detail),
-          work: trimmedOrNull(work),
-          comply: selected?.optional === true ? comply : null,
-          complyReason: selected?.optional === true ? trimmedOrNull(complyReason) : null,
-          notifyAuthor: notice === 'CHOOSE' ? notify : null,
-          notifyReason: notice === 'CHOOSE' ? trimmedOrNull(notifyReason) : null,
-          opinion: selected?.opinion === true && opinion !== '' ? opinion : null,
-          targets: ids.map((id) => ({ targetType, targetId: id })),
-          claimant: takedown
-            ? {
-                name: claimantName.trim(),
-                phone: trimmedOrNull(claimantPhone),
-                email: trimmedOrNull(claimantEmail),
-                address: trimmedOrNull(claimantAddress),
-              }
-            : null,
-        };
-        const created =
-          requestDocuments.length + attachments.length > 0
-            ? await api.createWithFiles(body, requestDocuments, attachments)
-            : await api.create(body);
-        guard.saved();
-        await queryClient.invalidateQueries({ queryKey: [LEGAL_REQUESTS_URL] });
-        await queryClient.invalidateQueries({ queryKey: [REPORTS_URL] });
-        const [first] = created.requests;
-        void navigate(first === undefined ? LEGAL_REQUESTS_PATH : legalRequestPath(first.id));
-        return created.requests.length > 1
-          ? t('kasl.legalRequests.new.doneSplit', { count: created.requests.length })
-          : t('kasl.legalRequests.new.done');
-      } catch (error) {
-        setErrors(serverErrors(error));
-        return null;
-      }
-    }, true);
+    run(
+      async () => {
+        try {
+          const body: LegalRequestCreate = {
+            basis,
+            measure,
+            requester: takedown ? null : trimmedOrNull(requester),
+            receivedOn,
+            dueOn: dueOn === '' ? null : dueOn,
+            documentNo: trimmedOrNull(documentNo),
+            detail: trimmedOrNull(detail),
+            work: trimmedOrNull(work),
+            comply: selected?.optional === true ? comply : null,
+            complyReason: selected?.optional === true ? trimmedOrNull(complyReason) : null,
+            notifyAuthor: notice === 'CHOOSE' ? notify : null,
+            notifyReason: notice === 'CHOOSE' ? trimmedOrNull(notifyReason) : null,
+            opinion: selected?.opinion === true && opinion !== '' ? opinion : null,
+            targets: ids.map((id) => ({ targetType, targetId: id })),
+            claimant: takedown
+              ? {
+                  name: claimantName.trim(),
+                  phone: trimmedOrNull(claimantPhone),
+                  email: trimmedOrNull(claimantEmail),
+                  address: trimmedOrNull(claimantAddress),
+                }
+              : null,
+          };
+          const created =
+            requestDocuments.length + attachments.length > 0
+              ? await api.createWithFiles(body, requestDocuments, attachments)
+              : await api.create(body);
+          guard.saved();
+          await queryClient.invalidateQueries({ queryKey: [LEGAL_REQUESTS_URL] });
+          await queryClient.invalidateQueries({ queryKey: [REPORTS_URL] });
+          const [first] = created.requests;
+          void navigate(first === undefined ? LEGAL_REQUESTS_PATH : legalRequestPath(first.id));
+          return created.requests.length > 1
+            ? t('kasl.legalRequests.new.doneSplit', { count: created.requests.length })
+            : t('kasl.legalRequests.new.done');
+        } catch (error) {
+          setErrors(serverErrors(error));
+          return null;
+        }
+      },
+      { keepOnNavigate: true },
+    );
   };
 
   return (

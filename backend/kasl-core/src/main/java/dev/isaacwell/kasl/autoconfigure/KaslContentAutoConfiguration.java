@@ -27,6 +27,8 @@ import dev.isaacwell.kasl.publishing.ContentPurgeGuard;
 import dev.isaacwell.kasl.publishing.ContentPurges;
 import dev.isaacwell.kasl.publishing.ContentType;
 import dev.isaacwell.kasl.publishing.ContentTypes;
+import dev.isaacwell.kasl.publishing.InitialContent;
+import dev.isaacwell.kasl.publishing.internal.InitialContents;
 import dev.isaacwell.kasl.publishing.HeldPurgeHandler;
 import dev.isaacwell.kasl.publishing.PublicContentSearch;
 import dev.isaacwell.kasl.publishing.Publishing;
@@ -195,6 +197,19 @@ public class KaslContentAutoConfiguration {
     @Bean
     TaskDecorator kaslPublicExposureTaskDecorator() {
         return task -> PublicExposure.propagate(ReadOnlyDatabase.propagate(task));
+    }
+
+    /**
+     * 사이트가 선언한 처음 내용을 앱을 시작할 때 저장한다. 서버 명령은 자료를 만들지 않으므로 앱 모드에서만 등록한다.
+     */
+    @Bean
+    @ConditionalOnAppMode
+    @ConditionalOnBean(InitialContent.class)
+    InitialContents initialContents(ObjectProvider<InitialContent> contents, ContentTypes types, KaslLocales locales,
+            HtmlSanitizer sanitizer, AuditLog auditLog, JdbcClient jdbcClient,
+            PlatformTransactionManager transactionManager) {
+        return new InitialContents(contents.orderedStream()
+                .toList(), types, locales, sanitizer, auditLog, jdbcClient, transactionManager);
     }
 
     @Bean

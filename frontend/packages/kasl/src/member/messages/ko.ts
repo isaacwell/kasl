@@ -299,7 +299,6 @@ export const koMember = {
   'kasl.member.me.tab.security': '로그인과 보안',
   'kasl.member.me.tab.withdraw': '회원 탈퇴',
   'kasl.member.me.logout.action': '로그아웃',
-  'kasl.member.me.logout.done': '로그아웃했습니다.',
   'kasl.member.me.withdraw.title': '회원 탈퇴',
   'kasl.member.me.withdraw.help':
     '탈퇴하면 회원 정보가 바로 삭제되고 되돌릴 수 없습니다. 로그인해서 보낸 문의는 계정과의 연결만 끊기고, 양식의 보유 기간까지 보관된 뒤 파기됩니다.',
@@ -560,13 +559,16 @@ export const koMember = {
   'kasl.member.body.loadFailed.help':
     '인터넷 연결을 확인하고 [편집기 다시 불러오기]를 눌러 주세요. 계속되면 다른 입력란의 내용을 복사해 둔 뒤 이 화면을 새로 고쳐 주세요.',
   'kasl.member.body.reload': '편집기 다시 불러오기',
-  'kasl.member.imageDescription.loading': '이미지 설명 입력란을 불러오는 중입니다.',
-  'kasl.member.imageDescription.notReady':
-    '이미지 설명 입력란을 아직 불러오지 못했습니다. 입력란이 나타나면 설명을 입력하고 다시 저장해 주세요.',
-  'kasl.member.imageDescription.loadFailed': '이미지 설명 입력란을 불러오지 못했습니다.',
-  'kasl.member.imageDescription.loadFailed.help':
-    '인터넷 연결을 확인하고 [이미지 설명 다시 불러오기]를 눌러 주세요.',
-  'kasl.member.imageDescription.reload': '이미지 설명 다시 불러오기',
+  'kasl.member.image.loading': '이미지 입력란을 불러오는 중입니다.',
+  'kasl.member.image.notReady':
+    '이미지 입력란을 아직 불러오지 못했습니다. 입력란이 나타난 뒤 다시 저장해 주세요.',
+  'kasl.member.image.loadFailed': '이미지 입력란을 불러오지 못했습니다.',
+  'kasl.member.image.loadFailed.help':
+    '인터넷 연결을 확인하고 [이미지 입력란 다시 불러오기]를 눌러 주세요.',
+  'kasl.member.image.reload': '이미지 입력란 다시 불러오기',
+  'kasl.member.image.unavailable': '지금은 이 사이트에 이미지를 업로드할 수 없습니다.',
+  'kasl.member.image.required': '이미지를 선택해 업로드해 주세요.',
+  'kasl.member.image.busy': '이미지를 업로드하는 중입니다. 업로드가 끝난 뒤 다시 저장해 주세요.',
   'kasl.member.document.loading': '업로드할 수 있는 문서의 형식과 용량을 확인하는 중입니다.',
   'kasl.member.document.loadFailed': '업로드할 수 있는 문서의 형식과 용량을 확인하지 못했습니다.',
   'kasl.member.document.reload': '다시 확인하기',

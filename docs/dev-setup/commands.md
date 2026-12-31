@@ -56,7 +56,7 @@ KASL 저장소의 개발용 명령을 한 페이지에 모았습니다. 명령�
 | `./kasl-repo check leaks` | 공개하면 안 되는 내용을 찾습니다(gitleaks, 비밀 값·개인정보 형식, 내부 주소, 금지 단어). 설정은 `.gitleaks.toml`과 `scripts/public/` | 1분 안쪽 |
 | `./kasl-repo check code` | 정적 분석(semgrep과 규칙의 샘플, hadolint, 사이트 템플릿과 저장소(`.github/workflows/`) 워크플로의 actionlint·zizmor). 예외는 그 줄에 `nosemgrep: <규칙 id> -- <이유>` | 약 30초 |
 | `./kasl-repo check deploy` | 배포 파일과 서버 스크립트를 정적으로 검사합니다. 리눅스 검사 컨테이너(Ubuntu LTS) 안에서 실행됩니다. 서버에 설치하거나 실행하지 않습니다 | 약 4분 |
-| `./kasl-repo check schema-sql` | 스키마 변경 SQL을 검사합니다(이름·번호, squawk, 릴리스된 파일). 릴리스된 파일 목록은 `scripts/migrations-released.txt`, 제외 목록은 `scripts/squawk-baseline.txt` | 몇 초 |
+| `./kasl-repo check schema-sql` | 스키마 변경 SQL을 검사합니다(이름·번호, squawk, 릴리스된 파일, 릴리스하지 않은 KASL 모듈 파일의 첫 줄 표시). 점검 표시가 있는 새 파일이 있으면 이 버전의 업그레이드 안내에 점검 모드 배포 항목이 필요합니다. 릴리스된 파일 목록은 `scripts/migrations-released.txt`, 제외 목록은 `scripts/squawk-baseline.txt` | 몇 초 |
 | `./kasl-repo check public-api` | 사이트용 API 목록(`scripts/public-api/`: Java 타입과 멤버, 프론트 export, `kasl.*` 설정)을 직전 릴리스(`scripts/public-api-released.txt`)와 비교합니다. 깨지는 변경의 이름이 이 버전의 업그레이드 안내에 없으면 실패합니다. 빌드하지 않습니다([daily-work.md](daily-work.md#사이트용-api-목록-kasl-repo-check-public-api)) | 몇 초 |
 | `./kasl-repo check squashed-schema-sql` | 스키마 변경 파일을 `V1`로 합친 뒤, 합치기 전(`--compare-with <git 커밋>`, 기본 `HEAD`)과 지금의 DB 스키마가 같은지 `pg_dump`로 비교합니다(첫 릴리스 전에만 사용합니다). 덤프는 `build/check-schema-squash/` | — |
 | `./kasl-repo check dependency-locks` | 잠금 파일이 의존성과 맞는지 확인합니다(백엔드 뒤에 프론트) | 변경된 것이 없으면 몇 초, 다시 돌면 약 6분 |

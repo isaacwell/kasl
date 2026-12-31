@@ -162,12 +162,50 @@ class DeployTest {
         @DisplayName("SSH가 끊겼을 때의 안내는 다시 배포하기 전에 서버에서 결과를 보는 명령을 준다")
         void disconnected_guide_showsStatusBeforeRedeploy() {
             // When
-            List<String> lines = DeployCommand.disconnected(parse("prod", "localhost/demo:1.4.0"), createServer(true));
+            List<String> lines = DeployCommand.disconnected(parse("prod", "localhost/demo:1.4.0"), createServer(true),
+                    false);
 
             // Then
             assertThat(lines).containsSubsequence("SSH 연결이 끊겼습니다. 서버는 시작한 배포를 끝까지 계속합니다.",
                     "       ssh kim@10.88.3.1", "       kasl-deploy status demo", "       maint off demo",
                     "     시작하지 못했거나 실패했으면 이 명령을 다시 실행합니다.");
+        }
+
+        @Test
+        @DisplayName("무중단 배포 중에 SSH가 끊겼으면 점검 모드를 비활성화하라고 안내하지 않는다")
+        void disconnected_zeroDowntime_doesNotMentionMaintenance() {
+            // When
+            List<String> lines = DeployCommand.disconnected(parse("prod", "localhost/demo:1.4.0"), createServer(true),
+                    true);
+
+            // Then
+            assertThat(lines).contains("       kasl-deploy status demo")
+                    .noneMatch(line -> line.contains("maint off"));
+        }
+
+        @Test
+        @DisplayName("무중단 배포의 서버면 요약에 방식을 표시하고, 규모가 large가 아니거나 방식을 변경한 첫 배포에 --maintenance가 없으면 멈춘다")
+        void verifyStrategy_blueGreen_rules() {
+            // Given
+            String large = "SETUP=present\nSETUP_SIZE=large\nCURRENT_IMAGE=localhost/demo:1.3.0\nDEPLOY_STRATEGY=blue-green\n";
+            ServerInfo running = ServerInfo.parse(large + "APP_LAYOUT=blue-green\nACTIVE_COLOR=blue\n");
+            ServerInfo changing = ServerInfo.parse(large + "APP_LAYOUT=single\n");
+            DeployArgs plain = parse("prod", "localhost/demo:1.4.0");
+            DeployArgs maintenance = parse("prod", "localhost/demo:1.4.0", "--maintenance");
+
+            // When, Then
+            plain.verifyStrategy(running);
+            maintenance.verifyStrategy(changing);
+            plain.verifyStrategy(ServerInfo.parse(large.replace("localhost/demo:1.3.0", "") + "APP_LAYOUT=single\n"));
+            assertThatThrownBy(() -> plain.verifyStrategy(changing)).hasMessageContaining("--maintenance로 다시 배포하세요");
+            assertThatThrownBy(() -> maintenance.verifyStrategy(ServerInfo.parse(large.replace("large", "standard"))))
+                    .hasMessageContaining("규모 large");
+            assertThat(plain.zeroDowntime(running)).isTrue();
+            assertThat(maintenance.zeroDowntime(running)).isFalse();
+            assertThat(plain.summary("i", createServer(true), "d", running, ""))
+                    .contains("  배포 방식            무중단(지금 요청을 받는 앱: blue). 확인이 통과하면 바로");
+            assertThat(maintenance.summary("i", createServer(true), "d", changing, ""))
+                    .contains("  배포 방식            점검 모드(배포 방식을 변경한 뒤 첫 배포: blue-green)");
         }
 
         @Test

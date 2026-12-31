@@ -45,6 +45,20 @@ public final class SiteConf {
     public static final Set<String> MODULES = Set.of("board", "moderation", "member", "comment", "ai");
     private static final Set<String> AI_KEYS = Set.of("admin", "visitor", "member");
 
+    /** 배포 방식의 이름. */
+    public static final String DEPLOY_STRATEGY_KEY = "DEPLOY_STRATEGY";
+
+    /** 무중단 배포({@code DEPLOY_STRATEGY=blue-green}). */
+    public static final String BLUE_GREEN = "blue-green";
+
+    /** 규모가 맞지 않는 서버에서 배포를 거부하는 문구(서버의 {@code common.sh}와 같다). */
+    public static final String BLUE_GREEN_NEEDS_LARGE = "DEPLOY_STRATEGY=blue-green은 메모리 8GB 이상(규모 large)의 서버에서만 사용할 수 있습니다."
+            + " 앱 둘을 함께 실행할 메모리가 필요합니다";
+
+    /** {@code DEPLOY_STRATEGY=blue-green}일 때 알리는 한 줄. */
+    public static final String BLUE_GREEN_NOTICE = BLUE_GREEN_NEEDS_LARGE
+            + ". 이 방식은 컨테이너 환경에서 검증했고 실제 서버에서는 확인하지 않았습니다: 운영 서버에 적용하기 전에 검증용 서버에서 확인하세요";
+
     /** 외부 PostgreSQL({@code DB_MODE=external})에서 DBA의 백업이 남는 최대 날수의 이름. 그 밖의 사이트는 적지 않는다. */
     public static final String DB_BACKUP_KEY = "DB_BACKUP_KEEP_DAYS";
 
@@ -52,9 +66,10 @@ public final class SiteConf {
      * {@code site.conf}에 둘 수 있는 이름(템플릿에 있는 것과, 외부 PostgreSQL일 때만 적는 {@link #DB_BACKUP_KEY}). 모르는 이름은 오타로 보고 거부한다(스위치를
      * 잘못 적으면 조용히 권장 인프라로 돈다).
      */
-    public static final Set<String> KEYS = Set.of("SITE", "SITE_DOMAIN", "MEDIA_DOMAIN", "DEPLOY_STRATEGY",
+    public static final Set<String> KEYS = Set.of("SITE", "SITE_DOMAIN", "MEDIA_DOMAIN", DEPLOY_STRATEGY_KEY,
             "PREVIOUS_MASTER_KEYS", "MODULES", "MEMBER_PREVIOUS_PEPPERS", "MEMBER_IDENTITY", "AI_PROVIDER", "AI_KEYS",
-            ApiCallerNames.KEY, ApiCallerNames.ROTATING_KEY, SiteSecrets.KEY, "BACKUP_STRATEGY", "DB_MODE",
+            ApiCallerNames.KEY, ApiCallerNames.ROTATING_KEY, SiteSecrets.KEY, SiteCacheVolumes.KEY,
+            ExtraHosts.KEY, "BACKUP_STRATEGY", "DB_MODE",
             "DB_DUMP", "DB_ROLE_PREFIX", DB_BACKUP_KEY,
             "EDGE", "EDGE_CLIENT_IP_HEADER", "PROXY", "MALWARE_SCAN", "BACKUP", "AUDIT_UPLOAD", "KR_IP",
             "UPLOAD_MAX_MIB", "OUTBOUND_EXTRA", "ACCESS_LOG_KEEP_DAYS");
@@ -252,7 +267,7 @@ public final class SiteConf {
         if (!get(values, "SITE_DOMAIN").isEmpty() && get(values, "SITE_DOMAIN").equals(get(values, "MEDIA_DOMAIN"))) {
             problems.add("MEDIA_DOMAIN은 SITE_DOMAIN과 다른 호스트여야 합니다");
         }
-        oneOf(values, "DEPLOY_STRATEGY", List.of("single"), "blue-green은 아직 구현하지 않았습니다", problems);
+        checkDeployStrategy(values, problems, notices);
         oneOf(values, "BACKUP_STRATEGY", List.of("daily"), "pitr은 아직 구현하지 않았습니다", problems);
         requireKeyLabels(values, "PREVIOUS_MASTER_KEYS", problems);
         for (String module : words(get(values, "MODULES"))) {
@@ -287,6 +302,7 @@ public final class SiteConf {
         if (siteSecrets != null) {
             problems.add(siteSecrets);
         }
+        checkExtensions(values, problems, notices);
         // 바깥 연결의 허용 목록에 더할 이름: 소문자 도메인만. 와일드카드·IP·포트·주소는 받지 않는다(서버의 kasl-render와 같은 규칙)
         List<String> extra = words(get(values, "OUTBOUND_EXTRA"));
         for (String name : extra) {
@@ -622,6 +638,45 @@ public final class SiteConf {
         }
     }
 
+    /** 배포 방식의 값과 조합(서버의 {@code common.sh}의 {@code kasl_deploy_settings}와 같은 규칙과 문구). 서버 규모는 서버의 값이라 여기서는 알리기만 한다. */
+    private static void checkDeployStrategy(Map<String, String> values, List<String> problems, List<String> notices) {
+        String strategy = get(values, DEPLOY_STRATEGY_KEY);
+        if (!strategy.equals("single") && !strategy.equals(BLUE_GREEN)) {
+            problems.add("DEPLOY_STRATEGY는 single 또는 blue-green이어야 합니다: " + shown(strategy));
+        } else if (strategy.equals(BLUE_GREEN)) {
+            if (external(values, Role.PROXY)) {
+                problems.add(
+                        "DEPLOY_STRATEGY=blue-green은 PROXY=recommended일 때만 사용할 수 있습니다(권장 인프라의 리버스 프록시가 두 앱 사이를 전환합니다)");
+            }
+            notices.add(BLUE_GREEN_NOTICE);
+        }
+    }
+
+    /** 사이트가 추가하는 쓰기 폴더와 호스트. 지정했으면 KASL이 보증하지 않는 것을 알린다. */
+    private static void checkExtensions(Map<String, String> values, List<String> problems, List<String> notices) {
+        String volumes = get(values, SiteCacheVolumes.KEY);
+        String volumeProblem = SiteCacheVolumes.problem(volumes);
+        if (volumeProblem != null) {
+            problems.add(volumeProblem);
+        } else if (!words(volumes).isEmpty()) {
+            notices.add(SiteCacheVolumes.NOTICE);
+        }
+        String hosts = get(values, ExtraHosts.KEY);
+        String hostProblem = ExtraHosts.problem(hosts, get(values, "SITE_DOMAIN"), get(values, "MEDIA_DOMAIN"),
+                getOr(values, Role.EDGE.key(), Role.RECOMMENDED), getOr(values, Role.PROXY.key(), Role.RECOMMENDED));
+        if (hostProblem != null) {
+            problems.add(hostProblem);
+        } else if (!words(hosts).isEmpty()) {
+            notices.add(ExtraHosts.NOTICE);
+        }
+    }
+
+    /** 소문자 도메인인지. */
+    static boolean isDomain(String value) {
+        return DOMAIN.matcher(value)
+                .matches();
+    }
+
     private static void checkDb(Map<String, String> values, List<String> problems) {
         String mode = getOr(values, "DB_MODE", "container");
         String dump = getOr(values, "DB_DUMP", "kasl");
@@ -720,7 +775,7 @@ public final class SiteConf {
         return value.isEmpty() ? fallback : value;
     }
 
-    private static List<String> words(String value) {
+    static List<String> words(String value) {
         return value.isBlank()
                 ? List.of()
                 : List.of(value.strip()

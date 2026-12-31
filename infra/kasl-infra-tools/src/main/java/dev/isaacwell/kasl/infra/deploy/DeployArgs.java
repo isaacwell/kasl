@@ -11,6 +11,7 @@ import dev.isaacwell.kasl.devtools.core.Exit;
 import dev.isaacwell.kasl.devtools.core.SemVer;
 import dev.isaacwell.kasl.infra.servers.ServerInfo;
 import dev.isaacwell.kasl.infra.servers.ServersConf;
+import dev.isaacwell.kasl.infra.site.SiteConf;
 import dev.isaacwell.kasl.newsite.text.GuideText;
 
 /**
@@ -111,6 +112,46 @@ record DeployArgs(String alias, String site, String image, boolean maintenance, 
         return concurrentStatementTimeout == null ? "" : "--concurrent-statement-timeout " + concurrentStatementTimeout;
     }
 
+    /** 이 배포를 점검 모드 없이 실행하는가. */
+    boolean zeroDowntime(ServerInfo info) {
+        return info.deployment()
+                .strategy()
+                .equals(SiteConf.BLUE_GREEN)
+                && !info.deployment()
+                        .changing()
+                && !maintenance && dbImage == null;
+    }
+
+    /**
+     * 서버가 거부할 배포 방식이면 이미지를 보내기 전에 멈춘다: 규모가 large가 아닌 서버의 무중단 배포와, 배포 방식을 변경한 뒤 첫 배포를 {@code --maintenance} 없이 실행하는 것.
+     */
+    void verifyStrategy(ServerInfo info) {
+        ServerInfo.Deployment deployment = info.deployment();
+        if (deployment.strategy()
+                .equals(SiteConf.BLUE_GREEN)
+                && !info.setupValue("SIZE")
+                        .equals("large")) {
+            throw die(SiteConf.BLUE_GREEN_NEEDS_LARGE);
+        }
+        if (deployment.changing() && !maintenance && !info.currentImage()
+                .isEmpty()) {
+            throw die("배포 방식을 변경한 뒤 첫 배포(DEPLOY_STRATEGY=" + deployment.strategy()
+                    + ")는 점검 모드로 실행합니다. 점검 시간을 공지한 뒤 --maintenance로 다시 배포하세요");
+        }
+    }
+
+    /** 요약의 배포 방식. 무중단 배포와 관계없는 서버면 null. */
+    private @Nullable String strategyText(ServerInfo info) {
+        ServerInfo.Deployment deployment = info.deployment();
+        if (deployment.equals(ServerInfo.Deployment.SINGLE)) {
+            return null;
+        }
+        if (zeroDowntime(info)) {
+            return "무중단(지금 요청을 받는 앱: " + deployment.activeColor() + "). 확인이 통과하면 바로 전환합니다";
+        }
+        return "점검 모드" + (deployment.changing() ? "(배포 방식을 변경한 뒤 첫 배포: " + deployment.strategy() + ")" : "");
+    }
+
     /**
      * 확인 전에 찍는 요약.
      *
@@ -133,6 +174,10 @@ record DeployArgs(String alias, String site, String image, boolean maintenance, 
                 .item("이번 이미지", image)
                 .item("이번 이미지의 id", imageId)
                 .item("DB 이미지", dbImage == null ? "그대로" : dbImage);
+        String strategy = strategyText(info);
+        if (strategy != null) {
+            guide.item("배포 방식", strategy);
+        }
         String options = String.join(" ", List.of(maintenanceOption(), timeoutOption())
                 .stream()
                 .filter(option -> !option.isEmpty())

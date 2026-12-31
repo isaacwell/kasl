@@ -221,7 +221,7 @@ final class RoleChecks {
         BoxPath caddyfile = work.resolve("out/caddy/Caddyfile.emergency");
         String site = confValue("SITE_DOMAIN");
         expectLines("비상 설정", caddyfile, "\tbind fd/4 {", "\tbind fd/3 {", "\tredir https://{host}{uri} 308",
-                "\t\t\theader_up CF-Connecting-IP {remote_host}", "\tlog_append visitor_ip {remote_host}",
+                "\t\theader_up CF-Connecting-IP {remote_host}", "\tlog_append visitor_ip {remote_host}",
                 "http://" + site + ", http://www." + site + ", http://" + confValue("MEDIA_DOMAIN") + " {");
         if (c.count(caddyfile, "^\\s*reverse_proxy ") != 1) {
             c.fail("비상용 Caddyfile에 reverse_proxy가 하나가 아닙니다(80번은 HTTPS로 넘기기만 합니다)");
@@ -474,14 +474,14 @@ final class RoleChecks {
         String media = confValue("MEDIA_DOMAIN");
         expectLines(out, caddyfile, site + ", www." + site + ", " + media + " {", "\tbind fd/4 {",
                 "\timport access_log {remote_host}",
-                "\t\t\theader_up " + DIRECT_CLIENT_IP_HEADER + " {remote_host}", "\t\t\theader_up -CF-Connecting-IP",
-                "\t\t\theader_up -X-Real-IP", "\t\t\theader_up -Forwarded",
+                "\t\theader_up " + DIRECT_CLIENT_IP_HEADER + " {remote_host}", "\t\theader_up -CF-Connecting-IP",
+                "\t\theader_up -X-Real-IP", "\t\theader_up -Forwarded",
                 "http://" + site + ", http://www." + site + ", http://" + media + " {", "\tbind fd/3 {",
                 "\tredir https://{host}{uri} 308");
         if (c.grep(caddyfile, "^\\s*(auto_https off|@untrusted_source|import access_log \\{header\\.)")) {
             c.fail("EDGE=direct인데 앞단이 자동 HTTPS를 끄거나, 출발지를 가리거나, 접속 로그의 방문자 IP를 헤더에서 읽습니다");
         }
-        // 80번 블록은 넘기기만 한다: 앱에 닿는 reverse_proxy는 443 블록의 하나뿐이다
+        // 80번 블록은 넘기기만 한다: 앱에 닿는 reverse_proxy는 443 블록이 사용하는 app_proxy의 하나뿐이다
         if (c.count(caddyfile, "^\\s*reverse_proxy ") != 1) {
             c.fail("EDGE=direct의 Caddyfile에 reverse_proxy가 하나가 아닙니다(80번은 HTTPS로 넘기기만 합니다)");
         }
@@ -508,11 +508,11 @@ final class RoleChecks {
         return "";
     }
 
-    /** Caddyfile의 공통 부분: 접속 로그부터 리스너 블록 앞까지((access_log)·(notice)·(body_limits)·(errors)·(maintenance)). */
+    /** Caddyfile의 공통 부분: 접속 로그부터 앱으로 넘기는 부분 앞까지((access_log)·(notice)·(body_limits)·(errors)·(maintenance)). */
     private String sharedSnippets(BoxPath caddyfile) {
         String text = c.read(caddyfile);
         int from = text.indexOf("(access_log) {");
-        int to = text.indexOf("# 터널 리스너");
+        int to = text.indexOf("# 앱으로 넘기는 부분");
         return from < 0 || to < from ? "" : text.substring(from, to);
     }
 

@@ -656,8 +656,19 @@ else
     else
         bad "서버 규모를 읽지 못했습니다: $( (kasl_read_size probe_size) 2>&1 | printable)"
     fi
+    # 앱 유닛의 상태와 방문자의 요청을 받는 유닛. 서비스 사용자의 폴더라 그 권한으로 읽는다. 읽지 못하면 앱 유닛 하나로 본다
+    read -r app_layout app_unit app_work < <(as_service env "KASL_CONF_ROOT=${conf_dir%/*}" bash -c 'source "$1"
+        work=idle
+        if kasl_work_running "$2"; then work=running; fi
+        printf "%s %s %s\n" "$(kasl_app_layout "$2")" "$(kasl_app_active_unit "$2")" "$work"' _ "$KASL_HOME/lib/common.sh" "$site" 2>/dev/null) || true
+    if [[ ! "${app_unit:-}" =~ ^$site-app(-blue|-green)?$ ]]; then
+        bad "앱 유닛의 상태를 읽지 못했습니다: $conf_dir/state"
+        app_layout=single
+        app_unit="$site-app"
+        app_work=idle
+    fi
     # DB 방식과 역할: 외부 PostgreSQL이면 DB 유닛, 자체 구성으로 바꾼 역할이면 그 유닛·타이머가 이 서버에 없다
-    units=(app:APP_MEMORY imaging:IMAGING_MEMORY outbound:OUTBOUND_MEMORY)
+    units=("${app_unit#"$site-"}:APP_MEMORY" imaging:IMAGING_MEMORY outbound:OUTBOUND_MEMORY)
     [[ "${db[PROXY]}" == recommended ]] && units+=(caddy:CADDY_MEMORY)
     [[ "${db[PROXY]}" == external ]] && units+=(gate:CADDY_MEMORY)
     [[ "${db[EDGE]}" == recommended ]] && units+=(tunnel:TUNNEL_MEMORY)
@@ -677,6 +688,36 @@ else
             bad "$unit: 메모리 상한이 없습니다"
         fi
     done
+    if [[ -r "$site_conf_file" ]]; then
+        strategy="$( (KASL_CONF_ROOT="$conf_copy" kasl_deploy_strategy "$site") 2>/dev/null | printable)"
+        [[ -z "$strategy" || "$strategy" == "$app_layout" ]] ||
+            warn "site.conf의 배포 방식($strategy)과 앱 유닛의 상태($app_layout)가 다릅니다. 점검 시간에 --maintenance로 배포하면 변경됩니다"
+    fi
+    if [[ "$app_layout" == blue-green ]]; then
+        color="${app_unit##*-}"
+        idle_unit="$site-app-$(kasl_slot_other "$color")"
+        printf '       무중단 배포: %s 앱이 방문자의 요청을 받습니다\n' "$color"
+        for unit in "$app_unit" "$idle_unit"; do
+            as_service test -r "$service_home/.config/containers/systemd/$unit.container" ||
+                bad "$unit: 유닛 파일이 없습니다. kasl-render $site 를 실행하세요"
+        done
+        idle_state="$(as_service systemctl --user is-active "$idle_unit.service" 2>/dev/null || true)"
+        case "$idle_state" in
+            active | activating | reloading | deactivating)
+                if [[ "$app_work" == running ]]; then
+                    printf '       배포나 복구가 실행 중입니다: %s 앱도 실행 중입니다\n' "$(kasl_slot_other "$color")"
+                else
+                    bad "$idle_unit.service: 배포 중이 아닌데 실행 중입니다(방문자의 요청을 받지 않고 메모리만 사용합니다). kasl-deploy converge $site 를 실행하세요"
+                fi
+                ;;
+            *) ok "$idle_unit.service: 중지됨(다음 배포에서 사용합니다)" ;;
+        esac
+        if as_service systemctl --user is-enabled --quiet "$site-app-active.service"; then
+            ok "$site-app-active.service: 부팅할 때 요청을 받는 앱을 시작합니다"
+        else
+            bad "$site-app-active.service가 비활성화되어 있습니다(재부팅 뒤 앱이 시작되지 않습니다). kasl-install-site $site 를 다시 실행하세요"
+        fi
+    fi
     timers=(host-watch)
     [[ "${db[PROXY]}" == recommended ]] && timers+=(log-preserve)
     [[ "${db[BACKUP]}" == recommended ]] && timers+=(backup)
@@ -726,6 +767,21 @@ else
     fi
 fi
 
+# 추가 호스트(EXTRA_HOSTS)의 컨테이너: 사이트가 직접 설치하고 운영하므로 상태만 표시한다
+declare -A extension=()
+if [[ -r "$site_conf_file" ]] && (kasl_read_conf extension "$site_conf_file") >/dev/null 2>&1; then
+    kasl_read_conf extension "$site_conf_file"
+fi
+read -r -a extra_hosts <<<"${extension[EXTRA_HOSTS]:-}"
+for entry in "${extra_hosts[@]}"; do
+    unit="$site-${entry#*=}"
+    unit="${unit%%:*}.service"
+    [[ "$unit" =~ ^$site-ext-[a-z0-9-]{1,30}\.service$ ]] || continue
+    state="$(as_service systemctl --user is-active "$unit" 2>/dev/null || true)"
+    printf '       추가 호스트 %s → %s: %s (사이트가 추가한 유닛, KASL이 보증하지 않음)\n' "$(printf '%s' "${entry%%=*}" | printable)" \
+        "$unit" "$(printf '%s' "${state:-확인하지 못함}" | printable)"
+done
+
 section "시간"
 if grep -q 'Leap status *: Normal' < <(chronyc tracking 2>/dev/null); then
     ok "chrony: 동기화됨 ($(chronyc tracking | awk -F': ' '/System time/ {print $2}'))"
@@ -736,6 +792,11 @@ fi
 section "디스크"
 percent="$(kasl_site_run df --output=pcent "$site_dir" 2>/dev/null | tail -n 1 | tr -dc '0-9')"
 if [[ -n "$percent" ]] && ((percent < 80)); then ok "디스크 사용률 ${percent}%"; else bad "디스크 사용률 ${percent:-?}% (기준 80%)"; fi
+# 사이트의 산출물 폴더(SITE_CACHE_VOLUMES): 용량 제한이 없으므로 사용량을 표시한다
+while IFS=$'\t' read -r used folder; do
+    [[ -n "$folder" ]] || continue
+    printf '       산출물 폴더 site-cache/%s: %s (백업하지 않음, 용량 제한 없음)\n' "$(basename "$folder")" "$used"
+done < <(kasl_site_run find "$site_dir/site-cache" -mindepth 1 -maxdepth 1 -type d -exec du -sh {} + 2>/dev/null | printable_lines)
 if grep -q . < <(swapon --show=NAME,SIZE --noheadings); then ok "스왑: $(swapon --show=NAME,SIZE --noheadings | tr -s ' ' | tr '\n' ' ')"; else bad "스왑이 없습니다"; fi
 if [[ "$(sysctl -n vm.swappiness)" == "10" ]]; then ok "vm.swappiness=10"; else bad "vm.swappiness가 10이 아닙니다"; fi
 job_status disk "디스크 점검"
@@ -841,7 +902,7 @@ done
 recursion="$(awk '$1 == "MaxDirectoryRecursion" {print $2}' /etc/clamav/clamd.conf 2>/dev/null)"
 if [[ "$recursion" == 0 ]]; then ok "clamd: 폴더 깊이 제한 없음(MaxDirectoryRecursion 0)"; else bad "clamd: MaxDirectoryRecursion이 0이 아닙니다(${recursion:-없음, 기본값 15}). 더 깊은 폴더는 검사되지 않습니다"; fi
 stream_max="$(awk '$1 == "StreamMaxLength" {print $2}' /etc/clamav/clamd.conf 2>/dev/null)"
-app_stream="$(as_service cat "$service_home/.config/containers/systemd/$site-app.container" 2>/dev/null |
+app_stream="$(as_service cat "$service_home/.config/containers/systemd/${app_unit:-$site-app}.container" 2>/dev/null |
     sed -n 's/^Environment=KASL_FILES_CLAMD_STREAMMAXLENGTH=//p' | head -n 1 | printable)"
 if [[ -n "$stream_max" && "${stream_max%M}" == "${app_stream%MB}" ]]; then
     ok "clamd StreamMaxLength($stream_max)와 앱 설정($app_stream)이 같습니다"

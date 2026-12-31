@@ -1,0 +1,16 @@
+# @SITE@-app-active.service — 부팅할 때 요청을 받는 색의 앱만 시작한다 (무중단 배포)
+# 색 유닛(@SITE@-app-blue, @SITE@-app-green)은 [Install]이 없어 스스로 시작하지 않는다. kasl-deploy converge가 표시 파일의 색을 시작하고
+# 배포가 중단되어 남은 다른 색을 중지한다.
+# kasl-render-if: APP_LAYOUT=blue-green
+[Unit]
+Description=KASL @SITE@ 운영 중인 앱 시작 (무중단 배포)
+@DB_UNIT_DEPS@
+
+[Service]
+Type=oneshot
+ExecStart=@KASL_HOME@/tools/kasl-deploy converge @SITE@ --boot
+# 앱의 시작 한도(300초)보다 길게 둔다
+TimeoutStartSec=600
+
+[Install]
+WantedBy=default.target

@@ -47,6 +47,8 @@ import org.springframework.core.io.support.SpringFactoriesLoader;
  * <li>모든 연결에 {@code lock_timeout}과 {@code statement_timeout}을 건다. 잠금을 못 얻거나 문장이 오래 걸리면 사이트를 멈춰 세우지 않고 실패한다.
  * <li>첫 줄에 {@code -- kasl:maintenance-required} 표시가 있는 파일을 적용해야 하면, 허용 설정이 없을 때는 아무것도 적용하지 않고 거부한다. 허용하면 잠금 대기 한도와 문장
  * 실행 한도를 풀고 실행한다.
+ * <li>{@link MigrationSettings#requireCompatibilityMark()}이면(이전 앱을 중지하지 않는 무중단 배포) 적용할 파일마다 첫 줄에
+ * {@code -- kasl:compatible-with-previous-app: <이유>} 표시가 있어야 한다. 하나라도 없으면 아무것도 적용하지 않고 거부한다.
  * <li>{@code CREATE INDEX CONCURRENTLY}만 들어 있는 파일은 Flyway가 트랜잭션 밖에서 실행한다. 이때 멈추지 않도록 Flyway의 잠금을 세션 단위로 둔다.
  * <li>{@code CONCURRENTLY}가 든 파일에는 문장 실행 한도를 따로(기본 30분) 건다. 읽기·쓰기를 막지 않는 문장이고, 중간에 취소되면 쓸 수 없는(INVALID) 색인이 남기 때문이다.
  * 그래도 실패해 남은 색인을 치우는 절차는 {@code docs/manual/operator/05-server-commands.md} "migrate-repair: 실패한 스키마 변경의 뒷정리"에 있다.
@@ -55,8 +57,16 @@ import org.springframework.core.io.support.SpringFactoriesLoader;
  */
 public final class KaslMigrator {
 
-    /** 사이트를 멈추고 해야 하는 변경 파일의 첫 줄에 적는 표시. */
+    /**
+     * 점검 모드에서 적용해야 하는 변경 파일의 첫 줄에 작성하는 표시: 테이블을 오래 잠그는 변경이거나, 이전 버전의 앱이 변경된 스키마나 데이터에서 동작하지 못하는 변경.
+     */
     public static final String MAINTENANCE_MARKER = "-- kasl:maintenance-required";
+
+    /**
+     * 적용한 뒤에도 이전 버전의 앱이 함께 동작하고 테이블을 오래 잠그지 않는다고 선언하는 표시. 파일의 첫 줄에 이유와 함께 작성한다
+     * ({@code -- kasl:compatible-with-previous-app: <이유>}). 이유가 없으면 선언으로 보지 않는다.
+     */
+    public static final String COMPATIBLE_MARKER = "-- kasl:compatible-with-previous-app:";
 
     private static final String SCHEMA_OWNED_SQL = """
             SELECT EXISTS (SELECT FROM pg_catalog.pg_namespace n
@@ -138,7 +148,7 @@ public final class KaslMigrator {
      *
      * @return 단계별 결과
      * @throws MaintenanceRequiredException
-     *             점검 표시가 있는 파일을 적용해야 하는데 허용 설정이 없을 때. 아무것도 적용하지 않는다
+     *             점검 표시가 있는 파일을 적용해야 하는데 허용 설정이 없을 때, 또는 이전 앱과 함께 동작한다는 표시를 요구하는데 그 표시가 없는 파일이 있을 때. 아무것도 적용하지 않는다
      * @throws IllegalStateException
      *             부트스트랩 SQL을 실행하지 않은 DB이거나 DB 이름이 사이트 코드와 다를 때
      */
@@ -146,10 +156,20 @@ public final class KaslMigrator {
         checkDatabase();
         List<StagePlan> stages = stages();
 
-        List<String> maintenanceScripts = findPendingMaintenanceScripts(stages);
+        List<PendingScript> pending = findPendingScripts(stages);
+        List<String> maintenanceScripts = pending.stream()
+                .filter(PendingScript::maintenance)
+                .map(PendingScript::resource)
+                .toList();
+        List<String> undeclaredScripts = !settings.requireCompatibilityMark()
+                ? List.of()
+                : pending.stream()
+                        .filter(script -> !script.maintenance() && !script.compatible())
+                        .map(PendingScript::resource)
+                        .toList();
         boolean maintenance = !maintenanceScripts.isEmpty();
-        if (maintenance && !settings.allowMaintenance()) {
-            throw new MaintenanceRequiredException(maintenanceScripts);
+        if ((maintenance && !settings.allowMaintenance()) || !undeclaredScripts.isEmpty()) {
+            throw new MaintenanceRequiredException(maintenanceScripts, undeclaredScripts);
         }
         Duration lockTimeout = settings.lockTimeout();
         Duration statementTimeout = settings.statementTimeout();
@@ -503,32 +523,43 @@ public final class KaslMigrator {
         }
     }
 
-    private List<String> findPendingMaintenanceScripts(List<StagePlan> stages) {
-        List<String> scripts = new ArrayList<>();
+    /** 아직 적용하지 않은 파일(클래스패스 위치)과 그 첫 줄. 적용할 순서대로 둔다. */
+    private List<PendingScript> findPendingScripts(List<StagePlan> stages) {
+        List<PendingScript> scripts = new ArrayList<>();
         for (StagePlan stage : stages) {
             for (MigrationInfo info : flyway(stage, settings.lockTimeout(), settings.statementTimeout(),
                     settings.concurrentStatementTimeout()).info()
                     .pending()) {
                 String resource = stage.location() + "/" + info.getScript();
-                if (hasMaintenanceMarker(resource)) {
-                    scripts.add(resource);
-                }
+                scripts.add(new PendingScript(resource, firstLine(resource)));
             }
         }
         return scripts;
     }
 
-    private boolean hasMaintenanceMarker(String resource) {
+    private String firstLine(String resource) {
         try (InputStream input = classLoader.getResourceAsStream(resource)) {
             if (input == null) {
-                return false;
+                return "";
             }
             BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
             String firstLine = reader.readLine();
-            return firstLine != null && firstLine.strip()
-                    .startsWith(MAINTENANCE_MARKER);
+            return firstLine == null ? "" : firstLine.strip();
         } catch (IOException e) {
             throw new UncheckedIOException("스키마 변경 파일을 읽을 수 없습니다: " + resource, e);
+        }
+    }
+
+    private record PendingScript(String resource, String firstLine) {
+
+        private boolean maintenance() {
+            return firstLine.startsWith(MAINTENANCE_MARKER);
+        }
+
+        /** 이유까지 작성한 표시만 선언으로 본다. */
+        private boolean compatible() {
+            return firstLine.startsWith(COMPATIBLE_MARKER) && !firstLine.substring(COMPATIBLE_MARKER.length())
+                    .isBlank();
         }
     }
 

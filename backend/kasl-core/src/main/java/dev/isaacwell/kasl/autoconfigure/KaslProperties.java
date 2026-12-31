@@ -911,12 +911,16 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      *            따로, 길게 둔다
      * @param allowMaintenance
      *            {@code -- kasl:maintenance-required} 표시가 있는 변경의 실행을 허용하고 잠금 대기 한도와 문장 실행 한도를 푼다. 배포 스크립트가 점검 모드에서만 켠다
+     * @param requireCompatibilityMark
+     *            적용할 파일마다 {@code -- kasl:compatible-with-previous-app: <이유>} 표시를 요구한다. 표시가 없는 파일이 있으면 아무것도 적용하지 않고
+     *            거부한다. 이전 앱을 중지하지 않는 무중단 배포에서 배포 스크립트만 활성화한다
      */
     public record Migrate(@Nullable String username, @Nullable String password,
             @DefaultValue("5s") @NotNull @DurationMin(millis = 1) Duration lockTimeout,
             @DefaultValue("60s") @NotNull @DurationMin(millis = 1) Duration statementTimeout,
             @DefaultValue("30m") @NotNull @DurationMin(millis = 1) Duration concurrentStatementTimeout,
-            @DefaultValue("false") boolean allowMaintenance) {
+            @DefaultValue("false") boolean allowMaintenance,
+            @DefaultValue("false") boolean requireCompatibilityMark) {
 
         /**
          * 접속할 계정: 정한 값, 없으면 사이트의 {@code migrator} 역할.
@@ -937,6 +941,7 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
                     + ", lockTimeout="
                     + lockTimeout + ", statementTimeout=" + statementTimeout + ", concurrentStatementTimeout="
                     + concurrentStatementTimeout + ", allowMaintenance=" + allowMaintenance
+                    + ", requireCompatibilityMark=" + requireCompatibilityMark
                     + "]";
         }
     }

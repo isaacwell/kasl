@@ -1,6 +1,7 @@
 # squawk 설정: 스키마 변경 SQL에서 테이블을 오래 잠그는 문장을 찾는다 (./kasl check code. squawk 2.75.0으로 확인한 키다).
 # KASL 기본값이다. 사이트 루트에 .squawk.toml을 두면 이 파일 대신 그것을 쓴다(./kasl check code가 경고한다).
-# 오래 잠그는 변경이 꼭 필요하면 그 파일 첫 줄에 "-- kasl:maintenance-required"를 적는다(점검 모드로 배포한다).
+# 오래 잠그거나 이전 앱과 함께 동작할 수 없는 변경이 꼭 필요하면 그 파일 첫 줄에 "-- kasl:maintenance-required"를
+# 작성한다(점검 모드로 배포한다). 이 규칙들이 찾는지는 SquawkSamples의 견본으로 확인한다.
 pg_version = "18"
 
 # 스키마 변경은 파일마다 한 트랜잭션으로 실행된다(Flyway).

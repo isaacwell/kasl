@@ -135,7 +135,7 @@ KASL은 PostgreSQL 18만 사용합니다. 다른 DBMS(Oracle, Tibero, CUBRID, My
 | 연결마다 `SET lock_timeout`·`statement_timeout`, `CONCURRENTLY` 파일의 별도 한도 | (b) | Oracle `DDL_LOCK_TIMEOUT`, MySQL `lock_wait_timeout`·`max_execution_time`(SELECT만). 이름과 범위가 다릅니다 |
 | `CREATE INDEX CONCURRENTLY` 처리: 트랜잭션 밖 실행, Flyway 잠금을 세션 단위로(`flyway.postgresql.transactional.lock=false`), INVALID 색인 찾기(`pg_index.indisvalid`)와 `migrate-repair` | (b) | Oracle `CREATE INDEX … ONLINE`, MySQL InnoDB 온라인 DDL(`ALGORITHM=INPLACE, LOCK=NONE`). 실패했을 때 남는 것이 달라 복구 절차를 새로 작성합니다 |
 | `SchemaInspector`: `search_path` 없는 `SECURITY DEFINER` 함수, `app`의 `CREATE` 권한, 감사 테이블의 수정할 수 있는 권한, `TEMPORARY` 권한, 사이트 테이블이 가리키는 KASL 테이블(`pg_constraint`), 색인이 없는 외래 키(`pg_constraint`, `pg_index`) | (b) | 검사 내용을 대상 DBMS의 위험에 맞춰 새로 정합니다 |
-| squawk(잠금 문장 검사, PostgreSQL 전용 도구), 점검 표시 `-- kasl:maintenance-required` | (b) | 대응 도구가 없습니다. 잠금 규칙을 사람의 검토로 대체하거나 규칙 기반 검사를 새로 만듭니다 |
+| squawk(잠금 문장 검사, PostgreSQL 전용 도구), 점검 표시 `-- kasl:maintenance-required`, 이전 앱과 함께 동작한다는 표시 `-- kasl:compatible-with-previous-app: <이유>` | (b) | 대응 도구가 없습니다. 잠금 규칙을 사람의 검토로 대체하거나 규칙 기반 검사를 새로 만듭니다 |
 | Flyway 데이터베이스 지원(`flyway-database-postgresql`) | (a) | Oracle·MySQL 모듈이 있습니다. **Tibero·CUBRID는 Flyway가 지원하지 않습니다**(미확인, 차단 요소일 수 있음) |
 | 감사 기록 `db.migrate-repair.*`(`?::jsonb`) | (a) | 4번 |
 
@@ -257,6 +257,7 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/core/internal/SearchSql.java` | internal | LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/db/KaslMigrator.java` | db | pg_카탈로그, ::형변환, jsonb, 세션 설정, CONCURRENTLY |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/db/SchemaInspector.java` | db | pg_카탈로그, ::형변환, 배열, 세션 설정, SECURITY DEFINER |
+| `backend/kasl-core/src/main/java/dev/isaacwell/kasl/db/internal/NewerSchema.java` | internal | pg_카탈로그 |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/exposure/internal/ExposureRepository.java` | internal | RETURNING, ON CONFLICT, LOCK TABLE, ::형변환, jsonb, LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/files/internal/FilePurgeJobs.java` | internal | RETURNING, SKIP LOCKED, 행 잠금, FILTER, LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/files/internal/FileRepository.java` | internal | RETURNING, ON CONFLICT, SKIP LOCKED, 행 잠금, FILTER, LIMIT/OFFSET |

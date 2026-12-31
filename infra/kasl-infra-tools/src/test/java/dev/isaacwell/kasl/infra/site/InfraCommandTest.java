@@ -464,6 +464,33 @@ class InfraCommandTest {
         }
 
         @Test
+        @DisplayName("산출물 폴더와 추가 호스트를 지정하면 KASL이 보증하지 않는 것을 알리고, KASL의 폴더와 앱을 대상으로 지정하는 값을 거부한다")
+        void check_siteExtensions_noticesAndRules() {
+            // Given
+            Map<String, String> values = createValues();
+            values.put("SITE_CACHE_VOLUMES", "reports thumbnails");
+            values.put("EXTRA_HOSTS", "files.example.kr=ext-viewer:8080");
+
+            // When
+            SiteConf.Result result = check(values);
+
+            // Then
+            assertThat(result.problems()).isEmpty();
+            assertThat(result.notices()).containsExactly(SiteCacheVolumes.NOTICE, ExtraHosts.NOTICE);
+            assertThat(problemsWith(Map.of("SITE_CACHE_VOLUMES", "reports uploads")))
+                    .containsExactly("SITE_CACHE_VOLUMES의 2번째 이름은 KASL이 사용하는 폴더의 이름입니다. 다른 이름을 사용하세요");
+            assertThat(problemsWith(Map.of("EXTRA_HOSTS", "files.example.kr=app:8080"))).singleElement()
+                    .asString()
+                    .startsWith("EXTRA_HOSTS의 1번째 항목의 대상이 올바르지 않습니다");
+            assertThat(problemsWith(Map.of("EXTRA_HOSTS", values.get("SITE_DOMAIN") + "=ext-viewer:8080")))
+                    .singleElement()
+                    .asString()
+                    .contains("이 사이트가 사용하는 도메인입니다");
+            assertThat(problemsWith(Map.of("EXTRA_HOSTS", "files.example.kr=ext-viewer:8080", "EDGE", "direct")))
+                    .anyMatch(p -> p.contains("인증서를 발급하지 않습니다"));
+        }
+
+        @Test
         @DisplayName("EDGE=direct는 앞단 보호가 없다고 알리고, 앞단 장비의 값(헤더·주소)과 PROXY=external을 받지 않는다")
         void check_edgeDirect_noticeAndCombinations() {
             // Given
@@ -485,6 +512,27 @@ class InfraCommandTest {
                     .problems()).isEmpty();
             assertThat(SiteConf.checkServerConf(values, Map.of("EDGE_LISTEN", "192.0.2.5:8443"))
                     .problems()).anyMatch(p -> p.startsWith("EDGE=direct에는 server.conf의"));
+        }
+
+        @Test
+        @DisplayName("무중단 배포는 PROXY=recommended에서만 받고 서버 규모의 조건을 알린다. 모르는 방식은 거부한다")
+        void check_deployStrategy_rules() {
+            // Given
+            Map<String, String> values = createValues();
+            values.put("DEPLOY_STRATEGY", "blue-green");
+
+            // When
+            SiteConf.Result result = check(values);
+
+            // Then
+            assertThat(result.problems()).isEmpty();
+            assertThat(result.notices()).containsExactly(SiteConf.BLUE_GREEN_NOTICE);
+            assertThat(check(createValues()).notices()).isEmpty();
+            assertThat(problemsWith(Map.of("DEPLOY_STRATEGY", "blue-green", "EDGE", "external",
+                    "EDGE_CLIENT_IP_HEADER", "X-Real-IP", "PROXY", "external")))
+                    .anyMatch(p -> p.startsWith("DEPLOY_STRATEGY=blue-green은 PROXY=recommended일 때만"));
+            assertThat(problemsWith(Map.of("DEPLOY_STRATEGY", "rolling")))
+                    .anyMatch(p -> p.equals("DEPLOY_STRATEGY는 single 또는 blue-green이어야 합니다: rolling"));
         }
 
         @Test

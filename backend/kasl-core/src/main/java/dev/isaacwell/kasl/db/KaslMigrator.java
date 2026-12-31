@@ -49,6 +49,7 @@ import org.springframework.core.io.support.SpringFactoriesLoader;
  * 실행 한도를 풀고 실행한다.
  * <li>{@link MigrationSettings#requireCompatibilityMark()}이면(이전 앱을 중지하지 않는 무중단 배포) 적용할 파일마다 첫 줄에
  * {@code -- kasl:compatible-with-previous-app: <이유>} 표시가 있어야 한다. 하나라도 없으면 아무것도 적용하지 않고 거부한다.
+ * <li>스키마 변경을 한 번도 적용하지 않은 DB(새 설치)에서는 두 표시를 확인하지 않는다.
  * <li>{@code CREATE INDEX CONCURRENTLY}만 들어 있는 파일은 Flyway가 트랜잭션 밖에서 실행한다. 이때 멈추지 않도록 Flyway의 잠금을 세션 단위로 둔다.
  * <li>{@code CONCURRENTLY}가 든 파일에는 문장 실행 한도를 따로(기본 30분) 건다. 읽기·쓰기를 막지 않는 문장이고, 중간에 취소되면 쓸 수 없는(INVALID) 색인이 남기 때문이다.
  * 그래도 실패해 남은 색인을 치우는 절차는 {@code docs/manual/operator/05-server-commands.md} "migrate-repair: 실패한 스키마 변경의 뒷정리"에 있다.
@@ -156,7 +157,8 @@ public final class KaslMigrator {
         checkDatabase();
         List<StagePlan> stages = stages();
 
-        List<PendingScript> pending = findPendingScripts(stages);
+        // 적용한 것이 하나도 없는 DB에는 함께 동작할 이전 앱도, 오래 잠글 데이터도 없다. 표시를 확인하지 않아야 새 서버와 새 개발 DB에 설치할 수 있다
+        List<PendingScript> pending = isUnused(stages) ? List.of() : findPendingScripts(stages);
         List<String> maintenanceScripts = pending.stream()
                 .filter(PendingScript::maintenance)
                 .map(PendingScript::resource)
@@ -521,6 +523,14 @@ public final class KaslMigrator {
         } catch (SQLException e) {
             throw new IllegalStateException("스키마 변경을 시작할 수 없습니다: DB 확인 실패", e);
         }
+    }
+
+    /** 스키마 변경을 한 번도 적용하지 않은 DB인지. 모듈만 새로 추가한 DB는 해당하지 않는다(기존 테이블을 변경할 수 있다). */
+    private boolean isUnused(List<StagePlan> stages) {
+        return stages.stream()
+                .allMatch(stage -> flyway(stage, settings.lockTimeout(), settings.statementTimeout(),
+                        settings.concurrentStatementTimeout()).info()
+                        .applied().length == 0);
     }
 
     /** 아직 적용하지 않은 파일(클래스패스 위치)과 그 첫 줄. 적용할 순서대로 둔다. */

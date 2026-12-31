@@ -298,7 +298,7 @@ class KaslMigratorTest {
         @DisplayName("점검 표시가 있는 변경을 허용하면 문장 실행 한도도 풀고 실행한다")
         void migrate_maintenanceScriptAllowed_runsWithoutStatementTimeout() {
             // Given
-            KaslTestDatabase database = createBootstrappedDatabase();
+            KaslTestDatabase database = createCoreMigratedDatabase();
             MigrationSettings settings = new MigrationSettings(Duration.ofSeconds(5), Duration.ofSeconds(60), true,
                     null);
 
@@ -314,7 +314,7 @@ class KaslMigratorTest {
         @DisplayName("점검 표시가 있는 변경은 허용 설정이 없으면 거부하고 어느 파일인지 알린다")
         void migrate_maintenanceScriptNotAllowed_throwsWithScriptName() {
             // Given
-            KaslTestDatabase database = createBootstrappedDatabase();
+            KaslTestDatabase database = createCoreMigratedDatabase();
 
             // When
             MaintenanceRequiredException exception = catchThrowableOfType(MaintenanceRequiredException.class,
@@ -325,26 +325,40 @@ class KaslMigratorTest {
         }
 
         @Test
-        @DisplayName("점검 표시 때문에 거부할 때는 표시가 없는 코어 변경도 적용하지 않는다")
+        @DisplayName("점검 표시 때문에 거부할 때는 표시가 없는 변경도 적용하지 않는다")
         void migrate_maintenanceScriptNotAllowed_appliesNothing() {
+            // Given
+            KaslTestDatabase database = createCoreMigratedDatabase();
+
+            // When
+            MaintenanceRequiredException exception = catchThrowableOfType(MaintenanceRequiredException.class,
+                    () -> database.migrate(List.of(PROBE, MAINT), MigrationSettings.defaults()));
+
+            // Then
+            String unapplied = queryString(database, "SELECT to_regclass('kasl.lock_probe') IS NULL");
+            assertThat(exception).isNotNull();
+            assertThat(unapplied).isEqualTo("true");
+        }
+
+        @Test
+        @DisplayName("스키마 변경을 한 번도 적용하지 않은 DB에는 점검 표시가 있거나 표시가 없는 파일도 허용 설정 없이 적용하고, 잠금 대기 한도를 유지한다")
+        void migrate_unusedDatabase_ignoresMarks() {
             // Given
             KaslTestDatabase database = createBootstrappedDatabase();
 
             // When
-            MaintenanceRequiredException exception = catchThrowableOfType(MaintenanceRequiredException.class,
-                    () -> database.migrate(List.of(MAINT), MigrationSettings.defaults()));
+            MigrationReport report = database.migrate(List.of(MAINT, NOREASON, PROBE), createCompatibleOnlySettings());
 
             // Then
-            String historyTable = queryString(database, "SELECT to_regclass('kasl.schema_history') IS NULL");
-            assertThat(exception).isNotNull();
-            assertThat(historyTable).isEqualTo("true");
+            assertThat(report.maintenance()).isFalse();
+            assertThat(queryString(database, "SELECT lock_timeout FROM kasl.maint_probe")).isEqualTo("5s");
         }
 
         @Test
         @DisplayName("점검 표시가 있는 변경을 허용하면 잠금 대기 한도를 풀고 실행한다")
         void migrate_maintenanceScriptAllowed_runsWithoutLockTimeout() {
             // Given
-            KaslTestDatabase database = createBootstrappedDatabase();
+            KaslTestDatabase database = createCoreMigratedDatabase();
             MigrationSettings settings = new MigrationSettings(Duration.ofSeconds(5), Duration.ofSeconds(60), true,
                     null);
 

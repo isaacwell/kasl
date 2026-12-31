@@ -552,7 +552,7 @@ public final class DevApp {
 
         out.println("스키마를 변경합니다…");
         out.flush();
-        if (!jarProc(jar, List.of("--kasl.mode=migrate")).env(env)
+        if (!jarProc(jar, RunDev.MIGRATE_ARGS).env(env)
                 .stdout(Sink.file(migrateLog))
                 .mergeStderr()
                 .run()

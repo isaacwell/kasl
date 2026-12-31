@@ -255,7 +255,8 @@ class RunDevTest {
             // Then
             assertThat(code).isEqualTo(Exit.FAIL);
             assertThat(host.events).containsExactly("lock run-dev-test", "free 8080 -> 8080", "free 5173 -> 5173",
-                    "run prepare jar", "services up", "run java --kasl.mode=migrate",
+                    "run prepare jar", "services up",
+                    "run java --kasl.mode=migrate --kasl.migrate.allow-maintenance=true",
                     "start java --server.address=127.0.0.1 --server.port=8080 --kasl.site.base-url=http://localhost:5173 "
                             + "--kasl.auth.additional-origin=http://localhost:8080 --extra",
                     "capture java --kasl.ops=issue-reset-link --kasl.site.base-url=http://localhost:5173 "
@@ -607,7 +608,8 @@ class RunDevTest {
             assertThat(code).isEqualTo(Exit.FAIL);
             assertThat(host.events).containsExactly("lock run-dev-test", "listening 8080", "claim 8080",
                     "free 5173 -> 5173",
-                    "run prepare jar", "services up", "run java --kasl.mode=migrate",
+                    "run prepare jar", "services up",
+                    "run java --kasl.mode=migrate --kasl.migrate.allow-maintenance=true",
                     "capture java --kasl.ops=issue-reset-link --kasl.site.base-url=http://localhost:5173 "
                             + "--username=dev-owner --reason=개발 PC 첫 관리자 설정",
                     "start node " + root.resolve("frontend/node_modules/vite/bin/vite.js") + " --strictPort");

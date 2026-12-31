@@ -5106,6 +5106,23 @@ kasl-test dev.isaacwell.kasl.test.MemberBodyContractTest#storedHtml(long):java.l
 kasl-test dev.isaacwell.kasl.test.MemberBodyContractTest#storedSanitizerVersion(long):int protected abstract
 kasl-test dev.isaacwell.kasl.test.MemberBodyContractTest#write(java.util.Map<java.lang.String,java.lang.Object>):org.springframework.mock.web.MockHttpServletResponse protected abstract
 kasl-test dev.isaacwell.kasl.test.MemberBodyContractTest#writerId():long protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest class abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#<init>()
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#deleteByAuthor(long):org.springframework.mock.web.MockHttpServletResponse protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#ownerType():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#placeMarks():java.util.List<java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#readByVisitor(long):java.util.Map<java.lang.String,org.springframework.mock.web.MockHttpServletResponse> protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#write():dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost record
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#<init>(long,long,java.lang.String,java.util.List<java.lang.String>)
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#authorId():long
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#authorId:long component
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#authorName():java.lang.String
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#authorName:java.lang.String component
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#contents():java.util.List<java.lang.String>
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#contents:java.util.List<java.lang.String> component
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#id():long
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#id:long component
 kasl-test dev.isaacwell.kasl.test.MutableClock class final extends:java.time.Clock
 kasl-test dev.isaacwell.kasl.test.MutableClock#<init>()
 kasl-test dev.isaacwell.kasl.test.MutableClock#INITIAL:java.time.Instant static final

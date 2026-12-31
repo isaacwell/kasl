@@ -59,6 +59,9 @@ public final class RunDev {
     /** 개발 서버의 관리자 주소(Vite 플러그인 {@code kasl()}의 {@code adminBase} 기본값과 같다). */
     static final String ADMIN_PATH = "/admin";
 
+    /** 개발용 DB에는 점검 시간을 알릴 방문자가 없으므로 점검 표시(kasl:maintenance-required)가 있는 스키마 변경도 바로 적용한다. */
+    static final List<String> MIGRATE_ARGS = List.of("--kasl.mode=migrate", "--kasl.migrate.allow-maintenance=true");
+
     static final int APP_PORT_BASE = 8080;
 
     static final int HEALTH_TRIES = 120;
@@ -219,7 +222,7 @@ public final class RunDev {
 
         out.println("스키마를 변경합니다…");
         out.flush();
-        if (host.run(jarCommand(List.of("--kasl.mode=migrate")), settings.root(), env, migrateLog) != Exit.OK) {
+        if (host.run(jarCommand(MIGRATE_ARGS), settings.root(), env, migrateLog) != Exit.OK) {
             printTail(migrateLog);
             throw DevToolException
                     .fail(migrateFailure(migrateLog, relative(migrateLog).toString(), settings.commands()));

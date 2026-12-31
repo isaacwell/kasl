@@ -225,7 +225,7 @@ public final class ExampleCommand implements Command {
 추가하지 않은 것과 이유:
 
 - **Jinja 엔진**: 새 사이트 생성기(`kasl-new-site`)의 템플릿 파일은 `{{이름}}`과 경로의 `__package__`만 채웁니다(조건문 없음).
-- **SSH·KeePass 라이브러리**: 운영자 PC 명령은 시스템의 `ssh`(하드웨어 보안 키, ssh-agent, known_hosts를 그대로 사용합니다)와 `keepassxc-cli`(비밀 값이 파이프로만 지나갑니다)를 호출합니다.
+- **SSH·KeePass 라이브러리**: 운영자 PC 명령은 시스템의 `ssh`(하드웨어 보안 키, OTP 입력, ssh-agent, known_hosts를 그대로 사용합니다)와 `keepassxc-cli`(비밀 값이 파이프로만 지나갑니다)를 호출합니다.
 - **PDF**: 설명서 PDF는 Node(`frontend/scripts/manual/`)가 만듭니다. Java로는 같은 결과를 낼 수 없습니다.
 
 ## 테스트

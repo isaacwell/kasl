@@ -260,7 +260,7 @@ JEUS, WebLogic, WebSphere 같은 WAS에 war로 올리는 배포는 지원하지 
 | 감사 반출 | rclone → R2 감사 버킷(3년 잠금 뒤 삭제, 다시 적용 기록은 60일) | [roles/audit-upload.md](roles/audit-upload.md) | `AUDIT_UPLOAD=recommended\|external` |
 | 국내 IP 목록 | APNIC 할당 통계를 주 1회 받는 서버 작업 | [roles/kr-ip.md](roles/kr-ip.md) | `KR_IP=recommended\|external` |
 | 메일 | AWS SES(SMTP) | [roles/mail.md](roles/mail.md) | 없음. SMTP 주소만 변경하는 것은 설정 값으로 허용(`app.env`·`server.conf`) |
-| 서버 접속·접속기록·비밀 값 | WireGuard + 보안 키 SSH, 접속기록 내보내기, Podman secret | [roles/server-access.md](roles/server-access.md) | 없음 |
+| 서버 접속·접속기록·비밀 값 | WireGuard + SSH(보안 키, 또는 일반 키와 OTP), 접속기록 내보내기, Podman secret | [roles/server-access.md](roles/server-access.md) | 없음 |
 | 점검 모드 | 서버의 `maint` 도구와 표시 파일 | [roles/maintenance.md](roles/maintenance.md) | 없음 |
 | 모니터링 | 앱의 운영 알림, 호스트 알림(서버 밖 상태 확인은 사이트가 따로 설정) | [roles/monitoring.md](roles/monitoring.md) | 없음 |
 | OS 갱신 | Ubuntu 26.04 LTS의 자동 보안 갱신 | [roles/os-updates.md](roles/os-updates.md) | 없음 |
@@ -295,7 +295,7 @@ JEUS, WebLogic, WebSphere 같은 WAS에 war로 올리는 배포는 지원하지 
 | 제5조 ③ | 권한 부여·변경·말소 내역 3년 이상 보관 | 앱 계정은 앱이 남깁니다. 서버 계정은 서버 하나·운영자 계정 하나 | 서버·DB·백업 저장소·CDN 계정의 권한 내역을 3년 이상 남깁니다 | server-access, db |
 | 제6조 ① 1호 | 침입차단(IP 등으로 접속 권한 제한) | 서버에 들어오는 포트는 WireGuard 하나, 웹은 Cloudflare 터널로만 | 서버 방화벽, 관리 접속의 출발지 제한, 웹 앞단의 차단 기능 | edge, server-access |
 | 제6조 ① 2호 | 침입탐지(접속 IP 분석) | 앱의 이상 징후 탐지 + 앞단 WAF 규칙 | 앞단·서버의 탐지와 그 기록의 점검 | edge |
-| 제6조 ② | 외부에서 접속하는 권한자에게 안전한 인증수단 | 운영자 서버 접속은 보안 키 SSH + WireGuard | 서버·DB 관리 접속에 인증서·보안토큰·OTP 수준의 인증 | server-access |
+| 제6조 ② | 외부에서 접속하는 권한자에게 안전한 인증수단 | 운영자 서버 접속은 WireGuard 안에서 SSH로, 보안 키 또는 일반 키와 OTP를 요구 | 서버·DB 관리 접속에 인증서·보안토큰·OTP 수준의 인증 | server-access |
 | 제7조 ④ | 인터넷 구간 송수신 암호화 | Cloudflare HTTPS, 서버에 공개 포트 없음 | 방문자 구간 TLS. 앞단과 앱 서버가 다른 기기면 그 구간도 암호화를 권합니다. DB 구간은 TLS(앱이 `sslmode=disable`을 받지 않습니다) | edge, proxy, db |
 | 제7조 ⑤ | 보조저장매체 등에 저장할 때 암호화 | 백업은 restic으로 암호화한 뒤 전송 | 백업 사본의 암호화 | backup |
 | 제7조 ⑥ | 암호 키 관리 절차 (규모 기준) | 비밀 값을 서버 밖 보관소에 두고 Podman secret으로만 등록합니다 | 비밀 값의 생성·보관·교체 절차. 비밀 값을 자체 외부 비밀 저장소에서 줄 수 있습니다(약속은 server-access "비밀 값을 외부 저장소로 줄 때") | server-access |

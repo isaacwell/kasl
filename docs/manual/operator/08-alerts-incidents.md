@@ -269,19 +269,42 @@ sudo systemctl start kasl-signature-update@<사이트>.service
 
 WireGuard나 SSH가 깨졌을 때의 비상 접속입니다.
 
-- **Lightsail**: AWS 관리 화면(MFA)에서 방화벽의 22번을 브라우저 SSH 대역에 한해 잠시 열고, 브라우저 SSH로 `rescue` 계정에 들어갑니다(sudo 비밀번호 필요). 사용한 뒤 바로 닫습니다.
+- **Lightsail**: 아래 "Lightsail에서 비상 접속하기"의 순서로 들어갑니다.
 - **EC2**: AWS 관리 화면(MFA)의 SSM Session Manager로 들어갑니다. 접속하면 `ssm-user` 계정으로 열리고 이 계정에는 sudo가 없습니다. `su - rescue`로 넘어가(`rescue`의 비밀번호) `sudo`를 사용합니다(같은 비밀번호). `rescue`의 비밀번호를 사용할 수 없으면 Run Command로 `ssm-user`의 sudo를 되돌립니다([서버 준비의 "EC2: 비상 접속(SSM)과 `ssm-user`의 sudo"](02-server-setup.md#ec2-비상-접속ssm과-ssm-user의-sudo)의 참고). 일을 마치면 `server-setup`을 다시 실행해 비활성화합니다.
 
-들어간 뒤 원인에 맞게 조치합니다.
+#### Lightsail에서 비상 접속하기
 
-- 운영자 한 명의 키나 비밀번호 문제: `sudo server-operators key add <계정> …`이나 `sudo server-operators password <계정>`([서버 준비의 "운영자를 추가하거나 제외할 때"](02-server-setup.md#운영자를-추가하거나-제외할-때))
-- 남은 운영자가 없음: `sudo server-operators add <계정> --access root`
-- WireGuard가 멈춤: `sudo systemctl restart wg-quick@wg0`
-- 원인을 모름: `sudo server-check <사이트>`의 "sshd"와 "운영자 계정"
+1. AWS 관리 화면(MFA)에서 서버의 "Networking" 탭을 열고 22번을 **브라우저 SSH에만** 엽니다. "Firewall rules"에서 "Add rule" › "SSH"를 선택하고, "Lightsail browser SSH client"의 "Enable IPv4"만 선택해 저장합니다. 표에 `Lightsail browser SSH only`로 표시되어야 합니다. "Anywhere"가 있으면 "Remove"로 먼저 삭제합니다(남아 있으면 브라우저 SSH의 선택을 변경할 수 없습니다). 모든 주소에는 열지 않습니다.
+2. "Connect" 탭의 "Connect using SSH"를 선택합니다. 접속하는 계정은 `ubuntu`로 정해져 있습니다. `ubuntu`의 셸 대신 `rescue`의 비밀번호를 묻습니다(`Password:`). 비밀 값 보관소에 있는 `rescue`의 비밀번호를 입력합니다.
+3. 영문 안내가 표시되고 `rescue`로 로그인됩니다. 아래 표의 명령으로 조치합니다. `sudo`는 같은 비밀번호를 묻습니다.
+4. 마치면 `exit`로 닫고, AWS 방화벽에서 22번 규칙을 삭제합니다. 삭제하면 "Connect using SSH" 버튼이 비활성화됩니다.
+
+브라우저 SSH의 화면에서는 **한글이 깨져 표시됩니다**. 글자는 정상이므로 화면의 내용을 복사해 PC의 편집기에 붙여 넣으면 읽을 수 있습니다. 비상 계정으로 실행한 `server-operators`는 질문과 결과에 영문을 함께 표시합니다. 질문에 하나씩 답하기보다 옵션을 모두 지정한 한 줄로 실행하고, 이름과 사유는 영문으로 입력하는 편이 쉽습니다.
+
+> **주의**: 22번이 열려 있는 동안 서버를 보호하는 것은 AWS가 발급한 인증서와 `rescue`의 비밀번호뿐입니다. 인증서는 접속하는 주소를 제한하지 않고, 같은 CA를 여러 서버가 함께 사용할 가능성이 있어 다른 서버용으로 발급된 인증서가 이 서버에서도 받아들여질 수 있습니다. 그래서 22번을 모든 주소에 열지 않고, `rescue`의 비밀번호는 20자 이상의 무작위 값으로 정합니다. 작업을 마치면 바로 닫습니다.
+
+<!-- 확인 필요: 방화벽의 순서는 실제 화면에서 확인했다(2026-12-31). 본 설정을 적용한 실제 서버에 브라우저 SSH로 접속하는 것과, CA를 서버마다 따로 사용하는지는 확인하지 않았다(스냅샷으로 만든 서버의 CA는 원래 서버와 같았다) -->
+
+#### 들어간 뒤의 조치
+
+원인에 맞게 조치합니다. 비상 계정으로 실행할 때는 옵션을 모두 지정합니다.
+
+| 원인 | 명령 |
+| --- | --- |
+| 휴대폰을 변경하거나 분실함(OTP 방식) | `sudo server-operators otp reset <계정> --by-person "<실행하는 사람>" --reason "<사유>"` |
+| 보안 키나 PC를 분실함 | `sudo server-operators key add <계정> --ssh-key "<새 공개 키>" --by-person "<실행하는 사람>" --reason "<사유>"`. 접속되는 것을 확인한 뒤 분실한 키를 `key remove`로 제외합니다 |
+| sudo 비밀번호를 잊음 | `sudo server-operators password <계정> --by-person "<실행하는 사람>" --reason "<사유>"` |
+| 남은 운영자가 없음 | `sudo server-operators add <계정> --access root`(값을 차례로 묻습니다) |
+| WireGuard가 중지됨 | `sudo systemctl restart wg-quick@wg0` |
+| 원인을 모름 | `sudo server-check <사이트>`의 "sshd"와 "운영자 계정" |
+
+`otp reset`은 등록 번호를 한 번만 표시합니다. 등록 번호를 받은 운영자는 비상 화면이 아니라 자기 PC의 터미널에서 WireGuard를 연결하고 접속해 OTP를 다시 등록합니다([서버 준비의 "OTP 등록하기"](02-server-setup.md#otp-등록하기)). 다른 root 작업 운영자가 접속할 수 있으면 비상 접속을 하지 않고 그 운영자가 같은 명령을 실행합니다.
+
+명령의 자세한 설명은 [서버 준비의 "운영자를 추가하거나 제외할 때"](02-server-setup.md#운영자를-추가하거나-제외할-때)에 있습니다.
 
 `rescue`는 여러 사람이 사용할 수 있는 계정이라 `server-operators`가 실제로 실행하는 사람의 이름을 묻습니다. 비상 접속도 서버 접속기록에 남습니다. 누가 들어가 무엇을 왜 했는지 운영 기록에 남깁니다.
 
-<!-- 확인 필요: Lightsail 브라우저 SSH가 rescue 계정으로 들어가지는지, EC2의 Session Manager 접속에서 su - rescue가 되는지 -->
+<!-- 확인 필요: 실제 Lightsail의 브라우저 SSH에서 rescue의 비밀번호를 입력할 수 있는지(컨테이너에서는 테스트용 인증서로 확인했다), EC2의 Session Manager 접속에서 su - rescue가 되는지 -->
 
 ### 취약점이 알려졌을 때
 

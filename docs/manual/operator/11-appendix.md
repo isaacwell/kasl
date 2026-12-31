@@ -17,7 +17,7 @@ title: 부록
 | 매월 | 감사 버킷에 지난달의 감사 로그와 서버 접속기록이 빠짐없이 있는지, 해시가 맞는지, 버킷의 삭제 규칙이 있는지 확인 | [감사 로그 내보내기와 보관](07-audit-export.md) |
 | 매월 | 운영자 PC의 사이트 프로젝트 폴더에서 `./kasl sbom scan`으로 운영 중인 버전의 취약점을 검사하고, 발견되면 수정한 버전을 배포. 이 검사가 찾지 못하는 Java 실행 환경(JRE)은 KASL 새 버전의 변경 내역으로 확인 | [알림 받기와 장애 대응의 "취약점이 알려졌을 때"](08-alerts-incidents.md#취약점이-알려졌을-때), [배포](04-deploy.md), [KASL 버전 올리기](09-upgrade.md) |
 | 매년 | 재해 훈련: 복원 연습(`restore verify`)과 결과 기록(`kasl-status record <사이트> restore-drill`), `server-check`, 고객용 restic 키 인쇄물이 있는지 확인 | [서버 준비](02-server-setup.md), [백업과 복원](06-backup-restore.md) |
-| 매년 | 비상 접속 경로(Lightsail 브라우저 SSH의 `rescue`, EC2의 SSM)가 되는지 확인 | [알림 받기와 장애 대응](08-alerts-incidents.md) |
+| 매년 | 비상 접속 경로(Lightsail 브라우저 SSH, EC2의 SSM)로 접속해 `rescue`의 비밀번호와 sudo까지 되는지 확인 | [알림 받기와 장애 대응](08-alerts-incidents.md) |
 | 일이 있을 때 | 배포, KASL 버전 올리기, 서버 규모 변경하기 | [배포](04-deploy.md), [KASL 버전 올리기](09-upgrade.md), [서버 준비](02-server-setup.md) |
 | 일이 있을 때 | 비밀 값 교체(침해 의심, 운영자 교체). 마스터 키는 정해진 순서로 변경하고, 알림이 오면 예전 키를 삭제합니다 | [비밀 값 넣기와 변경하기](03-secrets.md) |
 

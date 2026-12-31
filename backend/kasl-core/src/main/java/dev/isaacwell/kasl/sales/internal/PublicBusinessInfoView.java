@@ -1,5 +1,6 @@
 package dev.isaacwell.kasl.sales.internal;
 
+import dev.isaacwell.kasl.sales.PublicBusinessInfo;
 import org.jspecify.annotations.Nullable;
 
 /**

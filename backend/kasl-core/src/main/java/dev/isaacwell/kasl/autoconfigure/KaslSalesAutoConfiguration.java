@@ -19,7 +19,6 @@ import dev.isaacwell.kasl.sales.internal.BusinessInfo;
 import dev.isaacwell.kasl.sales.internal.BusinessInfoController;
 import dev.isaacwell.kasl.sales.internal.BusinessInfoLayoutData;
 import dev.isaacwell.kasl.sales.internal.BusinessInfoPublicController;
-import dev.isaacwell.kasl.sales.internal.BusinessInfoState;
 import dev.isaacwell.kasl.sales.internal.SalesPolicyFacts;
 import dev.isaacwell.kasl.sales.internal.SalesReviewAlertType;
 import dev.isaacwell.kasl.sales.internal.SeparatedTradeRecordHolds;
@@ -95,7 +94,7 @@ class KaslSalesAutoConfiguration {
         return () -> List.of(new LaunchStep(BUSINESS_INFO_STEP, BUSINESS_INFO_STEP_ORDER, LaunchStepDuty.REQUIRED,
                 "kasl.launch.step." + BUSINESS_INFO_STEP, "kasl.launch.basis.ecomm-10-1", BUSINESS_INFO_STEP,
                 List.of(SalesReviewAlertType.BUSINESS_INFO_MISSING),
-                () -> info.state() == BusinessInfoState.COMPLETE ? LaunchStepStatus.done() : LaunchStepStatus.open()));
+                () -> info.complete() ? LaunchStepStatus.done() : LaunchStepStatus.open()));
     }
 
     /**

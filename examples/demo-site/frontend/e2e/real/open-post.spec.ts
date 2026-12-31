@@ -35,7 +35,12 @@ async function saveObjectionSettings(
 ): Promise<ObjectionSettings> {
   const before = (await (await admin.request.get(SETTINGS)).json()) as ObjectionSettings;
   const saved = await admin.request.put(SETTINGS, {
-    data: { ...next, reason: 'E2E: 의견 제출 화면 확인', version: before.version },
+    data: {
+      channel: next.channel,
+      removalDays: next.removalDays,
+      reason: 'E2E: 의견 제출 화면 확인',
+      version: before.version,
+    },
     headers: { 'X-XSRF-TOKEN': await csrf(admin) },
   });
   expect(saved.status()).toBe(200);

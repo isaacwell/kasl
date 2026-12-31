@@ -649,7 +649,54 @@ void openingHoursTool_unpublishedHours_areNotReturned() {
 
 최고관리자는 관리자 화면 "법적 보류"에서 대상을 정해 자동 삭제에서 잠시 제외할 수 있습니다. 자동 삭제에서 빠지는 것은 근거가 "기타"인 보류가 걸린 것뿐입니다: 영장·법원 명령이나 법령상 보존 의무의 보류는 걸 때 그 시점 내용을 사본으로 두고, 원본은 기간대로 삭제합니다. 아래의 묻는 메소드가 이 구분을 대신 합니다. 휴지통을 사용하는 글, `ContentPurges.hold`를 묻는 삭제, 폼 제출, 회원, 댓글, 거래 기록, 개인정보 기록(정보주체 요구, 유출 사고, 제공), 신고 기록, 기관 요청 기록은 KASL이 지킵니다. 침해사고 기록은 보류의 대상으로 정할 수 없고, 연결한 유출 사고의 기록이 남아 있는 동안 함께 남습니다.
 
-사이트 기능이 개인정보나 글을 **기한으로 삭제하는 예약 작업**을 따로 가지면 두 가지를 합니다.
+기한이 지난 **행을 삭제하기만** 하면 예약 작업을 만들지 않고 `RetentionSchedule`로 선언합니다(바로 아래). 익명화하거나, 파일을 함께 삭제하거나, 다른 곳에 옮겨 보관하는 작업만 직접 만듭니다.
+
+### 기한이 지난 행 삭제하기 (`RetentionSchedule`)
+
+```java
+@Bean
+RetentionSchedule counselExpiry(@Qualifier("counselRetentionHoldType") RetentionHoldType counsel) {
+    return RetentionSchedule.of("counsel-expiry", "site.counsel", "closed_at") // 이름, 테이블, 기준 시각 열
+            .keepFor(Period.ofYears(1), "site.counsel.policy.retention-reason")
+            .heldBy(counsel)
+            .onlyWhere("status = 'CLOSED'")              // 선택: 삭제할 행의 조건
+            .memberColumn("member_id", "created_at");    // 회원이 작성한 행이면: 회원, 작성 시각
+}
+
+@Bean
+PersonalDataProcessing counselProcessing(RetentionSchedule counselExpiry) {
+    return PersonalDataProcessing.of(…)
+            .withTables("site.counsel")
+            .withRetention(counselExpiry);
+}
+```
+
+```properties
+site.counsel.policy.retention=상담이 끝난 날부터 {0}
+site.counsel.policy.retention-reason=같은 문제로 다시 상담할 때 앞선 상담을 확인하기 위해
+```
+
+코어가 매시 한 번 기한이 지난 행을 삭제하고, 보류된 것을 제외하고, 백업에서 복원한 뒤 며칠은 쉬고, 감사 로그에 선언의 이름과 건수를 남깁니다. 처리방침에는 `상담이 끝난 날부터 1년 (보관 이유: …)`이 들어갑니다.
+
+기간은 성격에 따라 하나를 선택합니다. 계산하는 방향이 반대이므로 바꾸어 사용하면 법을 어깁니다.
+
+| 선택하는 것 | 언제 | 삭제하는 시각 |
+| --- | --- | --- |
+| `keepFor(기간, 이유 키)` | 이 기간까지만 보관합니다(상한). 필요 없어진 개인정보는 지체 없이 파기해야 합니다(「개인정보 보호법」 제21조 ①) | 기한보다 최대 1시간 이릅니다. 기한을 넘기지 않습니다 |
+| `keepFor(설정 키, 이유 키)` | 위와 같고, 관리자가 사이트 설정에서 일수를 정합니다. 설정은 최고관리자만, 사유를 입력해야 변경할 수 있고, 1 이상만 받아야 합니다(`requiresReason()`, `range(1, …)`, 0을 거부하는 `validator`) | 위와 같습니다 |
+| `keepAtLeast(기간, 이유 키)` | 법령이 정한 기간 동안 반드시 보존합니다(최소). 이유 문구에 법령과 조문을 적습니다 | 기간의 마지막 날이 끝난 뒤(한국 시간 0시 이후)입니다. 하루도 일찍 삭제하지 않습니다 |
+
+- 보류 대상이 아닌 테이블(`RetentionTables.notHeld`)이면 `heldBy` 대신 `notHeld("이유")`를 사용합니다. 테이블의 선언과 다르면 앱이 시작하지 않습니다.
+- 회원이 작성한 행에 `memberColumn`을 지정하지 않으면 **회원에게 걸린 보류를 확인하지 못하고 삭제합니다.** KASL이 찾아내지 못하므로 직접 확인합니다.
+- 딸린 테이블(예: `site.counsel_reply`)은 외래 키의 `ON DELETE CASCADE`로 함께 삭제되게 합니다. 딸린 테이블만 따로 삭제하면 `holdTargetColumn("counsel_id")`로 보류의 대상 번호가 들어 있는 열을 지정합니다.
+- 파일을 붙인 행에는 사용하지 않습니다. 행만 삭제되고 파일이 남습니다. `StoredFiles.unlinkAll`을 호출하는 작업을 직접 만듭니다.
+- 테이블에 `bigint` 형식의 `id` 열이 있어야 하고, 시각의 열은 `timestamptz`여야 합니다. 기준 시각이 비어 있는 행은 삭제하지 않습니다.
+- 앱이 시작할 때 열, 조건의 SQL, 문구, 설정, 처리방침의 연결을 확인하고, 맞지 않으면 시작하지 않고 고칠 곳을 알립니다.
+- 보관 기간을 변경해도 이미 시행한 처리방침의 본문은 그대로입니다. "갱신 필요"가 표시되므로 관리자가 새 버전을 시행합니다.
+
+### 예약 작업을 직접 만들 때
+
+개인정보나 글을 기한으로 처리하는 작업을 직접 만들면 다음을 합니다.
 
 1. 삭제하는 코드를 `RetentionHolds.autoDelete(held -> …)`에 넘깁니다. 보류된 대상은 이 안의 `held`로만 알 수 있습니다: 삭제할 목록에서 `held.heldIds("<종류>")`의 id를 제외하고, 회원이 작성한 것이면 `held.memberScopes()`(회원, 기간)에 드는 것도 제외합니다. 삭제한 수를 돌려주고, 건너뛴 건수를 로그에 남깁니다. 백업에서 복원하면 백업 뒤에 등록한 보류가 사라지므로, 앱이 다시 열린 날과 그 뒤 3일 동안은 코어가 넘긴 코드를 호출하지 않고 0을 돌려줍니다. 최고관리자가 보류를 다시 등록할 시간이고, 밀린 것은 그 뒤의 실행이 삭제합니다. 따로 할 일은 없습니다. 본인이 요구한 삭제와 관리자의 삭제는 늦어지면 안 되므로 여기에 추가하지 않습니다.
 2. 그 종류를 대상 찾기, 사본을 내주는 쪽과 함께 `RetentionHoldType.of("<종류>", "<표시 이름의 메시지 키>", 재인증, 찾기, 사본)` 빈으로 등록합니다. 재인증(`HoldTargetReauth`)에는 그 기록을 원래 표시하는 관리자 화면이 재인증을 받으면(`@RequiresReauth`) `REQUIRED`, 받지 않으면 `NOT_REQUIRED`를 넘깁니다. 감사 로그의 대상 찾기처럼 재인증 없이 여는 화면도 `REQUIRED`인 종류는 재인증한 관리자에게만 찾아 줍니다. 사본을 내주는 쪽(`HoldSnapshotSource`)은 영장·법원 명령이나 법령상 보존 의무의 보류를 등록하는 순간 대상의 지금 저장된 내용(항목과 첨부 파일)을 돌려주고, 회원이 작성하는 종류면 `MemberAuthored.by(회원과 기간으로 찾기)`, 아니면 `MemberAuthored.none("이유")`를 정합니다. 계약 테스트는 kasl-test의 `HoldSnapshotContractTest`를 상속하고 `targetType()`이 그 종류 이름을 돌려줍니다. 하위 클래스가 없는 종류가 있으면 시작 계약 테스트 `KaslStartupTest`가 그 종류 이름과 함께 실패합니다. 등록하지 않은 종류에는 보류를 걸 수 없습니다(받기만 하고 지키지 못하는 보류를 만들지 않습니다). 대상 하나를 둘로 나누는 기능이 있으면 나누는 트랜잭션에서 `RetentionHolds.carryOver("<종류>", 원래 id, 새 id)`로 보류를 이어 걸고, 종류에는 `.lockedBy(id -> 나눌 때와 같은 행을 잠그기)`를 붙입니다. 찾기는 필수 인자라 누락하면 컴파일되지 않습니다. 최고관리자가 보류 등록 화면에서 제목·이름·이메일 같은 말로 찾아 선택합니다(번호를 직접 입력하는 입력란은 없습니다).
@@ -708,7 +755,7 @@ RetentionHoldType counselRetentionHoldType(JdbcClient jdbcClient, CounselReposit
 | `RetentionTables.contentOf(콘텐츠 종류, "site.<테이블>", …)` | 콘텐츠 종류에 딸린 테이블(항목, 연결 표). 글의 영구 삭제와 함께 삭제되고 코어가 그 전에 보류를 묻습니다 |
 | `RetentionTables.heldBy(보류 종류 빈, "site.<테이블>", …)` | 행을 기한·본인 삭제·탈퇴로 삭제하는 개인정보·글. 삭제하기 전에 그 종류로 보류를 묻습니다(위 "법적 보류와 사이트의 자동 삭제 작업"). 이 테이블은 처리방침에 기재할 처리 내용도 `PersonalDataProcessing`으로 선언해야 앱이 시작합니다([README.md](README.md) "처리방침에 처리 내용 선언하기") |
 | (`TradeRecordSource.tables()`에 적음) | 주문·결제처럼 법이 보존하게 한 거래 기록. 따로 선언하지 않습니다. [물건이나 유료 서비스를 판매하는 사이트](../site-guide/selling.md)의 "거래 기록 연결" |
-| `RetentionTables.notHeld("이유", "site.<테이블>", …)` | 보류할 개인정보·글이 없거나(설정, 코드값, 집계), 잃어도 되는 일회성 데이터(세션, 일회용 토큰, 횟수 제한). 이유는 비울 수 없습니다 |
+| `RetentionTables.notHeld("이유", "site.<테이블>", …)` | 보류할 개인정보·글이 없거나(설정, 코드값, 집계), 잃어도 되는 일회성 데이터(세션, 일회용 토큰, 횟수 제한). 이유는 비울 수 없습니다. 길이 제한이 없거나 200자를 넘는 문자 열이 있으면 시작 로그에 경고가 남습니다(아래) |
 
 ```java
 @Bean
@@ -723,6 +770,15 @@ RetentionTables serviceTimeTables() {
 ```
 
 테이블 이름은 스키마를 붙여 소문자로 작성합니다. 보류 종류는 빈으로 등록한 객체를 넘깁니다(이름을 다시 작성하지 않습니다). 테스트 앱이 테스트 전용 테이블을 만들면 그 테스트 앱도 `notHeld("테스트용 테이블", …)`로 선언합니다(`kasl-test`는 한 JVM의 테스트 앱이 한 DB를 함께 사용하므로 시작 검사를 비활성화하고 `SiteStartupTest`와 `KaslRetentionTables.findProblems`로 따로 확인합니다). 운영에서는 `kasl.retention.table-check=false`로 비활성화할 수 없습니다.
+
+`notHeld`로 선언한 `site` 스키마의 테이블에 긴 글을 저장할 수 있는 열이 있으면, 개인정보나 사람이 작성한 글이 보류와 처리방침에서 모두 빠질 수 있으므로 시작 로그에 경고합니다. 그런 글을 저장하면 `heldBy`로 변경하고, 아니면 열마다 이유를 적습니다.
+
+```java
+RetentionTables.notHeld("지점의 안내 정보만 있다", "site.branch")
+        .withTextColumns("directions: 관리자가 작성하는 찾아오는 길. 개인정보가 없다");
+```
+
+길이를 200자 이하로 제한하거나 정해진 값만 받는 `CHECK` 제약이 있는 열은 알리지 않습니다. 새 사이트는 테스트에서 `KaslRetentionTables.findTextColumnWarnings(context)`가 비어 있는지 확인하면 누락하지 않습니다.
 
 
 ## 자주 틀리는 점

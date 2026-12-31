@@ -36,11 +36,13 @@ import dev.isaacwell.kasl.policy.internal.PolicyTemplates;
 import dev.isaacwell.kasl.policy.internal.SiteProcessingFacts;
 import dev.isaacwell.kasl.policy.internal.TermsPublicPages;
 import dev.isaacwell.kasl.privacy.DataSubjectKind;
+import dev.isaacwell.kasl.retention.RetentionSchedule;
 import dev.isaacwell.kasl.retention.RetentionTables;
 import dev.isaacwell.kasl.settings.SettingDefinitions;
 import dev.isaacwell.kasl.settings.Settings;
 import java.time.Clock;
 import java.time.Period;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.beans.factory.ObjectProvider;
@@ -101,9 +103,9 @@ public class KaslPolicyAutoConfiguration {
     /** 사이트 기능이 선언한 개인정보 처리({@link PersonalDataProcessing}): 처리방침의 표와 아동용 안내에 들어간다. */
     @Bean
     PolicyFactProvider siteProcessingFacts(ObjectProvider<PersonalDataProcessing> declarations,
-            MessageSource messages) {
+            MessageSource messages, Settings settings) {
         return new SiteProcessingFacts(declarations.orderedStream()
-                .toList(), messages);
+                .toList(), messages, settings);
     }
 
     /**
@@ -215,16 +217,22 @@ public class KaslPolicyAutoConfiguration {
         @Bean
         SmartInitializingSingleton personalDataProcessingCheck(ObjectProvider<PersonalDataProcessing> declarations,
                 ObjectProvider<RetentionTables> tables, ObjectProvider<DataSubjectKind> kinds, MessageSource messages,
-                Environment environment) {
+                ObjectProvider<RetentionSchedule> schedules, Environment environment) {
             return () -> {
-                List<String> problems = PersonalDataProcessingCheck.findProblems(declarations.orderedStream()
-                        .toList(),
+                List<String> problems = new ArrayList<>(PersonalDataProcessingCheck.findProblems(
+                        declarations.orderedStream()
+                                .toList(),
                         tables.orderedStream()
                                 .toList(),
                         kinds.orderedStream()
                                 .toList(),
                         messages,
-                        PersonalDataProcessingCheck.acceptsChildren(environment.getProperty("kasl.member.under-14")));
+                        PersonalDataProcessingCheck.acceptsChildren(environment.getProperty("kasl.member.under-14"))));
+                problems.addAll(PersonalDataProcessingCheck.findRetentionProblems(declarations.orderedStream()
+                        .toList(),
+                        schedules.orderedStream()
+                                .toList(),
+                        messages));
                 if (!problems.isEmpty()) {
                     throw new IllegalStateException("사이트 기능의 개인정보 처리 내용이 다 선언되지 않았습니다:\n  "
                             + String.join("\n  ", problems));

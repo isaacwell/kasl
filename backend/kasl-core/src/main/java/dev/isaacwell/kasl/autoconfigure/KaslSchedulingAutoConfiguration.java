@@ -47,6 +47,7 @@ import dev.isaacwell.kasl.publishing.internal.ScheduledPublisher;
 import dev.isaacwell.kasl.replay.internal.ReplayScheduledJobs;
 import dev.isaacwell.kasl.retention.RetentionHoldOperations;
 import dev.isaacwell.kasl.retention.internal.RetentionScheduledJobs;
+import dev.isaacwell.kasl.retention.internal.RetentionSchedules;
 import dev.isaacwell.kasl.review.WorkCalendar;
 import dev.isaacwell.kasl.review.internal.DormantAccounts;
 import dev.isaacwell.kasl.review.internal.HolidayScheduledJobs;
@@ -209,8 +210,8 @@ public class KaslSchedulingAutoConfiguration {
 
     @Bean
     @ConditionalOnBean(RetentionHoldOperations.class)
-    RetentionScheduledJobs retentionScheduledJobs(RetentionHoldOperations holds) {
-        return new RetentionScheduledJobs(holds);
+    RetentionScheduledJobs retentionScheduledJobs(RetentionHoldOperations holds, RetentionSchedules schedules) {
+        return new RetentionScheduledJobs(holds, schedules);
     }
 
     /** 거래 기록의 매일 파기. 물건이나 유료 서비스를 파는 사이트에만 있다. */

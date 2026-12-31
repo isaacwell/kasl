@@ -547,6 +547,7 @@ PersonalDataProcessing counselProcessing(@Qualifier("counselDataSubjectKind") Da
 | `MemberNickname` | 회원의 닉네임(이름, 프로필 사진 포함)이 본인과 관리자가 아닌 사람에게 표시되면 `SHOWN_TO_OTHERS`. 회원만 열람하는 화면도 해당합니다 |
 | 문구 접두어 | 아래 문구의 앞부분 |
 | `withTables`·`withSubjects` | 이 처리의 테이블과 정보주체의 종류. 누락하면 앱이 시작하지 않습니다 |
+| `withRetention` | 기한이 지난 행을 삭제하는 선언(`RetentionSchedule`). 보유 기간 문구의 `{0}`에 실제로 삭제하는 기간이 들어갑니다. [modules.md](modules.md#기한이-지난-행-삭제하기-retentionschedule) |
 | `withEmails()` | 기능이 정보주체에게 이메일을 보내면 붙입니다(답변, 결과 안내) |
 
 글은 기능의 문구 사전(`messages/site/<기능>.properties`)에 한국어로 둡니다. 처리방침이 한국어라 다른 언어 파일에는 두지 않아도 됩니다. 고객의 방문자가 읽는 글이므로 합니다체로 작성하고 개발 용어를 사용하지 않습니다.
@@ -556,7 +557,7 @@ PersonalDataProcessing counselProcessing(@Qualifier("counselDataSubjectKind") Da
 | `<접두어>.name` | 기능의 이름. 예: `상담 신청` | 언제나 |
 | `<접두어>.purpose` | 처리 목적. 예: `상담 신청의 접수와 답변` | 언제나 |
 | `<접두어>.items` | 저장하는 항목 전부. 자동으로 남는 것(작성 일시, 회원 번호)도 기재합니다 | 언제나 |
-| `<접두어>.retention` | 언제 삭제하는지. 본인 삭제, 기한 삭제, 회원 탈퇴 때 실제로 하는 일과 같아야 합니다 | 언제나 |
+| `<접두어>.retention` | 언제 삭제하는지. 본인 삭제, 기한 삭제, 회원 탈퇴 때 실제로 하는 일과 같아야 합니다. `withRetention`으로 연결하면 기간을 직접 적지 않고 `{0}`으로 적습니다(여러 개면 연결한 순서대로 `{1}`, `{2}`) | 언제나 |
 | `<접두어>.law` | 법령과 조문 | `LEGAL_OBLIGATION` |
 | `<접두어>.nickname.audience`, `.nickname.shown` | 닉네임을 볼 수 있는 사람(예: `로그인한 회원`), 함께 표시되는 정보(예: `닉네임, 글의 제목과 본문`) | `SHOWN_TO_OTHERS` |
 | `<접두어>.child.purpose`, `.child.items`, `.child.retention` | 목적, 항목, 보유 기간을 어린이가 읽는 쉬운 말로 | `kasl.member.under-14: guardian-consent` |
@@ -567,6 +568,7 @@ PersonalDataProcessing counselProcessing(@Qualifier("counselDataSubjectKind") Da
 | --- | --- |
 | 근거, 어떤 사람의 정보인지, 닉네임이 보이는지를 빠뜨림 | 컴파일되지 않습니다 |
 | `RetentionTables.heldBy`로 선언한 `site` 스키마의 테이블이나 등록한 `DataSubjectKind`를 가리키는 선언이 없음, 이름이 겹침, 필요한 문구가 없음 | 앱이 시작하지 않고 테이블이나 종류의 이름, 없는 문구의 키를 알립니다 |
+| 기한 삭제 선언(`RetentionSchedule`)을 연결하지 않음, 연결했는데 문구에 `{0}`이 없음 | 앱이 시작하지 않고 선언의 이름과 문구의 키를 알립니다 |
 | 콘텐츠 종류의 테이블이나 `notHeld`·`contentOf`로 선언한 테이블에 개인정보를 둠, 테이블 없이 외부로 보내기만 함 | **KASL이 알 수 없습니다.** 빈을 직접 등록합니다 |
 | 선언한 근거·항목·보유 기간이 실제 동작과 다름, 닉네임이 보이는데 `NOT_SHOWN`으로 적음, 이메일을 보내는데 `withEmails()`를 붙이지 않음 | **KASL이 알 수 없습니다.** 처리방침이 사실과 달라집니다. 저장하는 열이나 삭제 규칙을 수정할 때 문구도 함께 수정합니다 |
 

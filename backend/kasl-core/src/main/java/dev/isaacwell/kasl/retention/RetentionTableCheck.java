@@ -145,6 +145,40 @@ public final class RetentionTableCheck {
     }
 
     /**
+     * {@link RetentionTables#notHeld}로 선언한 사이트의 테이블에 있는 긴 글 열. 개인정보나 사람이 작성한 글이 들어갈 수 있는데 보류와 처리방침에서 모두 빠진다. 오류가 아니라
+     * 경고다: 이미 운영하는 사이트가 업그레이드한 뒤 시작하지 못하게 하지 않는다.
+     *
+     * @param jdbcClient
+     *            DB
+     * @param declared
+     *            모듈과 사이트가 등록한 선언
+     * @return 확인할 열을 설명하는 문장들. 없으면 빈 목록
+     */
+    public static List<String> findTextColumnWarnings(JdbcClient jdbcClient, List<RetentionTables> declared) {
+        Map<String, List<String>> longTexts = RetentionTableCatalog.longTextColumns(jdbcClient);
+        List<String> warnings = new ArrayList<>();
+        for (RetentionTables declaration : declared) {
+            if (declaration.kind() != RetentionTables.Kind.NOT_HELD) {
+                continue;
+            }
+            for (String table : declaration.tables()) {
+                List<String> columns = longTexts.getOrDefault(table, List.of())
+                        .stream()
+                        .filter(column -> !declaration.textColumns()
+                                .containsKey(column))
+                        .toList();
+                if (!columns.isEmpty()) {
+                    warnings.add(
+                            "보류 대상이 아니라고 선언한 테이블 " + table + "에 긴 글을 저장할 수 있는 열이 있습니다: " + String.join(", ", columns)
+                                    + ". 개인정보나 사람이 작성한 글을 저장하면 RetentionTables.heldBy(…)로 선언하세요. 아니면 "
+                                    + "RetentionTables.notHeld(…).withTextColumns(\"<열>: <이유>\")로 열마다 이유를 작성하세요");
+                }
+            }
+        }
+        return warnings;
+    }
+
+    /**
      * 테이블 목록과 선언을 맞춰 본다(DB 없이).
      *
      * @param actualTables

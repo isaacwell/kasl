@@ -26,6 +26,7 @@ import dev.isaacwell.kasl.replay.ReplayFinisher;
 import dev.isaacwell.kasl.retention.RestoredHoldGrace;
 import dev.isaacwell.kasl.retention.RetentionHoldOperations;
 import dev.isaacwell.kasl.retention.RetentionNoticeRecipient;
+import dev.isaacwell.kasl.retention.RetentionSchedule;
 import dev.isaacwell.kasl.retention.RetentionSettings;
 import dev.isaacwell.kasl.retention.RetentionSiteProfile;
 import dev.isaacwell.kasl.retention.RetentionTableCheck;
@@ -35,6 +36,7 @@ import dev.isaacwell.kasl.retention.internal.AccessResponseNoticeController;
 import dev.isaacwell.kasl.retention.internal.CoreHoldSnapshots;
 import dev.isaacwell.kasl.retention.internal.CoreHoldTargetSearches;
 import dev.isaacwell.kasl.retention.internal.HoldSnapshotRepository;
+import dev.isaacwell.kasl.retention.internal.RetentionSchedules;
 import dev.isaacwell.kasl.retention.internal.RestoredHoldGraceRepository;
 import dev.isaacwell.kasl.retention.internal.RetentionHoldController;
 import dev.isaacwell.kasl.retention.internal.RetentionHoldNotices;
@@ -57,6 +59,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -87,6 +91,18 @@ import org.springframework.core.annotation.Order;
                 KaslSecurityAutoConfiguration.class, KaslSchedulingAutoConfiguration.class})
 @ConditionalOnBean({AuditLog.class, JdbcClient.class})
 class KaslRetentionAutoConfiguration {
+
+    private static final Logger LOG = LoggerFactory.getLogger(KaslRetentionAutoConfiguration.class);
+
+    /** 기한 삭제 선언의 실행. */
+    @Bean
+    RetentionSchedules retentionSchedules(ObjectProvider<RetentionSchedule> schedules, RetentionHoldOperations holds,
+            AuditLog auditLog, ObjectProvider<Settings> settings, JdbcClient jdbcClient,
+            PlatformTransactionManager transactionManager, Clock clock) {
+        return new RetentionSchedules(schedules.orderedStream()
+                .toList(), holds, auditLog, settings.getIfAvailable(), jdbcClient,
+                new TransactionTemplate(transactionManager), clock);
+    }
 
     @Bean
     RetentionHoldRepository retentionHoldRepository(JdbcClient jdbcClient) {
@@ -404,11 +420,11 @@ class KaslRetentionAutoConfiguration {
                     }
                     return;
                 }
-                List<String> problems = RetentionTableCheck.findProblems(
-                        jdbcClient, Stream.concat(declarations.orderedStream(),
-                                tradeRecords.orderedStream()
-                                        .map(TradeRecordSource::retentionTables))
-                                .toList(),
+                List<RetentionTables> declared = Stream.concat(declarations.orderedStream(),
+                        tradeRecords.orderedStream()
+                                .map(TradeRecordSource::retentionTables))
+                        .toList();
+                List<String> problems = RetentionTableCheck.findProblems(jdbcClient, declared,
                         holdTypes.orderedStream()
                                 .toList(),
                         contentTypes.orderedStream()
@@ -417,6 +433,24 @@ class KaslRetentionAutoConfiguration {
                 if (!problems.isEmpty()) {
                     throw new IllegalStateException("테이블의 보관 성격 선언이 DB와 맞지 않습니다:\n  " + String.join("\n  ",
                             problems));
+                }
+                RetentionTableCheck.findTextColumnWarnings(jdbcClient, declared)
+                        .forEach(LOG::warn);
+            };
+        }
+
+        /**
+         * 기한 삭제 선언({@link RetentionSchedule})이 DB와 맞는지 확인하고, 맞지 않으면 시작하지 않는다. 선언이 없는 사이트에서는 아무것도 하지 않는다.
+         */
+        @Bean
+        SmartInitializingSingleton retentionScheduleCheck(RetentionSchedules schedules,
+                ObjectProvider<RetentionTables> declarations, MessageSource messages) {
+            return () -> {
+                List<String> problems = schedules.findProblems(declarations.orderedStream()
+                        .toList(), messages);
+                if (!problems.isEmpty()) {
+                    throw new IllegalStateException("기한 삭제 선언(RetentionSchedule)이 맞지 않습니다:\n  "
+                            + String.join("\n  ", problems));
                 }
             };
         }

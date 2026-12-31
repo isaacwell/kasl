@@ -295,7 +295,8 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RestoredHoldGraceRepository.java` | internal | ON CONFLICT |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RetentionHoldRepository.java` | internal | RETURNING, 행 잠금, ::형변환, 배열, LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RetentionHoldTargets.java` | internal | ILIKE |
-| `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RetentionTableCatalog.java` | internal | pg_카탈로그 |
+| `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RetentionSchedules.java` | internal | 행 잠금, LIMIT/OFFSET, interval |
+| `backend/kasl-core/src/main/java/dev/isaacwell/kasl/retention/internal/RetentionTableCatalog.java` | internal | pg_카탈로그, 배열 |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/review/internal/AccessAnomalyQueries.java` | internal | ::형변환, jsonb, 배열, inet, FILTER, LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/review/internal/AuditCheckRepository.java` | internal | RETURNING, ON CONFLICT, 배열, FILTER, LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/review/internal/LaunchStepDeferralRepository.java` | internal | ON CONFLICT |

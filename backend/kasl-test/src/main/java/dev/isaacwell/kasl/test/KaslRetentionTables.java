@@ -41,16 +41,31 @@ public final class KaslRetentionTables {
                 .values()) {
             contentTypes.add((ContentType<?>) type);
         }
+        return RetentionTableCheck.findProblems(context.getBean(JdbcClient.class), declarations(context),
+                List.copyOf(context.getBeansOfType(RetentionHoldType.class)
+                        .values()),
+                contentTypes, membersOnlyTables(context));
+    }
+
+    /**
+     * {@code notHeld}로 선언한 테이블 가운데 개인정보나 사람이 작성한 글이 들어갈 수 있는 긴 글 열을 설명하는 문장들. 없으면 빈 목록. 앱은 경고로만 알리므로, 새 사이트는 테스트에서 비어
+     * 있는지 확인하면 빠뜨리지 않는다. 열마다 이유를 적으면({@link RetentionTables#withTextColumns}) 목록에서 빠진다.
+     *
+     * @param context
+     *            {@code @KaslIntegrationTest}가 실행한 앱 컨텍스트
+     */
+    public static List<String> findTextColumnWarnings(ApplicationContext context) {
+        return RetentionTableCheck.findTextColumnWarnings(context.getBean(JdbcClient.class), declarations(context));
+    }
+
+    private static List<RetentionTables> declarations(ApplicationContext context) {
         List<RetentionTables> declared = new ArrayList<>(context.getBeansOfType(RetentionTables.class)
                 .values());
         for (TradeRecordSource source : context.getBeansOfType(TradeRecordSource.class)
                 .values()) {
             declared.add(source.retentionTables());
         }
-        return RetentionTableCheck.findProblems(context.getBean(JdbcClient.class), declared,
-                List.copyOf(context.getBeansOfType(RetentionHoldType.class)
-                        .values()),
-                contentTypes, membersOnlyTables(context));
+        return declared;
     }
 
     private static Map<String, String> membersOnlyTables(ApplicationContext context) {

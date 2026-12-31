@@ -5,8 +5,13 @@ import dev.isaacwell.kasl.policy.MemberNickname;
 import dev.isaacwell.kasl.policy.PersonalDataProcessing;
 import dev.isaacwell.kasl.policy.PolicyFact;
 import dev.isaacwell.kasl.policy.PolicyFactProvider;
+import dev.isaacwell.kasl.retention.RetentionSchedule;
+import dev.isaacwell.kasl.retention.internal.RetentionPeriods;
+import dev.isaacwell.kasl.settings.Settings;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.MessageSource;
 
@@ -57,15 +62,21 @@ public final class SiteProcessingFacts implements PolicyFactProvider {
 
     private final MessageSource messages;
 
+    private final @Nullable Settings settings;
+
     /**
      * @param declarations
      *            사이트가 등록한 선언
      * @param messages
      *            문구 사전
+     * @param settings
+     *            보관 기간을 설정으로 정한 선언이 읽는 설정 저장소. 그런 선언이 없으면 {@code null}이어도 된다
      */
-    public SiteProcessingFacts(List<PersonalDataProcessing> declarations, MessageSource messages) {
+    public SiteProcessingFacts(List<PersonalDataProcessing> declarations, MessageSource messages,
+            @Nullable Settings settings) {
         this.declarations = List.copyOf(declarations);
         this.messages = messages;
+        this.settings = settings;
     }
 
     @Override
@@ -81,7 +92,7 @@ public final class SiteProcessingFacts implements PolicyFactProvider {
             add(facts, declaration, NAME, "name");
             add(facts, declaration, PURPOSE, "purpose");
             add(facts, declaration, ITEMS, "items");
-            add(facts, declaration, RETENTION, "retention");
+            addRetention(facts, declaration, RETENTION, "retention", true);
             if (PersonalDataProcessingCheck.needsLaw(declaration)) {
                 add(facts, declaration, LAW, "law");
             }
@@ -91,7 +102,8 @@ public final class SiteProcessingFacts implements PolicyFactProvider {
             }
             add(facts, declaration, CHILD_PURPOSE, "child.purpose");
             add(facts, declaration, CHILD_ITEMS, "child.items");
-            add(facts, declaration, CHILD_RETENTION, "child.retention");
+            // 쉬운 말에는 이유를 덧붙이지 않는다: 이유는 어른이 읽는 말이다
+            addRetention(facts, declaration, CHILD_RETENTION, "child.retention", false);
         }
         return facts;
     }
@@ -101,6 +113,33 @@ public final class SiteProcessingFacts implements PolicyFactProvider {
         if (text != null) {
             facts.add(PolicyFact.of(PREFIX + declaration.key() + part, text));
         }
+    }
+
+    /** 보유 기간. 연결한 기한 삭제 선언의 지금 기간을 자리 표시에 넣고 이유를 덧붙인다. */
+    private void addRetention(List<PolicyFact> facts, PersonalDataProcessing declaration, String part, String message,
+            boolean withReasons) {
+        String text = message(messages, declaration, message);
+        if (text == null) {
+            return;
+        }
+        List<RetentionSchedule> schedules = declaration.schedules();
+        PolicyTemplates periods = new PolicyTemplates(messages);
+        Set<String> reasons = new LinkedHashSet<>();
+        for (int i = 0; i < schedules.size(); i++) {
+            text = text.replace("{" + i + "}",
+                    periods.period(RetentionPeriods.current(schedules.get(i), settings).toString()));
+            String reason = messages.getMessage(schedules.get(i)
+                    .keep()
+                    .reasonKey(), null, null, KaslLocales.ADMIN_LOCALE);
+            if (reason != null && !reason.isBlank()) {
+                reasons.add(reason.strip());
+            }
+        }
+        if (withReasons && !reasons.isEmpty()) {
+            text = messages.getMessage("kasl.policy.site-processing.retention-reason",
+                    new Object[]{text, String.join(", ", reasons)}, KaslLocales.ADMIN_LOCALE);
+        }
+        facts.add(PolicyFact.of(PREFIX + declaration.key() + part, text));
     }
 
     /** 선언의 문구 하나(한국어). 없거나 비었으면 {@code null}. */

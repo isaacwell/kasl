@@ -133,9 +133,37 @@ public interface ReportTarget {
     void block(long targetId);
 
     /**
+     * 접근을 막는다. 신고 모듈은 언제나 이 메소드를 부른다. 조치의 출처, 기한, 게시자에게 알려도 되는 범위에 따라 다르게 처리하는 기능만 재정의한다.
+     *
+     * <p>
+     * 신고를 저장하기 전에 불릴 수 있으므로, 이 안에서 {@link ReportLookup}으로 같은 신고를 조회하지 않고 {@code context}를 읽는다. 기본 구현은
+     * {@link #block(long)}이다.
+     *
+     * @param targetId
+     *            글의 id
+     * @param context
+     *            조치의 내용
+     */
+    default void block(long targetId, ReportMeasureContext context) {
+        block(targetId);
+    }
+
+    /**
      * 막은 것을 되돌린다.
      */
     void unblock(long targetId);
+
+    /**
+     * 막은 것을 되돌린다. 신고 모듈은 언제나 이 메소드를 부른다. 기본 구현은 {@link #unblock(long)}이다.
+     *
+     * @param targetId
+     *            글의 id
+     * @param context
+     *            해제하는 조치의 내용
+     */
+    default void unblock(long targetId, ReportMeasureContext context) {
+        unblock(targetId);
+    }
 
     /**
      * 지금 다른 사람이 볼 수 있는 글인지: 글쓴이와 관리자가 아닌 사람이 이 글의 공개 화면(회원만 보는 글이면 회원의 화면)에서 내용을 볼 수 있으면 참이다. <b>기본 구현이 없다</b>: 고르지 않으면
@@ -155,6 +183,18 @@ public interface ReportTarget {
      * 신고 처리의 삭제는 보류가 걸려 있어도 이것을 부른다: 영장·법원 명령, 법령상 보존 의무의 보류는 걸 때 뜬 사본이 보존 스키마에 남는다.
      */
     void remove(long targetId);
+
+    /**
+     * 지운다. 되돌릴 수 없다. 신고 모듈은 언제나 이 메소드를 부른다. 기본 구현은 {@link #remove(long)}이다.
+     *
+     * @param targetId
+     *            글의 id
+     * @param context
+     *            조치의 내용
+     */
+    default void remove(long targetId, ReportMeasureContext context) {
+        remove(targetId);
+    }
 
     /**
      * 글의 파일이 연결된 소유자({@code StoredFiles}의 연결). 불법촬영물등 신고의 삭제에서 같은 이미지를 찾아 함께 격리하고 보류 사본의 열람 제한을 표시하는 데 쓴다.
@@ -215,6 +255,20 @@ public interface ReportTarget {
     }
 
     /**
+     * 복원 뒤 다시 적용: 백업 뒤에 막았던 글을 다시 막는다. 신고 모듈은 언제나 이 메소드를 부른다. 기본 구현은 {@link #blockForReplay(long)}이므로
+     * {@link #block(long, ReportMeasureContext)}를 재정의한 기능은 이것도 재정의한다.
+     *
+     * @param targetId
+     *            글의 id
+     * @param context
+     *            처음 조치할 때의 내용({@link ReportMeasureContext#replay()}가 참이다)
+     * @return 막았으면 참. 없는 글이거나 이미 막혔거나 지운 글이면 거짓
+     */
+    default boolean blockForReplay(long targetId, ReportMeasureContext context) {
+        return blockForReplay(targetId);
+    }
+
+    /**
      * 복원 뒤 다시 적용: 백업 뒤에 지웠던 글을 다시 지운다. 여러 번 불려도 결과가 같아야 한다.
      *
      * <p>
@@ -228,6 +282,20 @@ public interface ReportTarget {
         }
         remove(targetId);
         return true;
+    }
+
+    /**
+     * 복원 뒤 다시 적용: 백업 뒤에 지웠던 글을 다시 지운다. 신고 모듈은 언제나 이 메소드를 부른다. 기본 구현은 {@link #removeForReplay(long)}이므로
+     * {@link #remove(long, ReportMeasureContext)}를 재정의한 기능은 이것도 재정의한다.
+     *
+     * @param targetId
+     *            글의 id
+     * @param context
+     *            처음 조치할 때의 내용({@link ReportMeasureContext#replay()}가 참이다)
+     * @return 지웠으면 참. 없는 글이거나 이미 지운 글이면 거짓
+     */
+    default boolean removeForReplay(long targetId, ReportMeasureContext context) {
+        return removeForReplay(targetId);
     }
 
     /**

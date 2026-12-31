@@ -401,6 +401,25 @@ KASL에는 본인인증 업체의 구현이 없습니다. 사이트가 업체와
 
 샘플은 데모 `MemberPostService.preview`입니다.
 
+#### 조치의 내용에 따라 다르게 처리하기
+
+선택입니다. 차단·해제·삭제의 이유나 기한에 따라 처리가 달라지는 기능은 `ReportMeasureContext`를 받는 메소드를 재정의합니다: `block(id, context)`, `unblock(id, context)`, `remove(id, context)`, 백업에서 복원한 뒤에 사용하는 `blockForReplay(id, context)`, `removeForReplay(id, context)`. 재정의하지 않으면 `block(id)` 등 기존 메소드가 호출됩니다.
+
+| `ReportMeasureContext`의 값 | 뜻 |
+| --- | --- |
+| `ground()` | 조치의 출처. `REPORT`(방문자·회원의 신고), `REQUEST`(관리자가 대신 등록한 요청), `OPERATOR`(운영자의 직접 조치), `LEGAL_REQUEST`(기관 등의 법적 요청, 저작권 게시중단) |
+| `reason()` | 접수할 때 선택한 사유 |
+| `illegalFilming()` | 불법촬영물등에 대한 조치인지(관리자가 처리하면서 표시한 신고 포함) |
+| `automatic()` | 접수에 따라 자동으로 차단한 것인지 |
+| `disclosure()` | 게시자에게 알려도 되는 범위(아래) |
+| `until()` | 임시조치가 끝나는 시각 |
+| `replay()` | 복원 뒤의 다시 적용인지. 참이면 메일이나 알림을 보내지 않습니다 |
+| `legalBasis()` | 법적 요청의 근거 이름 |
+
+- 기능이 게시자에게 따로 알림을 보내면 `disclosure()`를 따릅니다. `DISCLOSED`이면 조치의 종류와 기한까지, `HIDDEN_FACT_ONLY`이면 숨김 처리되었거나 삭제되었다는 사실만 알립니다(불법촬영물등은 사유를 알리면 신고한 사람이 드러날 수 있습니다). `NOT_NOTIFIED`이면 알림을 보내지 않습니다.
+- 신고를 저장하기 전에 호출될 수 있으므로 이 메소드 안에서 `ReportLookup`으로 같은 신고를 조회하지 않습니다.
+- 테스트에서는 `ReportMeasureContext.forTest(출처, 범위)`로 만듭니다.
+
 #### 해제한 뒤의 공개 여부
 
 `ReportTarget.visibleToOthers(id)`는 **기본 구현이 없습니다**. 지금 다른 사람이 그 글의 내용을 볼 수 있으면 참을 돌려줍니다. 신고를 해제할 때 신고 모듈이 `unblock` 뒤에 물어, 거짓이면 글쓴이와 신고인의 메일과 관리자 화면에 "다시 볼 수 있게 했습니다" 대신 해제했지만 계속 볼 수 없다고 알립니다.

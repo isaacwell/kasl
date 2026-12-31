@@ -6,8 +6,8 @@ import dev.isaacwell.kasl.mail.MailMessage;
 import dev.isaacwell.kasl.mail.MailOutbox;
 import dev.isaacwell.kasl.moderation.ModerationGuestReportTest.GuestPosts;
 import dev.isaacwell.kasl.moderation.internal.LegalRequests;
+import dev.isaacwell.kasl.moderation.internal.MeasureRecord;
 import dev.isaacwell.kasl.moderation.internal.Reports;
-import dev.isaacwell.kasl.moderation.internal.Reports.AuthorMail;
 import dev.isaacwell.kasl.moderation.testapp.ModerationTestApplication;
 import dev.isaacwell.kasl.test.AdminBrowser;
 import dev.isaacwell.kasl.test.AdminTestClient;
@@ -18,6 +18,7 @@ import dev.isaacwell.kasl.test.LogLeakMarkers;
 import dev.isaacwell.kasl.test.MutableClock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -437,8 +438,10 @@ class ModerationAuthorHideMailTest {
             // Given
             long told = post(AUTHOR);
             long untold = post(OTHER);
-            reports.blockForReplay(GuestPosts.TYPE, told, "ILLEGAL_FILMING", null, AuthorMail.SENT);
-            reports.blockForReplay(GuestPosts.TYPE, untold, "ILLEGAL_FILMING", null, AuthorMail.NOT_SENT);
+            reports.blockForReplay(GuestPosts.TYPE, told, MeasureRecord.read(Map.of("reason", "ILLEGAL_FILMING",
+                    "authorNotice", "SENT")));
+            reports.blockForReplay(GuestPosts.TYPE, untold, MeasureRecord.read(Map.of("reason", "ILLEGAL_FILMING",
+                    "authorNotice", "NOT_SENT")));
             outbox.deliverPending();
             int whileHidden = mails.to(AUTHOR)
                     .size();

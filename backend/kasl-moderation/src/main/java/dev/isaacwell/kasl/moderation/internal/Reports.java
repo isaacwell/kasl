@@ -21,8 +21,11 @@ import dev.isaacwell.kasl.i18n.KstTime;
 import dev.isaacwell.kasl.mail.EmailAddresses;
 import dev.isaacwell.kasl.mail.MailTemplate;
 import dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause;
+import dev.isaacwell.kasl.moderation.AuthorDisclosure;
+import dev.isaacwell.kasl.moderation.MeasureGround;
 import dev.isaacwell.kasl.moderation.ReportLookup;
-import dev.isaacwell.kasl.moderation.ReportLookup;
+import dev.isaacwell.kasl.moderation.ReportMeasureContext;
+import dev.isaacwell.kasl.moderation.ReportReason;
 import dev.isaacwell.kasl.moderation.ReportParticipants;
 import dev.isaacwell.kasl.moderation.ReportTarget;
 import dev.isaacwell.kasl.moderation.internal.ReportContacts.Contact;
@@ -522,8 +525,10 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
             String skipped = !illegal || urgent ? null : reviewed ? SKIPPED_REVIEWED : overLimit;
             BeforeHide before = null;
             if (urgent) {
-                before = block(target, request.targetId());
-                recordMeasure(REPLAY_BLOCK, request.targetType(), request.targetId(), request.reason(), null, before
+                ReportMeasureContext measure = measure(MeasureGround.REPORT, request.reason(), true, true, null,
+                        request.targetType(), request.targetId(), null);
+                before = block(target, request.targetId(), measure);
+                recordMeasure(REPLAY_BLOCK, request.targetType(), request.targetId(), request.reason(), measure, before
                         .notice());
             }
             long id = insert(request.targetType(), request.targetId(), request.reason(), kinds, detail, reporterId,
@@ -853,9 +858,11 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
         if (target == null) {
             return;
         }
-        BeforeHide before = block(target, report.targetId());
-        recordMeasure(REPLAY_BLOCK, report.targetType(), report.targetId(), ReportReason.ILLEGAL_FILMING, null, before
-                .notice());
+        ReportMeasureContext measure = measure(MeasureGround.REPORT, ReportReason.ILLEGAL_FILMING, true, true, null,
+                report.targetType(), report.targetId(), null);
+        BeforeHide before = block(target, report.targetId(), measure);
+        recordMeasure(REPLAY_BLOCK, report.targetType(), report.targetId(), ReportReason.ILLEGAL_FILMING, measure,
+                before.notice());
         jdbcClient.sql("""
                 UPDATE kasl.report
                    SET status = 'BLOCKED', auto_blocked = true, auto_block_skipped = NULL, version = version + 1
@@ -917,14 +924,71 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
     /**
      * 글을 막는다. 신고 기능이 글을 막는 곳은 모두 이 메소드를 지난다: 같은 글의 차단을 푸는 트랜잭션과 줄을 선다. 관리자의 판단처럼 막을지를 정하는 값은 부르는 쪽이 잠근 뒤에 읽는다.
      *
+     * @param measure
+     *            기능에 전달할 조치의 내용
      * @return 막기 전의 상태. 글쓴이에게 알릴지 정하는 데 쓴다
      */
-    private BeforeHide block(ReportTarget target, long targetId) {
+    private BeforeHide block(ReportTarget target, long targetId, ReportMeasureContext measure) {
         lockTarget(target.type(), targetId);
         BeforeHide before = new BeforeHide(target.visibleToOthers(targetId), hideTold(target.type(), targetId),
                 authorContact(target, targetId));
-        target.block(targetId);
+        target.block(targetId, measure);
         return before;
+    }
+
+    /**
+     * 기능에 전달할 조치의 내용. 게시자에게 알려도 되는 범위를 여기에서만 정한다: 불법촬영물등에 대한 조치이거나 같은 글에 처리 중인 불법촬영물등 신고가 있으면 사실만, 게시자에게 알리지 않기로 한 법적
+     * 요청이면 개별 통지 없음, 그 밖은 조치의 종류와 기한까지다.
+     *
+     * @param illegal
+     *            불법촬영물등에 대한 조치인지(처리하면서 표시한 신고 포함)
+     * @param automatic
+     *            접수에 따라 자동으로 하는 조치인지
+     * @param legal
+     *            법적 요청의 근거. 아니면 {@code null}
+     */
+    private ReportMeasureContext measure(MeasureGround ground, ReportReason reason, boolean illegal, boolean automatic,
+            @Nullable Instant until, String targetType, long targetId, @Nullable LegalGround legal) {
+        AuthorDisclosure disclosure = AuthorDisclosure.DISCLOSED;
+        if (illegal || hasPendingIllegalFilmingReport(targetType, targetId)) {
+            disclosure = AuthorDisclosure.HIDDEN_FACT_ONLY;
+        } else if (legal != null && !legal.notifies()) {
+            disclosure = AuthorDisclosure.NOT_NOTIFIED;
+        }
+        return ReportMeasureContext.of(ground, reason, illegal, automatic, disclosure, until, false, legal == null
+                ? null
+                : legal.basis());
+    }
+
+    /** 관리자가 신고를 처리하는 조치의 내용. */
+    private ReportMeasureContext measure(ReportView report, @Nullable Instant until) {
+        MeasureGround ground = switch (report.reporter()) {
+            case AGENCY, PERSONAL -> MeasureGround.REQUEST;
+            case MEMBER, GUEST -> MeasureGround.REPORT;
+        };
+        return measure(ground, report.reason(), report.illegalFilming(), false, until, report.targetType(), report
+                .targetId(), null);
+    }
+
+    /** 법적 요청이나 저작권 게시중단에 따른 조치의 내용. */
+    private ReportMeasureContext legalMeasure(long requestId, ReportReason reason, String targetType, long targetId) {
+        LegalGround legal = jdbcClient.sql("SELECT basis, notify_author FROM kasl.legal_request WHERE id = :id")
+                .param("id", requestId)
+                .query((result, rowNumber) -> new LegalGround(String.valueOf(result.getString(1)), !Boolean.FALSE
+                        .equals(result.getObject(2, Boolean.class))))
+                .single();
+        return measure(MeasureGround.LEGAL_REQUEST, reason, false, false, null, targetType, targetId, legal);
+    }
+
+    /**
+     * 법적 요청의 근거.
+     *
+     * @param basis
+     *            근거의 이름
+     * @param notifies
+     *            게시자에게 알리는 요청인지. 법이 통지를 정한 근거이면 담당자가 선택한 값이 없고 언제나 알린다
+     */
+    private record LegalGround(String basis, boolean notifies) {
     }
 
     /**
@@ -1375,9 +1439,11 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                 throw InvalidInputException.of("targetId", "kasl.report.error.target-state",
                         String.valueOf(request.targetId()));
             }
-            BeforeHide before = block(target, request.targetId());
+            ReportMeasureContext measure = measure(MeasureGround.REQUEST, ReportReason.ILLEGAL_FILMING, true, false,
+                    null, request.targetType(), request.targetId(), null);
+            BeforeHide before = block(target, request.targetId(), measure);
             recordMeasure(REPLAY_BLOCK, request.targetType(), request.targetId(), ReportReason.ILLEGAL_FILMING,
-                    null, before.notice());
+                    measure, before.notice());
             long created = insert(request.targetType(), request.targetId(), ReportReason.ILLEGAL_FILMING, kinds,
                     blankToNull(request.detail()), null, null, ReportStatus.BLOCKED, true, agencyName, personal
                             ? null
@@ -1444,10 +1510,11 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
             // 불법촬영물등으로 표시한 신고는 다시 적용 때도 불법촬영물등 신고로 남게 그 사유로 기록한다
             ReportReason measureReason = report.illegalFilming() ? ReportReason.ILLEGAL_FILMING : report.reason();
             if (outcome.hide() != null) {
-                recordMeasure(REPLAY_BLOCK, report.targetType(), report.targetId(), measureReason, outcome.until(),
-                        hideNotice(outcome));
+                recordMeasure(REPLAY_BLOCK, report.targetType(), report.targetId(), measureReason, measure(report,
+                        outcome.until()), hideNotice(outcome));
             } else if (outcome.status() == ReportStatus.REMOVED) {
-                recordMeasure(REPLAY_REMOVE, report.targetType(), report.targetId(), measureReason, null, null);
+                recordMeasure(REPLAY_REMOVE, report.targetType(), report.targetId(), measureReason, measure(report,
+                        null), null);
             }
             int updated = jdbcClient.sql("""
                     UPDATE kasl.report
@@ -1622,7 +1689,7 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                 // 다른 신고·기관 요청이 아직 막고 있으면 글은 막힌 채 둔다(그 신고·요청의 철회나 해제로 푼다)
                 boolean blockedByOther = blockedByOther(report.targetType(), report.targetId(), report.id());
                 if (!blockedByOther) {
-                    target.unblock(report.targetId());
+                    target.unblock(report.targetId(), measure(report, null));
                 }
                 // 메일 제목은 조치의 법 이름을 따른다: 불법촬영물등은 접속차단, 그 밖은 임시조치의 해제
                 // 다른 신고·요청이 막고 있거나, 작성자가 지웠거나, 기능이 다른 까닭으로 가린 글은 해제해도 공개되지 않는다: 다시 볼 수 있다고 알리지 않는다
@@ -1649,13 +1716,13 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                             KstTime.format(limit, Locale.KOREAN));
                 }
                 yield new Outcome(ReportStatus.BLOCKED, until, start == null ? now : start, requestedOn, repliedOn,
-                        result, block(target, report.targetId()), "blocked", "blocked", false);
+                        result, block(target, report.targetId(), measure(report, until)), "blocked", "blocked", false);
             }
             case REMOVE -> {
                 if (!(open || blocked)) {
                     throw new ConflictException();
                 }
-                remove(target, report);
+                remove(target, report, measure(report, null));
                 yield new Outcome(ReportStatus.REMOVED, null, null, requestedOn, repliedOn, result, null, "removed",
                         "removed", false);
             }
@@ -1666,7 +1733,7 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                     throw new ConflictException();
                 }
                 yield new Outcome(ReportStatus.BLOCKED, null, null, null, null, null, block(target, report
-                        .targetId()), null, null, false);
+                        .targetId(), measure(report, null)), null, null, false);
             }
             case REVIEW_REQUEST -> {
                 if (!illegal || !(open || blocked) || review != null) {
@@ -1675,7 +1742,7 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                 LocalDate on = reviewDate(request.reviewDate(), null);
                 // 심의 중에는 차단을 유지한다. 접수로만 받았던 글이면 이때 막는다.
                 yield new Outcome(ReportStatus.BLOCKED, null, null, on, null, null, open
-                        ? block(target, report.targetId())
+                        ? block(target, report.targetId(), measure(report, null))
                         : null, null, "review-requested", false);
             }
             case REVIEW_RESULT -> {
@@ -1688,7 +1755,7 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                 LocalDate on = reviewDate(request.reviewDate(), requestedOn);
                 if (request.reviewResult() == ReviewResult.APPLICABLE) {
                     // "해당" 통보: 지체 없이 지운다(시행령 제30조의5 ⑤). 풀 수 없다. 보류가 걸려 있어도 지운다(사본은 보류 상세에 남는다).
-                    remove(target, report);
+                    remove(target, report, measure(report, null));
                     yield new Outcome(ReportStatus.REMOVED, null, null, requestedOn, on, ReviewResult.APPLICABLE,
                             null, "removed", "removed", false);
                 }
@@ -1712,10 +1779,10 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
      * 신고 삭제. 보류가 걸려 있어도 평소대로 지운다: 영장·법원 명령, 법령상 보존 의무의 보류는 걸 때 뜬 사본이 보류 상세에 남는다. 불법촬영물등이면 다른 글의 같은 이미지를 함께 격리하고 그 글의
      * 사본에 열람 제한 표시를 켠다.
      */
-    private void remove(ReportTarget target, ReportView report) {
+    private void remove(ReportTarget target, ReportView report, ReportMeasureContext measure) {
         // 불법촬영물등이면 다른 글의 같은 이미지(복사해 만든 사본 포함)도 함께 격리하고 사본에 열람 제한을 표시한다. 글의 파일이 남아 있을 때 찾는다
         removals.beforeRemove(target, report.targetId(), report.id());
-        target.remove(report.targetId());
+        target.remove(report.targetId(), measure);
     }
 
     /**
@@ -1843,18 +1910,12 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
     // ---- 다시 적용 ----
 
     /**
-     * 신고 조치의 다시 적용 기록. 대상은 콘텐츠의 종류와 id로 가리키고, 값에는 신고 사유의 이름, 임시조치의 끝, 막은 사실을 글쓴이에게 알렸는지만 넣는다. 신고한 사람, 글쓴이, 신고 내용, 처리
-     * 메모는 넣지 않는다.
+     * 신고 조치의 다시 적용 기록. 대상은 콘텐츠의 종류와 id로 가리킨다. 값은 {@link MeasureRecord}에 있다.
      */
     private void recordMeasure(String kind, String targetType, long targetId, ReportReason reason,
-            @Nullable Instant until, @Nullable AuthorMail hideNotice) {
-        Map<String, @Nullable Object> payload = new LinkedHashMap<>();
-        payload.put("reason", reason.name());
-        payload.put("until", until == null ? null : until.toString());
-        if (hideNotice != null) {
-            payload.put("authorNotice", hideNotice.name());
-        }
-        replayLog.record(kind, ReplayTarget.of(targetType, targetId), payload);
+            ReportMeasureContext measure, @Nullable AuthorMail hideNotice) {
+        replayLog.record(kind, ReplayTarget.of(targetType, targetId), MeasureRecord.of(reason, measure, hideNotice)
+                .toPayload());
     }
 
     /**
@@ -1867,20 +1928,22 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
      * <p>
      * 메일은 보내지 않는다. 막은 사실을 글쓴이에게 알렸는지는 기록한 대로 되살려, 다시 공개할 때 알릴지 정하는 데 쓴다.
      *
-     * @param authorNotice
-     *            막은 사실을 글쓴이에게 알렸는지. 기록에 없으면 {@code null}
+     * @param measure
+     *            기록한 조치
      * @return 막았으면 참. 등록되지 않은 종류이거나 없는 글, 이미 막힌 글이면 거짓
      */
-    public boolean blockForReplay(String targetType, long targetId, @Nullable String reason, @Nullable Instant until,
-            @Nullable AuthorMail authorNotice) {
+    public boolean blockForReplay(String targetType, long targetId, MeasureRecord measure) {
         ReportTarget target = targets().get(targetType);
         if (target == null) {
             return false;
         }
         Instant now = clock.instant();
+        Instant until = measure.until();
+        AuthorMail authorNotice = measure.authorNotice();
         return Boolean.TRUE.equals(transaction.execute(status -> {
             lockTargets(List.of(new TargetKey(targetType, targetId)));
-            if (!target.blockForReplay(targetId)) {
+            if (!target.blockForReplay(targetId, measure.replayContext(hasPendingIllegalFilmingReport(targetType,
+                    targetId)))) {
                 return Boolean.FALSE;
             }
             int updated = jdbcClient.sql("""
@@ -1894,7 +1957,7 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                     .param("type", targetType)
                     .param("targetId", targetId)
                     .update();
-            ReportReason replayed = replayReason(reason);
+            ReportReason replayed = measure.reason();
             // 불법촬영물등으로 막은 기록인데 복원된 DB에 그 글의 불법촬영물등 신고가 없으면(백업 뒤에 다른 사유의 신고를 표시해 막았다) 그 신고를 남긴다:
             // 보관 기간과 신고기록목록이 그 행을 본다
             if (updated == 0 || (replayed == ReportReason.ILLEGAL_FILMING && !hasIllegalReport(targetType,
@@ -1921,14 +1984,14 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
      * 다시 적용: 백업 뒤에 지웠던 글을 다시 지운다. 그 글의 처리 전인 신고는 "삭제"로 닫는다. 여러 번 실행해도 결과가 같다.
      *
      * <p>
-     * 불법촬영물등으로 지운 기록({@code reason})인데 복원된 DB에 그 글의 불법촬영물등 신고가 없으면(백업 뒤에 다른 사유의 신고를 표시해 지웠다) 신고한 사람 없는 불법촬영물등 신고 한 건을
-     * "삭제"로 남긴다: 보관 기간과 신고기록목록, 같은 이미지 격리와 보류 사본의 열람 제한 표시가 그 행을 본다.
+     * 불법촬영물등으로 지운 기록인데 복원된 DB에 그 글의 불법촬영물등 신고가 없으면(백업 뒤에 다른 사유의 신고를 표시해 지웠다) 신고한 사람 없는 불법촬영물등 신고 한 건을 "삭제"로 남긴다: 보관 기간과
+     * 신고기록목록, 같은 이미지 격리와 보류 사본의 열람 제한 표시가 그 행을 본다.
      *
-     * @param reason
-     *            기록한 신고 사유의 이름. 모르면 {@code null}
+     * @param measure
+     *            기록한 조치
      * @return 지웠으면 참. 등록되지 않은 종류이거나 없는 글, 이미 지운 글이면 거짓
      */
-    public boolean removeForReplay(String targetType, long targetId, @Nullable String reason) {
+    public boolean removeForReplay(String targetType, long targetId, MeasureRecord measure) {
         ReportTarget target = targets().get(targetType);
         if (target == null) {
             return false;
@@ -1937,7 +2000,7 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
         return Boolean.TRUE.equals(transaction.execute(status -> {
             lockTargets(List.of(new TargetKey(targetType, targetId)));
             // 같은 이미지 격리와 사본의 열람 제한 표시가 이 행을 보도록 지우기 전에 남긴다. 지우지 못하면 되돌린다
-            if (replayReason(reason) == ReportReason.ILLEGAL_FILMING && target.exists(targetId) && !hasIllegalReport(
+            if (measure.reason() == ReportReason.ILLEGAL_FILMING && target.exists(targetId) && !hasIllegalReport(
                     targetType, targetId)) {
                 jdbcClient.sql("""
                         INSERT INTO kasl.report (target_type, target_id, reason, status, auto_blocked, handled_at,
@@ -1949,8 +2012,9 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                         .param("now", Timestamp.from(now))
                         .update();
             }
+            boolean pendingIllegal = hasPendingIllegalFilmingReport(targetType, targetId);
             removals.beforeRemove(target, targetId, null);
-            if (!target.removeForReplay(targetId)) {
+            if (!target.removeForReplay(targetId, measure.replayContext(pendingIllegal))) {
                 status.setRollbackOnly();
                 return Boolean.FALSE;
             }
@@ -1995,16 +2059,6 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                 .detail("targetType", targetType)
                 .detail("targetId", targetId)
                 .build());
-    }
-
-    private static ReportReason replayReason(@Nullable String name) {
-        for (ReportReason reason : ReportReason.values()) {
-            if (reason.name()
-                    .equals(name)) {
-                return reason;
-            }
-        }
-        return ReportReason.OTHER;
     }
 
     private static int requireDays(@Nullable Integer days) {
@@ -2129,11 +2183,12 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
      */
     long blockForLegalRequest(long requestId, ReportTarget target, long targetId, ReportReason reason,
             String requester, boolean notifies, AdminPrincipal admin, Instant now) {
-        BeforeHide before = block(target, targetId);
+        ReportMeasureContext measure = legalMeasure(requestId, reason, target.type(), targetId);
+        BeforeHide before = block(target, targetId, measure);
         AuthorMail notice = before.told()
                 ? AuthorMail.SENT
                 : notifies ? before.reachable() : AuthorMail.NOT_SENT;
-        recordMeasure(REPLAY_BLOCK, target.type(), targetId, reason, null, notice);
+        recordMeasure(REPLAY_BLOCK, target.type(), targetId, reason, measure, notice);
         long id = insert(target.type(), targetId, reason, Set.of(), null, null, null, ReportStatus.BLOCKED, false,
                 requester, AgencyChannel.DOCUMENT, null, now, target);
         jdbcClient.sql("""
@@ -2174,12 +2229,16 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
         if (target == null) {
             return null;
         }
+        Long requestId = report.legalRequestId();
+        ReportMeasureContext measure = requestId == null
+                ? measure(report, null)
+                : legalMeasure(requestId, report.reason(), report.targetType(), report.targetId());
         ReportStatus status = remove ? ReportStatus.REMOVED : ReportStatus.RESTORED;
         if (remove) {
             if (target.exists(report.targetId())) {
-                remove(target, report);
+                remove(target, report, measure);
             }
-            recordMeasure(REPLAY_REMOVE, report.targetType(), report.targetId(), report.reason(), null, null);
+            recordMeasure(REPLAY_REMOVE, report.targetType(), report.targetId(), report.reason(), measure, null);
         }
         jdbcClient.sql("""
                 UPDATE kasl.report
@@ -2209,7 +2268,7 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
         AuthorMail notice = null;
         if (!remove && target.exists(report.targetId()) && !blockedByOther(report.targetType(), report
                 .targetId(), reportId)) {
-            target.unblock(report.targetId());
+            target.unblock(report.targetId(), measure);
             if (report.deletion() == null && target.visibleToOthers(report.targetId())) {
                 notice = notifies
                         ? releaseNotice(report.authorHideNotice(), authorContact(target, report.targetId()))

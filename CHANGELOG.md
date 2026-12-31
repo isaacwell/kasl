@@ -162,6 +162,22 @@
 - 외부 업체의 서버가 보내는 요청(웹훅)을 받는 `@InboundCall`을 추가했습니다. 주소는 `/api/inbound/` 아래에만 둡니다. 코어가 서명과 시각을 확인하고, 같은 이벤트를 한 번만 처리하며, 이벤트의 기록과 처리를 한 트랜잭션에서 저장합니다. 서명을 제공하지 않는 업체는 조회 API로 확인하는 방식으로 선언합니다. 안내는 `docs/recipes/inbound-calls.md`에 있습니다.
 - 요청의 확인을 검증하는 계약 테스트 `InboundCallContractTest`(서명), `InboundLookupContractTest`(조회)를 추가했습니다. `@InboundCall`마다 하위 클래스가 없으면 `SiteStartupTest`가 실패합니다.
 - 요청을 보내는 업체의 비밀 값은 `kasl.inbound.callers.<이름>.secret`·`previous-secret`, 이벤트 기록의 보관 기간은 `kasl.inbound.event-retention`(기본 30일, 7~90일)으로 설정합니다. 권장 인프라에서는 `site.conf`의 `INBOUND_CALLERS`, `INBOUND_CALLERS_ROTATING`에 업체의 이름을 작성합니다.
+- 권장 인프라에 무중단 배포를 추가했습니다(`site.conf`의 `DEPLOY_STRATEGY=blue-green`). 이전 앱이 요청을 받는 동안 새 앱을 시작해 확인한 뒤 전환하고, 확인이 실패하면 이전 앱이 계속 운영됩니다. 메모리 8GB 이상(규모 `large`)의 서버와 `PROXY=recommended`가 필요합니다. 기본값은 `single`입니다. 컨테이너 환경에서 검증했고 실제 서버에서는 확인하지 않았습니다.
+- 앱이 다시 생성할 수 있는 산출물을 저장할 폴더를 추가할 수 있습니다(`SITE_CACHE_VOLUMES`). 백업하지 않습니다.
+- 리버스 프록시가 사이트의 다른 컨테이너로 전달할 도메인을 추가할 수 있습니다(`EXTRA_HOSTS`).
+- 스키마 변경 파일의 첫 줄 표시 `-- kasl:compatible-with-previous-app: <이유>`와 설정 `kasl.migrate.require-compatibility-mark`(기본 `false`)를 추가했습니다. 활성화하면 표시와 이유가 없는 변경이 있을 때 아무것도 적용하지 않고 파일 이름을 알리며 실패합니다. 지정하지 않으면 동작이 이전과 같습니다.
+- DB의 스키마가 앱보다 새 버전이면(배포를 되돌린 경우 등) 새 버전이 추가한, 보관 성격이 선언되지 않은 테이블 때문에 앱의 시작을 중단하지 않습니다. 대신 로그와 운영 알림 이메일(하루에 한 번까지)로 테이블과 해야 할 일을 알립니다. 배포 방식과 관계없이 적용됩니다. 스키마의 버전이 같으면 지금처럼 시작을 중단합니다.
+- `./kasl check code`가 스키마 변경 파일의 `squawk-ignore` 주석을 실패로 처리합니다. 무중단 배포(`DEPLOY_STRATEGY=blue-green`)를 선택한 사이트에서는 표시 없는 파일을 알리고, 사이트의 `.squawk.toml`이 이전 앱과 함께 동작할 수 없는 변경의 규칙을 제외했으면 실패합니다.
+- `kasl-cmd`, `restore recover`, `kasl-host-watch`, `server-check`가 두 앱을 구분합니다. 서버 명령은 방문자의 요청을 받는 앱의 이미지로 실행하고, 복구와 이미지 사본 다시 만들기는 두 앱이 모두 중지되어야 진행합니다. `server-check`는 배포 중이 아닌데 두 앱이 실행 중인 상태와 부팅 유닛의 비활성화를 문제로 표시합니다.
+- 무중단 배포의 조건과 사용 방법을 운영자 설명서 "무중단 배포"와 `docs/environment/roles/app-runtime.md` "앱 둘을 함께 실행할 때"에 추가했습니다.
+- 시작 스크립트(`user-data.sh`)가 `/bin/sh`로 실행되거나 앞에 다른 스크립트가 붙어도 동작합니다. 중간에 실패하면 중단된 명령을 `/root/kasl-user-data-error.txt`에 남깁니다.
+- 사이트를 설치하기 전의 `ops push secrets`가 운영자 PC의 `site.conf`로 필요한 비밀 값의 목록을 정합니다. 전에는 선택 모듈의 값이 알림 없이 누락됐습니다.
+- `server-check`에 "비상 접속" 점검을 추가했습니다(rescue의 비밀번호, EC2의 SSM 에이전트와 인스턴스 역할). 설명서에 EC2 인스턴스 역할 연결을 추가했습니다.
+- `server-check`가 설치한 날 아직 실행하지 않은 야간 작업을 `[문제]` 대신 `[알림]`과 첫 실행 예정 시각으로 표시합니다.
+- `restore`에 `--repo-prefix`와 `--ask-restic-password`를 추가했습니다. 이전 백업 저장소에서 복구할 때 서버의 설정과 등록된 암호를 변경하지 않아도 됩니다.
+- `server-setup`이 WireGuard가 실제로 사용하는 포트와 다른 `--wg-port`를 받으면 아무것도 변경하지 않고 중단합니다. `ops add server`는 포트를 알 수 없으면 기본값으로 만들었다고 알립니다.
+- 백업 저장소 명령에 `AWS_DEFAULT_REGION=auto`, 규모별 디스크 권장 크기, Cloudflare 규칙의 식과 횟수 제한 권장값을 설명서에 추가했습니다.
+- 지원하는 서버 운영체제를 Ubuntu 26.04 LTS로 명시했습니다. `server-setup`과 `ops install server-tools`가 다른 버전이면 서버를 변경하기 전에 중단하고 할 일을 알립니다. 24.04로 만든 서버를 26.04로 업그레이드하는 절차를 설명서에 추가했습니다.
 
 ### 법령 반영
 

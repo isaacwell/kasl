@@ -28,6 +28,8 @@ class CheckMigrationsCommandTest {
 
     private static final String DB = "backend/kasl-x/src/main/resources/db/migration";
 
+    private static final String COMPATIBLE = "-- kasl:compatible-with-previous-app: ";
+
     private record Result(int code, String out) {
     }
 
@@ -257,11 +259,76 @@ class CheckMigrationsCommandTest {
         }
 
         @Test
+        @DisplayName("릴리스하지 않은 KASL 모듈의 파일에 표시가 없거나 이유가 없으면 실패하고, 릴리스한 파일과 견본 사이트의 파일은 보지 않는다")
+        void run_unreleasedWithoutMark_fails(@TempDir Path temp) throws IOException {
+            // Given
+            Path root = createMigrations(temp);
+            release(root, "V1__first.sql");
+            Files.writeString(root.resolve(DB + "/V3__no_reason.sql"), COMPATIBLE + "\nCREATE TABLE c (id bigint);\n");
+            Files.writeString(root.resolve(DB + "/V4__reason.sql"),
+                    COMPATIBLE + "새 테이블뿐이다\nCREATE TABLE d (id bigint);\n");
+            Files.createDirectories(root.resolve("examples/demo-site/backend/src/main/resources/db/site"));
+            Files.writeString(root.resolve("examples/demo-site/backend/src/main/resources/db/site/V1__site.sql"),
+                    "CREATE TABLE e (id bigint);\n");
+
+            // When
+            Result result = check(root);
+
+            // Then
+            assertThat(result.code()).isEqualTo(1);
+            assertThat(result.out()).contains("V2__second.sql: 첫 줄에 표시가 없습니다", "V3__no_reason.sql: 첫 줄에 표시가 없습니다")
+                    .doesNotContain("V1__first.sql: 첫 줄", "V4__reason.sql: 첫 줄", "V1__site.sql: 첫 줄");
+        }
+
+        @Test
+        @DisplayName("점검 표시가 있는 새 파일이 있으면 이 버전의 업그레이드 안내에 점검 모드 배포 항목이 있어야 한다")
+        void run_maintenanceMark_requiresUpgradeNote(@TempDir Path temp) throws IOException {
+            // Given
+            Path root = createMigrations(temp);
+            release(root, "V1__first.sql");
+            Files.writeString(root.resolve(DB + "/V2__second.sql"),
+                    "-- kasl:maintenance-required\nALTER TABLE a DROP COLUMN id;\n");
+            Files.writeString(root.resolve("gradle.properties"), "version=0.3.0\n");
+
+            // When
+            Result withoutNote = check(root);
+            Path notes = root.resolve(CheckMigrationsCommand.UPGRADE_NOTES)
+                    .resolve("0.3.0.txt");
+            Files.createDirectories(notes.getParent());
+            Files.writeString(notes, "== required 이 버전은 점검 모드로 배포합니다\n설명\n");
+            Result withNote = check(root);
+
+            // Then
+            assertThat(withoutNote.code()).isEqualTo(1);
+            assertThat(withoutNote.out()).contains("업그레이드 안내(0.3.0.txt)에 점검 모드로 배포해야 한다는 항목", "V2__second.sql");
+            assertThat(withNote.code()).isZero();
+        }
+
+        @Test
+        @DisplayName("squawk의 무시 주석이 있으면 견본 사이트의 파일도 실패한다")
+        void run_squawkIgnore_fails(@TempDir Path temp) throws IOException {
+            // Given
+            Path root = createMigrations(temp);
+            Files.createDirectories(root.resolve("examples/demo-site/backend/src/main/resources/db/site"));
+            Files.writeString(root.resolve("examples/demo-site/backend/src/main/resources/db/site/V1__site.sql"),
+                    "-- squawk-ignore ban-drop-column\nALTER TABLE a DROP COLUMN b;\n");
+
+            // When
+            Result result = check(root);
+
+            // Then
+            assertThat(result.code()).isEqualTo(1);
+            assertThat(result.out()).contains("V1__site.sql: squawk의 무시 주석(squawk-ignore)을 사용할 수 없습니다");
+        }
+
+        @Test
         @DisplayName("릴리스 고정(release freeze)은 KASL 모듈의 새 파일을 버전 머리줄과 함께 목록에 더한다")
         void run_freeze_appendsBackendFiles(@TempDir Path temp) throws IOException {
             // Given
             Path root = createMigrations(temp);
             release(root, "V1__first.sql");
+            Files.writeString(root.resolve(DB + "/V2__second.sql"),
+                    COMPATIBLE + "새 테이블뿐이다\nCREATE TABLE b (id bigint);\n");
             Files.createDirectories(root.resolve("examples/demo-site/backend/src/main/resources/db/site"));
             Files.writeString(root.resolve("examples/demo-site/backend/src/main/resources/db/site/V1__site.sql"),
                     "x\n");

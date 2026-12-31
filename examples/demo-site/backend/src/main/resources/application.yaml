@@ -52,6 +52,11 @@ kasl:
         name: { ko: 보도자료, en: Press releases }
       - slug: library
         name: { ko: 자료실, en: Resources }
+  # 조치에 대한 게시자의 의견을 받는 화면(frontend/src/site.ts의 moderation({ objectionPath })와 같은 값).
+  # 여기에 적으면 최고관리자가 사이트 설정의 "신고 처리"에서 의견을 받을지와 기간을 선택할 수 있다. 처음 값은 문의처 안내다.
+  report:
+    objection:
+      page-path: /report-objection
   # 회원 모듈(kasl-member). 데모는 누구나 가입하는 방식이다.
   # 만 14세 미만은 그 자리 보호자 동의로 받는다. 보호자의 휴대폰 본인인증은 테스트용 업체 연동
   # (org.example.demo.member.DevIdentityVerifier)이 한다. 이 연동은 개발 환경에서 명령줄 --demo.member.test-identity=true가

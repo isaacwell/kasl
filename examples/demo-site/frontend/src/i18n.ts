@@ -11,6 +11,7 @@ import { enExampleOrdered, koExampleOrdered } from './features/example-ordered/m
 import { enClubGrade, koClubGrade } from './features/club-grade/messages.ts';
 import { enExamplePage, koExamplePage } from './features/example-page/messages.ts';
 import { enMemberPost, koMemberPost } from './features/member-post/messages.ts';
+import { enOpenPost, koOpenPost } from './features/open-post/messages.ts';
 
 /*
  * 사이트 사전. 화면에 보일 글은 모두 사전에 두고 `t('site.<기능>.<이름>')`으로 읽는다.
@@ -75,6 +76,8 @@ const ko = defineMessages({
   'site.about.try.title': '직접 해 보기',
   'site.about.try.estimateSheet':
     '로그인하지 않은 방문자가 보낸 내용으로 파일을 만드는 예시입니다.',
+  'site.about.try.openPost':
+    '회원이 작성한 글을 로그인하지 않은 방문자에게도 공개하는 예시입니다. 신고에 따라 숨긴 글을 작성자가 확인하고 의견을 제출할 수 있습니다.',
   'site.about.form.title': '정원을 확인하는 신청',
   'site.about.form.body':
     '날짜와 인원을 받는 공개 폼의 예시입니다. 신청을 받을 때 남은 자리를 확인합니다.',
@@ -166,6 +169,8 @@ const en: Dictionary<typeof ko> = {
   'site.about.try.title': 'Try it',
   'site.about.try.estimateSheet':
     'A sample that turns what a visitor sends, without logging in, into a file.',
+  'site.about.try.openPost':
+    'A sample that shows posts written by members to visitors who are not signed in. When a post is hidden following a report, its author can see the measure and submit comments.',
   'site.about.form.title': 'Registration with a limit',
   'site.about.form.body':
     'A sample of a public form that takes a date and a number of people. It checks the seats left when you register.',
@@ -212,6 +217,7 @@ export const i18n = createI18n(
     koExampleOrdered,
     koExamplePage,
     koMemberPost,
+    koOpenPost,
     koEstimateSheet,
     koHelpfulVote,
     koClubGrade,
@@ -223,6 +229,7 @@ export const i18n = createI18n(
       enExampleOrdered,
       enExamplePage,
       enMemberPost,
+      enOpenPost,
       enEstimateSheet,
       enHelpfulVote,
       enClubGrade,

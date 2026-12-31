@@ -62,6 +62,7 @@ resident-number | backend/kasl-member/src/test/java/dev/isaacwell/kasl/member/Me
 resident-number | backend/kasl-core/src/test/*/exposure/* | * | 개인정보 노출 검사기의 탐지·정확도 테스트용으로 형식만 맞춰 지어낸 번호(실제 사람의 번호가 아니다)
 resident-number | backend/kasl-comment/src/test/java/dev/isaacwell/kasl/comment/CommentExposureTest.java | (900101-1234560|111111-1111111) | 댓글의 노출 검사 테스트용으로 지어낸 값과 같은 숫자 견본
 resident-number | examples/demo-site/backend/src/test/java/org/example/demo/memberpost/MemberPostExposureTest.java | 900101-1234560 | 데모 회원 글의 노출 경고 테스트용으로 형식만 맞춰 지어낸 값
+resident-number | examples/demo-site/backend/src/test/java/org/example/demo/openpost/OpenPostTest.java | 900101-1234560 | 데모 회원 이야기의 노출 경고 테스트용으로 형식만 맞춰 지어낸 값
 resident-number | frontend/packages/kasl/e2e/exposure.spec.ts | 900101-1234560 | 관리자 화면의 노출 경고 E2E용으로 형식만 맞춰 지어낸 값
 resident-number | examples/demo-site/frontend/e2e/public/member-posts.spec.ts | 900101-1234560 | 회원 글 쓰기의 노출 경고 E2E용으로 형식만 맞춰 지어낸 값
 resident-number | backend/kasl-member/src/test/java/dev/isaacwell/kasl/member/MemberTermsCancelTest.java | (900101(-| - )?1234560|900101-5234560) | 확인한 방법에 신분증 번호를 적지 못하게 막는 테스트용으로 형식만 맞춰 지어낸 값

@@ -8,4 +8,5 @@ dev.isaacwell.kasl.db.ModuleMigration=org.example.demo.SampleMigrations$ExampleP
   org.example.demo.SampleMigrations$ClubRoom,\
   org.example.demo.SampleMigrations$ClubProfile,\
   org.example.demo.SampleMigrations$ClubGrade,\
-  org.example.demo.SampleMigrations$PartnerVisit
+  org.example.demo.SampleMigrations$PartnerVisit,\
+  org.example.demo.SampleMigrations$OpenPost

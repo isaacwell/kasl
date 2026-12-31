@@ -178,6 +178,9 @@
 - `server-setup`이 WireGuard가 실제로 사용하는 포트와 다른 `--wg-port`를 받으면 아무것도 변경하지 않고 중단합니다. `ops add server`는 포트를 알 수 없으면 기본값으로 만들었다고 알립니다.
 - 백업 저장소 명령에 `AWS_DEFAULT_REGION=auto`, 규모별 디스크 권장 크기, Cloudflare 규칙의 식과 횟수 제한 권장값을 설명서에 추가했습니다.
 - 지원하는 서버 운영체제를 Ubuntu 26.04 LTS로 명시했습니다. `server-setup`과 `ops install server-tools`가 다른 버전이면 서버를 변경하기 전에 중단하고 할 일을 알립니다. 24.04로 만든 서버를 26.04로 업그레이드하는 절차를 설명서에 추가했습니다.
+- 데모 사이트에 비회원에게 공개하는 회원 글의 견본("회원 이야기", `openpost`·`features/open-post`)을 추가했습니다. 신고나 개인정보 노출로 숨긴 글은 공개 화면, 첫 HTML, sitemap·RSS, 이미지 주소에서 모두 차단되고, 작성자는 "내가 작성한 이야기"에서 조치를 확인하고 의견을 제출합니다.
+- `kasl-test`에 `MemberPublicContentContractTest`를 추가했습니다. 비회원에게 공개하는 회원 글을 숨기는 경로(임시조치, 삭제, 개인정보 노출, 보호자 동의 대기, 작성자의 삭제, 탈퇴)마다 글과 이미지 주소가 차단되고 해제하면 다시 공개되는지 확인합니다.
+- 레시피 `docs/recipes/member-writing.md`에 "비회원에게 공개하는 회원 글"을 추가했습니다.
 
 ### 법령 반영
 

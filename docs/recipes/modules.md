@@ -278,7 +278,7 @@ KASL에는 본인인증 업체의 구현이 없습니다. 사이트가 업체와
 
 ### 회원만 보는 콘텐츠
 
-예시: 백엔드 `examples/demo-site/backend/…/memberpost`, 프론트 `examples/demo-site/frontend/src/features/member-post/`. 데모 화면의 이름은 "동호회 게시판"이고, **회원이 글을 작성하는 기능**의 샘플입니다. 본문을 작성하는 편집기와 저장은 [member-writing.md](member-writing.md)에 있습니다. 관리자가 글을 작성하는 게시판은 `kasl-board`가 담당합니다.
+예시: 백엔드 `examples/demo-site/backend/…/memberpost`, 프론트 `examples/demo-site/frontend/src/features/member-post/`. 데모 화면의 이름은 "동호회 게시판"이고, **회원이 글을 작성하는 기능**의 샘플입니다. 본문을 작성하는 편집기와 저장은 [member-writing.md](member-writing.md)에 있습니다. 관리자가 글을 작성하는 게시판은 `kasl-board`가 담당합니다. 회원의 글을 비회원에게도 공개하려면 [비회원에게 공개하는 회원 글](member-writing.md#비회원에게-공개하는-회원-글)을 따릅니다.
 
 #### 화면과 API
 
@@ -514,7 +514,7 @@ site.club-notice.withdrawal.kept=동호회 이름으로 게시한 공지이므�
 그다음 최고관리자가 사이트 설정의 "신고 처리"에서 "의견 제출 화면으로 안내"와 삭제한 글에 대한 의견을 받는 날수를 정합니다. 정하기 전에는 문의처를 안내하고 화면은 404입니다. 정한 기간은 이용약관에도 적습니다.
 
 - 게시자는 이메일의 링크로 한 번 제출합니다. 회원 게시자는 로그인해야 합니다. 관리자는 신고 상세에서 의견을 확인하고, 조치를 해제·삭제·유지하면서 회신합니다. 회신은 이메일로 게시자에게 그대로 발송됩니다.
-- "내 글"의 상세에서도 받으려면 `AuthorMeasureNotice`에 `target={{ type, id }}`를 넘깁니다. 의견을 제출할 수 있는 조치에 버튼과 대화상자가 표시됩니다. 모양은 `reportObjectionClassNames`(`@isaacwell/kasl/moderation/site`)를 넘깁니다.
+- "내 글"의 상세에서도 받으려면 `AuthorMeasureNotice`에 `target={{ type, id }}`를 넘깁니다. 의견을 제출할 수 있는 조치에 버튼과 대화상자가 표시됩니다. 모양은 `reportObjectionClassNames`(`@isaacwell/kasl/moderation/site`)를 넘깁니다. 샘플은 데모의 `features/open-post/OpenPostMinePages.tsx`입니다.
 - 삭제하면서 비회원 게시자의 이메일 주소를 함께 지우는 글은 회신할 주소가 남지 않으므로 링크 대신 문의처를 안내합니다.
 
 #### 해제한 뒤의 공개 여부

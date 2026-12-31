@@ -1,6 +1,6 @@
 # 회원이 글을 쓰는 기능의 본문
 
-회원이 작성하는 본문도 관리자와 **같은 편집기**를 사용합니다. 화면은 `MemberBodyField`, 서버는 `MemberBodies`가 담당합니다. 예시는 데모 사이트의 "동호회 게시판"(백엔드 `examples/demo-site/backend/…/memberpost`, 프론트 `examples/demo-site/frontend/src/features/member-post/`)입니다. 회원만 열람하는 글의 접근 권한, 신고, 탈퇴, 법적 보류는 [modules.md](modules.md) "회원만 보는 콘텐츠"에 있습니다.
+회원이 작성하는 본문도 관리자와 **같은 편집기**를 사용합니다. 화면은 `MemberBodyField`, 서버는 `MemberBodies`가 담당합니다. 예시는 데모 사이트의 "동호회 게시판"(백엔드 `examples/demo-site/backend/…/memberpost`, 프론트 `examples/demo-site/frontend/src/features/member-post/`)입니다. 비회원에게도 공개하는 글은 [아래](#비회원에게-공개하는-회원-글)에서 설명합니다. 회원만 열람하는 글의 접근 권한, 신고, 탈퇴, 법적 보류는 [modules.md](modules.md) "회원만 보는 콘텐츠"에 있습니다.
 
 댓글처럼 짧은 글은 편집기를 사용하지 않고 글자만 받습니다.
 
@@ -147,6 +147,57 @@ images.save(member, owner, "cover", "cover", cover == null ? List.of() : List.of
 - 새로 붙이는 이미지는 저장하는 회원이 올린 것만 받습니다. 이미 붙어 있던 이미지는 다른 회원이 올린 것이어도 유지합니다. 다른 회원이 올린 이미지의 미리보기는 입력란에 표시되지 않습니다.
 - `StoredFiles.link`로만 연결해 온 글에는 설명이 없습니다. 이미지는 그대로 표시되고, 글쓴이가 글을 수정할 때 설명을 입력해야 저장됩니다.
 - 이미지의 대체 텍스트와 이미지 내용도 회원이 작성한 글이므로 개인정보 노출 검사(`Exposures`)에 넘기는 값에 포함합니다.
+
+## 비회원에게 공개하는 회원 글
+
+회원이 작성한 글을 로그인하지 않은 방문자와 검색 엔진에도 공개하는 기능입니다. 예시는 데모 사이트의 "회원 이야기"(백엔드 `examples/demo-site/backend/…/openpost`, 프론트 `examples/demo-site/frontend/src/features/open-post/`)입니다. 회원만 열람하는 글과 달리 첫 HTML, sitemap, RSS, 공개 이미지 주소에도 내용이 나가므로, **글을 숨길 때 이 경로를 모두 함께 차단해야 합니다.**
+
+### 공개 조건을 한 곳에 두기
+
+글을 숨기는 이유는 신고에 따른 조치, 개인정보 노출, 보호자 동의 대기, 작성자의 삭제처럼 여럿이고 서로 겹칩니다. 이유마다 열을 따로 두고, "모든 이유가 없을 때만 공개"를 판단하는 함수를 하나만 만듭니다(`OpenPostRepository.Row.open()`). 조회, sitemap, RSS, 댓글, `ReportTarget.visibleToOthers`, 파일의 공개 상태가 모두 이 조건을 사용합니다.
+
+글의 상태를 변경하는 모든 메소드는 같은 트랜잭션에서 파일의 공개 상태를 이 조건에 맞춥니다.
+
+```java
+/** 글의 상태를 변경한 뒤 항상 호출한다. 이유가 겹친 글은 하나를 해제해도 공개되지 않는다. */
+private void syncFiles(long id) {
+    boolean open = repository.findRow(id)
+            .filter(Row::open)
+            .isPresent();
+    files.setOwnerVisibility(owner(id), open ? OwnerVisibility.PUBLIC : OwnerVisibility.PRIVATE);
+}
+```
+
+- 화면에서 이미지를 제외하는 것만으로는 부족합니다. 이미지 주소를 저장해 둔 사람은 계속 열 수 있습니다. 비공개로 변경하면 주소가 404가 되고, CDN의 캐시도 삭제를 요청합니다.
+- 이미 이미지를 받은 브라우저에는 `kasl.media.browser-max-age`(기본 1일)까지 사본이 남을 수 있습니다.
+- 같은 파일을 공개된 다른 글에서도 사용하면 그 글 때문에 주소가 계속 열립니다.
+- sitemap은 잠시 저장해 두고 제공하므로 숨긴 글의 **주소**가 갱신 전까지 남을 수 있습니다. 제목과 내용은 들어 있지 않습니다.
+
+### 숨긴 글의 자리
+
+| 상태 | 방문자에게 제공하는 것 |
+| --- | --- |
+| 신고에 따라 숨기거나 삭제한 글, 개인정보 노출로 숨긴 글 | 목록과 상세에 자리를 남기고 숨긴 사실만 알립니다(상태 코드 200, 첫 HTML은 `noindex`). 제목, 내용, 작성자, 이미지는 응답에 넣지 않습니다. 이유는 [개인정보 노출로 숨긴 글의 자리](modules.md#개인정보-노출로-숨긴-글의-자리)와 같습니다 |
+| 보호자 동의를 기다리는 회원의 글, 작성자가 삭제한 글 | 목록에서 제외하고 404로 답합니다 |
+
+### 공개 응답과 작성자의 응답 나누기
+
+- 공개 응답(`/api/public/…`)은 로그인 여부와 관계없이 같아야 합니다. 첫 HTML에 넣은 초기 데이터와 화면의 조회가 같은 값이어야 하고, 회원마다 다른 값이 캐시에 남지 않습니다. "내 글인지"는 회원 API로 따로 조회하고, 화면은 `useMemberHint()`가 참일 때만 호출합니다.
+- 작성자에게만 알릴 값(조치 내역, 숨긴 이유, 편집용 본문)은 회원 전용 화면인 "내 글"에서 제공합니다. 주소를 `MemberOnlyPages`에 등록하고, 변경된 이용약관에 동의하지 않은 회원도 자신의 글과 조치를 확인하고 삭제할 수 있게 조회와 삭제에는 `@CurrentMember(whileTermsUnagreed = true)`를 붙입니다.
+- 조치 내역은 `ReportLookup.authorMeasures(종류, id)`를 화면을 표시할 때마다 조회하고 저장해 두지 않습니다. 화면은 `AuthorMeasureNotice`로 표시하고 `target`을 넘겨 의견을 받습니다([조치에 대한 게시자의 의견 받기](modules.md#조치에-대한-게시자의-의견-받기)).
+- 이메일을 읽지 않은 작성자도 알 수 있게 "확인하지 않은 조치"를 표시하려면, `ReportTarget`이 받는 조치 문맥에서 작성자에게 알리는 조치인지(`disclosure`) 확인한 뒤에 표시를 남깁니다. 작성자에게 알리지 않기로 한 조치까지 표시하면 신고가 있었다는 사실이 드러납니다.
+- 작성 화면에는 등록하면 바로 누구나 열람한다는 것을 입력하기 전에 알립니다. 탈퇴할 때 글을 남기면 계속 공개된다는 것은 `MemberContentHandler.withdrawalNotices`로 탈퇴 화면에 알립니다.
+- 개인정보 처리방침의 처리 내용(`PersonalDataProcessing`)에는 닉네임과 글을 "로그인하지 않은 방문자를 포함한 모든 사람"이 열람한다고 적습니다.
+
+### 계약 테스트
+
+`kasl-test`의 `MemberPublicContentContractTest`를 상속해 글 등록, 방문자의 조회 경로(상세, 목록, 첫 HTML 등), 작성자의 삭제를 구현합니다. 임시조치와 해제, 삭제, 개인정보 노출로 숨김, 두 이유가 겹친 상태, 보호자 동의 대기, 작성자의 삭제, 신고 처리 중의 삭제, 탈퇴에서 다음을 확인합니다.
+
+- 글의 제목·본문·작성자·이미지 주소가 어느 조회 경로에도 없는지
+- 공개되었을 때의 이미지 주소가 모두 404인지, 캐시의 삭제를 요청했는지
+- 해제하면 글과 이미지가 다시 공개되는지
+
+`withMemberBody`로 등록한 종류를 비회원도 조회하는 신고 대상(`ReportTarget`)으로 등록했는데 하위 클래스가 없으면 시작 계약 테스트(`KaslStartupTest`)가 실패합니다. 본문 없이 이미지만 받는 종류는 찾아내지 못하므로 직접 상속합니다. 샘플은 데모의 `OpenPostPublicContentContractTest`입니다.
 
 ## 문서 첨부
 

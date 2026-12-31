@@ -72,6 +72,27 @@ class KaslContractCoverageTest {
     }
 
     @Nested
+    @DisplayName("publicContentProblems 테스트")
+    class PublicContentProblemsTest {
+
+        @Test
+        @DisplayName("비회원에게 공개하는 회원 글마다 계약 테스트가 있으면 문제가 없고, 없으면 종류와 선언한 클래스를 알린다")
+        void publicContentProblems_missing_namesTypeAndOwner() {
+            // Given
+            Map<String, String> bodies = Map.of("story", "org.example.StoryFeature", "review",
+                    "org.example.ReviewFeature");
+
+            // When
+            List<String> problems = KaslContractCoverage.publicContentProblems(bodies, Set.of("story"));
+
+            // Then
+            assertThat(problems).singleElement()
+                    .asString()
+                    .contains("'review'", "org.example.ReviewFeature", "MemberPublicContentContractTest");
+        }
+    }
+
+    @Nested
     @DisplayName("exposureProblems 테스트")
     class ExposureProblemsTest {
 

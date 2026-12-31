@@ -37,8 +37,8 @@ import dev.isaacwell.kasl.devtools.core.DevToolException;
  * 사전(src/i18n.ts)에는 견본 기능의 사전을 가져와 {@code mergeMessages}에 더하고, 데모의 공통 사전에서 견본이 쓰는 공통 키(주 메뉴, 첫 화면, 문의하기)만 옮긴다(한국어와 영어).
  * </ul>
  *
- * 더하지 않는 것: 회원·AI 모듈과 그 견본(memberpost, 방문자 AI 화면), 데모의 사이트 배치(src/ui/SiteLayout.tsx), 가짜 백엔드(KASL 저장소 안에서만 통한다), E2E.
- * 등록 파일은 템플릿의 문구를 찾아 고친다. 템플릿이 바뀌어 그 문구가 없으면 멈추고 무엇을 찾지 못했는지 알린다(템플릿과 이 도구를 함께 고친다).
+ * 더하지 않는 것: 회원·AI 모듈과 그 견본(memberpost, openpost, 방문자 AI 화면), 데모의 사이트 배치(src/ui/SiteLayout.tsx), 가짜 백엔드(KASL 저장소 안에서만
+ * 통한다), E2E. 등록 파일은 템플릿의 문구를 찾아 고친다. 템플릿이 바뀌어 그 문구가 없으면 멈추고 무엇을 찾지 못했는지 알린다(템플릿과 이 도구를 함께 고친다).
  */
 public final class OverlayDemo {
 

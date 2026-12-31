@@ -218,44 +218,47 @@ export function ReportAgencyPage() {
     if (reason === '') return;
     const target = { targetType, targetId: Number(targetId) };
     const illegalKinds = ILLEGAL_FILMING_KINDS.filter((each) => kinds.has(each));
-    run(async () => {
-      try {
-        const created =
-          kind === 'OPERATOR'
-            ? await api.registerOperatorMeasure({
-                ...target,
-                reason,
-                ...(illegal ? { illegalKinds } : {}),
-                action: action === '' ? 'REMOVE' : action,
-                ...(action === 'TEMPORARY_BLOCK' ? { days: Number(days) } : {}),
-                note: note.trim(),
-                ...(needsInvestigator ? investigatorRequest(investigator) : {}),
-              })
-            : await api.registerAgencyReport({
-                requestKind: kind,
-                ...target,
-                ...(personal ? {} : { agencyName: agencyName.trim() }),
-                channel: channel === '' ? 'OTHER' : channel,
-                ...(illegal ? { illegalKinds } : { reason }),
-                ...(detail.trim() === '' ? {} : { detail: detail.trim() }),
-              });
-        guard.saved();
-        setConfirming(null);
-        await queryClient.invalidateQueries({ queryKey: [REPORTS_URL] });
-        void navigate(reportPath(created.id));
-        if (kind === 'OPERATOR') return t('kasl.reports.agency.done.OPERATOR');
-        if (!illegal) return t('kasl.reports.agency.done.OPEN');
-        return t(personal ? 'kasl.reports.agency.done.PERSONAL' : 'kasl.reports.agency.done');
-      } catch (error) {
-        setConfirming(null);
-        const fields = fieldErrorsFromApi<Record<Field, string>>(error);
-        if (fields !== undefined) {
-          show(fields);
-          return null;
+    run(
+      async () => {
+        try {
+          const created =
+            kind === 'OPERATOR'
+              ? await api.registerOperatorMeasure({
+                  ...target,
+                  reason,
+                  ...(illegal ? { illegalKinds } : {}),
+                  action: action === '' ? 'REMOVE' : action,
+                  ...(action === 'TEMPORARY_BLOCK' ? { days: Number(days) } : {}),
+                  note: note.trim(),
+                  ...(needsInvestigator ? investigatorRequest(investigator) : {}),
+                })
+              : await api.registerAgencyReport({
+                  requestKind: kind,
+                  ...target,
+                  ...(personal ? {} : { agencyName: agencyName.trim() }),
+                  channel: channel === '' ? 'OTHER' : channel,
+                  ...(illegal ? { illegalKinds } : { reason }),
+                  ...(detail.trim() === '' ? {} : { detail: detail.trim() }),
+                });
+          guard.saved();
+          setConfirming(null);
+          await queryClient.invalidateQueries({ queryKey: [REPORTS_URL] });
+          void navigate(reportPath(created.id));
+          if (kind === 'OPERATOR') return t('kasl.reports.agency.done.OPERATOR');
+          if (!illegal) return t('kasl.reports.agency.done.OPEN');
+          return t(personal ? 'kasl.reports.agency.done.PERSONAL' : 'kasl.reports.agency.done');
+        } catch (error) {
+          setConfirming(null);
+          const fields = fieldErrorsFromApi<Record<Field, string>>(error);
+          if (fields !== undefined) {
+            show(fields);
+            return null;
+          }
+          throw error;
         }
-        throw error;
-      }
-    }, { keepOnNavigate: true });
+      },
+      { keepOnNavigate: true },
+    );
   };
 
   const submitLabel = () => {
@@ -530,7 +533,7 @@ export function ReportAgencyPage() {
         }
         description={
           confirming === 'block'
-            ? t('kasl.reports.agency.wholeType.body', { type: typeName(targetType) })
+            ? t('kasl.reports.agency.wholeType.body', { typeName: typeName(targetType) })
             : t('kasl.reports.operator.remove.body')
         }
         confirmLabel={

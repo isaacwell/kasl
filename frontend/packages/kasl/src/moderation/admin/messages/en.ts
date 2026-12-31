@@ -109,7 +109,7 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
   'kasl.reports.objection.settings.noPage':
     'This site has no page for submitting opinions, so this cannot be chosen. Ask the site’s developer to add it.',
   'kasl.reports.objection.settings.days.help':
-    'The law does not set how long opinions must be accepted. On large services with many users, authors can object within 6 months of being notified. The period cannot be longer than the retention period of report records ({months} months). The maximum is {max} days. State the period in the terms of use as well.',
+    'The law does not set how long opinions must be accepted. The period cannot be longer than the retention period of report records ({months} months). The maximum is {max} days. State the period in the terms of use as well.',
   'kasl.reports.objection.settings.days.basis.article': 'Article 44-12 (4)',
   'kasl.reports.objection.settings.days.basis.summary':
     'When a large information and communications service provider designated by Presidential Decree gives notice of a measure such as deletion, the author and others can object within 6 months of receiving the notice.',
@@ -461,7 +461,7 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
   'kasl.reports.agency.title': 'Register a request or act directly',
   'kasl.reports.agency.wholeType.title': 'Confirm hiding everything',
   'kasl.reports.agency.wholeType.body':
-    'Hiding this kind takes the whole selected {type} away from visitors. Do you want to continue?',
+    'Hiding this kind takes the whole selected {typeName} away from visitors. Do you want to continue?',
   'kasl.reports.agency.description':
     'Registers a removal request that an organization or a person sent by inquiry, email or phone as a report, or applies a measure the site operator decided on without a report or request. Requests that public authorities send under a law and copyright takedown requests are registered in the Authority requests menu instead.',
   'kasl.reports.agency.kind': 'Kind',

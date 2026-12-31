@@ -7,6 +7,7 @@ import { Button } from '../../admin/Button.tsx';
 import { useUnsavedInput } from '../../admin/LeaveGuardScope.tsx';
 import { useLawBasis } from '../../admin/legal-basis.ts';
 import { reloadedResultsShown } from '../../admin/manage/actions.ts';
+import { useReasonHelp } from '../../admin/reason-help.ts';
 import { SETTINGS_URL, useSiteApi } from '../../admin/site/site-api.ts';
 import { isConflict } from '../../api/errors.ts';
 import { fieldErrorsFromApi } from '../../api/form-errors.ts';
@@ -92,6 +93,7 @@ function ObjectionSettingsForm({
   onConflict: () => Promise<unknown>;
 }) {
   const t = useReportsAdminT();
+  const reasonHelp = useReasonHelp();
   const lawBasis = useLawBasis();
   const api = useReportsAdminApi();
   const queryClient = useQueryClient();
@@ -242,7 +244,7 @@ function ObjectionSettingsForm({
       )}
       <TextField
         label={t('kasl.reason.label')}
-        help={`${t('kasl.reason.help')} ${t('kasl.reason.example.setting')}`}
+        help={reasonHelp(t('kasl.reason.example.setting'))}
         required
         autoComplete="off"
         maxLength={500}

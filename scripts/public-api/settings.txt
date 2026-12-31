@@ -115,6 +115,8 @@ kasl-core kasl.imaging.source-base-url java.net.URI
 kasl-core kasl.imaging.source-bind-address java.lang.String
 kasl-core kasl.imaging.source-port java.lang.Integer
 kasl-core kasl.imaging.timeout java.time.Duration
+kasl-core kasl.inbound.callers java.util.Map<java.lang.String,KaslProperties.InboundCaller>
+kasl-core kasl.inbound.event-retention java.time.Duration
 kasl-core kasl.instance-id java.lang.String
 kasl-core kasl.legal.access-log-keep-days java.lang.Integer
 kasl-core kasl.legal.backup-retention-days java.lang.Integer
@@ -225,6 +227,9 @@ kasl-member kasl.member.session-idle-timeout java.time.Duration
 kasl-member kasl.member.session-max-lifetime java.time.Duration
 kasl-member kasl.member.signup-mode SignupMode
 kasl-member kasl.member.under14 Under14Policy
+kasl-member kasl.member.upload.documents.enabled java.lang.Boolean
+kasl-member kasl.member.upload.documents.max-size org.springframework.util.unit.DataSize
+kasl-member kasl.member.upload.documents.types java.util.Set<DocumentType>
 kasl-member kasl.member.upload.enabled java.lang.Boolean
 kasl-member kasl.member.upload.image-max-size org.springframework.util.unit.DataSize
 kasl-member kasl.member.upload.quota org.springframework.util.unit.DataSize
@@ -234,3 +239,5 @@ kasl-member kasl.member.upload.rate.member-per-day java.lang.Integer
 kasl-member kasl.member.upload.rate.member-per-minute java.lang.Integer
 kasl-member kasl.member.upload.slots java.util.List<java.lang.String>
 kasl-member kasl.member.writing.member-per-ten-minutes java.lang.Integer
+kasl-moderation kasl.report.location-hosts java.util.List<java.lang.String>
+kasl-moderation kasl.report.objection.page-path java.lang.String

@@ -1235,6 +1235,12 @@ kasl-core dev.isaacwell.kasl.compliance.PublicHolidays.Substitute#SATURDAY_OR_SU
 kasl-core dev.isaacwell.kasl.compliance.PublicHolidays.Substitute#SUNDAY constant
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline class final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#GUEST_COMMENT_PASSWORD_MIN_LENGTH:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_CONCURRENT_LOOKUPS:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_FAILURES_PER_MINUTE:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_LOOKUP_TIMEOUT_SECONDS:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_MAX_BODY_KB:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_MAX_LIMIT:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_MAX_WINDOW_MINUTES:int static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#LOGIN_FAILURE_LIMIT:int static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#LOGIN_LOCK_DURATION:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#MEMBER_PASSWORD_MIN_LENGTH:int static final
@@ -1947,7 +1953,6 @@ kasl-core dev.isaacwell.kasl.files.LinkedImages class
 kasl-core dev.isaacwell.kasl.files.LinkedImages#forEdit(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.ImageDescriptionView>
 kasl-core dev.isaacwell.kasl.files.LinkedImages#save(dev.isaacwell.kasl.auth.AdminPrincipal,dev.isaacwell.kasl.files.Owner,java.lang.String,java.lang.String,java.util.List<dev.isaacwell.kasl.files.ImageDescriptionRequest>):void
 kasl-core dev.isaacwell.kasl.files.LinkedImages#save(dev.isaacwell.kasl.auth.AdminPrincipal,dev.isaacwell.kasl.files.Owner,java.lang.String,java.lang.String,java.util.List<java.lang.String>,java.util.List<dev.isaacwell.kasl.files.ImageDescriptionRequest>):void
-kasl-core dev.isaacwell.kasl.files.LinkedImages#saveByMember(dev.isaacwell.kasl.files.BodyAuthor,dev.isaacwell.kasl.files.Owner,java.lang.String,java.lang.String,java.util.List<dev.isaacwell.kasl.files.ImageDescriptionRequest>):void
 kasl-core dev.isaacwell.kasl.files.MalwareScanner interface
 kasl-core dev.isaacwell.kasl.files.MalwareScanner#scan(java.io.InputStream):dev.isaacwell.kasl.files.ScanResult abstract
 kasl-core dev.isaacwell.kasl.files.MalwareScanner#testOnly():boolean default
@@ -2101,6 +2106,7 @@ kasl-core dev.isaacwell.kasl.files.StoredFiles#previewImages(dev.isaacwell.kasl.
 kasl-core dev.isaacwell.kasl.files.StoredFiles#publicDocuments(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.PublicDocument> abstract
 kasl-core dev.isaacwell.kasl.files.StoredFiles#publicImages(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.PublicImage> abstract
 kasl-core dev.isaacwell.kasl.files.StoredFiles#publicImages(java.util.Collection<dev.isaacwell.kasl.files.Owner>,java.lang.String):java.util.Map<dev.isaacwell.kasl.files.Owner,java.util.List<dev.isaacwell.kasl.files.PublicImage>> default
+kasl-core dev.isaacwell.kasl.files.StoredFiles#publicImagesByFile(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.Map<java.lang.String,dev.isaacwell.kasl.files.PublicImage> abstract
 kasl-core dev.isaacwell.kasl.files.StoredFiles#setOwnerVisibility(dev.isaacwell.kasl.files.Owner,dev.isaacwell.kasl.files.OwnerVisibility):void abstract
 kasl-core dev.isaacwell.kasl.files.StoredFiles#signedDocuments(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.PublicDocument> abstract
 kasl-core dev.isaacwell.kasl.files.StoredFiles#signedImages(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.PublicImage> abstract
@@ -2435,6 +2441,63 @@ kasl-core dev.isaacwell.kasl.i18n.KstTime#startOfDay(java.time.LocalDate):java.t
 kasl-core dev.isaacwell.kasl.i18n.KstTime#toDate(java.time.Instant):java.time.LocalDate static
 kasl-core dev.isaacwell.kasl.i18n.KstTime#toDateTime(java.time.Instant):java.time.ZonedDateTime static
 kasl-core dev.isaacwell.kasl.i18n.KstTime#today(java.time.Clock):java.time.LocalDate static
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature class final
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#matchesAnyBase64(java.util.List<java.lang.String>):boolean
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#matchesAnyHex(java.util.List<java.lang.String>):boolean
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#matchesBase64(java.lang.String):boolean
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#matchesHex(java.lang.String):boolean
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#prefix(java.lang.String):dev.isaacwell.kasl.inbound.HmacSignature
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#sha256(dev.isaacwell.kasl.inbound.InboundSecrets):dev.isaacwell.kasl.inbound.HmacSignature static
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#sha512(dev.isaacwell.kasl.inbound.InboundSecrets):dev.isaacwell.kasl.inbound.HmacSignature static
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#signed(byte[]):dev.isaacwell.kasl.inbound.HmacSignature
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#signed(java.lang.String):dev.isaacwell.kasl.inbound.HmacSignature
+kasl-core dev.isaacwell.kasl.inbound.InboundCall annotation
+kasl-core dev.isaacwell.kasl.inbound.InboundCall#caller():java.lang.String abstract
+kasl-core dev.isaacwell.kasl.inbound.InboundCall#limit():int abstract
+kasl-core dev.isaacwell.kasl.inbound.InboundCall#maxBodyKb():int default
+kasl-core dev.isaacwell.kasl.inbound.InboundCall#verifier():java.lang.Class<? extends dev.isaacwell.kasl.inbound.InboundVerifier> abstract
+kasl-core dev.isaacwell.kasl.inbound.InboundCall#windowMinutes():int default
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck class final
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#accepted(java.lang.String,java.time.Instant):dev.isaacwell.kasl.inbound.InboundCheck static
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#acceptedWithoutTimestamp(java.lang.String):dev.isaacwell.kasl.inbound.InboundCheck static
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#confirmed(java.lang.String,java.lang.String):dev.isaacwell.kasl.inbound.InboundCheck static
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#epochSeconds(java.lang.String):java.time.Instant static
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#rejected():dev.isaacwell.kasl.inbound.InboundCheck static
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#unavailable():dev.isaacwell.kasl.inbound.InboundCheck static
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage class final
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#body():byte[]
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#bodyText():java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#caller():java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#eventId():java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#formValue(java.lang.String):java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#json(java.lang.Class<T>):T <T>
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#of(java.lang.String,java.lang.String,java.time.Instant,byte[],tools.jackson.databind.json.JsonMapper,jakarta.validation.Validator):dev.isaacwell.kasl.inbound.InboundMessage static
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#receivedAt():java.time.Instant
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest class final
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#body():byte[]
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#bodyText():java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#contentId(java.lang.String...):java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#formValue(java.lang.String):java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#header(java.lang.String):java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#headerValues(java.lang.String,java.lang.String):java.util.List<java.lang.String>
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#json(java.lang.Class<T>):T <T>
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#of(java.lang.String,java.util.Map<java.lang.String,java.util.List<java.lang.String>>,byte[],tools.jackson.databind.json.JsonMapper):dev.isaacwell.kasl.inbound.InboundRequest static
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#path():java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme class final
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#issuedSecret():dev.isaacwell.kasl.inbound.InboundScheme
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#lookup(java.lang.String):dev.isaacwell.kasl.inbound.InboundScheme static
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#signed():dev.isaacwell.kasl.inbound.InboundScheme static
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#signedWithoutTimestamp(java.lang.String):dev.isaacwell.kasl.inbound.InboundScheme static
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#successBody(org.springframework.http.MediaType,java.lang.String):dev.isaacwell.kasl.inbound.InboundScheme
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#tolerance(java.time.Duration):dev.isaacwell.kasl.inbound.InboundScheme
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#withoutSharedSecret(java.lang.String):dev.isaacwell.kasl.inbound.InboundScheme
+kasl-core dev.isaacwell.kasl.inbound.InboundSecrets class final
+kasl-core dev.isaacwell.kasl.inbound.InboundSecrets#matches(java.lang.String):boolean
+kasl-core dev.isaacwell.kasl.inbound.InboundSecrets#matchesAny(java.util.function.Predicate<java.lang.String>):boolean
+kasl-core dev.isaacwell.kasl.inbound.InboundSecrets#of(java.lang.String,java.lang.String):dev.isaacwell.kasl.inbound.InboundSecrets static
+kasl-core dev.isaacwell.kasl.inbound.InboundVerifier interface
+kasl-core dev.isaacwell.kasl.inbound.InboundVerifier#scheme():dev.isaacwell.kasl.inbound.InboundScheme abstract
+kasl-core dev.isaacwell.kasl.inbound.InboundVerifier#verify(dev.isaacwell.kasl.inbound.InboundRequest,dev.isaacwell.kasl.inbound.InboundSecrets):dev.isaacwell.kasl.inbound.InboundCheck abstract
 kasl-core dev.isaacwell.kasl.legal.ChildProtectionFacility enum
 kasl-core dev.isaacwell.kasl.legal.ChildProtectionFacility#ACADEMY constant
 kasl-core dev.isaacwell.kasl.legal.ChildProtectionFacility#CHILDCARE constant
@@ -2672,6 +2735,7 @@ kasl-core dev.isaacwell.kasl.policy.MemberNickname#SHOWN_TO_OTHERS constant
 kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing class final
 kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing#of(java.lang.String,dev.isaacwell.kasl.policy.ProcessingBasis,dev.isaacwell.kasl.policy.ProcessingSubjects,dev.isaacwell.kasl.policy.MemberNickname,java.lang.String):dev.isaacwell.kasl.policy.PersonalDataProcessing static
 kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing#withEmails():dev.isaacwell.kasl.policy.PersonalDataProcessing
+kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing#withRetention(dev.isaacwell.kasl.retention.RetentionSchedule,dev.isaacwell.kasl.retention.RetentionSchedule...):dev.isaacwell.kasl.policy.PersonalDataProcessing
 kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing#withSubjects(dev.isaacwell.kasl.privacy.DataSubjectKind,dev.isaacwell.kasl.privacy.DataSubjectKind...):dev.isaacwell.kasl.policy.PersonalDataProcessing
 kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing#withTables(java.lang.String,java.lang.String...):dev.isaacwell.kasl.policy.PersonalDataProcessing
 kasl-core dev.isaacwell.kasl.policy.PolicyFact record
@@ -3484,6 +3548,18 @@ kasl-core dev.isaacwell.kasl.retention.RetentionHolds.MemberScope#memberId():lon
 kasl-core dev.isaacwell.kasl.retention.RetentionHolds.MemberScope#memberId:long component
 kasl-core dev.isaacwell.kasl.retention.RetentionHolds.MemberScope#until():java.time.Instant
 kasl-core dev.isaacwell.kasl.retention.RetentionHolds.MemberScope#until:java.time.Instant component
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule class final
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule#holdTargetColumn(java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule#memberColumn(java.lang.String,java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule#of(java.lang.String,java.lang.String,java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule.Unscheduled static
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule#onlyWhere(java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unheld class final
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unheld#heldBy(dev.isaacwell.kasl.retention.RetentionHoldType):dev.isaacwell.kasl.retention.RetentionSchedule
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unheld#notHeld(java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unscheduled class final
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unscheduled#keepAtLeast(java.time.Period,java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule.Unheld
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unscheduled#keepFor(dev.isaacwell.kasl.settings.SettingKey<java.lang.Long>,java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule.Unheld
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unscheduled#keepFor(java.time.Period,java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule.Unheld
 kasl-core dev.isaacwell.kasl.retention.RetentionTables class final
 kasl-core dev.isaacwell.kasl.retention.RetentionTables#contentOf(dev.isaacwell.kasl.publishing.ContentType<?>,java.lang.String,java.lang.String...):dev.isaacwell.kasl.retention.RetentionTables static
 kasl-core dev.isaacwell.kasl.retention.RetentionTables#contentType():java.lang.String
@@ -3493,6 +3569,8 @@ kasl-core dev.isaacwell.kasl.retention.RetentionTables#kind():dev.isaacwell.kasl
 kasl-core dev.isaacwell.kasl.retention.RetentionTables#notHeld(java.lang.String,java.lang.String,java.lang.String...):dev.isaacwell.kasl.retention.RetentionTables static
 kasl-core dev.isaacwell.kasl.retention.RetentionTables#reason():java.lang.String
 kasl-core dev.isaacwell.kasl.retention.RetentionTables#tables():java.util.List<java.lang.String>
+kasl-core dev.isaacwell.kasl.retention.RetentionTables#textColumns():java.util.Map<java.lang.String,java.lang.String>
+kasl-core dev.isaacwell.kasl.retention.RetentionTables#withTextColumns(java.lang.String,java.lang.String...):dev.isaacwell.kasl.retention.RetentionTables
 kasl-core dev.isaacwell.kasl.retention.RetentionTables.Kind enum
 kasl-core dev.isaacwell.kasl.retention.RetentionTables.Kind#CONTENT constant
 kasl-core dev.isaacwell.kasl.retention.RetentionTables.Kind#CORE constant
@@ -3821,6 +3899,7 @@ kasl-core dev.isaacwell.kasl.security.RekeyTargetProvider#rekeyTargets():java.ut
 kasl-core dev.isaacwell.kasl.security.RequestPaths class final
 kasl-core dev.isaacwell.kasl.security.RequestPaths#ADMIN_API:java.lang.String static final
 kasl-core dev.isaacwell.kasl.security.RequestPaths#API:java.lang.String static final
+kasl-core dev.isaacwell.kasl.security.RequestPaths#INBOUND_API:java.lang.String static final
 kasl-core dev.isaacwell.kasl.security.RequestPaths#MEMBER_API:java.lang.String static final
 kasl-core dev.isaacwell.kasl.security.RequestPaths#PUBLIC_API:java.lang.String static final
 kasl-core dev.isaacwell.kasl.security.RequestPaths#decode(java.lang.String,java.lang.String):java.lang.String static
@@ -4368,6 +4447,8 @@ kasl-member dev.isaacwell.kasl.member.MemberContentHandler#ownContent(long,int,i
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler#ownContentNameKey():java.lang.String abstract
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler#purgeDetached():int abstract
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler#showAuthorContent(long):void abstract
+kasl-member dev.isaacwell.kasl.member.MemberContentHandler#withdrawalNoticeKeys():java.util.Set<java.lang.String> default
+kasl-member dev.isaacwell.kasl.member.MemberContentHandler#withdrawalNotices(long):java.util.List<dev.isaacwell.kasl.member.WithdrawalNotice> default
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler.OwnContent record
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler.OwnContent#<init>(long,java.lang.String,java.time.Instant)
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler.OwnContent#id():long
@@ -4405,6 +4486,9 @@ kasl-member dev.isaacwell.kasl.member.MemberField#value():dev.isaacwell.kasl.mem
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass enum
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass#GENERAL constant
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass#SENSITIVE constant
+kasl-member dev.isaacwell.kasl.member.MemberImages class
+kasl-member dev.isaacwell.kasl.member.MemberImages#forEdit(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.ImageDescriptionView>
+kasl-member dev.isaacwell.kasl.member.MemberImages#save(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.files.Owner,java.lang.String,java.lang.String,java.util.List<dev.isaacwell.kasl.files.ImageDescriptionRequest>):void
 kasl-member dev.isaacwell.kasl.member.MemberLookup interface
 kasl-member dev.isaacwell.kasl.member.MemberLookup#contact(long):java.util.Optional<dev.isaacwell.kasl.member.MemberContact> abstract
 kasl-member dev.isaacwell.kasl.member.MemberLookup#joinedAt(long):java.util.Optional<java.time.Instant> abstract
@@ -4444,18 +4528,42 @@ kasl-member dev.isaacwell.kasl.member.MemberPurgeInspector.Reference#schema():ja
 kasl-member dev.isaacwell.kasl.member.MemberPurgeInspector.Reference#schema:java.lang.String component
 kasl-member dev.isaacwell.kasl.member.MemberPurgeInspector.Reference#table():java.lang.String
 kasl-member dev.isaacwell.kasl.member.MemberPurgeInspector.Reference#table:java.lang.String component
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance record
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance#<init>(dev.isaacwell.kasl.member.MemberUploadScope,org.springframework.util.unit.DataSize)
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance#account():dev.isaacwell.kasl.member.MemberUploadScope
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance#account:dev.isaacwell.kasl.member.MemberUploadScope component
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance#quota():org.springframework.util.unit.DataSize
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance#quota:org.springframework.util.unit.DataSize component
 kasl-member dev.isaacwell.kasl.member.MemberUploadQuotaException class extends:dev.isaacwell.kasl.core.ApiException
 kasl-member dev.isaacwell.kasl.member.MemberUploadQuotaException#<init>(long,long)
 kasl-member dev.isaacwell.kasl.member.MemberUploadQuotaException#CODE:java.lang.String static final
 kasl-member dev.isaacwell.kasl.member.MemberUploadQuotaException#properties():java.util.Map<java.lang.String,java.lang.Object>
+kasl-member dev.isaacwell.kasl.member.MemberUploadQuotas interface
+kasl-member dev.isaacwell.kasl.member.MemberUploadQuotas#allowance(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.member.MemberUploadScope):java.util.Optional<dev.isaacwell.kasl.member.MemberUploadAllowance> abstract
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope class final
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#id():long
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#isOwn():boolean
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#of(java.lang.String,long):dev.isaacwell.kasl.member.MemberUploadScope static
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#own():dev.isaacwell.kasl.member.MemberUploadScope static
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#parse(java.lang.String):java.util.Optional<dev.isaacwell.kasl.member.MemberUploadScope> static
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#type():java.lang.String
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#value():java.lang.String
 kasl-member dev.isaacwell.kasl.member.MemberUploads class
 kasl-member dev.isaacwell.kasl.member.MemberUploads#enabled():boolean
 kasl-member dev.isaacwell.kasl.member.MemberUploads#findLinkable(dev.isaacwell.kasl.member.MemberPrincipal,java.lang.String):java.util.Optional<dev.isaacwell.kasl.files.StoredFile>
 kasl-member dev.isaacwell.kasl.member.MemberUploads#requireLinkable(dev.isaacwell.kasl.member.MemberPrincipal,java.util.Collection<java.lang.String>):void
 kasl-member dev.isaacwell.kasl.member.MemberUploads#requireOwn(dev.isaacwell.kasl.member.MemberPrincipal,java.lang.String):dev.isaacwell.kasl.files.StoredFile
-kasl-member dev.isaacwell.kasl.member.MemberUploads#saveImages(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.files.Owner,java.lang.String,java.lang.String,java.util.List<dev.isaacwell.kasl.files.ImageDescriptionRequest>):void
+kasl-member dev.isaacwell.kasl.member.MemberUploads#uploadDocument(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.security.ClientAddress,dev.isaacwell.kasl.files.FileUploads.Upload,dev.isaacwell.kasl.member.MemberUploadScope):dev.isaacwell.kasl.files.StoredFile
 kasl-member dev.isaacwell.kasl.member.MemberUploads#uploadImage(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.security.ClientAddress,dev.isaacwell.kasl.files.FileUploads.Upload,java.lang.String,java.lang.String):dev.isaacwell.kasl.files.StoredFile
+kasl-member dev.isaacwell.kasl.member.MemberUploads#uploadImage(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.security.ClientAddress,dev.isaacwell.kasl.files.FileUploads.Upload,java.lang.String,java.lang.String,dev.isaacwell.kasl.member.MemberUploadScope):dev.isaacwell.kasl.files.StoredFile
+kasl-member dev.isaacwell.kasl.member.MemberUploads#usage(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.member.MemberUploadScope):dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage
 kasl-member dev.isaacwell.kasl.member.MemberUploads#usage(long):dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits record
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits#<init>(long,java.util.List<java.lang.String>)
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits#maxFileBytes():long
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits#maxFileBytes:long component
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits#types():java.util.List<java.lang.String>
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits#types:java.util.List<java.lang.String> component
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot record
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#<init>(java.lang.String,int,int,java.lang.Integer,java.lang.String)
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#aspect():java.lang.String
@@ -4469,7 +4577,9 @@ kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#name:java.la
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#storeWidth():int
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#storeWidth:int component
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage record
-kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#<init>(boolean,long,long,long,java.util.List<java.lang.String>,java.util.List<dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot>)
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#<init>(boolean,long,long,long,java.util.List<java.lang.String>,java.util.List<dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot>,dev.isaacwell.kasl.member.MemberUploads.DocumentLimits)
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#documents():dev.isaacwell.kasl.member.MemberUploads.DocumentLimits
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#documents:dev.isaacwell.kasl.member.MemberUploads.DocumentLimits component
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#enabled():boolean
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#enabled:boolean component
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#imageSlots():java.util.List<dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot>
@@ -4502,6 +4612,61 @@ kasl-member dev.isaacwell.kasl.member.VerifiedIdentity#di():java.lang.String
 kasl-member dev.isaacwell.kasl.member.VerifiedIdentity#di:java.lang.String component
 kasl-member dev.isaacwell.kasl.member.VerifiedIdentity#name():java.lang.String
 kasl-member dev.isaacwell.kasl.member.VerifiedIdentity#name:java.lang.String component
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice class final
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice#count():long
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice#info(java.lang.String):dev.isaacwell.kasl.member.WithdrawalNotice static
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice#kept():boolean
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice#keptRegardless(java.lang.String,long):dev.isaacwell.kasl.member.WithdrawalNotice static
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice#messageKey():java.lang.String
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorDisclosure enum
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorDisclosure#DISCLOSED constant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorDisclosure#HIDDEN_FACT_ONLY constant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorDisclosure#NOT_NOTIFIED constant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure record
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#<init>(dev.isaacwell.kasl.moderation.MeasureState,java.time.Instant,java.time.Instant,java.time.Instant,boolean,boolean,dev.isaacwell.kasl.moderation.ObjectionStatus,java.lang.String)
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#endedAt():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#endedAt:java.time.Instant component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#factOnly():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#factOnly:boolean component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#legalBasis():java.lang.String
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#legalBasis:java.lang.String component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#notified():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#notified:boolean component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#objection():dev.isaacwell.kasl.moderation.ObjectionStatus
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#objection:dev.isaacwell.kasl.moderation.ObjectionStatus component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#startedAt():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#startedAt:java.time.Instant component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#state():dev.isaacwell.kasl.moderation.MeasureState
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#state:dev.isaacwell.kasl.moderation.MeasureState component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#until():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#until:java.time.Instant component
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake interface sealed
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake#alertOnReceipt(java.lang.String):dev.isaacwell.kasl.moderation.IllegalFilmingIntake static
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake#blockOnReceipt():dev.isaacwell.kasl.moderation.IllegalFilmingIntake static
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.AlertOnReceipt record extends:dev.isaacwell.kasl.moderation.IllegalFilmingIntake
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.AlertOnReceipt#<init>(java.lang.String)
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.AlertOnReceipt#reason():java.lang.String
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.AlertOnReceipt#reason:java.lang.String component
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.BlockOnReceipt record extends:dev.isaacwell.kasl.moderation.IllegalFilmingIntake
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.BlockOnReceipt#<init>()
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureGround enum
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureGround#LEGAL_REQUEST constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureGround#OPERATOR constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureGround#REPORT constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureGround#REQUEST constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureState enum
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureState#BLOCK constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureState#RELEASED constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureState#REMOVED constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureState#TEMPORARY_BLOCK constant
+kasl-moderation dev.isaacwell.kasl.moderation.ObjectionStatus enum
+kasl-moderation dev.isaacwell.kasl.moderation.ObjectionStatus#ANSWERED constant
+kasl-moderation dev.isaacwell.kasl.moderation.ObjectionStatus#AVAILABLE constant
+kasl-moderation dev.isaacwell.kasl.moderation.ObjectionStatus#RECEIVED constant
+kasl-moderation dev.isaacwell.kasl.moderation.OperatorMeasures interface
+kasl-moderation dev.isaacwell.kasl.moderation.OperatorMeasures#release(java.lang.String,long,java.lang.String,dev.isaacwell.kasl.auth.AdminPrincipal):dev.isaacwell.kasl.moderation.TargetMeasure abstract
+kasl-moderation dev.isaacwell.kasl.moderation.OperatorMeasures#remove(java.lang.String,long,dev.isaacwell.kasl.moderation.ReportReason,java.lang.String,dev.isaacwell.kasl.auth.AdminPrincipal):dev.isaacwell.kasl.moderation.TargetMeasure abstract
+kasl-moderation dev.isaacwell.kasl.moderation.OperatorMeasures#temporaryBlock(java.lang.String,long,dev.isaacwell.kasl.moderation.ReportReason,int,java.lang.String,dev.isaacwell.kasl.auth.AdminPrincipal):dev.isaacwell.kasl.moderation.TargetMeasure abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEditPolicy interface sealed
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEditPolicy#guarded():dev.isaacwell.kasl.moderation.ReportEditPolicy static
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEditPolicy#notEditable(java.lang.String):dev.isaacwell.kasl.moderation.ReportEditPolicy static
@@ -4522,15 +4687,19 @@ kasl-moderation dev.isaacwell.kasl.moderation.ReportEdits.Blocked#properties():j
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEdits.Editor enum
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEdits.Editor#ADMIN constant
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEdits.Editor#AUTHOR constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportLocationHosts interface
+kasl-moderation dev.isaacwell.kasl.moderation.ReportLocationHosts#allowed(java.lang.String):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup interface
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#MENU:java.lang.String static final
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#PUBLIC_PATH:java.lang.String static final
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#SUBJECT_TYPE:java.lang.String static final
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#authorKnowsHidden(java.lang.String,long):void abstract
+kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#authorMeasures(java.lang.String,long):java.util.List<dev.isaacwell.kasl.moderation.AuthorMeasure> default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#hasPendingIllegalFilmingReport(java.lang.String,long):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#hasPendingReport(java.lang.String,long):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#holdDeletion(java.lang.String,long,dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#legalBlockBasis(java.lang.String,long):java.util.Optional<java.lang.String> default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#measures(java.lang.String,long):java.util.List<dev.isaacwell.kasl.moderation.TargetMeasure> default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#pendingPartyMemberIds():java.util.Set<java.lang.Long> abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#pendingReportId(java.lang.String,long):java.util.Optional<java.lang.Long> abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#pendingTargetIds(java.lang.String):java.util.Set<java.lang.Long> abstract
@@ -4538,31 +4707,63 @@ kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause enum
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause#AUTHOR constant
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause#CONTENT_PURGE constant
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause#OWNER_PURGED constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext class final
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#automatic():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#disclosure():dev.isaacwell.kasl.moderation.AuthorDisclosure
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#forTest(dev.isaacwell.kasl.moderation.MeasureGround,dev.isaacwell.kasl.moderation.AuthorDisclosure):dev.isaacwell.kasl.moderation.ReportMeasureContext static
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#ground():dev.isaacwell.kasl.moderation.MeasureGround
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#illegalFilming():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#legalBasis():java.util.Optional<java.lang.String>
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#reason():java.util.Optional<dev.isaacwell.kasl.moderation.ReportReason>
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#replay():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#until():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason enum
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#ABUSE constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#ILLEGAL_CONTENT constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#ILLEGAL_FILMING constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#OTHER constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#RIGHTS_INFRINGEMENT constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#SPAM constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons class final
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons#accepted():java.util.List<dev.isaacwell.kasl.moderation.ReportReason>
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons#accepts(dev.isaacwell.kasl.moderation.ReportReason):boolean
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons#all():dev.isaacwell.kasl.moderation.ReportReasons static
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons#except(java.lang.String,dev.isaacwell.kasl.moderation.ReportReason...):dev.isaacwell.kasl.moderation.ReportReasons static
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons#exceptReason():java.lang.String
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget interface
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#authorMemberId(long):java.lang.Long abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#authorNoticeContact(long):dev.isaacwell.kasl.moderation.ReportTarget.NoticeContact default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#autoBlockGroup(long):java.lang.String default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#block(long):void abstract
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#block(long,dev.isaacwell.kasl.moderation.ReportMeasureContext):void default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#blockForReplay(long):boolean default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#blockForReplay(long,dev.isaacwell.kasl.moderation.ReportMeasureContext):boolean default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#editPolicy():dev.isaacwell.kasl.moderation.ReportEditPolicy abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#exists(long):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#fileOwner(long):dev.isaacwell.kasl.files.Owner default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#finishDeletion(long):void abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#heldContent(long):dev.isaacwell.kasl.moderation.ReportTarget.HeldContent abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#heldDeletionIds():java.util.List<java.lang.Long> abstract
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#illegalFilmingIntake():dev.isaacwell.kasl.moderation.IllegalFilmingIntake default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#nameKey():java.lang.String default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#noHeldDeletions():java.util.List<java.lang.Long> static
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#nothingHeld():dev.isaacwell.kasl.moderation.ReportTarget.HeldContent static
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#nothingToFinish():void static
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#pageLocale(long,java.util.Locale):java.util.Locale default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#preview(long):dev.isaacwell.kasl.moderation.ReportTarget.Preview default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#publicAddress(long):java.net.URI default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#publicPath(long):java.lang.String default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#reasons():dev.isaacwell.kasl.moderation.ReportReasons default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#remove(long):void abstract
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#remove(long,dev.isaacwell.kasl.moderation.ReportMeasureContext):void default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#removeForReplay(long):boolean default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#removeForReplay(long,dev.isaacwell.kasl.moderation.ReportMeasureContext):boolean default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#reportableBy(long,java.lang.Long):boolean default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#targetSearch():dev.isaacwell.kasl.retention.RetentionHoldTargetSearch default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#title(long):java.lang.String default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#type():java.lang.String abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#unblock(long):void abstract
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#unblock(long,dev.isaacwell.kasl.moderation.ReportMeasureContext):void default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#visibility():dev.isaacwell.kasl.publishing.ContentVisibility abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#visibleToOthers(long):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget.HeldContent record
@@ -4617,6 +4818,26 @@ kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget.PreviewLink#url:java.
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget.PreviewLinkKind enum
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget.PreviewLinkKind#ATTACHMENT constant
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget.PreviewLinkKind#IMAGE constant
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure record
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#<init>(long,dev.isaacwell.kasl.moderation.MeasureGround,dev.isaacwell.kasl.moderation.ReportReason,boolean,dev.isaacwell.kasl.moderation.MeasureState,java.time.Instant,java.time.Instant,java.time.Instant,dev.isaacwell.kasl.moderation.AuthorDisclosure)
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#disclosure():dev.isaacwell.kasl.moderation.AuthorDisclosure
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#disclosure:dev.isaacwell.kasl.moderation.AuthorDisclosure component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#endedAt():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#endedAt:java.time.Instant component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#ground():dev.isaacwell.kasl.moderation.MeasureGround
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#ground:dev.isaacwell.kasl.moderation.MeasureGround component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#illegalFilming():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#illegalFilming:boolean component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#reason():dev.isaacwell.kasl.moderation.ReportReason
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#reason:dev.isaacwell.kasl.moderation.ReportReason component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#reportId():long
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#reportId:long component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#startedAt():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#startedAt:java.time.Instant component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#state():dev.isaacwell.kasl.moderation.MeasureState
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#state:dev.isaacwell.kasl.moderation.MeasureState component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#until():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#until:java.time.Instant component
 kasl-test dev.isaacwell.kasl.test.AdminBrowser class final
 kasl-test dev.isaacwell.kasl.test.AdminBrowser#admin():dev.isaacwell.kasl.test.TestAdmin
 kasl-test dev.isaacwell.kasl.test.AdminBrowser#clearCookies():void
@@ -4757,6 +4978,33 @@ kasl-test dev.isaacwell.kasl.test.HoldSnapshotContractTest#editTarget(long,java.
 kasl-test dev.isaacwell.kasl.test.HoldSnapshotContractTest#targetType():java.lang.String protected abstract
 kasl-test dev.isaacwell.kasl.test.HtmlAllowlist class final
 kasl-test dev.isaacwell.kasl.test.HtmlAllowlist#violations(java.lang.String):java.util.List<java.lang.String> static
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest class abstract
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest#<init>()
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest#caller():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest#createRequest(java.lang.String,java.time.Instant):dev.isaacwell.kasl.test.InboundTestRequest protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest#handledCount():long protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest#signsBody():boolean protected
+kasl-test dev.isaacwell.kasl.test.InboundFailures class final
+kasl-test dev.isaacwell.kasl.test.InboundFailures#failNext():void
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest class abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#<init>()
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#caller():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#createForgedRequest():dev.isaacwell.kasl.test.InboundTestRequest protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#createMisleadingRequest():dev.isaacwell.kasl.test.InboundTestRequest protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#createRequest():dev.isaacwell.kasl.test.InboundTestRequest protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#handledContent():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#handledCount():long protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#lookupCount():long protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#setLookupBroken(boolean):void protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest record
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#<init>(java.lang.String,java.util.Map<java.lang.String,java.lang.String>,java.lang.String)
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#body():java.lang.String
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#body:java.lang.String component
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#contentType():java.lang.String
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#contentType:java.lang.String component
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#headers():java.util.Map<java.lang.String,java.lang.String>
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#headers:java.util.Map<java.lang.String,java.lang.String> component
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#json(java.lang.String,java.util.Map<java.lang.String,java.lang.String>):dev.isaacwell.kasl.test.InboundTestRequest static
 kasl-test dev.isaacwell.kasl.test.KaslApiRules class final
 kasl-test dev.isaacwell.kasl.test.KaslApiRules#findViolations(org.springframework.context.ApplicationContext):java.util.List<java.lang.String> static
 kasl-test dev.isaacwell.kasl.test.KaslArchitectureRules class final
@@ -4811,6 +5059,7 @@ kasl-test dev.isaacwell.kasl.test.KaslPostgresInitializer#<init>()
 kasl-test dev.isaacwell.kasl.test.KaslPostgresInitializer#initialize(org.springframework.context.ConfigurableApplicationContext):void
 kasl-test dev.isaacwell.kasl.test.KaslRetentionTables class final
 kasl-test dev.isaacwell.kasl.test.KaslRetentionTables#findProblems(org.springframework.context.ApplicationContext):java.util.List<java.lang.String> static
+kasl-test dev.isaacwell.kasl.test.KaslRetentionTables#findTextColumnWarnings(org.springframework.context.ApplicationContext):java.util.List<java.lang.String> static
 kasl-test dev.isaacwell.kasl.test.KaslTestConfiguration class
 kasl-test dev.isaacwell.kasl.test.KaslTestConfiguration#<init>()
 kasl-test dev.isaacwell.kasl.test.KaslTestDatabase class final

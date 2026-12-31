@@ -108,7 +108,7 @@ export const koReportsAdmin = {
   'kasl.reports.objection.settings.noPage':
     '이 사이트에는 의견 제출 화면이 없어 선택할 수 없습니다. 사이트를 개발한 담당자에게 추가하도록 요청해 주세요.',
   'kasl.reports.objection.settings.days.help':
-    '법은 의견을 받는 기간을 정하지 않았습니다. 이용자가 많은 큰 서비스에서는 게시자가 통지를 받은 날부터 6개월 이내에 이의신청을 할 수 있습니다. 신고 처리 기록의 보관 기간({months}개월)보다 길게 정할 수 없습니다. 최대 {max}일입니다. 정한 기간은 이용약관에도 적어 주세요.',
+    '법은 의견을 받는 기간을 정하지 않았습니다. 신고 처리 기록의 보관 기간({months}개월)보다 길게 정할 수 없습니다. 최대 {max}일입니다. 정한 기간은 이용약관에도 적어 주세요.',
   'kasl.reports.objection.settings.days.basis.article': '제44조의12 ④',
   'kasl.reports.objection.settings.days.basis.summary':
     '대통령령으로 정하는 대규모 정보통신서비스 제공자가 정보의 삭제 등의 조치를 통지하면, 게시자 등은 통지를 받은 날부터 6개월 이내에 이의신청을 할 수 있습니다.',
@@ -444,7 +444,7 @@ export const koReportsAdmin = {
   'kasl.reports.agency.title': '요청 등록·직접 조치',
   'kasl.reports.agency.wholeType.title': '전체 숨김 처리 확인',
   'kasl.reports.agency.wholeType.body':
-    '이 종류는 숨김 처리하면 선택한 {type} 전체가 방문자에게 표시되지 않습니다. 계속하시겠습니까?',
+    '이 종류는 숨김 처리하면 선택한 {typeName} 전체가 방문자에게 표시되지 않습니다. 계속하시겠습니까?',
   'kasl.reports.agency.description':
     '기관·단체나 개인이 문의·이메일·전화로 보낸 삭제 요청을 신고로 등록하거나, 신고나 요청이 없어도 운영자가 판단해 게시물을 조치합니다. 행정기관이 법에 근거해 보낸 요청과 저작권 게시중단은 [기관 요청] 메뉴에서 등록합니다.',
   'kasl.reports.agency.kind': '구분',

@@ -37,6 +37,7 @@
 | 자기 항목이 있는 글(행사, 앨범) | `./kasl new feature <기능> --type post` | `examplepost` | [게시물형 기능](post.md) |
 | 순서를 정하는 목록(배너, 연혁) | `--type ordered`, `Reorder` | `exampleordered` | [정렬 목록형 기능](ordered.md) |
 | 한 쪽짜리 내용(인사말) | `--type page` | `examplepage` | [단일 페이지형 기능](page.md) |
+| 한 쪽짜리 내용을 배포 직후부터 공개하기(처음 내용) | `InitialContent` | `examplepage/ExamplePageInitialContentTest` | [처음 내용 등록하기](page.md#처음-내용-등록하기) |
 | 예약 공개, 공개 상태 변경 | `Publishable`, `Publishing` | `examplepost` | [코어가 제공하는 기능](README.md#코어가-제공하는-기능-직접-만들지-않습니다) |
 | 휴지통 | `Trashable`, `Trash` | `examplepost` | [코어가 제공하는 기능](README.md#코어가-제공하는-기능-직접-만들지-않습니다) |
 | 태그 | `Tags`, `TagsField`, `TagList` | `examplepost` | [태그](post.md#태그-선택) |
@@ -104,6 +105,7 @@
 | --- | --- | --- | --- |
 | 알림 메일 보내기 | `MailOutbox`, `MailTemplate`, `MailComposer` | 없음 | [메일](README.md#메일) |
 | 회원에게 알림을 보내고, 받지 않을 수 있게 하기 | `MemberLookup.contact` | 없음 | [회원에게 알림 메일 보내기](member-mail.md) |
+| 이메일 주소로 초대하기(회원인지 드러내지 않고) | `MemberLookup.contact`, `MailOutbox.enqueue` | 없음 | [이메일 주소로 초대하기](member-mail.md#이메일-주소로-초대하기) |
 | 담당자에게 새 접수 알리기 | 공개 폼은 `PublicForm`의 `notify`, 그 밖은 받는 주소를 설정 키로 | 없음 | [관리자에게 보내는 알림 메일](README.md#관리자에게-보내는-알림-메일) |
 | 여러 사람에게 보내기 | `MailOutbox.openBatch`, `enqueueInBatch` | 없음 | [여러 사람에게 보내는 메일](README.md#여러-사람에게-보내는-메일) |
 | 링크나 토큰이 포함된 메일 보내기 | `MailOutbox.sendLink` | 없음 | [메일](README.md#메일) |
@@ -115,6 +117,7 @@
 | 하려는 일 | 사용할 것 | 샘플 | 설명 |
 | --- | --- | --- | --- |
 | 글에 첨부 문서 붙이기 | `StoredFiles.link`, `AttachmentsField` | `examplepost` | [코어가 제공하는 기능](README.md#코어가-제공하는-기능-직접-만들지-않습니다) |
+| 2MB보다 큰 파일을 받는 기능 | 코어의 업로드 API(`/api/admin/files/*`), 회원은 `MemberUploads`. 기능의 API는 받은 파일 id만 연결합니다 | `examplepost`, `memberpost` | [코어가 제공하는 기능](README.md#코어가-제공하는-기능-직접-만들지-않습니다)의 "파일 올리기" |
 | 대표 이미지 같은 이미지 자리 | `ImageSlotField` | `exampleordered` | [이미지 자리](admin-screen.md#이미지-자리-대표-이미지-인물-사진) |
 | 저장소, 악성 코드 검사기, 이미지 처리기 변경 | 덮어쓸 수 있는 빈 | 없음 | [덮어쓸 수 있는 빈](overrides.md#백엔드-덮어쓸-수-있는-빈) |
 
@@ -144,6 +147,8 @@
 | 하려는 일 | 대신할 수 있는 것 |
 | --- | --- |
 | 외부 업체의 서버가 호출하는 주소(웹훅), 결제 창이 POST로 돌아오는 주소 | 없습니다. 업체가 결과 조회 API를 주면 예약 작업으로 조회합니다 |
+| 기능이 만든 API에서 2MB보다 큰 요청 본문 받기(앞단에 경로 추가하기) | 큰 본문은 악성 코드 검사, 형식 확인, 용량 제한을 갖춘 코어와 회원 모듈의 업로드 주소만 받습니다. 파일은 그 주소로 먼저 올리고 기능의 API에는 파일 id만 보냅니다. 위 "파일" 표를 참고합니다 |
+| 이메일 주소로 회원 찾기 | 없습니다. 주소만 입력해 회원인지 알아낼 수 있게 됩니다. 초대는 [이메일 주소로 초대하기](member-mail.md#이메일-주소로-초대하기)로 만듭니다 |
 | 비회원이 폼에 파일 첨부하기 | 폼에는 글만 받고, 파일은 담당자의 이메일로 받도록 안내합니다 |
 | 대시보드에 사이트의 현황 카드 추가하기 | 기능의 관리자 화면에 두고, 챙길 일이면 [점검 알림](README.md#점검-알림)으로 알립니다 |
 | 가입하는 순간 사이트의 처리 실행하기 | 회원의 행이 없을 때 기본값으로 다루고, 회원이 그 기능을 처음 사용할 때 행을 만듭니다 |

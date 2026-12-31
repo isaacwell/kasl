@@ -113,7 +113,8 @@ object LogLeakScan {
     }
 
     /**
-     * 출력에 나온 표시 값을 돌려준다(값 → 나온 파일 이름들). 긴 값의 앞부분만 나온 파일은 이름 뒤에 "(앞 12자만)"이 붙는다.
+     * 출력에 나온 표시 값을 돌려준다(값 → `파일 이름:줄 번호`들). 줄 번호는 그 파일에서 처음 나온 줄이다. 긴 값의 앞부분만 나온 파일은
+     * 뒤에 "(앞 12자만)"이 붙는다.
      */
     fun find(
         markers: Collection<String>,
@@ -144,17 +145,17 @@ object LogLeakScan {
         }
         val matcher = Matcher(patterns)
         for (output in outputs) {
-            val whole = HashSet<String>()
-            val head = HashSet<String>()
+            val whole = HashMap<String, Int>()
+            val head = HashMap<String, Int>()
             output.useLines { lines ->
-                for (line in lines) {
-                    matcher.scan(line) { index ->
-                        if (partial[index]) head.add(owners[index]) else whole.add(owners[index])
+                lines.forEachIndexed { index, line ->
+                    matcher.scan(line) { hit ->
+                        (if (partial[hit]) head else whole).putIfAbsent(owners[hit], index + 1)
                     }
                 }
             }
-            whole.forEach { found.getOrPut(it) { sortedSetOf() }.add(output.name) }
-            (head - whole).forEach { found.getOrPut(it) { sortedSetOf() }.add(output.name + HEAD_NOTE) }
+            whole.forEach { (value, line) -> found.getOrPut(value) { sortedSetOf() }.add("${output.name}:$line") }
+            (head - whole.keys).forEach { (value, line) -> found.getOrPut(value) { sortedSetOf() }.add("${output.name}:$line$HEAD_NOTE") }
         }
         return found
     }
@@ -185,11 +186,18 @@ object LogLeakScan {
                 .toList()
     }
 
-    /** 출력에서 찾은 모양 하나: 모양 이름, 값, 나온 파일 이름. */
+    /** 출력에서 찾은 모양 하나: 모양 이름, 값, 나온 파일 이름, 그 파일에서 처음 나온 줄 번호. */
     data class ShapeHit(
         val shape: String,
         val value: String,
         val file: String,
+        val line: Int,
+    )
+
+    /** 결과 XML의 표준 출력·표준 오류 한 덩어리와 그 첫 줄의 줄 번호. */
+    internal data class Block(
+        val firstLine: Int,
+        val text: String,
     )
 
     /** 플러그인에 든 모양 목록(`log-leak-shapes.txt`). kasl-devtools의 실제 서버 E2E 검사도 같은 파일을 쓴다. */
@@ -217,8 +225,8 @@ object LogLeakScan {
      * 결과 XML에서 테스트 JVM의 표준 출력·표준 오류(`<system-out>`·`<system-err>`의 CDATA)만 꺼낸다. 모양 검사는 테스트 이름과
      * 실패 메시지를 보지 않는다(매개변수 테스트의 이름에 견본 값이 들어간다). CDATA 안에서 쪼개 적힌 `]]>`는 되돌린다.
      */
-    internal fun standardStreams(xml: String): List<String> {
-        val blocks = ArrayList<String>()
+    internal fun standardStreams(xml: String): List<Block> {
+        val blocks = ArrayList<Block>()
         for (tag in listOf("system-out", "system-err")) {
             val open = "<$tag><![CDATA["
             val close = "]]></$tag>"
@@ -232,7 +240,8 @@ object LogLeakScan {
                 if (end < 0) {
                     break
                 }
-                blocks.add(xml.substring(start + open.length, end).replace(CDATA_END_SPLIT, CDATA_END))
+                val firstLine = (0 until start).count { xml[it] == '\n' } + 1
+                blocks.add(Block(firstLine, xml.substring(start + open.length, end).replace(CDATA_END_SPLIT, CDATA_END)))
                 from = end + close.length
             }
         }
@@ -248,21 +257,25 @@ object LogLeakScan {
         allowed: Collection<String>,
         shapeList: List<Shape> = shapes,
     ): List<ShapeHit> {
-        val hits = LinkedHashSet<ShapeHit>()
+        // 같은 값은 파일마다 처음 나온 줄 하나만 알린다
+        val hits = LinkedHashMap<Triple<String, String, String>, ShapeHit>()
         for (output in outputs) {
             for (block in standardStreams(output.readText())) {
-                for (line in block.lineSequence()) {
+                block.text.lineSequence().forEachIndexed { index, line ->
                     for (shape in shapeList) {
                         for (value in shape.values(line)) {
                             if (allowed.none { it.contains(value) }) {
-                                hits.add(ShapeHit(shape.name, value, output.name))
+                                hits.putIfAbsent(
+                                    Triple(shape.name, value, output.name),
+                                    ShapeHit(shape.name, value, output.name, block.firstLine + index),
+                                )
                             }
                         }
                     }
                 }
             }
         }
-        return hits.toList()
+        return hits.values.toList()
     }
 
     /** 오류 메시지에 값 전체를 다시 찍지 않는다(그 메시지도 로그다). 앞 두 글자와 길이만 보인다. */
@@ -316,7 +329,7 @@ object LogLeakScan {
             if (shaped.isNotEmpty()) {
                 report.append("로그 누출: 개인정보·비밀 값 모양(이메일, 주민등록번호, 전화번호, 토큰)이 테스트 출력에 나왔습니다.\n")
                 shaped.take(SHAPE_REPORT_LIMIT).forEach { hit ->
-                    report.append("  ${hit.shape} ${masked(hit.value)}: ${hit.file}\n")
+                    report.append("  ${hit.shape} ${masked(hit.value)}: ${hit.file}:${hit.line}\n")
                 }
                 if (shaped.size > SHAPE_REPORT_LIMIT) {
                     report.append("  …그 밖에 ${shaped.size - SHAPE_REPORT_LIMIT}건\n")
@@ -327,7 +340,9 @@ object LogLeakScan {
             }
             throw GradleException(
                 report.toString() +
-                    "그 테스트 클래스의 출력(${resultsDir.path})에서 값을 찍은 로그를 찾아 고칩니다.",
+                    "콜론 뒤의 숫자는 그 출력 파일(${resultsDir.path})에서 값이 처음 나온 줄입니다. 그 줄을 열어 값을 남긴 로그를 찾아 수정합니다.\n" +
+                    "값의 앞부분(${HEAD_LENGTH}자)만 나와도 누출로 봅니다. 그 줄에 폴더·패키지·계정 이름처럼 값과 앞부분만 같은 글자가 있으면 " +
+                    "테스트에서 사용하는 값을 겹치지 않게 변경합니다.",
             )
         }
         return Result(scanned = markers.isNotEmpty(), markers = markers.size, outputs = outputs.size)

@@ -347,19 +347,26 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-member/src/main/resources/db/kasl-member/V1__member.sql` | 스키마 변경 | timestamptz, bytea, IDENTITY, 부분 색인 |
 | `backend/kasl-member/src/main/resources/db/kasl-member/V2__member_upload_account.sql` | 스키마 변경 | 부분 색인, NOT VALID |
 | `backend/kasl-member/src/main/resources/db/kasl-member/V3__member_upload_account_check.sql` | 스키마 변경 | — |
+| `backend/kasl-member/src/main/resources/db/kasl-member/V4__report_objection_member.sql` | 스키마 변경 | NOT VALID |
+| `backend/kasl-member/src/main/resources/db/kasl-member/V5__report_objection_member_validate.sql` | 스키마 변경 | — |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/LegalRequestFiles.java` | internal | 행 잠금, timestamptz |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/LegalRequestHoldTargetSearch.java` | internal | ILIKE |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/LegalRequestRecords.java` | internal | — |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/LegalRequests.java` | internal | RETURNING, ON CONFLICT, 행 잠금, LIMIT/OFFSET, interval, LISTEN/NOTIFY |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ModerationHoldSnapshots.java` | internal | ::형변환, jsonb, timestamptz |
+| `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportAutoBlockAlerts.java` | internal | RETURNING |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportContacts.java` | internal | timestamptz |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportDeadlineAlerts.java` | internal | FILTER |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportFileCopyGuard.java` | internal | — |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportHoldTargetSearch.java` | internal | ILIKE |
+| `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportObjections.java` | internal | LIMIT/OFFSET |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportRecords.java` | internal | LIMIT/OFFSET |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/ReportRemovals.java` | internal | — |
 | `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/Reports.java` | internal | RETURNING, 행 잠금, advisory, pg_카탈로그, FILTER, LIMIT/OFFSET, interval, timestamptz |
+| `backend/kasl-moderation/src/main/java/dev/isaacwell/kasl/moderation/internal/TargetMeasures.java` | internal | — |
 | `backend/kasl-moderation/src/main/resources/db/kasl-moderation/V1__moderation.sql` | 스키마 변경 | ::형변환, 배열, timestamptz, IDENTITY |
+| `backend/kasl-moderation/src/main/resources/db/kasl-moderation/V2__moderation_measures.sql` | 스키마 변경 | timestamptz, IDENTITY, 부분 색인, NOT VALID |
+| `backend/kasl-moderation/src/main/resources/db/kasl-moderation/V3__moderation_measures_fill.sql` | 스키마 변경 | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/AdminTestClient.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/CommentTargetContractTest.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/HoldSnapshotContractTest.java` | kasl-test | — |

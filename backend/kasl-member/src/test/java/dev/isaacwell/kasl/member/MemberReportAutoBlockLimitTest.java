@@ -37,6 +37,8 @@ class MemberReportAutoBlockLimitTest {
 
     private static final String GUEST_PER_SITE_HOUR = "kasl.report.auto-block.guest-per-site-hour";
 
+    private static final String GUEST_PER_GROUP_HOUR = "kasl.report.auto-block.guest-per-group-hour";
+
     /** 정식 신고서에 넣는 지어낸 이름과 번호(실제 사람의 것이 아니다). */
     private static final String FORMAL_NAME = "시험신고인가나다라";
 
@@ -154,8 +156,8 @@ class MemberReportAutoBlockLimitTest {
     private MockHttpServletResponse saveLimits(int memberPerDay) {
         return admins.loginAsSuperAdmin()
                 .putJson("/api/admin/settings/forms/report-auto-block", "{\"values\":{\"" + MEMBER_PER_DAY + "\":"
-                        + memberPerDay + ",\"" + GUEST_PER_REPORTER_DAY + "\":3,\"" + GUEST_PER_SITE_HOUR
-                        + "\":10},\"versions\":{},\"reason\":\"시험\"}");
+                        + memberPerDay + ",\"" + GUEST_PER_REPORTER_DAY + "\":3,\"" + GUEST_PER_GROUP_HOUR
+                        + "\":3,\"" + GUEST_PER_SITE_HOUR + "\":10},\"versions\":{},\"reason\":\"시험\"}");
     }
 
     private void changeMemberLimit(int memberPerDay) {

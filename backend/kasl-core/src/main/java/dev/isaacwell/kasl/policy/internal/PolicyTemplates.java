@@ -83,6 +83,9 @@ public class PolicyTemplates {
     /** 불법촬영물 심의 요청 때 신고서 정보를 제공하는 곳(신고 모듈). {@code kcsc}면 방송미디어통신심의위원회다. 부가통신사업자인 사이트만 낸다. */
     static final String MEMBER_REVIEW_PROVISION = "report.review-provision";
 
+    /** 조치에 대한 게시자의 의견을 화면에서 받는지(신고 모듈). 값은 신고 기록의 보관 기간이다(예: {@code P3Y}). 문의처로 안내하는 사이트에는 없다. */
+    static final String REPORT_OBJECTIONS = "report.objections";
+
     /**
      * 권리침해 신고에서 비회원 신고인의 이메일을 받는지(신고 모듈). 값은 {@code <처리 완료 뒤의 보유 기간>;consent-<동의서 버전>}(예: {@code PT120H;consent-1}). 받지
      * 않으면 없다.
@@ -1228,6 +1231,25 @@ public class PolicyTemplates {
                             : "processing.report.basis")),
                             text(PRIVACY + "processing.report.purpose"), text(PRIVACY + "processing.report.items"),
                             reportRetention(reports, facts))));
+        }
+        if (enabled(facts, REPORT_OBJECTIONS)) {
+            // 화면에서 받은 의견. 의견을 받는 절차는 이용약관에 따른 것이고, 신고 기록에 연결되어 함께 지워진다
+            Set<Subject> authors = EnumSet.noneOf(Subject.class);
+            if (member) {
+                authors.add(Subject.MEMBER);
+            }
+            if (enabled(facts, COMMENT_GUEST)) {
+                authors.add(Subject.GUEST_COMMENTER);
+            }
+            String retention = retentionOf(facts.get(REPORT_OBJECTIONS));
+            rows.add(new ProcessingRow(authors.isEmpty() ? Set.of(Subject.VISITOR) : authors,
+                    List.of(text(PRIVACY + "processing.objection.basis"),
+                            text(PRIVACY + "processing.objection.purpose"), text(PRIVACY + (member
+                                    ? "processing.objection.items-member"
+                                    : "processing.objection.items")),
+                            retention == null
+                                    ? placeholder(PRIVACY + "processing.report.retention-blank")
+                                    : text(PRIVACY + "processing.objection.retention", retention))));
         }
         rows.add(ProcessingRow.of(Subject.PRIVACY_REQUESTER, text(PRIVACY + "processing.privacy-records.basis"),
                 text(PRIVACY + "processing.privacy-records.purpose"),

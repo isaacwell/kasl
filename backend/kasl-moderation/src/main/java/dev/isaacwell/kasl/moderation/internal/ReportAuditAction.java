@@ -17,6 +17,12 @@ public enum ReportAuditAction implements AuditActionType {
     /** 불법촬영물 정식 신고·삭제요청서 접수. 신고인의 정보는 남기지 않는다. */
     FORMAL("report.formal", AuditCategory.PERSONAL_DATA),
 
+    /** 조치에 대한 게시자의 의견 접수. 의견의 내용은 남기지 않는다. */
+    OBJECTION_SUBMIT("report.objection.submit", AuditCategory.CONTENT),
+
+    /** 게시자의 의견에 회신했다. 결과와 회신을 남긴다. */
+    OBJECTION_ANSWER("report.objection.answer", AuditCategory.CONTENT),
+
     /** 정식 신고의 처리 결과 통지 기한 연장. */
     NOTICE_EXTEND("report.notice-extend", AuditCategory.CONTENT),
 
@@ -40,6 +46,9 @@ public enum ReportAuditAction implements AuditActionType {
 
     /** 자동 차단 상한을 넘어 막지 않은 불법촬영물 등 신고가 있다고 운영 알림 메일로 알렸다. 건수만 남긴다. */
     NOT_BLOCKED_ALERT("report.not-blocked-alert", AuditCategory.CONTENT),
+
+    /** 불법촬영물 등 신고를 접수하면서 바로 차단했다고 운영 알림 메일로 묶어 알렸다. 건수만 남긴다. */
+    AUTO_BLOCKED_ALERT("report.auto-blocked-alert", AuditCategory.CONTENT),
 
     /** 결과 통지 기한이 닥친 정식 신고가 있다고 운영 알림 메일로 알렸다. 건수와 가장 이른 기한만 남긴다. */
     NOTICE_DUE_ALERT("report.notice-due-alert", AuditCategory.CONTENT),

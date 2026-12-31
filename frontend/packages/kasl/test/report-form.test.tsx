@@ -11,7 +11,7 @@ import {
   type ReportTransfers,
 } from '../src/moderation/index.ts';
 import { LeaveDialogProvider } from '../src/site/LeaveDialog.tsx';
-import { chooseOption } from './select-helpers.ts';
+import { chooseOption, optionsOf } from './select-helpers.ts';
 
 afterEach(() => {
   cleanup();
@@ -24,12 +24,17 @@ const NO_TRANSFERS: ReportTransfers = { rights: null, formal: null };
 function fakeClient(
   post: (url: string) => Promise<unknown>,
   transfers: () => Promise<ReportTransfers> = () => Promise.resolve(NO_TRANSFERS),
+  reasons?: string[],
 ): ApiClient {
   const never = () => Promise.reject(new Error('부르지 않는 요청'));
   return {
     request: never,
     get: ((url: string) =>
-      url === `${REPORT_TRANSFERS_URL}?locale=ko` ? transfers() : never()) as ApiClient['get'],
+      url === `${REPORT_TRANSFERS_URL}?locale=ko`
+        ? transfers()
+        : reasons !== undefined && url === '/api/public/reports/options?targetType=member-post'
+          ? Promise.resolve({ reasons })
+          : never()) as ApiClient['get'],
     post: post as ApiClient['post'],
     put: never,
     patch: never,
@@ -56,6 +61,7 @@ function renderDialog(client: ApiClient, onReported?: () => void, signedIn = fal
             signedIn={signedIn}
             onClose={onClose}
             {...(onReported === undefined ? {} : { onReported })}
+            otherReasonGuide={<p>사이트 전체에 관한 문제는 문의로 알려 주세요.</p>}
           />
         </LeaveDialogProvider>
       ),
@@ -104,6 +110,30 @@ describe('신고 폼에 없는 칸으로 온 서버의 까닭', () => {
     fireEvent.click(screen.getByRole('button', { name: '정식 신고서 제출' }));
     const why = await screen.findByText(expired);
     expect(why.closest('[role="alert"]')).not.toBeNull();
+  });
+});
+
+describe('종류가 받는 신고 사유', () => {
+  const receipt = () => Promise.resolve({});
+  const GUIDE = '사이트 전체에 관한 문제는 문의로 알려 주세요.';
+
+  it('받지 않는 사유를 제외하고, 그 문제를 알릴 곳을 안내한다', async () => {
+    renderDialog(fakeClient(receipt, undefined, ['RIGHTS_INFRINGEMENT', 'ILLEGAL_FILMING']));
+
+    expect(await screen.findByText(GUIDE)).toBeDefined();
+    expect(
+      optionsOf(screen.getByLabelText(/^신고 사유/)).map((option) => option.textContent),
+    ).toHaveLength(2);
+  });
+
+  it('사유를 읽지 못하면 모든 사유를 표시하고 신고를 막지 않는다', async () => {
+    renderDialog(fakeClient(receipt));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(optionsOf(screen.getByLabelText(/^신고 사유/))).toHaveLength(6);
+    expect(screen.queryByText(GUIDE)).toBeNull();
   });
 });
 

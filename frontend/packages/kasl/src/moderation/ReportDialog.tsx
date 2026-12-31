@@ -38,6 +38,11 @@ export interface ReportDialogProps {
    * 제목도 무엇을 신고하던 중인지 드러내므로 부르는 쪽이 함께 바꾼다
    */
   concealed?: Concealment | null;
+  /**
+   * 이 종류가 받지 않는 신고 사유(서버 `ReportTarget.reasons()`)가 있을 때 사유 선택 아래에 표시하는 안내. 제외한 문제를 어디에 알려야 하는지
+   * 적는다("사이트 전체에 관한 문제는 문의로 알려 주세요"와 링크). 모든 사유를 받는 종류에는 표시하지 않는다
+   */
+  otherReasonGuide?: ReactNode;
   classNames?: ReportClassNames;
   client?: ApiClient;
 }
@@ -65,6 +70,7 @@ function OpenReport({
   signedIn = false,
   onReported,
   concealed = null,
+  otherReasonGuide,
   classNames = {},
   client,
 }: Omit<ReportDialogProps, 'open'>) {
@@ -118,6 +124,7 @@ function OpenReport({
           targetId={targetId}
           signedIn={signedIn}
           onReported={onReported}
+          otherReasonGuide={otherReasonGuide}
           classNames={classNames}
           client={client}
           onProgress={setProgress}

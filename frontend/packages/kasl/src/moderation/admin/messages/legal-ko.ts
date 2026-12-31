@@ -424,7 +424,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.suspension.done': '정지를 알리고 예약했습니다.',
   'kasl.legalRequests.new.title': '기관 요청 등록',
   'kasl.legalRequests.new.description':
-    '받은 요청서·명령서대로 등록합니다. 근거를 선택하면 그 근거에 필요한 입력란이 나타납니다. 성폭력피해상담소 같은 기관·단체나 개인이 보낸 불법촬영물 등의 삭제 요청은 여기가 아니라 [신고 처리]의 [기관·개인 요청 등록]으로 남깁니다.',
+    '받은 요청서·명령서대로 등록합니다. 근거를 선택하면 그 근거에 필요한 입력란이 나타납니다. 성폭력피해상담소 같은 기관·단체나 개인이 보낸 불법촬영물 등의 삭제 요청은 여기가 아니라 [신고 처리]의 [요청 등록·직접 조치]로 남깁니다.',
   'kasl.legalRequests.new.blockNotice': '등록하면 대상 글을 바로 숨김 처리합니다.',
   'kasl.legalRequests.new.submit': '등록',
   'kasl.legalRequests.new.done': '요청을 등록했습니다.',

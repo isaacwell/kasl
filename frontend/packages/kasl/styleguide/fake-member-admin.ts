@@ -215,6 +215,12 @@ function reportView(state: MemberState, report: FakeReport, list = false): CoreA
     // 견본의 글쓴이는 모두 이메일 주소가 있다: 가리면 알리고, 풀면 다시 알린다
     authorHideNotice: report.status === 'BLOCKED' || report.status === 'RESTORED' ? 'SENT' : null,
     authorReleaseNotice: report.status === 'RESTORED' ? 'SENT' : null,
+    applicantNoticeRequired: false,
+    applicantNotice: null,
+    alertOnReceiptReason: null,
+    objectionStatus: null,
+    objection: null,
+    confirmNotIllegal: null,
     deletion: null,
     investigatorReport: report.investigatorReport ?? null,
     history: report.history ?? [],

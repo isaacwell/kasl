@@ -1,5 +1,6 @@
 package dev.isaacwell.kasl.moderation;
 
+import java.net.URI;
 import dev.isaacwell.kasl.files.Owner;
 import java.util.List;
 import java.util.Locale;
@@ -111,6 +112,42 @@ public interface ReportTarget {
     }
 
     /**
+     * 이 종류가 받는 신고 사유. 제외한 사유의 신고는 400으로 답하고 신고 화면의 선택 목록에도 나오지 않는다. 불법촬영물등과 권리침해는 제외할 수 없다({@link ReportReasons}).
+     *
+     * <p>
+     * 기본 구현은 모든 사유를 받는다.
+     */
+    default ReportReasons reasons() {
+        return ReportReasons.all();
+    }
+
+    /**
+     * 불법촬영물등 신고를 접수했을 때의 처리. 차단하면 게시물 하나가 아니라 서비스 단위가 중단되는 종류만 {@link IllegalFilmingIntake#alertOnReceipt}를 돌려준다. 조건과
+     * 근거(전기통신사업법 제22조의5 ①)는 그 메소드에 있다.
+     *
+     * <p>
+     * 기본 구현은 접수하면서 바로 차단한다.
+     */
+    default IllegalFilmingIntake illegalFilmingIntake() {
+        return IllegalFilmingIntake.blockOnReceipt();
+    }
+
+    /**
+     * 비회원의 불법촬영물등 신고로 바로 차단하는 수를 따로 제한하는 묶음(고객 번호 등). 한 묶음에서 한 시간에 차단하는 수를 사이트 설정({@code
+     * kasl.report.auto-block.guest-per-group-hour})으로 제한해, 한 고객에 대한 신고가 사이트 전체의 상한을 소진하지 못하게 한다. 종류 전체에 상한을 두려면 늘 같은 값을
+     * 돌려준다.
+     *
+     * <p>
+     * 값은 횟수 제한 표에 그대로 저장되므로 <b>개인정보(이메일, 이름 등)를 넣지 않는다.</b> 100자까지다.
+     *
+     * <p>
+     * 기본 구현은 {@code null}이다(신고인마다의 상한과 사이트 전체의 상한만 적용한다).
+     */
+    default @Nullable String autoBlockGroup(long targetId) {
+        return null;
+    }
+
+    /**
      * 글쓴 회원의 id. 탈퇴했거나 회원이 쓴 글이 아니면 {@code null}. 조치를 게시자에게 알리는 데 쓴다(회원 모듈이 있을 때, {@link ReportParticipants}).
      */
     @Nullable
@@ -133,9 +170,37 @@ public interface ReportTarget {
     void block(long targetId);
 
     /**
+     * 접근을 막는다. 신고 모듈은 언제나 이 메소드를 부른다. 조치의 출처, 기한, 게시자에게 알려도 되는 범위에 따라 다르게 처리하는 기능만 재정의한다.
+     *
+     * <p>
+     * 신고를 저장하기 전에 불릴 수 있으므로, 이 안에서 {@link ReportLookup}으로 같은 신고를 조회하지 않고 {@code context}를 읽는다. 기본 구현은
+     * {@link #block(long)}이다.
+     *
+     * @param targetId
+     *            글의 id
+     * @param context
+     *            조치의 내용
+     */
+    default void block(long targetId, ReportMeasureContext context) {
+        block(targetId);
+    }
+
+    /**
      * 막은 것을 되돌린다.
      */
     void unblock(long targetId);
+
+    /**
+     * 막은 것을 되돌린다. 신고 모듈은 언제나 이 메소드를 부른다. 기본 구현은 {@link #unblock(long)}이다.
+     *
+     * @param targetId
+     *            글의 id
+     * @param context
+     *            해제하는 조치의 내용
+     */
+    default void unblock(long targetId, ReportMeasureContext context) {
+        unblock(targetId);
+    }
 
     /**
      * 지금 다른 사람이 볼 수 있는 글인지: 글쓴이와 관리자가 아닌 사람이 이 글의 공개 화면(회원만 보는 글이면 회원의 화면)에서 내용을 볼 수 있으면 참이다. <b>기본 구현이 없다</b>: 고르지 않으면
@@ -155,6 +220,18 @@ public interface ReportTarget {
      * 신고 처리의 삭제는 보류가 걸려 있어도 이것을 부른다: 영장·법원 명령, 법령상 보존 의무의 보류는 걸 때 뜬 사본이 보존 스키마에 남는다.
      */
     void remove(long targetId);
+
+    /**
+     * 지운다. 되돌릴 수 없다. 신고 모듈은 언제나 이 메소드를 부른다. 기본 구현은 {@link #remove(long)}이다.
+     *
+     * @param targetId
+     *            글의 id
+     * @param context
+     *            조치의 내용
+     */
+    default void remove(long targetId, ReportMeasureContext context) {
+        remove(targetId);
+    }
 
     /**
      * 글의 파일이 연결된 소유자({@code StoredFiles}의 연결). 불법촬영물등 신고의 삭제에서 같은 이미지를 찾아 함께 격리하고 보류 사본의 열람 제한을 표시하는 데 쓴다.
@@ -178,7 +255,24 @@ public interface ReportTarget {
     }
 
     /**
-     * 메일을 받는 사람이 이 글을 열 화면의 언어. 조치를 알리는 메일은 {@link #publicPath} 앞에 이 언어의 접두어({@code /en})를 붙인 주소를 적는다.
+     * 글이 이 사이트가 아닌 다른 도메인(고객의 도메인 등)에 있을 때 그 글의 전체 주소. 값이 있으면 {@link #publicPath}보다 우선한다. 불법촬영물 등 신고의 "유통 위치"와 심의 요청에
+     * 실제 게시 주소가 남아야 하기 때문이다.
+     *
+     * <p>
+     * 허용한 호스트({@code kasl.report.location-hosts}나 {@link ReportLocationHosts} 빈)의 {@code https} 주소만 받는다. 사용자 정보,
+     * 조각({@code #}), 포트가 있거나 2,000자를 넘으면 받지 않는다(운영 환경이 아니면 {@code http}와 포트를 허용한다). 받지 않은 주소의 신고는 위치 없이 접수하고 점검 알림에
+     * 표시하며, 관리자의 등록과 직접 조치는 422로 거절한다.
+     *
+     * <p>
+     * 기본 구현은 {@code null}이다.
+     */
+    default @Nullable URI publicAddress(long targetId) {
+        return null;
+    }
+
+    /**
+     * 메일을 받는 사람이 이 글을 열 화면의 언어. 조치를 알리는 메일은 {@link #publicPath} 앞에 이 언어의 접두어({@code /en})를 붙인 주소를 적는다. 다른 도메인의 전체
+     * 주소({@link #publicAddress})에는 붙이지 않는다.
      *
      * <ul>
      * <li>글에 언어가 없어 어느 언어의 화면에서나 열리면(회원 글 등) {@code reader}를 그대로 돌려준다.
@@ -215,6 +309,20 @@ public interface ReportTarget {
     }
 
     /**
+     * 복원 뒤 다시 적용: 백업 뒤에 막았던 글을 다시 막는다. 신고 모듈은 언제나 이 메소드를 부른다. 기본 구현은 {@link #blockForReplay(long)}이므로
+     * {@link #block(long, ReportMeasureContext)}를 재정의한 기능은 이것도 재정의한다.
+     *
+     * @param targetId
+     *            글의 id
+     * @param context
+     *            처음 조치할 때의 내용({@link ReportMeasureContext#replay()}가 참이다)
+     * @return 막았으면 참. 없는 글이거나 이미 막혔거나 지운 글이면 거짓
+     */
+    default boolean blockForReplay(long targetId, ReportMeasureContext context) {
+        return blockForReplay(targetId);
+    }
+
+    /**
      * 복원 뒤 다시 적용: 백업 뒤에 지웠던 글을 다시 지운다. 여러 번 불려도 결과가 같아야 한다.
      *
      * <p>
@@ -228,6 +336,20 @@ public interface ReportTarget {
         }
         remove(targetId);
         return true;
+    }
+
+    /**
+     * 복원 뒤 다시 적용: 백업 뒤에 지웠던 글을 다시 지운다. 신고 모듈은 언제나 이 메소드를 부른다. 기본 구현은 {@link #removeForReplay(long)}이므로
+     * {@link #remove(long, ReportMeasureContext)}를 재정의한 기능은 이것도 재정의한다.
+     *
+     * @param targetId
+     *            글의 id
+     * @param context
+     *            처음 조치할 때의 내용({@link ReportMeasureContext#replay()}가 참이다)
+     * @return 지웠으면 참. 없는 글이거나 이미 지운 글이면 거짓
+     */
+    default boolean removeForReplay(long targetId, ReportMeasureContext context) {
+        return removeForReplay(targetId);
     }
 
     /**

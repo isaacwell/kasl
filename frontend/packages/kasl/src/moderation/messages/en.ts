@@ -109,6 +109,38 @@ export const enReport: Dictionary<typeof koReport> = {
     'We received your formal report. We will email you the result by {dueOn}.',
   'kasl.report.illegalFilmingNotice':
     'Posting illegally filmed material, fake sexual media (deepfakes) or child sexual exploitation material leads to immediate removal and blocking, and can be punished by law.',
+  // 게시자 본인에게 표시하는 조치 안내(`AuthorMeasureNotice`). 사유와 신고가 있었다는 것은 적지 않는다
+  'kasl.report.measure.temporary':
+    'The site operator has temporarily hidden this post from other people until {until}. After that, the operator will review it and either show it again or delete it.',
+  'kasl.report.measure.hidden': 'This post is hidden and other people cannot see it.',
+  'kasl.report.measure.hiddenOn': 'This post was hidden on {on} and other people cannot see it.',
+  'kasl.report.measure.removed':
+    'The site operator deleted this post. A deleted post cannot be restored.',
+  'kasl.report.measure.removedOn':
+    'The site operator deleted this post on {on}. A deleted post cannot be restored.',
+  'kasl.report.measure.released': 'This post is no longer hidden.',
+  'kasl.report.measure.releasedOn': 'This post has no longer been hidden since {on}.',
+  // 조치에 대한 게시자의 의견 제출. 신고가 있었다는 것과 사유는 적지 않는다
+  'kasl.report.objection.title': 'Submit an opinion about an action',
+  'kasl.report.objection.lead':
+    'Send the site operator your opinion about the action taken on your post. You can submit one opinion for each action.',
+  'kasl.report.objection.noLink':
+    'To submit an opinion, open this page with the link in the email about the action. Choose the opinion link in the email from the site operator.',
+  'kasl.report.objection.login':
+    'You must be signed in as the member who received the email. If you are not signed in, sign in to this site in a new window, then submit your opinion on this page.',
+  'kasl.report.objection.body': 'Your opinion',
+  'kasl.report.objection.bodyHelp':
+    'Explain truthfully why the action should be reviewed again. The site operator will read it. Do not enter resident registration numbers or other ID numbers.',
+  'kasl.report.objection.error.body': 'Enter your opinion for the site operator.',
+  'kasl.report.objection.submit': 'Submit opinion',
+  'kasl.report.objection.done':
+    'Your opinion has been submitted. The site operator will review it and email you the result.',
+  'kasl.report.objection.leave':
+    'You have not submitted your opinion yet. If you leave, what you wrote will be lost.',
+  'kasl.report.objection.received':
+    'You submitted an opinion about this action. The site operator will review it and email you the result.',
+  'kasl.report.objection.answered':
+    'The site operator reviewed your opinion and emailed you the result.',
   'kasl.report.copyright.intro':
     'If you believe a post on this website infringes your copyright or other rights, you can ask the agent below to stop its reproduction and transmission (Copyright Act Art. 103(1)).',
   'kasl.report.copyright.agent': 'Agent who receives takedown and resume requests',

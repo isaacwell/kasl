@@ -103,6 +103,7 @@ export interface LegalRequestState {
   nextEventId: number;
   nextTargetId: number;
   nextIntakeNo: number;
+  objection: Api['ReportObjectionSettingsView'];
 }
 
 export function createLegalRequests(): LegalRequestState {
@@ -113,6 +114,14 @@ export function createLegalRequests(): LegalRequestState {
     nextEventId: 1,
     nextTargetId: 1,
     nextIntakeNo: 1,
+    objection: {
+      channel: 'CONTACT',
+      removalDays: null,
+      pagePath: '/report-objection',
+      maxDays: 180,
+      recordMonths: 36,
+      version: '0.0',
+    },
   };
 }
 
@@ -482,6 +491,36 @@ export function routeLegalRequests(
   const need = (action: string) => {
     if (!host.can(MENU, action)) throw forbidden('이 작업을 할 권한이 없습니다.');
   };
+  if (path === '/api/admin/reports/registration' && method === 'GET') {
+    need('VIEW');
+    return {
+      status: 200,
+      body: {
+        termsInForce: true,
+        maxMeasureDays: 30,
+        alertOnReceiptTypes: [],
+        alertRecipients: true,
+      },
+    };
+  }
+  // 조치에 대한 게시자의 의견을 받는 방법(최고관리자)
+  if (path === '/api/admin/report-objection-settings') {
+    if (method === 'GET') return { status: 200, body: state.objection };
+    if (method !== 'PUT') return null;
+    if (body['version'] !== state.objection.version) throw conflict(STALE_VERSION);
+    const form = body['channel'] === 'FORM';
+    const days = body['removalDays'];
+    if (form && (typeof days !== 'number' || days < 1 || days > state.objection.maxDays)) {
+      throw fieldError('removalDays', '1에서 180 사이의 날수를 입력해 주세요.');
+    }
+    state.objection = {
+      ...state.objection,
+      channel: form ? 'FORM' : 'CONTACT',
+      removalDays: typeof days === 'number' ? days : state.objection.removalDays,
+      version: `${state.objection.version}+`,
+    };
+    return { status: 200, body: state.objection };
+  }
   if (path === '/api/admin/reports/target-types' && method === 'GET') {
     need('VIEW');
     return { status: 200, body: ['member-post', 'comment'] };

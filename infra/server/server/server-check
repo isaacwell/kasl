@@ -134,13 +134,13 @@ fi
 section "이 서버의 기록"
 # server-setup이 남긴 기록: 규모·방화벽 값의 원본이고 운영자 PC가 신원(사이트·별칭·운영 서버)을 대조한다.
 # 서비스 사용자(앱이 뚫리면 공격자)가 고칠 수 없어야 한다: root 소유, 0644
+declare -A setup_record=()
 setup_mode="$(stat -c '%U %a' "$KASL_SETUP_CONF" 2>/dev/null || true)"
 if [[ -z "$setup_mode" ]]; then
     bad "$KASL_SETUP_CONF 이 없습니다. server-setup을 다시 실행하세요(운영자 PC의 ./kasl ops install server-tools <별칭>)"
 elif [[ "$setup_mode" != "root 644" ]]; then
     bad "$KASL_SETUP_CONF 의 소유자·권한이 root 644가 아닙니다($setup_mode). server-setup을 다시 실행하세요"
 else
-    declare -A setup_record=()
     if (kasl_read_conf setup_record "$KASL_SETUP_CONF") >/dev/null 2>&1; then
         kasl_read_conf setup_record "$KASL_SETUP_CONF"
         if [[ "${setup_record[SITE]:-}" != "$site" ]]; then
@@ -437,12 +437,48 @@ if [[ -e "$ssm_sudoers" ]]; then
     else
         warn "SSM 에이전트의 sudoers 파일($ssm_sudoers)이 AWS 문서의 비활성화된 형식('$KASL_SSM_SUDOERS_OFF' 한 줄)과 다릅니다(규칙은 없습니다)"
     fi
-    if [[ "$(passwd --status rescue 2>/dev/null | awk '{print $2}')" != P ]]; then
-        warn "rescue의 비밀번호가 없습니다: SSM 비상 접속에서 root가 될 길이 없습니다(su - rescue 뒤 sudo). passwd rescue"
-    fi
 elif id ssm-user >/dev/null 2>&1 || grep -q 'amazon-ssm-agent' < <(systemctl list-unit-files 2>/dev/null); then
     warn "SSM 에이전트가 있는데 $ssm_sudoers 가 없습니다: 에이전트가 ssm-user를 만들 때 비밀번호 없는 sudo 규칙을 추가합니다. root 작업 운영자가 자기 계정으로 접속해 server-setup을 다시 실행하세요"
 fi
+
+section "비상 접속"
+# 운영자가 모두 들어오지 못할 때 쓰는 길이라, 막힌 것을 그때 알면 늦다. 서버 안에서 볼 수 있는 준비만 본다: 실제 접속은 사람이 확인한다
+case "$(kasl_password_state rescue)" in
+    ok) ok "비상 계정 rescue의 비밀번호가 있습니다" ;;
+    temporary) warn "비상 계정 rescue의 비밀번호가 다음 로그인 때 변경해야 하는 상태입니다. 지금 변경하세요: sudo passwd rescue" ;;
+    *) bad "비상 계정 rescue의 비밀번호가 없습니다: 비상 접속을 해도 root가 될 수 없습니다. 비밀번호를 정하고 서버 밖 비밀 값 보관소에 저장하세요: sudo passwd rescue" ;;
+esac
+# EC2는 SSM Session Manager로 들어온다: 에이전트가 실행 중이고 인스턴스에 SSM 권한이 있어야 한다
+check_emergency_ec2() {
+    local token role_status
+    if systemctl is-active --quiet snap.amazon-ssm-agent.amazon-ssm-agent.service 2>/dev/null ||
+        systemctl is-active --quiet amazon-ssm-agent.service 2>/dev/null; then
+        ok "SSM 에이전트가 실행 중입니다"
+    else
+        bad "SSM 에이전트가 실행 중이 아닙니다: Session Manager로 비상 접속할 수 없습니다. snap services amazon-ssm-agent로 상태를 확인하세요"
+    fi
+    # 인스턴스 역할이 있는지는 인스턴스 메타데이터(IMDSv2)가 안다. 역할의 자격 증명은 읽지 않는다
+    token="$(curl --silent --noproxy '*' --max-time 2 --request PUT --header 'X-aws-ec2-metadata-token-ttl-seconds: 60' \
+        http://169.254.169.254/latest/api/token 2>/dev/null)"
+    role_status="$(printf 'X-aws-ec2-metadata-token: %s\n' "$token" | curl --silent --noproxy '*' --max-time 2 --header @- \
+        --output /dev/null --write-out '%{http_code}' http://169.254.169.254/latest/meta-data/iam/info 2>/dev/null)"
+    case "$role_status" in
+        200) ok "인스턴스 역할이 연결되어 있습니다(역할에 AmazonSSMManagedInstanceCore 정책이 있는지는 AWS 관리 화면에서 확인합니다)" ;;
+        404) warn "인스턴스 역할이 없습니다: AmazonSSMManagedInstanceCore 정책이 있는 역할을 연결해야 Session Manager로 접속할 수 있습니다. 계정에 Systems Manager의 기본 호스트 관리 구성(Default Host Management Configuration)을 활성화했으면 역할이 없어도 됩니다" ;;
+        *) warn "인스턴스 역할을 확인하지 못했습니다(인스턴스 메타데이터가 응답하지 않습니다). AWS 관리 화면에서 확인하세요" ;;
+    esac
+    note "실제로 접속되는지는 서버 안에서 확인할 수 없습니다. 사이트를 공개하기 전과 재해 훈련 때 Session Manager로 접속해 su - rescue와 sudo까지 확인하세요"
+}
+# Lightsail은 22번을 잠시 열고 브라우저 SSH로 들어온다. sshd의 유효 설정과 인증서 CA 파일을 여기서 본다(브라우저 SSH의 인증서를
+# 받는 설정을 정한 뒤 추가한다). 그때까지는 접속된다고 답하지 않는다
+check_emergency_lightsail() {
+    warn "브라우저 SSH로 비상 접속이 되는지 이 명령은 확인하지 않습니다. 보안 키 방식만 받는 sshd 설정이 브라우저 SSH를 거부할 수 있으므로, 사이트를 공개하기 전에 실제로 접속해 su·sudo까지 확인하세요"
+}
+case "${setup_record[PROVIDER]:-}" in
+    ec2) check_emergency_ec2 ;;
+    lightsail) check_emergency_lightsail ;;
+    *) warn "서버의 기록에 클라우드 종류(PROVIDER)가 없어 비상 접속을 점검하지 못했습니다" ;;
+esac
 
 section "방화벽"
 if nft list table inet kasl >/dev/null 2>&1 && grep -q 'policy drop' < <(nft list chain inet kasl input); then

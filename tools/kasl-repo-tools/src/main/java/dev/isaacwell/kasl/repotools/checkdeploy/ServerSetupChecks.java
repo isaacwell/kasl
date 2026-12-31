@@ -120,6 +120,13 @@ final class ServerSetupChecks {
             ln -s ../kasl-access-record-export@.timer "$wants/kasl-access-record-export@@SITE@.timer"
             touch -h -d '3 days ago' "$wants/kasl-access-record-export@@SITE@.timer"
             step check-first-day /opt/kasl/server/server-check @SITE@
+            # EC2의 비상 접속: 에이전트가 멈췄고 인스턴스 메타데이터에 닿지 않고, rescue의 비밀번호는 있다
+            echo 'rescue:lab-only' | chpasswd
+            sed -i 's/^PROVIDER=.*/PROVIDER=ec2/' /etc/kasl/setup.conf
+            echo 3 >/lab/unit-exit
+            step check-ec2 /opt/kasl/server/server-check @SITE@
+            rm /lab/unit-exit
+            sed -i 's/^PROVIDER=.*/PROVIDER=lightsail/' /etc/kasl/setup.conf
             # 다른 파일이 먼저 정하면 KASL의 값이 걸리지 않는다
             sed -i '1i readonly TMOUT=99999' /etc/bash.bashrc
             step check-idle /opt/kasl/server/server-check @SITE@
@@ -157,6 +164,11 @@ final class ServerSetupChecks {
         serverCheck("check", "모든 역할이 권장 인프라입니다");
         serverCheck("check-first-day", "[알림] 전체 검사: 아직 실행하지 않았습니다. 첫 실행 예정: ");
         serverCheck("check-first-day", "[문제] 서버 접속기록 내보내기: 결과 파일이 없거나 읽을 수 없습니다");
+        serverCheck("check", "[문제] 비상 계정 rescue의 비밀번호가 없습니다");
+        serverCheck("check", "[경고] 브라우저 SSH로 비상 접속이 되는지 이 명령은 확인하지 않습니다");
+        serverCheck("check-ec2", "[확인] 비상 계정 rescue의 비밀번호가 있습니다");
+        serverCheck("check-ec2", "[문제] SSM 에이전트가 실행 중이 아닙니다");
+        serverCheck("check-ec2", "[경고] 인스턴스 역할을 확인하지 못했습니다");
         serverCheck("check-idle", "사용하지 않는 접속을 끊는 설정이 셸에 적용되지 않습니다");
         serverCheck("check-bad-record", "/etc/kasl/setup.conf 의 바깥 연결 값을 읽지 못했습니다");
     }
@@ -168,9 +180,10 @@ final class ServerSetupChecks {
         for (String name : SILENT) {
             c.writeScript(bin.resolve(name), "#!/bin/sh\nexit 0\n");
         }
-        // 유닛 파일의 내용만 답한다
+        // 유닛 파일의 내용을 답하고, 실행 중인지는 파일로 정한 종료 코드로 답한다
         c.writeScript(bin.resolve("systemctl"), """
                 #!/bin/sh
+                [ "$1" != is-active ] || [ ! -e /lab/unit-exit ] || exit "$(cat /lab/unit-exit)"
                 [ "$1" = cat ] || exit 0
                 cat "/etc/systemd/system/$(printf '%s' "$2" | sed 's/@.*[.]/@./')"
                 """);

@@ -117,6 +117,16 @@ Quadlet·Caddy 템플릿, 외부 이미지 목록, 규모별 값은 사이트 �
 
 > **주의**: 시작 스크립트에는 비밀 값을 포함하지 않습니다. 인스턴스 메타데이터로 남기 때문입니다. 위 값은 모두 공개해도 되는 값입니다. 운영자의 실제 이름은 여기에 입력하지 않고 본 설정 뒤에 기록합니다.
 
+**EC2는 서버를 만들 때 인스턴스 역할을 연결합니다.** 비상 접속에 사용하는 Session Manager는 이 권한이 없으면 서버에 접속하지 못합니다. 서버를 만든 뒤에도 연결할 수 있지만, 서버에 들어갈 수 없게 된 뒤에 알게 되면 늦습니다.
+
+1. IAM 관리 화면의 "Roles" › "Create role"에서 "AWS service"와 "EC2"를 선택합니다.
+2. 권한 정책은 `AmazonSSMManagedInstanceCore` 하나만 추가하고 이름을 정해 만듭니다.
+3. 서버를 만드는 화면의 "Advanced details" › "IAM instance profile"에서 그 역할을 선택합니다. 이미 만든 서버는 "Actions" › "Security" › "Modify IAM role"에서 연결합니다. 적용되기까지 시간이 걸릴 수 있습니다.
+
+계정에 Systems Manager의 기본 호스트 관리 구성(Default Host Management Configuration)을 활성화했으면 역할을 연결하지 않아도 됩니다. 서버와 같은 리전에서 활성화해야 하고 IMDSv2를 사용하는 서버에만 적용됩니다. Lightsail에는 이 단계가 없습니다.
+
+출처: [Configure instance permissions required for Systems Manager](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-instance-permissions.html)
+
 ### 고정 IP 연결하기
 
 서버를 만들면 **바로** 고정 IP를 연결합니다. 연결하지 않으면 서버를 중지했다가 시작할 때 공인 IP가 변경되어, 운영자의 WireGuard 설정에 있는 주소로는 접속할 수 없습니다. 고정 IP는 서버와 같은 리전에 만듭니다.
@@ -358,7 +368,7 @@ SSH 포트(`SSH_PORT`), 바깥으로 더 열 포트(`EGRESS_PORTS`), 터널 주�
 
 EC2는 22번을 받지 않고, 비상 접속은 SSM Session Manager로 합니다. SSM 에이전트는 기본으로 `ssm-user` 계정을 만들고 비밀번호 없는 sudo를 줍니다. 본 설정이 그 sudo를 비활성화합니다. AWS 문서 ["Turn on or turn off ssm-user account administrative permissions"](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-getting-started-ssm-user-permissions.html)가 안내하는 방법 그대로, `/etc/sudoers.d/ssm-agent-users` 파일을 삭제하지 않고 내용을 `#User rules for ssm-user` 한 줄로 변경합니다. AWS 쪽 설정은 변경하지 않습니다. Session Manager의 Run As 기능도 활성화하지 않습니다. 활성화하면 지정한 계정에 문제가 있을 때 접속 자체가 실패하기 때문입니다.
 
-1. `rescue`의 비밀번호를 정했는지 확인합니다(위 4번). 이 비밀번호가 없으면 SSM으로 들어와도 root가 될 수 없습니다.
+1. `sudo server-check <사이트>`의 "비상 접속"에서 `rescue`의 비밀번호, SSM 에이전트, 인스턴스 역할을 확인합니다. 비밀번호(위 4번)가 없으면 SSM으로 들어와도 root가 될 수 없고, 역할(2절)이 없으면 SSM으로 들어올 수 없습니다. 사이트를 설치하기 전에는 이 명령의 다른 항목에 `[문제]`가 표시됩니다.
 2. Session Manager로 접속해 확인합니다. 접속하면 `ssm-user` 계정으로 열립니다.
 
    ```
@@ -679,7 +689,7 @@ DB를 이 서버에 실행하지 않고 자체 DBA가 운영하는 PostgreSQL 18
    문제 0건, 경고 0건
    ```
 
-   `[문제]`가 있으면 수정한 뒤 다시 실행합니다. `[경고]`는 내용을 읽고 판단합니다.
+   `[문제]`가 있으면 수정한 뒤 다시 실행합니다. `[경고]`는 내용을 읽고 판단합니다. 밤에 실행되는 작업(백업, 전체 검사 등)은 설치한 날에 결과가 없으므로 `[알림]`과 첫 실행 예정 시각으로 표시됩니다. 이튿날 다시 실행해 결과를 확인합니다. Lightsail에서는 브라우저 SSH의 비상 접속을 직접 확인하라는 `[경고]`가 항상 표시됩니다.
 
 `server-check`는 배포 전, 해마다 하는 재해 훈련, 서버를 변경할 때 실행합니다.
 

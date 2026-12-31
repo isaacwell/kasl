@@ -6,6 +6,13 @@
  * 직접 붙이려면 `createCopyrightRoutes()`를 쓴다.
  */
 export { type ReportDialogProps, ReportDialog } from './ReportDialog.tsx';
+export {
+  type AuthorMeasure,
+  type AuthorMeasureNoticeProps,
+  type MeasureState,
+  type ObjectionStatus,
+  AuthorMeasureNotice,
+} from './AuthorMeasureNotice.tsx';
 export { IllegalFilmingNotice } from './ReportForm.tsx';
 export { type ReportClassNames } from './parts.tsx';
 export {

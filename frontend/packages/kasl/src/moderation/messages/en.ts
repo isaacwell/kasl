@@ -109,6 +109,18 @@ export const enReport: Dictionary<typeof koReport> = {
     'We received your formal report. We will email you the result by {dueOn}.',
   'kasl.report.illegalFilmingNotice':
     'Posting illegally filmed material, fake sexual media (deepfakes) or child sexual exploitation material leads to immediate removal and blocking, and can be punished by law.',
+  // 게시자 본인에게 표시하는 조치 안내(`AuthorMeasureNotice`). 사유와 신고가 있었다는 것은 적지 않는다
+  'kasl.report.measure.temporary':
+    'The site operator has temporarily hidden this post from other people until {until}. After that, the operator will review it and either show it again or delete it.',
+  'kasl.report.measure.hidden': 'This post is hidden and other people cannot see it.',
+  'kasl.report.measure.hiddenOn':
+    'This post was hidden on {on} and other people cannot see it.',
+  'kasl.report.measure.removed':
+    'The site operator deleted this post. A deleted post cannot be restored.',
+  'kasl.report.measure.removedOn':
+    'The site operator deleted this post on {on}. A deleted post cannot be restored.',
+  'kasl.report.measure.released': 'This post is no longer hidden.',
+  'kasl.report.measure.releasedOn': 'This post has no longer been hidden since {on}.',
   'kasl.report.copyright.intro':
     'If you believe a post on this website infringes your copyright or other rights, you can ask the agent below to stop its reproduction and transmission (Copyright Act Art. 103(1)).',
   'kasl.report.copyright.agent': 'Agent who receives takedown and resume requests',

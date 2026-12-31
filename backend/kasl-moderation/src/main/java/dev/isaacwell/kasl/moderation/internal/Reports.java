@@ -22,12 +22,14 @@ import dev.isaacwell.kasl.mail.EmailAddresses;
 import dev.isaacwell.kasl.mail.MailTemplate;
 import dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause;
 import dev.isaacwell.kasl.moderation.AuthorDisclosure;
+import dev.isaacwell.kasl.moderation.AuthorMeasure;
 import dev.isaacwell.kasl.moderation.MeasureGround;
 import dev.isaacwell.kasl.moderation.ReportLookup;
 import dev.isaacwell.kasl.moderation.ReportMeasureContext;
 import dev.isaacwell.kasl.moderation.ReportReason;
 import dev.isaacwell.kasl.moderation.ReportParticipants;
 import dev.isaacwell.kasl.moderation.ReportTarget;
+import dev.isaacwell.kasl.moderation.TargetMeasure;
 import dev.isaacwell.kasl.moderation.internal.ReportContacts.Contact;
 import dev.isaacwell.kasl.moderation.internal.ReportContacts.FormalContact;
 import dev.isaacwell.kasl.publishing.ContentPurgeCause;
@@ -291,6 +293,8 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
 
     private final JdbcClient jdbcClient;
 
+    private final TargetMeasures targetMeasures;
+
     private final TransactionTemplate transaction;
 
     private final Clock clock;
@@ -403,6 +407,7 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
         this.autoBlockLimits = autoBlockLimits;
         this.mailLimitHasher = mailLimitHasher;
         this.jdbcClient = jdbcClient;
+        this.targetMeasures = new TargetMeasures(jdbcClient);
         this.transaction = transaction;
         this.clock = clock;
         this.recordRetention = recordRetention;
@@ -678,9 +683,11 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
         return jdbcClient.sql("""
                 INSERT INTO kasl.report (target_type, target_id, reason, illegal_kinds, detail,
                                                 reporter_member_id, reporter_ip_hash, agency_name, agency_channel,
-                                                personal_channel, location, status, auto_blocked, created_at)
+                                                personal_channel, location, status, auto_blocked, created_at,
+                                                blocked_at)
                 VALUES (:type, :targetId, :reason, :kinds, :detail, :reporterId, :ipHash, :agencyName, :agencyChannel,
-                        :personalChannel, :location, :status, :autoBlocked, :now)
+                        :personalChannel, :location, :status, :autoBlocked, :now,
+                        CASE WHEN :status = 'BLOCKED' THEN CAST(:now AS timestamptz) END)
                 RETURNING id
                 """)
                 .param("type", targetType)
@@ -865,9 +872,11 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                 before.notice());
         jdbcClient.sql("""
                 UPDATE kasl.report
-                   SET status = 'BLOCKED', auto_blocked = true, auto_block_skipped = NULL, version = version + 1
+                   SET status = 'BLOCKED', auto_blocked = true, auto_block_skipped = NULL, blocked_at = :now,
+                       version = version + 1
                  WHERE id = :id
                 """)
+                .param("now", Timestamp.from(clock.instant()))
                 .param("id", report.id())
                 .update();
         tellHidden(report.id(), target, report.targetId(), before);
@@ -1519,6 +1528,7 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
             int updated = jdbcClient.sql("""
                     UPDATE kasl.report
                        SET status = :status, measure_until = :until, measure_started_at = :started,
+                           blocked_at = CASE WHEN :status = 'BLOCKED' THEN coalesce(blocked_at, :now) ELSE blocked_at END,
                            review_requested_on = :requestedOn, review_replied_on = :repliedOn, review_result = :result,
                            review_reason = coalesce(:reviewReason, review_reason),
                            handled_by = :adminId, handled_by_name = :adminName, handled_at = :now, handle_note = :note,
@@ -1949,11 +1959,13 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
             int updated = jdbcClient.sql("""
                     UPDATE kasl.report
                        SET status = 'BLOCKED', auto_blocked = true, measure_until = :until,
-                           author_hide_notice = :authorNotice, version = version + 1
+                           author_hide_notice = :authorNotice, blocked_at = coalesce(blocked_at, :now),
+                           version = version + 1
                      WHERE target_type = :type AND target_id = :targetId AND status IN ('OPEN', 'BLOCKED')
                     """)
                     .param("authorNotice", authorNotice == null ? null : authorNotice.name(), Types.VARCHAR)
                     .param("until", until == null ? null : Timestamp.from(until))
+                    .param("now", Timestamp.from(now))
                     .param("type", targetType)
                     .param("targetId", targetId)
                     .update();
@@ -1964,8 +1976,9 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                     targetId))) {
                 jdbcClient.sql("""
                         INSERT INTO kasl.report (target_type, target_id, reason, status, auto_blocked,
-                                                        measure_until, author_hide_notice, created_at)
-                        VALUES (:type, :targetId, :reason, 'BLOCKED', true, :until, :authorNotice, :now)
+                                                        measure_until, author_hide_notice, created_at,
+                                                        blocked_at)
+                        VALUES (:type, :targetId, :reason, 'BLOCKED', true, :until, :authorNotice, :now, :now)
                         """)
                         .param("authorNotice", authorNotice == null ? null : authorNotice.name(), Types.VARCHAR)
                         .param("type", targetType)
@@ -3052,6 +3065,16 @@ public class Reports implements ReportLookup, ContentPurgeGuard {
                 .param("targetId", targetId)
                 .query((result, rowNumber) -> result.getString(1))
                 .optional();
+    }
+
+    @Override
+    public List<AuthorMeasure> authorMeasures(String targetType, long targetId) {
+        return targetMeasures.forAuthor(targetType, targetId);
+    }
+
+    @Override
+    public List<TargetMeasure> measures(String targetType, long targetId) {
+        return targetMeasures.of(targetType, targetId);
     }
 
     @Override

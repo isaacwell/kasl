@@ -1,5 +1,6 @@
 package dev.isaacwell.kasl.moderation;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
@@ -99,6 +100,41 @@ public interface ReportLookup {
      */
     default Optional<String> legalBlockBasis(String targetType, long targetId) {
         return Optional.empty();
+    }
+
+    /**
+     * 게시자 본인에게 표시해도 되는 조치(최근 것부터). 사이트의 게시자 화면("내 글"의 조치 안내, 조치 내역)은 이것만 사용한다. 저장하지 않고 화면을 만들 때마다 조회한다.
+     *
+     * <ul>
+     * <li>불법촬영물등에 대한 조치는 숨김 처리되었다는 사실만 돌려준다({@link AuthorMeasure#factOnly()}). 진행 중이면 그 한 건만 돌려주고 같은 글의 다른 조치는 돌려주지 않는다.
+     * <li>게시자에게 개별 통지를 하지 않기로 한 법적 요청도 근거와 함께 돌려준다({@link AuthorMeasure#notified()}가 거짓이다). 게시물 자리의 안내에도 같은 근거가 표시된다.
+     * <li>처리하기 전의 신고와 조치하지 않기로 한 신고는 돌려주지 않는다: 신고가 있었다는 사실만 드러난다.
+     * <li>신고 처리 기록이 남아 있는 동안만 조회된다. 보관 기간이 지나면 없어진다.
+     * </ul>
+     *
+     * <p>
+     * 요청한 사람이 게시자 본인인지는 부르는 쪽이 확인한다.
+     *
+     * @param targetType
+     *            콘텐츠의 종류
+     * @param targetId
+     *            글의 id
+     */
+    default List<AuthorMeasure> authorMeasures(String targetType, long targetId) {
+        return List.of();
+    }
+
+    /**
+     * 사이트의 <b>관리자 화면</b>에 표시할 조치(최근 것부터). 부르는 쪽이 신고 처리 메뉴의 열람 권한({@code reports:VIEW})을 확인한다. 사유가 들어 있으므로 게시자나 방문자에게
+     * 보내는 응답에는 사용하지 않는다. 처리하기 전의 신고가 있는지는 {@link #hasPendingReport}로 확인한다.
+     *
+     * @param targetType
+     *            콘텐츠의 종류
+     * @param targetId
+     *            글의 id
+     */
+    default List<TargetMeasure> measures(String targetType, long targetId) {
+        return List.of();
     }
 
     /**

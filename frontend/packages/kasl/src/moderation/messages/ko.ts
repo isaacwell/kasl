@@ -105,6 +105,18 @@ export const koReport = {
     '정식 신고서를 받았습니다. 처리 결과는 {dueOn}까지 입력하신 이메일로 알려 드립니다.',
   'kasl.report.illegalFilmingNotice':
     '불법촬영물, 허위영상물(딥페이크), 아동·청소년성착취물을 게시하면 바로 삭제·차단되고, 관련 법에 따라 처벌받을 수 있습니다.',
+  // 게시자 본인에게 표시하는 조치 안내(`AuthorMeasureNotice`). 사유와 신고가 있었다는 것은 적지 않는다
+  'kasl.report.measure.temporary':
+    '사이트 운영자의 임시조치로 이 게시물은 {until}까지 다른 사람에게 표시되지 않습니다. 기한이 지나면 운영자가 확인해 다시 표시하거나 삭제합니다.',
+  'kasl.report.measure.hidden': '이 게시물은 숨김 처리되어 다른 사람에게 표시되지 않습니다.',
+  'kasl.report.measure.hiddenOn':
+    '이 게시물은 {on}에 숨김 처리되어 다른 사람에게 표시되지 않습니다.',
+  'kasl.report.measure.removed':
+    '이 게시물은 사이트 운영자가 삭제했습니다. 삭제된 게시물은 복구할 수 없습니다.',
+  'kasl.report.measure.removedOn':
+    '이 게시물은 {on}에 사이트 운영자가 삭제했습니다. 삭제된 게시물은 복구할 수 없습니다.',
+  'kasl.report.measure.released': '이 게시물의 숨김 처리가 해제되었습니다.',
+  'kasl.report.measure.releasedOn': '이 게시물의 숨김 처리가 {on}에 해제되었습니다.',
   'kasl.report.copyright.intro':
     '이 홈페이지에 올라온 글이 자신의 저작권 등을 침해한다고 생각하면, 아래 수령인에게 복제·전송의 중단을 요청할 수 있습니다(저작권법 제103조 제1항).',
   'kasl.report.copyright.agent': '중단·재개 요청을 받는 사람(수령인)',

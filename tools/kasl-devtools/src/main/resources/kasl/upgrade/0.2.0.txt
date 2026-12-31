@@ -226,7 +226,7 @@ frontend/test/kasl.test.ts의 sitePatterns 옵션이 없어졌습니다. 남아 
 - @isaacwell/kasl/testing의 CORE_PAGE_PATTERNS도 없어졌습니다. 직접 사용했다면 src/generated/site-api.ts의 publicPages를 사용합니다.
 
 == advice MemberUploadUsage의 생성자에 imageSlots와 documents가 추가됩니다
-회원 업로드의 사용량을 응답하는 MemberUploadUsage에 이미지 자리의 목록 imageSlots와 받는 문서의 형식·크기 documents가 추가됩니다. 서비스에서 받아 그대로 응답하는 코드는 수정하지 않습니다. 테스트 등에서 직접 생성한 곳만 값을 추가합니다. 자리가 없으면 List.of(), 문서를 받지 않으면 null을 지정합니다.
+회원 업로드의 사용량을 응답하는 MemberUploads.MemberUploadUsage에 이미지 자리의 목록 imageSlots와 받는 문서의 형식·크기 documents가 추가됩니다. 서비스에서 받아 그대로 응답하는 코드는 수정하지 않습니다. 테스트 등에서 직접 생성한 곳만 값을 추가합니다. 자리가 없으면 List.of(), 문서를 받지 않으면 null을 지정합니다.
 
 == advice ZIP을 비활성화한 사이트는 전에 업로드한 ZIP도 새로 연결하지 못합니다
 kasl.files.allow-zip이 false이면 StoredFiles.link에서도 ZIP을 거부합니다. 전에는 업로드할 때만 확인했습니다. 이미 첨부한 ZIP이 있는 글의 저장과 번역 글 만들기는 그대로 됩니다.

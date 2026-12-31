@@ -1,12 +1,5 @@
 package dev.isaacwell.kasl.inbound;
 
-import org.slf4j.LoggerFactory;
-import org.junit.jupiter.api.AfterEach;
-import dev.isaacwell.kasl.inbound.internal.InboundCallFilter;
-import ch.qos.logback.classic.Logger;
-import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
-import ch.qos.logback.classic.Level;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -39,7 +32,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.stream.Collectors;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -687,32 +679,6 @@ class InboundCallApiTest {
     @DisplayName("기록과 알림 테스트")
     class LogTest {
 
-        private final Logger filterLogger = (Logger) LoggerFactory.getLogger(InboundCallFilter.class);
-
-        private final Logger rootLogger = (Logger) LoggerFactory.getLogger(Logger.ROOT_LOGGER_NAME);
-        private final ListAppender<ILoggingEvent> events = new ListAppender<>();
-
-        /** 명령 모드의 테스트가 같은 JVM에서 먼저 실행되면 콘솔에는 WARN 이상만 나온다. 그래서 처리 기록은 콘솔이 아니라 로그 이벤트로 확인한다. */
-        @BeforeEach
-        void captureEvents() {
-            filterLogger.setLevel(Level.INFO);
-            events.start();
-            rootLogger.addAppender(events);
-        }
-
-        @AfterEach
-        void restoreLoggers() {
-            rootLogger.detachAppender(events);
-            filterLogger.setLevel(null);
-        }
-
-        private String messages() {
-            return List.copyOf(events.list)
-                    .stream()
-                    .map(ILoggingEvent::getFormattedMessage)
-                    .collect(Collectors.joining("\n"));
-        }
-
         @Test
         @DisplayName("처리, 거부, 실패의 로그와 응답에 본문과 비밀 값이 없다")
         void receive_anyResult_leaksNothing(CapturedOutput output) throws Exception {
@@ -735,7 +701,7 @@ class InboundCallApiTest {
             // Then
             assertThat(statuses).startsWith(200, 500)
                     .endsWith(401);
-            assertThat(output.getAll() + messages() + answers).doesNotContain("본문표시", SECRET, PREVIOUS, ISSUED)
+            assertThat(output.getAll() + answers).doesNotContain("본문표시", SECRET, PREVIOUS, ISSUED)
                     .contains("호출자 partner, 이벤트 e-1");
         }
 

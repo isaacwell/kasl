@@ -120,7 +120,7 @@ class MasterKeyRotationTest {
 
     private final ListAppender<ILoggingEvent> logEvents = new ListAppender<>();
 
-    /** 콘솔 출력은 같은 JVM의 다른 테스트가 바꾼 로그 설정에 따라 잡히지 않을 수 있어, 로거에 직접 붙어서 본다. */
+    /** 다시 암호화의 로그만 예외까지 확인하려고 로거에 직접 연결한다. */
     @BeforeEach
     void captureLog() {
         logEvents.start();

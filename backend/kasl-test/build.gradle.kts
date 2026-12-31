@@ -17,6 +17,9 @@ dependencies {
     api("com.tngtech.archunit:archunit-junit5")
     // 저장본 검사(HtmlAllowlist)가 HTML을 읽는 데 쓴다.
     implementation("org.jsoup:jsoup")
+    // 테스트 클래스마다 로그 출력을 복원하는 LogOutputRestorer가 구현하는 인터페이스. 실행할 때는 테스트를 시작하는 쪽(Gradle, IDE)이 제공한다.
+    compileOnly("org.junit.platform:junit-platform-launcher")
+    testCompileOnly("org.junit.platform:junit-platform-launcher")
     // 시작 계약 테스트가 사이트의 신고 대상에 계약 테스트가 있는지 본다(KaslContractCoverage). 신고 모듈이 없는 사이트에서는 그 부분을 읽지 않는다.
     compileOnly(project(":kasl-moderation"))
     // 비회원에게 공개하는 회원 글의 계약 테스트(MemberPublicContentContractTest)가 탈퇴와 보호자 동의의 처리를 호출한다. 회원 모듈이 없는 사이트는 읽지 않는다.

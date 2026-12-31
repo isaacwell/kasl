@@ -5,6 +5,7 @@ import dev.isaacwell.kasl.audit.AuditChannel;
 import dev.isaacwell.kasl.audit.AuditEntry;
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.core.InvalidInputException;
+import dev.isaacwell.kasl.core.ModuleApi;
 import dev.isaacwell.kasl.i18n.KstTime;
 import dev.isaacwell.kasl.retention.HoldSnapshotSource;
 import dev.isaacwell.kasl.retention.MemberAuthored;
@@ -46,6 +47,9 @@ public class TradeRecords {
 
     /** 전화번호로 보는 가장 짧은 숫자의 수. 짧은 글이 우연히 맞는 일이 없게 한다. */
     private static final int MIN_PHONE_DIGITS = 8;
+
+    /** 한 거래의 기록으로 함께 보이는 가장 많은 수. 거래 번호를 겹치지 않게 정하지 않은 사이트에서 화면이 끝없이 길어지지 않게 한다. */
+    private static final int MAX_RELATED = 100;
 
     private static final Logger log = LoggerFactory.getLogger(TradeRecords.class);
 
@@ -152,7 +156,8 @@ public class TradeRecords {
 
     /**
      * 구매자 본인에게 보여 줄 자기 기록. 가입하지 않은 구매자의 "주문 내역" 화면이, 원래 표에서 식별 정보를 분리한 뒤에도 기록을 보여 줄 때 부른다(전자상거래법 시행령 제6조 ② 1호). 거래 번호와
-     * 주문할 때 적은 연락처가 모두 맞아야 돌려준다. 사이트는 이 조회의 횟수를 제한한다: 거래 번호를 바꿔 가며 맞춰 보지 못하게 한다.
+     * 주문할 때 적은 연락처가 모두 맞아야 돌려준다. 맞는 기록이 여럿이면 먼저 분리한 것이다({@link #findAllForBuyer}가 모두 돌려준다). 사이트는 이 조회의 횟수를 제한한다: 거래 번호를
+     * 바꿔 가며 맞춰 보지 못하게 한다.
      *
      * @param sourceKey
      *            거래 기록의 이름({@link TradeRecordSource#key()})
@@ -162,16 +167,39 @@ public class TradeRecords {
      *            구매자가 적은 전자우편주소나 전화번호. 전화번호는 숫자만 비교한다
      */
     public Optional<StoredTradeRecord> findForBuyer(String sourceKey, String reference, String contact) {
+        return findAllForBuyer(sourceKey, reference, contact).stream()
+                .findFirst();
+    }
+
+    /**
+     * 구매자 본인에게 보여 줄, 거래 번호가 같은 자기 기록 모두. 분리한 뒤의 청약철회나 불만을 별도 기록으로 넘기는 사이트가 쓴다. 조건과 주의할 점은 {@link #findForBuyer}와 같다:
+     * 연락처가 맞는 기록만 돌려준다.
+     *
+     * @param sourceKey
+     *            거래 기록의 이름({@link TradeRecordSource#key()})
+     * @param reference
+     *            거래 번호
+     * @param contact
+     *            구매자가 적은 전자우편주소나 전화번호
+     * @return 먼저 분리한 것부터. 없으면 빈 목록
+     */
+    public List<StoredTradeRecord> findAllForBuyer(String sourceKey, String reference, String contact) {
         String entered = contact.strip();
         String digits = digits(entered);
         if (entered.isEmpty()) {
-            return Optional.empty();
+            return List.of();
         }
         return repository.findByReference(sourceKey, reference.strip())
                 .stream()
                 .filter(record -> entered.equalsIgnoreCase(record.email())
                         || (digits.length() >= MIN_PHONE_DIGITS && digits.equals(digits(record.phone()))))
-                .findFirst();
+                .toList();
+    }
+
+    /** 거래 번호가 같은 다른 기록(먼저 끝난 것부터, {@value #MAX_RELATED}건까지). 관리자 화면이 한 거래의 기록을 함께 보일 때 쓴다. */
+    @ModuleApi
+    public List<StoredTradeRecord> related(StoredTradeRecord record) {
+        return repository.findRelated(record, MAX_RELATED);
     }
 
     private static String digits(@Nullable String phone) {
@@ -249,6 +277,10 @@ public class TradeRecords {
     private void store(TradeRecordSource source, List<SeparatedTradeRecord> records, @Nullable AuditActor actor) {
         if (records.isEmpty()) {
             return;
+        }
+        if (TradeRecordSource.withoutBuyer(source)) {
+            throw new IllegalStateException("거래 기록 '" + source.key()
+                    + "'은 구매자 정보가 없는 표시·광고 기록으로 등록했는데 분리할 기록을 넘겼습니다. 구매자 정보가 있으면 items()에 항목을 지정하세요");
         }
         for (SeparatedTradeRecord record : records) {
             if (!source.kinds()

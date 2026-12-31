@@ -63,8 +63,9 @@ public final class SalesStartupCheck {
                 problems.add("거래 기록 '" + source.key() + "'의 kinds()가 비었습니다. 담는 종류를 지정하세요");
             }
             if (source.items()
-                    .isEmpty()) {
-                problems.add("거래 기록 '" + source.key() + "'의 items()가 비었습니다. 기록에 든 개인정보 항목을 지정하세요. 개인정보 처리방침에 기재됩니다");
+                    .isEmpty() && !TradeRecordSource.withoutBuyer(source)) {
+                problems.add("거래 기록 '" + source.key()
+                        + "'의 items()가 비었습니다. 기록에 든 개인정보 항목을 지정하세요. 개인정보 처리방침에 기재됩니다. 표시·광고 기록(ADVERTISEMENT)만 담을 때에만 비울 수 있습니다");
             }
         }
         Set<TradeRecordKind> missing = EnumSet.of(TradeRecordKind.CONTRACT, TradeRecordKind.PAYMENT_AND_SUPPLY);

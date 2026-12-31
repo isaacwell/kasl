@@ -22,9 +22,29 @@ export const TRADE_RECORDS_URL = '/api/admin/trade-records';
 
 const CONTRACT = '계약 또는 청약철회 등에 관한 기록';
 const PAYMENT = '대금결제 및 재화 등의 공급에 관한 기록';
+const COMPLAINT = '소비자의 불만 또는 분쟁처리에 관한 기록';
+
+const BASES: Record<string, string> = {
+  [CONTRACT]: `${CONTRACT}: 5년(전자상거래법 시행령 제6조 ① 제2호)`,
+  [PAYMENT]: `${PAYMENT}: 5년(전자상거래법 시행령 제6조 ① 제3호)`,
+  [COMPLAINT]: `${COMPLAINT}: 3년(전자상거래법 시행령 제6조 ① 제4호)`,
+};
 
 /** 분리 보관한 거래 기록. 모두 지어낸 견본이다 */
-const TRADE_RECORDS = [
+const TRADE_RECORDS: {
+  id: number;
+  reference: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  address: string | null;
+  completedOn: string;
+  separatedOn: string;
+  expiresOn: string;
+  held: boolean;
+  /** 없으면 계약과 대금결제의 기록 */
+  kinds?: string[];
+}[] = [
   {
     id: 1,
     reference: 'ORD-2026-000123',
@@ -48,6 +68,20 @@ const TRADE_RECORDS = [
     separatedOn: '2026-09-15',
     expiresOn: '2031-08-21',
     held: true,
+  },
+  {
+    // 이름을 받지 않은 구매자가, 첫 기록을 분리한 뒤에 낸 불만
+    id: 3,
+    reference: 'ORD-2026-000123',
+    name: null,
+    email: 'wind@example.org',
+    phone: null,
+    address: null,
+    completedOn: '2026-10-05',
+    separatedOn: '2026-10-06',
+    expiresOn: '2029-10-06',
+    held: false,
+    kinds: [COMPLAINT],
   },
 ];
 
@@ -237,7 +271,7 @@ function routeTradeRecords(
   if (method !== 'GET') return null;
   if (!host.superAdmin) throw forbidden('이 기능은 최고관리자만 쓸 수 있습니다.');
   host.requireReauth?.();
-  const kinds = [CONTRACT, PAYMENT];
+  const kindsOf = (record: (typeof TRADE_RECORDS)[number]) => record.kinds ?? [CONTRACT, PAYMENT];
   if (path === TRADE_RECORDS_URL) {
     const query = (url.searchParams.get('q') ?? '').trim();
     if (query.length < 2) {
@@ -247,13 +281,13 @@ function routeTradeRecords(
       [record.name, record.email, record.phone, record.reference].some(
         (value) => value?.toLowerCase().includes(query.toLowerCase()) === true,
       ),
-    ).map(({ id, reference, name, completedOn, expiresOn }) => ({
-      id,
-      reference,
-      name,
-      kinds,
-      completedOn,
-      expiresOn,
+    ).map((each) => ({
+      id: each.id,
+      reference: each.reference,
+      name: each.name,
+      kinds: kindsOf(each),
+      completedOn: each.completedOn,
+      expiresOn: each.expiresOn,
     }));
     return { status: 200, body: paged(found, url) };
   }
@@ -264,15 +298,20 @@ function routeTradeRecords(
     status: 200,
     body: {
       ...record,
-      kinds,
-      bases: [
-        `${CONTRACT}: 5년(전자상거래법 시행령 제6조 ① 제2호)`,
-        `${PAYMENT}: 5년(전자상거래법 시행령 제6조 ① 제3호)`,
-      ],
+      kinds: kindsOf(record),
+      bases: kindsOf(record).map((kind) => BASES[kind]),
       fields: [
         { label: '주문한 상품', value: '견본 상품 1개' },
         { label: '결제 금액', value: '10,000원' },
       ],
+      related: TRADE_RECORDS.filter(
+        (each) => each.reference === record.reference && each.id !== record.id,
+      ).map((each) => ({
+        id: each.id,
+        kinds: kindsOf(each),
+        completedOn: each.completedOn,
+        expiresOn: each.expiresOn,
+      })),
     },
   };
 }

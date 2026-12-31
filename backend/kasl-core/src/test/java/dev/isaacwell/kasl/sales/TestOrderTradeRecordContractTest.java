@@ -2,6 +2,7 @@ package dev.isaacwell.kasl.sales;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.isaacwell.kasl.i18n.KstTime;
 import dev.isaacwell.kasl.replay.ReplayOptions;
 import dev.isaacwell.kasl.replay.ReplayRunner;
 import dev.isaacwell.kasl.test.KaslIntegrationTest;
@@ -15,6 +16,8 @@ import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
@@ -114,6 +117,38 @@ class TestOrderTradeRecordContractTest extends TradeRecordContractTest {
 
         // Then
         assertThat(found).isEqualTo(expected);
+    }
+
+    @Test
+    @DisplayName("분리한 뒤에 같은 거래에서 생긴 일은 거래 번호가 같은 별도 기록으로 분리되고, 기록마다 자기가 끝난 날부터 보존한다")
+    void separateCompleted_laterEvent_isKeptAsOwnRecord() {
+        // Given: 주문을 분리했다
+        completeTrade(createGuestTrade("비회원구매자"));
+        LocalDate ordered = KstTime.today(clock);
+        clock.advance(Duration.ofDays(8));
+        records.purgeExpired();
+
+        // When: 두 달 뒤 같은 거래 번호로 청약철회를 처리했다
+        clock.advance(Duration.ofDays(60));
+        completeTrade(createGuestTrade("비회원구매자"));
+        LocalDate withdrawn = KstTime.today(clock);
+        clock.advance(Duration.ofDays(8));
+        records.purgeExpired();
+        List<StoredTradeRecord> found = records.findAllForBuyer(sourceKey(), "G-1", "guest-buyer@example.org");
+        clock.set(KstTime.startOfDay(ordered.plusYears(5)
+                .plusDays(1)));
+        records.purgeExpired();
+
+        // Then
+        assertThat(found).extracting(StoredTradeRecord::expiresOn)
+                .containsExactly(ordered.plusYears(5)
+                        .plusDays(1),
+                        withdrawn.plusYears(5)
+                                .plusDays(1));
+        assertThat(records.findAllForBuyer(sourceKey(), "G-1", "guest-buyer@example.org"))
+                .extracting(StoredTradeRecord::id)
+                .containsExactly(found.getLast()
+                        .id());
     }
 
     private static String rows() {

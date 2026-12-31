@@ -6,6 +6,8 @@ import dev.isaacwell.kasl.core.FieldMessage;
 import dev.isaacwell.kasl.core.InvalidInputException;
 import dev.isaacwell.kasl.legal.SiteSales;
 import dev.isaacwell.kasl.review.ReviewAlert;
+import dev.isaacwell.kasl.sales.BusinessInfoLookup;
+import dev.isaacwell.kasl.sales.PublicBusinessInfo;
 import dev.isaacwell.kasl.settings.SettingAccess;
 import dev.isaacwell.kasl.settings.SettingChange;
 import dev.isaacwell.kasl.settings.SettingGroup;
@@ -37,7 +39,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <li>통신판매업 신고를 아직 하지 않았어도 저장한다: 막으면 다른 칸도 표시하지 못한다. 그 동안은 공개 준비 단계와 점검 알림이 남는다.
  * </ul>
  */
-public class BusinessInfo {
+public class BusinessInfo implements BusinessInfoLookup {
 
     /** 이름(대표자, 신고를 받은 기관, 제공 사업자)의 최대 길이. */
     public static final int MAX_NAME = 100;
@@ -236,6 +238,18 @@ public class BusinessInfo {
                 complaintAddress.isEmpty() ? null : complaintAddress, settings.get(PHONE_NUMBER),
                 settings.get(EMAIL_ADDRESS), dashed(settings.get(REGISTRATION)), mailOrder(), hostingProvider(),
                 safePurchase()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PublicBusinessInfo> find() {
+        return notice();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean complete() {
+        return state() == BusinessInfoState.COMPLETE;
     }
 
     /**

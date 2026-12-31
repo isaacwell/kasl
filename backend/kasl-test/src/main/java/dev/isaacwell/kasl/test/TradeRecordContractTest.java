@@ -7,8 +7,6 @@ import dev.isaacwell.kasl.i18n.KstTime;
 import dev.isaacwell.kasl.sales.TradeRecordKind;
 import dev.isaacwell.kasl.sales.TradeRecordSource;
 import dev.isaacwell.kasl.sales.TradeRecords;
-import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.Comparator;
@@ -18,8 +16,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
  * 거래 기록({@link TradeRecordSource})의 계약 테스트. 주문·결제 기능을 만든 사이트의 테스트가 상속해, 거래를 만들고 끝내고 탈퇴하는 법을 알려 준다. 전자상거래법 제6조가 보존하게 한
@@ -43,14 +39,12 @@ import org.springframework.mock.web.MockHttpServletResponse;
  * <li>분리 보관한 기록은 파기하는 날에 지워진다.
  * <li>법적 보류가 걸린 기록은 기간이 지나도 지우지 않는다.
  * </ol>
- * 매번 빈 DB에서 시작한다.
+ * 매번 빈 DB에서 시작한다. 구매자 정보가 없는 표시·광고 기록은 {@link AdvertisementRecordContractTest}를 상속한다.
  */
 public abstract class TradeRecordContractTest {
 
     /** 가입하지 않은 사람의 거래를 끝난 날부터 이 기간 안에 분리한다: 표시·계약과 다른 상품의 청약철회(공급받은 날부터 석 달)가 지나면 처리 목적이 남지 않는다. */
     private static final int GUEST_SEPARATION_MONTHS = 4;
-
-    private static final String HOLDS = "/api/admin/retention-holds";
 
     @Autowired
     private AdminTestClient admins;
@@ -82,7 +76,8 @@ public abstract class TradeRecordContractTest {
      * @param memberId
      *            주문한 회원
      * @param buyerName
-     *            구매자의 이름. 받는 사람을 따로 적는 기능이면 받는 사람의 이름에도 넣는다
+     *            구매자의 이름. 받는 사람을 따로 적는 기능이면 받는 사람의 이름에도 넣는다. 이름을 받지 않는 기능이면 전자우편주소처럼 구매자를 알아보는 다른 값에 이 글을 넣는다(예:
+     *            {@code buyerName + "@example.org"})
      */
     protected abstract long createTrade(long memberId, String buyerName);
 
@@ -243,23 +238,11 @@ public abstract class TradeRecordContractTest {
     }
 
     private void hold(long trade) {
-        AdminBrowser admin = admins.loginAsSuperAdmin()
-                .reauthenticate();
-        MockHttpServletResponse response = admin.postJson(HOLDS, "{\"targetType\":\"" + source().holdType()
-                .type() + "\",\"targetId\":" + trade
-                + ",\"basis\":\"OTHER\",\"reason\":\"소비자 분쟁 조정이 끝나지 않음\",\"expiresOn\":\"" + KstTime.today(clock)
-                        .plusDays(90)
-                + "\"" + RetentionHoldRequests.requiredFields("OTHER") + "}");
-        assertThat(response.getStatus()).as("보류 등록 응답")
-                .isEqualTo(201);
+        TradeRecordFixtures.hold(admins, source(), trade, KstTime.today(clock));
     }
 
     private TradeRecordSource source() {
-        return sources.stream()
-                .filter(source -> source.key()
-                        .equals(sourceKey()))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("거래 기록 '" + sourceKey() + "'이 빈으로 등록되지 않았습니다"));
+        return TradeRecordFixtures.source(sources, sourceKey());
     }
 
     private Period shortest() {
@@ -278,36 +261,26 @@ public abstract class TradeRecordContractTest {
                 .orElseThrow();
     }
 
-    /** 그 날의 정오(한국 시간)로 시계를 옮긴다. */
     private void moveTo(LocalDate date) {
-        Instant noon = KstTime.startOfDay(date)
-                .plus(Duration.ofHours(12));
-        clock.advance(Duration.between(clock.instant(), noon));
+        TradeRecordFixtures.moveTo(clock, date);
     }
 
-    /** 분리 보관 표에서 그 이름의 기록 수. */
+    /** 분리 보관 표에서 그 구매자의 기록 수. 이름을 받지 않는 기능이면 구매자를 알아보는 다른 값에서 찾는다. */
     private static long separated(String name) {
-        return superuser().sql("SELECT count(*) FROM kasl_retained.trade_record WHERE name = :name")
+        return TradeRecordFixtures.superuser()
+                .sql("""
+                        SELECT count(*) FROM kasl_retained.trade_record
+                         WHERE name = :name
+                            OR (name = '' AND concat_ws(' ', email, phone, address) LIKE :pattern)
+                        """)
                 .param("name", name)
+                .param("pattern", "%" + name + "%")
                 .query((result, rowNumber) -> result.getLong(1))
                 .single();
     }
 
     /** 원래 표에서 그 이름이 든 행의 수. */
     private long original(String name) {
-        long found = 0;
-        for (String table : source().tables()) {
-            found += superuser().sql("SELECT count(*) FROM " + table + " t WHERE to_jsonb(t)::text LIKE :pattern")
-                    .param("pattern", "%" + name + "%")
-                    .query((result, rowNumber) -> result.getLong(1))
-                    .single();
-        }
-        return found;
-    }
-
-    private static JdbcClient superuser() {
-        return JdbcClient.create(KaslPostgres.shared()
-                .database()
-                .superuserDataSource());
+        return TradeRecordFixtures.original(source(), name);
     }
 }

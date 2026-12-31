@@ -228,6 +228,18 @@ public class WorkCalendar {
     }
 
     /**
+     * 그 해의 공휴일 가운데 규칙으로 계산할 수 없어 최고관리자가 등록한 날(임시공휴일, 선거일). 자체 휴무일은 공휴일이 아니라서 넣지 않는다.
+     */
+    @Transactional(readOnly = true)
+    public List<LocalDate> declaredPublicHolidays(int year) {
+        return repository.between(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))
+                .stream()
+                .filter(row -> row.source() == HolidaySource.ADMIN && row.kind() != HolidayKind.ORGANIZATION)
+                .map(Row::date)
+                .toList();
+    }
+
+    /**
      * 점검 알림 "공휴일 확인": 12월 1일부터 다음 해 1월 31일까지(한국 시간), 그 해(12월이면 다음 해)를 확인하지 않았으면 알린다.
      */
     @Transactional(readOnly = true)

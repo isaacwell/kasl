@@ -119,6 +119,11 @@ export const koSales = defineMessages({
   'kasl.tradeRecords.field.bases': '보존 기간과 근거',
   'kasl.tradeRecords.field.expiresOn': '파기 예정일',
   'kasl.tradeRecords.notCollected': '보관한 값이 없습니다',
+  'kasl.tradeRecords.noName': '받지 않음',
+  'kasl.tradeRecords.related.title': '거래 번호가 같은 다른 기록',
+  'kasl.tradeRecords.related.description':
+    '분리 보관한 뒤에 처리한 청약철회나 불만처럼 같은 거래에서 나중에 생긴 기록이 표시됩니다. 기록을 열어 구매자가 같은지 확인해 주세요.',
+  'kasl.tradeRecords.related.open': '{kinds}({date} 완료) 열람',
   'kasl.tradeRecords.open': '기록 열람',
   'kasl.tradeRecords.detail.title': '거래 기록의 내용',
   'kasl.tradeRecords.close': '닫기',

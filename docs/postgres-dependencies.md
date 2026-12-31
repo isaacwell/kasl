@@ -366,7 +366,7 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/ReportEditContractTest.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/RequiredDocumentsFixture.java` | kasl-test | — |
 | `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/RowLockRace.java` | kasl-test | pg_카탈로그 |
-| `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/TradeRecordContractTest.java` | kasl-test | ::형변환 |
+| `backend/kasl-test/src/main/java/dev/isaacwell/kasl/test/TradeRecordFixtures.java` | kasl-test | ::형변환 |
 | `examples/demo-site/backend/src/main/java/org/example/demo/clubgrade/ClubGradeService.java` | 사이트 | ON CONFLICT |
 | `examples/demo-site/backend/src/main/java/org/example/demo/clubroom/ClubRoomCodes.java` | 사이트 | LIMIT/OFFSET |
 | `examples/demo-site/backend/src/main/java/org/example/demo/helpfulvote/HelpfulVoteController.java` | 사이트 | RETURNING, ON CONFLICT |
@@ -374,6 +374,8 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `examples/demo-site/backend/src/main/java/org/example/demo/memberpost/MemberPostHoldSnapshots.java` | 사이트 | ::형변환, timestamptz |
 | `examples/demo-site/backend/src/main/java/org/example/demo/memberpost/MemberPostNotices.java` | 사이트 | RETURNING, ON CONFLICT |
 | `examples/demo-site/backend/src/main/java/org/example/demo/memberpost/MemberPostRepository.java` | 사이트 | RETURNING, 행 잠금, ILIKE, LIMIT/OFFSET |
+| `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleAdvertisementHoldSnapshots.java` | 사이트 | ILIKE |
+| `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleAdvertisementRecords.java` | 사이트 | — |
 | `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleOrderHoldSnapshots.java` | 사이트 | ::형변환, ILIKE |
 | `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleOrderTradeRecords.java` | 사이트 | 행 잠금 |
 | `examples/demo-site/backend/src/main/java/org/example/demo/seminar/SeminarSeats.java` | 사이트 | LOCK TABLE |
@@ -388,5 +390,6 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `examples/demo-site/backend/src/main/resources/db/member-post/V2__member_post_author_name.sql` | 스키마 변경 | — |
 | `examples/demo-site/backend/src/main/resources/db/member-post/V3__member_post_notice.sql` | 스키마 변경 | timestamptz |
 | `examples/demo-site/backend/src/main/resources/db/sample-order/V1__sample_order.sql` | 스키마 변경 | timestamptz, IDENTITY |
+| `examples/demo-site/backend/src/main/resources/db/sample-order/V2__sample_advertisement.sql` | 스키마 변경 | timestamptz, IDENTITY |
 | `examples/demo-site/backend/src/main/resources/db/seminar/V1__seminar.sql` | 스키마 변경 | — |
 <!-- pg-inventory:end -->

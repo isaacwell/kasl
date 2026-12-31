@@ -124,7 +124,7 @@ class KaslContractCoverageTest {
             Map<String, String> records = Map.of("order", "org.example.Orders");
 
             // When
-            List<String> problems = KaslContractCoverage.tradeProblems(records, Set.of("order"));
+            List<String> problems = KaslContractCoverage.tradeProblems(records, Set.of(), Set.of("order"), Set.of());
 
             // Then
             assertThat(problems).isEmpty();
@@ -137,12 +137,57 @@ class KaslContractCoverageTest {
             Map<String, String> records = Map.of("order", "org.example.Orders", "refund", "org.example.Refunds");
 
             // When
-            List<String> problems = KaslContractCoverage.tradeProblems(records, Set.of("order"));
+            List<String> problems = KaslContractCoverage.tradeProblems(records, Set.of(), Set.of("order"), Set.of());
 
             // Then
             assertThat(problems).singleElement()
                     .asString()
                     .contains("'refund'", "org.example.Refunds", "TradeRecordContractTest");
+        }
+
+        @Test
+        @DisplayName("구매자 정보가 없는 표시·광고 기록은 두 계약 테스트 가운데 하나만 있으면 된다")
+        void tradeProblems_withoutBuyer_acceptsEitherContract() {
+            // Given
+            Map<String, String> records = Map.of("campaign", "org.example.Campaigns", "banner", "org.example.Banners");
+
+            // When
+            List<String> problems = KaslContractCoverage.tradeProblems(records, Set.of("campaign", "banner"), Set.of(
+                    "campaign"), Set.of("banner"));
+
+            // Then
+            assertThat(problems).isEmpty();
+        }
+
+        @Test
+        @DisplayName("구매자가 있는 기록은 표시·광고 기록의 계약 테스트로 대신할 수 없다")
+        void tradeProblems_buyerWithAdvertisementContract_isRejected() {
+            // Given
+            Map<String, String> records = Map.of("order", "org.example.Orders");
+
+            // When
+            List<String> problems = KaslContractCoverage.tradeProblems(records, Set.of(), Set.of(), Set.of("order"));
+
+            // Then
+            assertThat(problems).singleElement()
+                    .asString()
+                    .contains("'order'", "TradeRecordContractTest를 상속", "ADVERTISEMENT뿐이고 items()가 비어 있을 때만");
+        }
+
+        @Test
+        @DisplayName("계약 테스트가 없는 표시·광고 기록에는 상속할 수 있는 두 테스트를 모두 알린다")
+        void tradeProblems_withoutBuyerMissing_namesBothContracts() {
+            // Given
+            Map<String, String> records = Map.of("campaign", "org.example.Campaigns");
+
+            // When
+            List<String> problems = KaslContractCoverage.tradeProblems(records, Set.of("campaign"), Set.of(), Set
+                    .of());
+
+            // Then
+            assertThat(problems).singleElement()
+                    .asString()
+                    .contains("'campaign'", "AdvertisementRecordContractTest", "TradeRecordContractTest");
         }
     }
 }

@@ -85,13 +85,17 @@ public class TradeRecordController {
                 .sorted()
                 .map(kind -> text(kind.basisKey()))
                 .toList();
+        List<RelatedTradeRecordView> related = records.related(record)
+                .stream()
+                .map(other -> new RelatedTradeRecordView(other.id(), kinds(other), date(other), other.expiresOn()))
+                .toList();
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(new TradeRecordDetailView(record.id(), record.reference(), record.name(), record.email(), record
                         .phone(), record.address(), kinds(record), bases, date(record),
                         KstTime
                                 .toDate(record.separatedAt()),
-                        record.expiresOn(), records.held(record), fields));
+                        record.expiresOn(), records.held(record), fields, related));
     }
 
     private List<String> kinds(StoredTradeRecord record) {
@@ -120,7 +124,7 @@ public class TradeRecordController {
      * @param reference
      *            주문 번호 등
      * @param name
-     *            구매자의 이름
+     *            구매자의 이름. 받지 않았으면 {@code null}
      * @param kinds
      *            종류의 이름
      * @param completedOn
@@ -128,13 +132,28 @@ public class TradeRecordController {
      * @param expiresOn
      *            파기 예정일
      */
-    public record TradeRecordSummaryView(long id, String reference, String name, List<String> kinds,
+    public record TradeRecordSummaryView(long id, String reference, @Nullable String name, List<String> kinds,
             LocalDate completedOn, LocalDate expiresOn) implements PersonalDataView {
 
         @Override
         public String subjectRef() {
             return TradeRecords.HOLD_TYPE + ":" + id;
         }
+    }
+
+    /**
+     * 거래 번호가 같은 다른 기록. 구매자의 정보는 넣지 않는다: 거래 번호가 같아도 다른 거래일 수 있어, 확인하려면 그 기록을 연다(열람 기록이 남는다).
+     *
+     * @param id
+     *            번호
+     * @param kinds
+     *            종류의 이름
+     * @param completedOn
+     *            거래가 끝난 날
+     * @param expiresOn
+     *            파기 예정일
+     */
+    public record RelatedTradeRecordView(long id, List<String> kinds, LocalDate completedOn, LocalDate expiresOn) {
     }
 
     /**
@@ -145,7 +164,7 @@ public class TradeRecordController {
      * @param reference
      *            주문 번호 등
      * @param name
-     *            구매자의 이름
+     *            구매자의 이름. 받지 않았으면 {@code null}
      * @param email
      *            전자우편주소. 받지 않았으면 {@code null}
      * @param phone
@@ -166,11 +185,13 @@ public class TradeRecordController {
      *            법적 보류가 걸려 파기 예정일이 지나도 지우지 않는지
      * @param fields
      *            거래의 내용
+     * @param related
+     *            거래 번호가 같은 다른 기록. 먼저 끝난 것부터
      */
-    public record TradeRecordDetailView(long id, String reference, String name, @Nullable String email,
+    public record TradeRecordDetailView(long id, String reference, @Nullable String name, @Nullable String email,
             @Nullable String phone, @Nullable String address, List<String> kinds, List<String> bases,
             LocalDate completedOn, LocalDate separatedOn, LocalDate expiresOn, boolean held,
-            List<TradeRecordFieldView> fields) implements PersonalDataView {
+            List<TradeRecordFieldView> fields, List<RelatedTradeRecordView> related) implements PersonalDataView {
 
         @Override
         public String subjectRef() {

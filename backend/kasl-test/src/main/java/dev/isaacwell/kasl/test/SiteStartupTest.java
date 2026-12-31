@@ -19,7 +19,8 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * 범위도 본다: 사이트가 새 테이블에서 권한을 거두고 덤프에서 빼지 않았거나({@code kasl.backup_exclude}), 세션 테이블을 읽게 만들면 실패한다. 모든 테이블에 보관 성격이 선언돼 있는지도
  * 본다({@link KaslRetentionTables}): 운영의 앱은 시작할 때 같은 검사를 한다. 사이트가 등록한 보류 종류와 고치는 경로가 있는 신고 대상마다 계약 테스트
  * ({@link HoldSnapshotContractTest}, {@link ReportEditContractTest})의 하위 클래스가 있는지도 본다({@link KaslContractCoverage}). 거래
- * 기록({@code TradeRecordSource})마다 {@link TradeRecordContractTest}의, 개인정보 노출 점검에 글을 내주는 종류({@code ExposureSource})마다
+ * 기록({@code TradeRecordSource})마다 {@link TradeRecordContractTest}(구매자 정보가 없는 표시·광고 기록은
+ * {@link AdvertisementRecordContractTest})의, 개인정보 노출 점검에 글을 내주는 종류({@code ExposureSource})마다
  * {@link ExposureHiddenContractTest}의, 정보주체의 종류({@code DataSubjectKind})마다 {@link DataSubjectKindContractTest}의 하위 클래스가
  * 있는지도 같은 곳에서 본다. 처리방침에 적히는 사실({@code PolicyFactProvider})마다 이름표가 있는지도 본다: 없으면 관리자 화면에 내부 이름이 보인다. 사이트의 테이블이 외래 키로 가리키는
  * KASL의 테이블이 {@code kasl.member (id)}뿐인지, 모든 외래 키에 인덱스가 있는지도 본다: 없으면 가리키는 행을 지울 때마다 그 테이블 전체를 읽는다. 일부러 두지 않은 곳은

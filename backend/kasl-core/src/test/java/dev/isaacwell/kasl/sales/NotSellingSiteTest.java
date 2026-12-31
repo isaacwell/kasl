@@ -2,6 +2,7 @@ package dev.isaacwell.kasl.sales;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.isaacwell.kasl.legal.SalesLookup;
 import dev.isaacwell.kasl.test.AdminBrowser;
 import dev.isaacwell.kasl.test.AdminTestClient;
 import dev.isaacwell.kasl.test.KaslIntegrationTest;
@@ -25,6 +26,9 @@ class NotSellingSiteTest {
 
     @Autowired
     private ApplicationContext context;
+
+    @Autowired
+    private SalesLookup sales;
 
     @BeforeEach
     void cleanUp() {
@@ -61,6 +65,16 @@ class NotSellingSiteTest {
             assertThat(statuses).containsExactly(404, 404, 404);
             assertThat(bodies).doesNotContain("business-info", "trade-records", "kasl.sales", "사업자 정보", "거래 기록",
                     "전자상거래");
+        }
+
+        @Test
+        @DisplayName("판매 선언의 조회는 팔지 않는다고 답한다")
+        void notSelling_salesLookup_isEmpty() {
+            // When
+            String answer = sales.sells() + " " + sales.kinds() + " " + sales.buyers() + " " + sales.recurring();
+
+            // Then
+            assertThat(answer).isEqualTo("false [] Optional.empty NONE");
         }
 
         @Test

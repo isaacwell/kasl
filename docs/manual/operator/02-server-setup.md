@@ -10,7 +10,7 @@ title: 서버 준비
 
 1. 준비물 갖추기
 2. 시작 스크립트 만들기(`ops prepare server`)와 서버 만들기
-3. 서버 공개 키 확인과 첫 운영자의 sudo 비밀번호 정하기
+3. 서버 공개 키 확인과 첫 운영자의 sudo 비밀번호 정하기. 24.04로 만든 서버(Lightsail)는 여기에서 [Ubuntu 26.04로 업그레이드하기](#ubuntu-2604로-업그레이드하기)
 4. 서버 파일 만들기(`ops add server`)와 본 설정(`server-setup`)
 5. Cloudflare Tunnel과 R2 버킷 만들기
 6. [비밀 값 넣기](03-secrets.md#처음-넣기)
@@ -18,6 +18,17 @@ title: 서버 준비
 8. [백업 저장소 만들기](06-backup-restore.md#백업-저장소-만들기-사이트를-열-때-한-번)
 9. [첫 배포](04-deploy.md)와 첫 관리자 링크
 10. 마무리(22번 닫기, `server-check`)
+
+## 지원하는 운영체제
+
+**Ubuntu 26.04 LTS(x86_64)만 지원합니다.** 서버 도구에 Podman 5 이상이 필요합니다. 다른 버전에서 본 설정을 실행하면 서버를 변경하지 않고 중단하며, 현재 버전과 필요한 버전을 알립니다.
+
+| 서버 | 만드는 방법 |
+| --- | --- |
+| EC2 | Ubuntu 26.04 이미지로 만듭니다 |
+| Lightsail | 서울 리전에는 Ubuntu 26.04가 없습니다(2026-12-31 기준). 24.04로 만들고, 서버 도구를 설치하기 전에 26.04로 업그레이드합니다(3절의 뒤). 26.04를 선택할 수 있으면 26.04로 만듭니다 |
+
+Debian과, Ubuntu 24.04에 외부 저장소의 Podman을 설치하는 방법은 지원하지 않습니다.
 
 ## 1. 준비물
 
@@ -124,6 +135,8 @@ Lightsail은 요금제에 디스크 크기가 정해져 있고, 메모리 4GB �
 
 <!-- 확인 필요: 운영체제, 앱 이미지, 백신 서명, DB와 덤프의 비율, 접속 로그 한 줄의 크기를 첫 운영 서버에서 측정해 위 표를 수정한다 -->
 
+Ubuntu 24.04를 26.04로 업그레이드하는 동안에는 패키지를 다운로드하고 이전 파일과 새 파일이 함께 있어 여유 공간이 더 필요합니다. Ubuntu 문서는 수 GB의 여유를 권합니다. 서버 도구를 설치하기 전에 업그레이드하므로 위 표의 이미지, DB, 업로드 파일이 아직 없고, 권장 크기면 공간을 추가하지 않아도 됩니다. 업그레이드하기 전에 `/`의 여유가 5GB 이상인지 확인합니다(5GB는 추정입니다).
+
 ## 2. 서버 만들기
 
 운영자 PC의 사이트 프로젝트 폴더에서 시작 스크립트를 만듭니다. `prod`는 서버를 가리키는 별칭입니다(4절).
@@ -146,7 +159,7 @@ Lightsail은 요금제에 디스크 크기가 정해져 있고, 메모리 4GB �
 
 묻지 않고 만들 때는 `--set 이름=값 … --yes`를 사용합니다. 값을 변경해 다시 만들려면 만든 파일을 삭제하고 다시 실행합니다.
 
-만든 파일의 내용을 모두 Lightsail·EC2의 시작 스크립트(user data)로 입력하고 Ubuntu LTS(x86_64) 서버를 만듭니다. 이 스크립트는 첫 운영자의 계정, WireGuard와 서버 키, 최소 방화벽을 만들고 권한 부여 기록의 첫 줄을 남깁니다. 값이 비었거나 형식이 틀리면 서버를 변경하지 않고 이유를 `/root/kasl-user-data-error.txt`에 남깁니다. 명령이 미리 검사하므로 직접 수정했을 때만 생기는 일입니다. 패키지를 다운로드하지 못한 경우처럼 중간에 실패해도 중단된 명령을 같은 파일에 남깁니다. 두 경우 모두 서버를 삭제하고 다시 만듭니다(값이 틀렸으면 수정합니다). 클라우드가 이 스크립트 앞에 자체 스크립트를 추가해 `/bin/sh`로 실행해도 동작합니다.
+만든 파일의 내용을 모두 Lightsail·EC2의 시작 스크립트(user data)로 입력하고 Ubuntu 26.04(x86_64) 서버를 만듭니다. Lightsail에 26.04가 없으면 24.04로 만듭니다. 시작 스크립트는 두 버전에서 모두 동작합니다. 이 스크립트는 첫 운영자의 계정, WireGuard와 서버 키, 최소 방화벽을 만들고 권한 부여 기록의 첫 줄을 남깁니다. 값이 비었거나 형식이 틀리면 서버를 변경하지 않고 이유를 `/root/kasl-user-data-error.txt`에 남깁니다. 명령이 미리 검사하므로 직접 수정했을 때만 생기는 일입니다. 패키지를 다운로드하지 못한 경우처럼 중간에 실패해도 중단된 명령을 같은 파일에 남깁니다. 두 경우 모두 서버를 삭제하고 다시 만듭니다(값이 틀렸으면 수정합니다). 클라우드가 이 스크립트 앞에 자체 스크립트를 추가해 `/bin/sh`로 실행해도 동작합니다.
 
 > **주의**: 시작 스크립트에는 비밀 값을 포함하지 않습니다. 인스턴스 메타데이터로 남기 때문입니다. 위 값은 모두 공개해도 되는 값입니다. 운영자의 실제 이름은 여기에 입력하지 않고 본 설정 뒤에 기록합니다.
 
@@ -239,6 +252,76 @@ AWS 방화벽(Lightsail 방화벽 또는 EC2 보안 그룹)은 WireGuard UDP 포
 
    <!-- 확인 필요: 실제 서버와 이 설정으로 연결해 보지 않았다. 서버 쪽 설정(infra/server/server/user-data.sh)과 server-operators가 출력하는 설정에 맞춰 적었다 -->
 5. WireGuard를 연결하고 `ssh kim@10.88.<번호>.1`(자기 계정)로 들어가지는지 확인합니다. 4절의 본 설정이 기본 계정의 접속을 없애므로, 이 접속이 되기 전에는 다음으로 넘어가지 않습니다. 본 설정도 WireGuard로 자기 계정에 로그인한 접속에서 실행해야 기본 계정의 접속을 없앱니다. 다른 접속에서 실행하면 이유를 알리고 그대로 둡니다.
+
+### Ubuntu 26.04로 업그레이드하기
+
+24.04로 만든 서버만 합니다. **서버 도구를 설치하기 전에** 합니다. `. /etc/os-release && echo "$PRETTY_NAME"`이 `Ubuntu 26.04`로 시작하면 4절로 넘어갑니다. 한 시간 정도를 비워 두고, 끝날 때까지 다른 작업을 하지 않습니다.
+
+1. **접속을 확인합니다.** 위 5번처럼 WireGuard로 자기 계정에 들어가지고 `sudo`가 되는지 확인합니다. 업그레이드 뒤에 문제가 생겼을 때 원인을 구분할 수 있습니다.
+2. **스냅샷을 만듭니다.** Lightsail은 서버의 "Snapshots" 탭에서 "Create snapshot"을 선택하고 완료될 때까지 기다립니다. 업그레이드는 취소할 수 없으므로 이 스냅샷이 되돌리는 유일한 방법입니다.
+3. **지금 버전의 패키지를 모두 갱신하고 재부팅합니다.** 갱신할 패키지가 남아 있으면 업그레이드가 시작되지 않습니다.
+
+   ```
+   sudo apt update
+   sudo apt -o APT::Get::Always-Include-Phased-Updates=true dist-upgrade
+   df -h /
+   sudo reboot
+   ```
+
+4. **다시 접속해 업그레이드합니다.**
+
+   ```
+   sudo do-release-upgrade
+   ```
+
+   `New release '26.04… LTS' available`이 표시되는지 확인합니다. 진행하는 동안의 질문에는 다음과 같이 답합니다.
+
+   | 질문 | 답변 |
+   | --- | --- |
+   | `Continue running under SSH?` | `y`. 예비 SSH가 1022번에서 실행된다고 안내합니다. 서버 방화벽과 AWS 방화벽이 차단하므로 외부에서는 접속할 수 없고, **1022번을 열지 않습니다**. 접속이 끊겼을 때의 방법은 아래에 있습니다 |
+   | `Do you want to start the upgrade?` | 삭제되는 패키지에 `openssh-server`, `wireguard-tools`, `nftables`, `sudo`가 없는지 확인하고 `y`. `d`를 입력하면 목록이 표시됩니다 |
+   | `Configuration file '…'`와 `What would you like to do about it?` | **모두 `N`(현재 파일 유지, 기본값)**. 시작 스크립트가 변경한 `/etc/login.defs`는 반드시 표시됩니다. `/etc/nftables.conf`나 `/etc/ssh/sshd_config`가 표시되어도 같습니다. 새 파일로 교체하면 방화벽 규칙이나 접속 설정이 없어질 수 있습니다 |
+   | 파란 화면의 설정 질문(`sshd_config`) | `keep the local version currently installed` |
+   | 파란 화면의 설정 질문(키보드, 콘솔 글꼴 등) | 기본값 그대로 엔터 |
+   | `Remove obsolete packages?` | `y` |
+   | `System upgrade is complete`와 `Restart required` | `y`(재부팅). 재부팅해야 업그레이드가 끝납니다 |
+
+5. **재부팅한 뒤 확인합니다.** WireGuard로 자기 계정에 다시 들어가 실행합니다.
+
+   ```
+   . /etc/os-release && echo "$PRETTY_NAME"
+   apt-cache policy podman | grep Candidate
+   sudo wg show wg0 listen-port
+   sudo nft list ruleset | grep dport
+   grep -E '^(UID_MAX|GID_MAX)' /etc/login.defs
+   getent hosts ubuntu.com
+   systemctl --failed
+   ```
+
+   버전이 `Ubuntu 26.04`로 시작하고, Podman의 `Candidate`가 5 이상이고, WireGuard 포트가 업그레이드 전과 같고, 방화벽 규칙이 표시되고, `UID_MAX`와 `GID_MAX`가 `19999`이고, `ubuntu.com`의 주소가 표시되고, 실패한 서비스가 `0 loaded units listed`이면 정상입니다. 브라우저 SSH로도 들어가지는지 확인하고 4절로 넘어갑니다.
+
+**접속이 끊겼을 때**: 업그레이드는 서버의 `screen` 안에서 실행되므로 접속이 끊겨도 계속됩니다. 다시 접속해 아래 명령으로 같은 화면에 연결합니다. `do-release-upgrade`를 다시 실행하지 않습니다. 업그레이드 중에는 `Please install all available updates…`라며 거부합니다.
+
+```
+sudo screen -d -r ubuntu-release-upgrade-screen-window
+```
+
+연결할 화면이 없다고 표시되면 업그레이드가 끝났거나 중단된 것입니다. `sudo tail /var/log/dist-upgrade/main.log`와 위 5번의 버전으로 확인합니다. WireGuard로 접속되지 않으면 브라우저 SSH로 들어갑니다.
+
+**실패했을 때**: 24.04로 되돌리는 명령은 없습니다. 스냅샷으로 서버를 새로 만듭니다.
+
+1. Lightsail의 스냅샷에서 "Create new instance"로 서버를 만듭니다. 시작 스크립트는 입력하지 않습니다. 첫 운영자의 계정과 WireGuard 키는 스냅샷에 있습니다.
+2. 고정 IP를 이전 서버에서 해제하고 새 서버에 연결합니다.
+3. AWS 방화벽을 다시 설정합니다(2절). **방화벽 규칙은 스냅샷에서 복사되지 않습니다.**
+4. 접속을 확인하고, 이전 서버를 삭제한 뒤 3번부터 다시 합니다.
+
+WireGuard의 키와 주소가 같으므로 운영자 PC의 설정은 변경하지 않습니다. 아직 사이트를 설치하지 않은 서버이므로, 스냅샷을 사용하지 않고 2절부터 새로 만들어도 됩니다.
+
+출처: [Ubuntu Server: Upgrade your release](https://ubuntu.com/server/docs/how-to/software/upgrade-your-release/), [Lightsail: Create an instance from a snapshot](https://docs.aws.amazon.com/lightsail/latest/userguide/lightsail-how-to-create-instance-from-snapshot.html)
+
+> **주의**: 실제 Lightsail 서버에서는 업그레이드해 보지 않았습니다. 개발 환경의 Ubuntu 24.04 컨테이너에서 시작 스크립트를 실행한 뒤 26.04로 업그레이드해, 운영자 계정과 WireGuard, 방화벽, SSH 설정이 유지되는 것만 확인했습니다. 재시작한 뒤 이름 풀이 서비스(`systemd-resolved`)가 컨테이너에서 시작되지 않았는데, 컨테이너의 제한 때문인지는 확인하지 못했습니다. 커널과 부팅, 브라우저 SSH도 확인하지 못했으므로 검증용 서버에서 먼저 해 봅니다.
+
+<!-- 확인 필요: 실제 Lightsail에서 업그레이드한 뒤 부팅되는지, 브라우저 SSH와 그 CA 파일(/etc/ssh/lightsail_instance_ca.pub)이 유지되는지, 표시되는 질문의 목록과 걸리는 시간, 스냅샷으로 만든 서버의 SSH 호스트 키가 변경되는지. 1022번 질문은 업그레이드 도구의 소스로만 확인했다 -->
 
 ## 4. 서버 파일과 본 설정 (`server-setup`)
 

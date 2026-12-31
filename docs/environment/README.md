@@ -248,7 +248,7 @@ JEUS, WebLogic, WebSphere 같은 WAS에 war로 올리는 배포는 지원하지 
 | --- | --- | --- | --- |
 | 외부 진입 | Cloudflare(TLS, 캐시, WAF 규칙) + Cloudflare Tunnel(cloudflared) | [roles/edge.md](roles/edge.md) | `EDGE=recommended\|external\|direct`(`direct`: 앞단 장비 없이 앞단 프록시가 인터넷에서 바로 받습니다. 앞단 보호 없음) |
 | 앞단 프록시 | Caddy | [roles/proxy.md](roles/proxy.md) | `PROXY=recommended\|external`(`EDGE=external`일 때만, 실제 서버 확인 전) |
-| 앱 실행 | Ubuntu LTS의 루트 없는 Podman + Quadlet(systemd) | [roles/app-runtime.md](roles/app-runtime.md) | 없음 |
+| 앱 실행 | Ubuntu 26.04 LTS의 루트 없는 Podman + Quadlet(systemd) | [roles/app-runtime.md](roles/app-runtime.md) | 없음 |
 | DB | PostgreSQL 18 컨테이너 + pgaudit | [외부 PostgreSQL](../site-guide/external-postgresql.md) | `DB_MODE=container\|external`, `DB_DUMP=kasl\|dba`, `DB_ROLE_PREFIX`(역할 이름의 접두어) |
 | 이미지 처리 | imgproxy 컨테이너(인터넷 없는 네트워크) | [roles/imaging.md](roles/imaging.md) | 없음(사이트의 `ImageProcessor` 빈으로 변경합니다) |
 | 업로드 검사·서버 백신 | 호스트에 설치한 ClamAV(`clamd`, `freshclam`) | [roles/malware-scan.md](roles/malware-scan.md) | `MALWARE_SCAN=recommended\|external` |
@@ -259,7 +259,7 @@ JEUS, WebLogic, WebSphere 같은 WAS에 war로 올리는 배포는 지원하지 
 | 서버 접속·접속기록·비밀 값 | WireGuard + 보안 키 SSH, 접속기록 내보내기, Podman secret | [roles/server-access.md](roles/server-access.md) | 없음 |
 | 점검 모드 | 서버의 `maint` 도구와 표시 파일 | [roles/maintenance.md](roles/maintenance.md) | 없음 |
 | 모니터링 | 앱의 운영 알림, 호스트 알림(서버 밖 상태 확인은 사이트가 따로 설정) | [roles/monitoring.md](roles/monitoring.md) | 없음 |
-| OS 갱신 | Ubuntu LTS의 자동 보안 갱신 | [roles/os-updates.md](roles/os-updates.md) | 없음 |
+| OS 갱신 | Ubuntu 26.04 LTS의 자동 보안 갱신 | [roles/os-updates.md](roles/os-updates.md) | 없음 |
 
 스위치가 없는 역할은 부분 교체를 두지 않습니다: 변경하려면 권장 인프라 전체를 사용하지 않습니다(`kaslInfra=none`). 서버 설정, 서버 작업, 배포 도구에 얽혀 있어 한 부분만 변경하면 빠지는 곳이 생기기 때문입니다. 자체 방식에서 권장 인프라로 되돌릴 때는 `kaslInfra=recommended`로 되돌리고 서버를 권장 인프라로 새로 준비합니다(운영자 설명서 [서버 준비](../manual/operator/02-server-setup.md)). 그때 역할마다 더 확인할 것은 역할 문서에 기재했습니다.
 

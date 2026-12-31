@@ -5,7 +5,10 @@ import { ChevronRightIcon } from './icons.tsx';
 export interface BreadcrumbItem {
   /** 보이는 이름 (메뉴 이름과 같게) */
   label: string;
-  /** 사이트 안의 경로. 라우터 링크로 그린다(`RenderLinkProvider`) */
+  /**
+   * 사이트 안의 경로. 라우터 링크로 그린다(`RenderLinkProvider`). 화면이 없는 상위 메뉴는 `to`와 `href`를 모두 주지 않는다: 링크가 아닌
+   * 글자가 된다
+   */
   to?: string;
   /** 주소. `to`와 둘 중 하나만 준다 */
   href?: string;
@@ -21,6 +24,8 @@ export interface BreadcrumbProps {
 
 // 짧은 이름("홈")도 24×24px 이상이 되게 최소 폭을 준다 (2.5.8)
 const LINK = 'text-link inline-flex min-h-6 min-w-6 items-center justify-center underline';
+// 주소 없는 중간 항목: 누를 수 없으므로 링크의 색과 밑줄이 없다. 굵은 글자는 지금 페이지의 표시라 쓰지 않는다
+const PLAIN = 'text-text-muted inline-flex min-h-6 items-center';
 const CURRENT = 'text-text inline-flex min-h-6 items-center font-bold';
 
 /**
@@ -28,6 +33,7 @@ const CURRENT = 'text-text inline-flex min-h-6 items-center font-bold';
  *
  * - 마지막 항목(지금 페이지)은 링크로 두면 `aria-current="page"`인 링크, 주소가 없으면 글자다. 색이 아니라 굵은 글자와
  *   밑줄 없음으로 다른 항목과 구별된다 (KWCAG 5.4.1).
+ * - 주소가 없는 중간 항목은 링크가 아닌 글자다. 링크와는 색이 아니라 밑줄로도 구별된다.
  * - 사이의 화살표는 장식이다(`aria-hidden`). 목록이라 화면 낭독기가 "목록 3개 항목"으로 단계를 알린다.
  * - 좁은 화면에서는 줄을 바꿔 가로 스크롤을 만들지 않는다 (WCAG 1.4.10).
  *
@@ -41,7 +47,8 @@ export function Breadcrumb({ items, label, className = '' }: BreadcrumbProps) {
       <ol className="m-0 flex list-none flex-wrap items-center gap-x-1 gap-y-1 p-0">
         {items.map((item, index) => {
           const current = index === items.length - 1;
-          const classes = current ? CURRENT : LINK;
+          const linked = item.to !== undefined || item.href !== undefined;
+          const classes = current ? CURRENT : linked ? LINK : PLAIN;
           const ariaCurrent = current ? ('page' as const) : undefined;
           return (
             <li key={`${String(index)}-${item.label}`} className="inline-flex items-center gap-1">

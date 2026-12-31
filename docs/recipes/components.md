@@ -37,7 +37,7 @@
 | Accordion | `Accordion` · `Accordion` | 직접 (제목 + 버튼) |
 | Alert | `Alert`(나타나면 읽힘), `Notice`(처음부터 있는 상자), 관리자 `useNotify`(성공, 화면을 옮긴 뒤의 결과)·`useActionStatus`(버튼 아래 상태 줄) · `announce`, `LiveRegion` | 직접 (알림 영역 하나로 `announce`, `role="alert"`를 새로 두지 않음) |
 | Alert Dialog | `Dialog role="alertdialog"`, 확인 창 `ConfirmDialog`(관리자는 `@isaacwell/kasl/admin`, 공개 화면은 `@isaacwell/kasl/site-ui`), 오류 창 `useShowFailure`(관리자) · `ConfirmDialog`, `Dialog` | 직접 (처음 초점은 [취소], [취소] → 확인 순서, 처리 중에는 닫히지 않음. 공개용은 `busy`와 `error`가 필수. 사용하는 때는 [admin-screen.md](admin-screen.md) "확인과 대화상자", [public-screen.md](public-screen.md) "되돌릴 수 없는 일의 확인") |
-| Breadcrumb | `Breadcrumb` · — | 기본 요소 (`nav` + `ol` + `aria-current`) |
+| Breadcrumb | `Breadcrumb` · — | 기본 요소 (`nav` + `ol` + `aria-current`). 화면이 없는 상위 메뉴는 주소 없이 `label`만 지정하면 링크가 아닌 글자로 표시됩니다 |
 | Button | `Button`(주·보조·위험), `IconButton`, `LinkButton`, 토글 버튼 `ToggleButton` · — | 기본 요소 (누름 상태는 `aria-pressed`, 사용할 수 없을 때는 `aria-disabled`) |
 | Carousel | `Carousel`, (공개 팝업존 `PopupZoneSlot`) · `Carousel`, (`/site`의 `PopupZone`) | 직접 (정지·이전·다음 버튼, KWCAG 6.2.2) |
 | Checkbox | `CheckboxField`, 일부 선택 묶음 `CheckboxGroup` · `useField` | 기본 요소 (일부 선택은 `indeterminate`) |

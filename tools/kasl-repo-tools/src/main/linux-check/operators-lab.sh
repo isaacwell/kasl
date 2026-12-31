@@ -763,6 +763,15 @@ browser="$SSH_LAB -i /root/keys/browser -o CertificateFile=/root/keys/browser-ce
 drive "$OUT/emergency.log" "$browser -tt -b 203.0.113.5 ubuntu@10.88.3.1" '[Pp]assword.*: ' rescue-own-password-1 '\$ ' "echo user-\$(id -un)" 'user-rescue' 'sudo -n true; exit' >/dev/null
 same "비상 접속: 인증서로 접속하면 rescue의 비밀번호를 묻고 rescue의 셸과 영문 안내가 나온다" \
     "$(grep -c 'user-rescue' "$OUT/emergency.log") $(grep -c 'Korean text may look broken' "$OUT/emergency.log")" "1 1"
+# 브라우저의 화면은 OSC 3008을 글자로 표시한다. 셸이 물음마다 보내는 것이 비상 계정과 거기서 연 root 셸에는 없고, 다른 운영자에게는 그대로 있다
+# (su와 sudo가 세션의 시작과 끝에 pam_systemd로 한 번씩 보내는 것은 셸의 설정으로 막을 수 없어 세지 않는다)
+drive "$OUT/emergency-osc.log" "TERM=xterm $browser -tt -b 203.0.113.5 ubuntu@10.88.3.1" '[Pp]assword.*: ' rescue-own-password-1 \
+    'rescue@.*\$ ' 'echo user-$(id -un)' 'user-rescue(\n|.)*\$ ' 'sudo -i' '[Pp]assword.*: ' rescue-own-password-1 \
+    'root@.*# ' 'echo user-$(id -un)' 'user-root(\n|.)*# ' 'exit' '\$ ' exit >/dev/null
+same "비상 접속: rescue와 sudo -i의 root 셸은 물음마다 화면에 OSC 3008을 보내지 않는다" \
+    "$(tr -d '\r' <"$OUT/emergency-osc.log" | grep -caE '^(.*l)?user-(rescue|root)$') $(grep -acE '3008;[^\\]*type=(shell|command)' "$OUT/emergency-osc.log")" "2 0"
+drive "$OUT/kim-osc.log" "TERM=xterm $SSH_LAB -tt -i /root/keys/kim.pub -o LogLevel=ERROR kim@10.88.3.1" '\$ ' exit >/dev/null
+same "비상 접속: 다른 운영자의 셸은 변경하지 않는다" "$(grep -acE '3008;[^\\]*type=shell' "$OUT/kim-osc.log" | sed 's/^[1-9].*/yes/')" "yes"
 drive "$OUT/emergency-wrong.log" "$browser -tt -b 203.0.113.5 ubuntu@10.88.3.1 'echo user-\$(id -un)'" '[Pp]assword.*: ' wrong-password >/dev/null
 same "비상 접속: 비밀번호가 틀리면 셸 없이 끝나고 요청한 명령도 실행되지 않는다" "$([[ $? -ne 0 ]] && echo closed) $(grep -c '^user-' "$OUT/emergency-wrong.log")" "closed 0"
 # 전달: 인증서는 모두 허용하지만 sshd가 거부한다. 접속은 su가 비밀번호를 묻는 동안 열려 있다

@@ -157,7 +157,8 @@ CONF
 systemctl enable --now nftables
 nft -f /etc/nftables.conf
 
-# ② 서버 공개 키 확인: 브라우저 SSH(Lightsail)나 SSM(EC2)으로 한 번 들어와 아래 파일을 본다
+# ② 서버 공개 키 확인: 브라우저 SSH(Lightsail)나 SSM(EC2)으로 한 번 들어와 아래 파일을 본다.
+# 이 파일은 끝까지 실행했다는 표시이기도 하다(server-setup이 본다). 마지막에 만든다. cloud-init status는 재부팅하면 done으로 바뀌어 표시가 되지 못한다
 server_key="$(wg show wg0 public-key)"
 printf 'WireGuard server public key: %s\nWireGuard 서버 공개 키: %s\n' "$server_key" "$server_key" >/root/kasl-wireguard-public-key.txt
 KASL_USER_DATA

@@ -93,6 +93,12 @@ final class ServerSetupChecks {
             step other-port setup --provider lightsail --wg-address 10.88.3.1
             if [ "$before" = "$(files)" ]; then echo same >/lab/out/other-port.same; fi
             rm /lab/wg-port
+            # 시작 스크립트가 중간에 실패한 서버. 끝까지 실행한 표시가 있으면(이전 버전도 남긴다) 예전 이유 파일이 있어도 막지 않는다
+            echo lab-reason >/root/kasl-user-data-error.txt
+            before="$(files)"
+            step unfinished setup --provider lightsail --wg-address 10.88.3.1
+            if [ "$before" = "$(files)" ]; then echo same >/lab/out/unfinished.same; fi
+            echo key >/root/kasl-wireguard-public-key.txt
             export SUDO_USER=ubuntu SUDO_UID="$(id -u ubuntu)"
             step by-ubuntu setup --provider lightsail --wg-address 10.88.3.1
             if [ -s /home/ubuntu/.ssh/authorized_keys ]; then echo kept >/lab/out/by-ubuntu.key; fi
@@ -382,6 +388,12 @@ final class ServerSetupChecks {
             c.say("server-setup: WireGuard가 듣는 포트와 --wg-port가 다르면 무엇도 바꾸기 전에 멈춥니다");
         } else {
             problem("other-port", "WireGuard의 포트가 다른데 멈추지 않았거나 파일을 바꿨습니다");
+        }
+        if (code("unfinished").equals("1") && c.exists(out("unfinished", "same"))
+                && c.contains(log("unfinished"), "lab-reason")) {
+            c.say("server-setup: 시작 스크립트가 중간에 실패한 서버에서는 이유를 표시하고 무엇도 바꾸기 전에 멈춥니다");
+        } else {
+            problem("unfinished", "시작 스크립트가 실패한 서버인데 멈추지 않았거나 파일을 바꿨습니다");
         }
         if (code("by-ubuntu").equals("0") && !c.exists(out("by-ubuntu", "sshd")) && c.exists(out("by-ubuntu", "key"))
                 && c.contains(log("by-ubuntu"), "SSH 접속을 좁히지 않았습니다")) {

@@ -58,7 +58,12 @@ export const MEMBER_USAGE_NOTICE_PATH = '/member/usage-notice';
 export const MEMBER_ME_PATH = '/member/me';
 /** 내 정보에서 열 탭을 싣는 쿼리 이름. 이용·제공 내역 통지 메일의 링크도 쓴다 (`MemberFeature.ME_RECORDS_PAGE`) */
 export const MEMBER_ME_TAB_PARAM = 'tab';
-/** 내 정보의 탭(화면에 보이는 순서). 없거나 모르는 이름이면 첫 탭이 열린다 */
+/**
+ * 내 정보의 탭(화면에 보이는 순서). 없거나 모르는 이름이면 첫 탭이 열린다.
+ *
+ * 회원 탈퇴는 다른 탭에 합치지 않는다: 소비자보호 지침 Ⅱ.14.가가 탈퇴를 개인정보 수정이나 보안 설정처럼 예상하기 어려운 위치에 두는 것을
+ * 탈퇴를 방해하는 예로 든다.
+ */
 export const MEMBER_ME_TABS = ['profile', 'records', 'security', 'withdraw'] as const;
 export type MemberMeTab = (typeof MEMBER_ME_TABS)[number];
 /** 내 정보의 탭 하나를 여는 경로(언어 접두어 제외). 내 정보의 어느 구역으로 보내는 링크는 이것으로 만든다 */

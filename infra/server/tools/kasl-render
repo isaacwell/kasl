@@ -151,6 +151,14 @@ for module in ${values[MODULES]:-}; do
     done <<<"$entries"
 done
 values[MODULE_SECRETS]="${module_secret_lines%$'\n'}"
+# 공개 API의 서버 호출자의 비밀 값: site.conf의 API_CALLERS와 API_CALLERS_ROTATING에 적은 이름의 것만 앱 컨테이너에 넣는다
+api_caller_lines=""
+entries="$(kasl_api_caller_secrets "${values[API_CALLERS]:-}" "${values[API_CALLERS_ROTATING]:-}")" || exit 1
+while IFS= read -r entry; do
+    [[ -n "$entry" ]] || continue
+    api_caller_lines+="$(app_secret_line "${entry%%|*}")"$'\n'
+done <<<"$entries"
+values[API_CALLER_SECRETS]="${api_caller_lines%$'\n'}"
 # 사이트 기능의 비밀 값: site.conf의 SITE_SECRETS에 적은 이름만 앱 컨테이너에 넣는다
 site_secret_lines=""
 entries="$(kasl_site_secrets "${values[SITE_SECRETS]:-}")" || exit 1

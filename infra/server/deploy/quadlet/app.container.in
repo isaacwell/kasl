@@ -118,6 +118,8 @@ Secret=@SITE@.kasl.media.signing-key,type=mount,target=/run/kasl/secrets/kasl.me
 @APP_CACHE_PURGE_SECRET@
 # 선택 모듈의 비밀 값: site.conf의 MODULES에 적은 모듈의 것만 kasl-render가 아래 자리에 넣는다. 없으면 빈 줄이다
 @MODULE_SECRETS@
+# 공개 API의 서버 호출자의 비밀 값: site.conf의 API_CALLERS에 적은 이름마다 한 줄, 교체 중이면 이전 값도 한 줄이다. 없으면 빈 줄이다
+@API_CALLER_SECRETS@
 # 사이트 기능의 비밀 값: site.conf의 SITE_SECRETS에 적은 이름마다 한 줄이다. 없으면 빈 줄이다
 @SITE_SECRET_LINES@
 

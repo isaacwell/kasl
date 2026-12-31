@@ -16,6 +16,7 @@ KASL 사이트에 기능을 추가하는 방법입니다. 목표는 어떤 사�
 | [member-writing.md](member-writing.md) | 회원이 글을 작성하는 화면: 관리자와 같은 본문 편집기, 회원의 본문을 정화해 저장하기, 관리자 화면에서 회원의 글 보기 |
 | [member-mail.md](member-mail.md) | 회원에게 알림 메일 보내기: 회원의 메일 주소와 언어, 알림을 비활성화하는 설정, 처리방침, 가입 직후의 글쓰기 제한 |
 | [external-services.md](external-services.md) | 외부 업체의 API를 호출하는 기능: 외부 주소의 연결 확인, 운영에 꼭 있어야 하는 비밀 값, 업체에 넘기는 개인정보 |
+| [public-api-clients.md](public-api-clients.md) | 다른 서버에서 공개 API 호출하기: 서버 호출자의 별도 횟수 제한과 비밀 값, 조회수 |
 | [checks.md](checks.md) | API 타입 생성(`gen:api`), 검사 순서, 실행해서 확인, E2E |
 | [overrides.md](overrides.md) | KASL의 기본값을 변경하는 법: 덮어쓸 수 있는 백엔드 빈, 프론트의 덮어쓰기 자리와 swizzle, `defineSite`의 항목, 조건 보고 |
 
@@ -112,7 +113,7 @@ frontend/src/features/notice/
 | 오류 응답 | `NotFoundException`, `ConflictException`(동시 수정 409), `InvalidInputException`, 요청 record의 검증 애너테이션 |
 | 권한 | 메뉴를 `AdminMenu.site(…)`로 등록, API마다 `@RequiresPermission(menu, action)`. 관리자 메뉴의 순서는 서버가 정합니다: `.withOrder(n)`의 작은 값이 앞이고, 정하지 않으면(0) 키의 글자 순입니다. 프론트에서 메뉴 항목을 등록한 순서는 사용되지 않습니다 |
 | 첫 HTML(검색엔진·공유 봇이 읽는 HTML), 404 상태 코드, sitemap | `PublicPageProvider` 하나를 구현합니다(아래 "공개 화면의 첫 HTML"). HTML 템플릿과 이스케이프는 코어가 합니다 |
-| 조회수(선택) | 공개 상세를 돌려주는 서비스 메소드에서 `viewCounts.record(Owner.of("notice", id))`, 값은 `viewCounts.get(owner)`. 글 테이블에 조회수 열을 두지 않습니다. 휴지통을 사용하는 글은 영구 삭제할 때 코어가 조회수도 삭제합니다. 샘플: 데모 사이트의 `example-post` |
+| 조회수(선택) | 공개 상세를 돌려주는 서비스 메소드에서 `viewCounts.record(Owner.of("notice", id))`, 값은 `viewCounts.get(owner)`. 글 테이블에 조회수 열을 두지 않습니다. 휴지통을 사용하는 글은 영구 삭제할 때 코어가 조회수도 삭제합니다. 다른 서버를 거친 조회는 글마다 하루 한 번만 집계됩니다([public-api-clients.md](public-api-clients.md#조회수)). 샘플: 데모 사이트의 `example-post` |
 | 태그(선택) | 등록·수정에서 `tags.set(Owner.of("notice", id), 글의 언어, request.tags())`, 공개 쪽은 `tags.publicTags`·`publicName`·`publishedIds`(공개 글의 태그만), 편집 화면은 `TagsField`, 공개 상세는 `TagList`. 영구 삭제 때 코어가 삭제합니다. `post.md` "태그" |
 | RSS(선택) | `RssFeedProvider` 빈 하나(목록 주소 + `/rss.xml`). 공개 글의 요약만 싣습니다. `post.md` "RSS" |
 | 입력한 글의 제어 문자 검사 | `TextInputs.isSingleLine(글)`(한 줄 입력란: 탭과 줄바꿈도 받지 않음), `TextInputs.isMultiline(글)`(여러 줄 입력란: 탭과 줄바꿈만 받음)(`dev.isaacwell.kasl.core`). 방문자나 회원이 작성한 글을 저장하기 전에 확인하고, 거짓이면 `InvalidInputException`을 던집니다 |

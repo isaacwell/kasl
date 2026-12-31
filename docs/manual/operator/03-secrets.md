@@ -26,6 +26,7 @@ title: 비밀 값 넣기와 변경하기
 | `spring.mail.username`, `spring.mail.password` | 앱과 호스트 알림: SES SMTP 자격 증명 | SES에서 다시 만듭니다 |
 | `kasl.security.master-key` | 앱: 마스터 키(32자 이상). 암호화해 두는 값의 키를 모두 여기서 파생합니다 | **잃으면 되돌릴 수 없습니다.** 신고인·요청자 연락처, 기관 요청 서류와 저작권 요청 서류, 보류한 자료의 사본, 비회원 댓글의 이메일과 비밀번호, 관리자 복구 코드, 노출 점검의 허용 값을 모두 열 수 없게 됩니다. 보관소에 사본이 있는지 꼭 확인합니다 |
 | `kasl.security.previous-master-keys.<라벨>` | 앱: 변경하기 전의 마스터 키. 변경한 뒤 앱이 삭제해도 된다고 알릴 때까지 둡니다. `site.conf`의 `PREVIOUS_MASTER_KEYS`에 라벨을 지정한 사이트에만 있습니다 | 아직 다시 암호화하지 않은 값을 열 수 없게 됩니다 |
+| `kasl.security.rate-limit.callers.<이름>.secret` | 앱: 공개 API를 호출하는 다른 서버의 비밀 값(32자 이상). `site.conf`의 `API_CALLERS`에 이름을 지정한 사이트에만 있습니다. 교체하는 동안에는 이전 값(`….previous-secret`)도 있습니다 | 새로 정해 등록하고, 호출하는 서버의 값도 변경합니다 |
 | `kasl.media.signing-key` | 앱: 비공개 파일 임시 주소의 서명 키(32자 이상) | 발급한 임시 주소만 무효가 됩니다 |
 | `kasl.cache-purge.cloudflare.api-token` | 앱: Cloudflare 캐시 퍼지 토큰 | Cloudflare에서 다시 만듭니다 |
 | `backup.restic-password` | 백업: restic 서버용 키 | 운영자용·고객용 키로 복원은 됩니다([백업과 복원](06-backup-restore.md)) |
@@ -172,6 +173,7 @@ Enter password to unlock /Users/<운영자>/vaults/demo.kdbx:
 | `spring.mail.username`, `spring.mail.password` | 앱을 다시 시작합니다. 호스트 알림은 보낼 때마다 새로 읽습니다 |
 | `kasl.security.master-key` | 아래 "마스터 키 변경하기"의 순서로 합니다. 값만 덮어쓰면 앱이 시작하지 않습니다 |
 | `kasl.member.password-pepper` | (회원 모듈) 아래 "회원 비밀번호 페퍼 변경하기"의 순서로 합니다. 값만 덮어쓰면 앱이 시작하지 않습니다 |
+| `kasl.security.rate-limit.callers.<이름>.secret` | 아래 "서버 호출자의 비밀 값 등록하고 교체하기"의 순서로 합니다. 값만 덮어쓰면 호출하는 서버의 값을 변경할 때까지 그 서버의 호출이 적은 한도로 제한됩니다 |
 | `kasl.media.signing-key`, `kasl.cache-purge.cloudflare.api-token`, AI 서비스 업체 키, 사이트 기능의 값(`SITE_SECRETS`) | 앱을 다시 시작합니다 |
 | `backup.*`, `audit.*` | 다음 실행부터 새 값을 사용합니다. 바로 확인하려면 [백업과 복원](06-backup-restore.md)·[감사 로그 내보내기와 보관](07-audit-export.md)의 수동 실행 |
 | `backup.restic-password` | **먼저** restic 저장소에 새 키를 추가한 뒤([백업과 복원의 "백업 저장소 만들기"](06-backup-restore.md#백업-저장소-만들기-사이트를-열-때-한-번) 3번) 등록합니다. 저장소에 없는 키로 변경하면 백업이 실패합니다 |
@@ -209,6 +211,51 @@ Enter password to unlock /Users/<운영자>/vaults/demo.kdbx:
 이름은 소문자, 숫자, 점, 하이픈으로 80자까지, 32개까지 지정할 수 있습니다. 점이 하나 이상 있어야 합니다. `kasl.`, `spring.`, `server.`, `management.`, `logging.`, `springdoc.`, `db.`, `backup.`, `audit.`, `tunnel.`로 시작하는 이름은 거부합니다. 앱의 다른 설정을 덮거나, 앱이 침해돼도 닿지 않아야 하는 백업·감사 버킷·DB 관리 계정의 값이 앱에 연결되지 않게 하려는 것입니다. 이름이 올바르지 않으면 `ops check site-conf`와 서버의 `kasl-render`, `kasl-secret`이 중단하고 몇 번째 이름인지 알립니다.
 
 더 사용하지 않으면 `SITE_SECRETS`에서 이름을 삭제하고 4번과 앱 다시 시작을 한 뒤 서버에서 `kasl-secret rm <사이트> <이름>`으로 삭제합니다. 이름이 `SITE_SECRETS`에 있는 동안에는 삭제하지 않습니다.
+
+## 서버 호출자의 비밀 값 등록하고 교체하기
+
+다른 사이트의 서버가 이 사이트의 공개 API를 자주 호출하면 사이트 개발자가 그 서버를 호출자로 등록합니다. 앱과 호출하는 서버가 같은 비밀 값을 갖습니다. 아래 순서는 실제 서버에서 아직 확인하지 않았습니다.
+
+### 처음 등록하기
+
+1. 사이트 프로젝트 `deploy/site.conf`의 `API_CALLERS`에 이름을 추가합니다(여러 개면 공백으로 나눕니다). 이름은 개발자가 `application.yaml`에 작성한 호출자의 이름과 같습니다. `./kasl ops check site-conf`로 확인하고 커밋합니다.
+2. 보관소의 `<사이트>/<서버 별칭>` 그룹에 `kasl.security.rate-limit.callers.<이름>.secret` 항목을 만들고 새 무작위 값(64자)을 입력합니다. 공백은 사용할 수 없습니다.
+3. 값을 서버에 등록합니다.
+
+   ```
+   ./kasl ops push secrets <별칭> --only kasl.security.rate-limit.callers.<이름>.secret
+   ```
+
+4. `deploy/` 폴더를 서버에 다시 업로드하고 사이트 설치를 다시 실행한 뒤, 호출자 설정이 포함된 버전을 배포합니다. 이미 배포한 앱이면 다시 시작합니다.
+
+   ```
+   kasl-install-site <사이트> --deploy-dir <업로드한 deploy 폴더의 전체 경로>
+   kasl-svc restart <사이트> <사이트>-app.service
+   ```
+
+5. 호출하는 서버의 관리자에게 값을 안전한 방법으로 전달합니다. 이메일이나 메신저에 그대로 적지 않습니다.
+
+### 교체하기
+
+1. 보관소에서 지금 항목을 복사해 같은 그룹에 `kasl.security.rate-limit.callers.<이름>.previous-secret` 항목을 만들고, 원래 항목의 값을 새 무작위 값으로 변경합니다.
+2. `deploy/site.conf`의 `API_CALLERS_ROTATING`에 이름을 추가하고 커밋합니다.
+3. 두 값을 등록하고(`--only`를 두 번 지정합니다), 위 4번처럼 사이트 설치와 앱 다시 시작을 합니다. 앱이 두 값을 모두 허용합니다.
+4. 호출하는 서버의 값을 새 값으로 변경합니다.
+5. 1시간이 지난 뒤 앱 로그에 `호출하는 서버가 아직 이전 비밀 값을 사용합니다`가 새로 남지 않는지 확인합니다. 이전 값을 사용하는 요청이 있으면 1시간에 한 번 남습니다.
+
+   ```
+   kasl-svc logs <사이트> <사이트>-app.service --since -2h
+   ```
+
+6. `API_CALLERS_ROTATING`에서 이름을 삭제하고 사이트 설치와 앱 다시 시작을 한 뒤, 서버와 보관소에서 이전 값을 삭제합니다.
+
+   ```
+   kasl-secret rm <사이트> kasl.security.rate-limit.callers.<이름>.previous-secret
+   ```
+
+값이 유출됐으면 이전 값을 함께 두지 않습니다. 새 값만 등록하고 앱을 다시 시작한 뒤 호출하는 서버의 값을 변경합니다.
+
+Cloudflare의 로그 설정이나 규칙에 `X-Kasl-Api-Key` 헤더를 추가하지 않습니다. 비밀 값이 Cloudflare의 로그에 남습니다. 서버의 접속 로그에는 이 헤더가 남지 않습니다.
 
 ## 마스터 키 변경하기
 

@@ -421,11 +421,49 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      *            검색 요청(검색어 {@code q}가 있는 공개 API)에서 IP 하나가 창 안에 부를 수 있는 횟수
      * @param searchWindow
      *            검색 한도의 창
+     * @param callers
+     *            따로 세는 서버 호출자({@code kasl.security.rate-limit.callers.<이름>}). 방문자 여러 명을 대신해 공개 API를 부르는 서버를 IP가 아니라
+     *            이름으로 센다. 이름은 소문자와 숫자 30자 이하다. 비워 두면 모든 호출을 IP로 센다
      */
     public record RateLimit(@DefaultValue("true") boolean enabled, @DefaultValue("300") @Min(1) int publicApiLimit,
             @DefaultValue("1m") @NotNull @DurationMin(seconds = 1) @DurationMax(days = 1) Duration publicApiWindow,
             @DefaultValue("30") @Min(1) int searchLimit,
-            @DefaultValue("1m") @NotNull @DurationMin(seconds = 1) @DurationMax(days = 1) Duration searchWindow) {
+            @DefaultValue("1m") @NotNull @DurationMin(seconds = 1) @DurationMax(days = 1) Duration searchWindow,
+            @DefaultValue Map<String, ApiCaller> callers) {
+    }
+
+    /**
+     * 공개 API를 부르는 서버 호출자 하나. 호출자는 요청 헤더 {@code X-Kasl-Api-Key}에 비밀 값을 담는다. 달라지는 것은 횟수 제한뿐이고 접근 권한은 늘지 않는다.
+     *
+     * <p>
+     * 값의 검사는 Bean Validation이 아니라 {@code ApiCallers}가 한다: Bean Validation의 실패 메시지는 입력값을 담으므로 비밀 값이 로그에 남을 수 있다.
+     *
+     * @param secret
+     *            비밀 값. 비밀 값 보관소에서 온다. 32자 이상이고 공백 없는 영문·숫자·기호여야 한다. 운영 환경에서는 꼭 있어야 하고, 개발 환경에서 없으면 그 호출자는 IP로 센다
+     * @param previousSecret
+     *            교체하는 동안 함께 받는 이전 비밀 값
+     * @param limit
+     *            창 안에 부를 수 있는 횟수(필수, 1~6000). 검색 요청도 여기에 함께 센다
+     * @param window
+     *            한도의 창(1분~하루)
+     * @param searchLimit
+     *            검색 요청의 한도(1~6000). 비우면 방문자의 {@code search-limit}과 같다
+     * @param searchWindow
+     *            검색 한도의 창(1분~하루)
+     */
+    public record ApiCaller(@Nullable String secret, @Nullable String previousSecret, @Nullable Integer limit,
+            @DefaultValue("1m") Duration window, @Nullable Integer searchLimit,
+            @DefaultValue("1m") Duration searchWindow) {
+
+        /**
+         * 비밀 값이 로그에 찍히지 않게 가린다.
+         */
+        @Override
+        public String toString() {
+            return "ApiCaller[secret=" + (secret == null ? "없음" : "****") + ", previousSecret="
+                    + (previousSecret == null ? "없음" : "****") + ", limit=" + limit + ", window=" + window
+                    + ", searchLimit=" + searchLimit + ", searchWindow=" + searchWindow + "]";
+        }
     }
 
     /**

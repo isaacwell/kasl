@@ -17,7 +17,9 @@ import dev.isaacwell.kasl.security.PublicEndpointRegistry;
 import dev.isaacwell.kasl.security.PublicWrite;
 import dev.isaacwell.kasl.security.RateLimitPolicy;
 import dev.isaacwell.kasl.security.RateLimiter;
+import dev.isaacwell.kasl.security.RequiredSecret;
 import dev.isaacwell.kasl.security.RequiredSecretProvider;
+import dev.isaacwell.kasl.security.internal.ApiCallers;
 import dev.isaacwell.kasl.security.internal.ApiPathRuleFilter;
 import dev.isaacwell.kasl.security.internal.ContentSecurityPolicy;
 import dev.isaacwell.kasl.security.internal.CsrfTokenController;
@@ -340,6 +342,31 @@ public class KaslSecurityAutoConfiguration {
         }
 
         /**
+         * 따로 세는 서버 호출자. 비밀 값이 짧거나 겹치거나 한도가 없으면 여기서 시작을 막는다.
+         */
+        @Bean
+        ApiCallers apiCallers(KaslProperties properties, Clock clock) {
+            KaslProperties.RateLimit rateLimit = properties.security()
+                    .rateLimit();
+            return new ApiCallers(rateLimit.callers(), rateLimit.searchLimit(), clock);
+        }
+
+        /**
+         * 등록한 서버 호출자의 비밀 값은 운영 환경에서 꼭 있어야 한다: 없으면 그 서버의 호출이 조용히 IP 하나의 한도로 세어진다.
+         */
+        @Bean
+        RequiredSecretProvider apiCallerRequiredSecrets(KaslProperties properties) {
+            return () -> properties.security()
+                    .rateLimit()
+                    .callers()
+                    .keySet()
+                    .stream()
+                    .map(name -> new RequiredSecret(ApiCallers.PROPERTY + "." + name + ".secret",
+                            "공개 API를 호출하는 서버(" + name + ")의 비밀 값"))
+                    .toList();
+        }
+
+        /**
          * 코어의 필터 체인. 규칙은 {@link ApiPathRuleFilter}를 본다.
          */
         @Bean
@@ -348,7 +375,8 @@ public class KaslSecurityAutoConfiguration {
                 ObjectProvider<KaslHttpSecurityCustomizer> customizers, SessionCsrfTokenRepository csrfTokenRepository,
                 SecurityHeaderWriter headerWriter, ProblemSecurityHandlers handlers, ProblemResponseWriter problems,
                 RateLimiter rateLimiter, ClientIpResolver clientIpResolver,
-                EncodedPathRejections encodedPathRejections, PublicWriteEndpoints publicWrites) throws Exception {
+                EncodedPathRejections encodedPathRejections, PublicWriteEndpoints publicWrites,
+                ApiCallers apiCallers) throws Exception {
             MemberApiAccess member = memberApiAccess.getIfAvailable();
             PathPatternRequestMatcher.Builder paths = PathPatternRequestMatcher.withDefaults();
             RequestMatcher publicEndpoint = request -> registry.find(request)
@@ -399,7 +427,7 @@ public class KaslSecurityAutoConfiguration {
             if (rateLimit.enabled()) {
                 http.addFilterAfter(new RateLimitFilter(registry, rateLimiter, clientIpResolver,
                         RateLimitPolicy.of("public-api", rateLimit.publicApiLimit(), rateLimit.publicApiWindow()),
-                        searchPolicy(rateLimit), problems),
+                        searchPolicy(rateLimit), apiCallers, problems),
                         ApiPathRuleFilter.class);
             } else if (properties.environment() == KaslEnvironment.PRODUCTION) {
                 throw new IllegalStateException("운영 환경에서는 kasl.security.rate-limit.enabled를 비활성화할 수 없습니다");

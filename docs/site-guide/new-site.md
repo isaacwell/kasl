@@ -241,6 +241,6 @@ kasl:
 
 ## 기능 만들기
 
-일상의 개발 순서, Claude Code 스킬, 지켜야 할 규칙은 [develop.md](develop.md)에 있습니다. 기능은 [레시피](../recipes/README.md)와 샘플(데모 사이트 `examples/demo-site/`)을 따라 만듭니다. 사이트 프로젝트에서는 `./kasl new feature <기능> --type post|ordered|page`가 샘플을 복사해 이름을 변경하고, `./kasl extract samples`가 샘플 전체를 저장소 안의 `build/kasl-samples/`에 꺼냅니다. Claude Code에서는 사이트의 `new-feature` 스킬이 순서를 안내합니다. 기능을 추가한 뒤의 순서: `./kasl build`(백엔드 API를 변경했으면 알림에 표시된 `site-api.ts`를 함께 커밋합니다) → 위 "개발 PC에서 띄우기"로 실행해 공개 주소의 첫 HTML과 관리자 메뉴를 확인합니다. 프론트의 라우트와 백엔드의 `PublicPageProvider`가 어긋나면 앱이 시작하지 않는데, 이것은 백엔드 테스트로는 드러나지 않습니다(프론트의 `kaslSuites({ sitePatterns })`가 같은 대조를 합니다).
+일상의 개발 순서, Claude Code 스킬, 지켜야 할 규칙은 [develop.md](develop.md)에 있습니다. 기능은 [레시피](../recipes/README.md)와 샘플(데모 사이트 `examples/demo-site/`)을 따라 만듭니다. 사이트 프로젝트에서는 `./kasl new feature <기능> --type post|ordered|page`가 샘플을 복사해 이름을 변경하고, `./kasl extract samples`가 샘플 전체를 저장소 안의 `build/kasl-samples/`에 꺼냅니다. Claude Code에서는 사이트의 `new-feature` 스킬이 순서를 안내합니다. 기능을 추가한 뒤의 순서: `./kasl build`(백엔드 API를 변경했으면 알림에 표시된 `site-api.ts`를 함께 커밋합니다) → 위 "개발 PC에서 띄우기"로 실행해 공개 주소의 첫 HTML과 관리자 메뉴를 확인합니다. 프론트의 라우트와 백엔드의 `PublicPageProvider`가 어긋나면 앱이 시작하지 않습니다. `./kasl build`의 KASL 기본 테스트(`kaslSuites()`)가 같은 대조를 해 먼저 알립니다.
 
 사이트를 열기 전에는 [opening-checklist.md](opening-checklist.md)를 참고합니다.

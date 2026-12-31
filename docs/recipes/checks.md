@@ -18,6 +18,7 @@
 - 응답 record의 `@Nullable`이 아닌 항목은 타입에서 꼭 있는 값이고, `@Nullable` 항목은 `값 | null`입니다(생략되지 않습니다). 요청(이름이 `Request`로 끝나는 타입)의 `@Nullable` 항목은 보내지 않아도 됩니다.
 - 화면에 HTML로 표시할 본문은 백엔드에서 `RenderedHtml`로 냅니다. 화면의 타입도 `string`이 아니라 `RenderedHtml`이 되어 `Prose`와 `BodyHtml`에 넣을 수 있습니다([README.md](README.md#html은-renderedhtml로만-내보냅니다)). 편집기에 넣는 저장본은 `string`입니다.
 - 값의 목록이 정해진 응답 항목은 백엔드에서 `String`이 아니라 enum으로 냅니다. 그래야 화면의 타입이 값마다 구분됩니다.
+- 파일 끝의 `publicPages`는 타입이 아니라 백엔드의 `PublicPageProvider`가 담당하는 공개 주소의 목록입니다. KASL 기본 테스트가 프론트의 라우트와 비교합니다([public-screen.md](public-screen.md)).
 - 타입을 만드는 것은 `@isaacwell/kasl-config`의 `kasl-gen-api`(사이트 `package.json`의 `gen:api` 스크립트)입니다. 사이트에 스크립트 파일은 없습니다.
 - 예시: `examples/demo-site/frontend/src/features/example-post/types.ts`.
 
@@ -48,7 +49,7 @@
 프론트만 다시 확인할 때 사용합니다(`npm run check` 뒤 `npm run build`).
 
 - 타입 검사, 린트(ESLint, Prettier, stylelint)
-- 단위 테스트와 KASL 기본 테스트(`test/kasl.test.ts`의 `kaslSuites()`: 사이트를 한 번 빌드해 빌드 결과와 공개 앱, `server` 라우트와 `sitePatterns`의 대조를 확인합니다)
+- 단위 테스트와 KASL 기본 테스트(`test/kasl.test.ts`의 `kaslSuites()`: 사이트를 한 번 빌드해 빌드 결과와 공개 앱, `server` 라우트와 백엔드가 담당하는 공개 주소의 대조를 확인합니다)
 - 이어서 프리렌더(고정 페이지가 Node에서 그려지는지), 토큰 대비, 공개 번들에 관리자 코드와 관리자 주소, 관리자 문구가 없는지, 서버가 읽는 `dist/kasl-manifest.json`
 
 ### 검사할 때 지킬 것

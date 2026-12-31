@@ -155,7 +155,6 @@ class OverlayDemoTest {
             assertThat(Files.readString(site.resolve("backend/src/main/resources/application.yaml")))
                     .contains("\n  board:\n    boards:\n      - slug: notice\n", "\n      - slug: press\n",
                             "\n      - slug: library\n");
-            assertThat(Files.readString(site.resolve("frontend/test/kasl.test.ts"))).contains("'/example-posts/:id',");
             assertThat(Files.readString(site.resolve("frontend/src/i18n.ts"))).contains(
                     "const en: Dictionary<typeof ko>",
                     "'site.home.title':", "'site.contact.title':",

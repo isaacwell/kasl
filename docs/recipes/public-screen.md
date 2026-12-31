@@ -66,9 +66,12 @@ page: lazyPage(async () => (await import('./NoticeWritePage.tsx')).NoticeWritePa
 | 초기 데이터의 주소 | 아래 "초기 데이터의 주소 규칙" |
 | 없는 글 | 서버는 서비스의 `NotFoundException`으로 404 상태 코드를 내고, 화면은 API의 404를 404 화면으로 그립니다 |
 
-사이트의 백엔드 테스트에는 프론트 빌드 산출물이 들어가지 않습니다(코어의 최소 HTML 템플릿으로 첫 HTML을 확인합니다). 그래서 **주소가 어긋난 것은 `./kasl build`의 백엔드 테스트로는 드러나지 않고**, 실행 jar를 실행할 때 드러납니다. 기능을 넘기기 전에 한 번 실행해 봅니다(`checks.md` "띄워서 확인").
+주소가 어긋난 것은 `./kasl build`가 알립니다. 사이트의 백엔드 테스트에는 프론트 빌드 산출물이 들어가지 않아 백엔드 테스트로는 드러나지 않지만, 이어서 실행하는 프론트의 KASL 기본 테스트(`frontend/test/kasl.test.ts`의 `kaslSuites()`)가 앱이 시작할 때와 같은 규칙으로 비교합니다.
 
-프론트 쪽에는 같은 대조를 하는 테스트가 있습니다: `frontend/test/kasl.test.ts`의 `kaslSuites({ sitePatterns })`(`@isaacwell/kasl/testing`)에 사이트 기능의 `…PublicPages`가 담당하는 패턴을 **손으로** 적어 두면, KASL 기본 테스트가 사이트를 한 번 빌드해 빌드 결과의 `server` 라우트와 비교합니다. 코어(처리방침)와 사용하는 선택 모듈의 패턴은 KASL이 추가합니다. `render: 'server'` 라우트를 추가하면 `sitePatterns`에도 그 패턴을 추가합니다(추가하지 않으면 `npm run check`가 실패합니다). 예시: 데모의 `test/kasl.test.ts`.
+- 백엔드 테스트가 `PublicPageProvider`의 주소 패턴을 API 명세에 기록하고, `./kasl build`가 그것을 `src/generated/site-api.ts`의 `publicPages`에 적습니다. 직접 작성하는 목록은 없습니다. 변경된 `site-api.ts`는 함께 커밋합니다.
+- 회원만 열람하는 화면도 같습니다. `MemberOnlyPages.of(…)`에 지정한 주소와 프론트 라우트의 `path`는 `:id`의 이름까지 같은 글자여야 합니다.
+- 백엔드의 주소만 변경하고 프론트 검사만 실행하면 변경하기 전의 목록과 비교합니다. `./kasl build`로 둘을 함께 확인합니다.
+- 첫 HTML의 내용은 이 비교로 확인되지 않습니다. 기능을 넘기기 전에 한 번 실행해 봅니다(`checks.md` "띄워서 확인").
 
 ## 초기 데이터의 주소 규칙
 

@@ -10820,6 +10820,16 @@ export interface components {
             /** Format: date-time */
             verifiedAt: string;
         };
+        MemberImageSlot: {
+            aspect: null | string;
+            /** Format: int32 */
+            displayWidth: number;
+            /** Format: int32 */
+            maxHeight: number | null;
+            name: string;
+            /** Format: int32 */
+            storeWidth: number;
+        };
         MemberImageSource: {
             /** Format: date-time */
             expiresAt: string;
@@ -11322,6 +11332,7 @@ export interface components {
         };
         MemberUploadUsage: {
             enabled: boolean;
+            imageSlots: components["schemas"]["MemberImageSlot"][];
             /** Format: int64 */
             maxFileBytes: number;
             /** Format: int64 */
@@ -28037,3 +28048,20 @@ export interface operations {
         };
     };
 }
+
+/** 백엔드의 `PublicPageProvider`가 맡는 공개 주소. 기본 테스트(`kaslSuites`)가 프론트의 라우트와 비교한다 */
+export const publicPages = [
+  { patterns: ["/"], routeRequired: true },
+  { patterns: ["/boards/:slug","/boards/:slug/:id"], routeRequired: true },
+  { patterns: ["/contact"], routeRequired: true },
+  { patterns: ["/copyright"], routeRequired: false },
+  { patterns: ["/example-ordered"], routeRequired: true },
+  { patterns: ["/example-page"], routeRequired: true },
+  { patterns: ["/example-posts","/example-posts/:id","/example-posts/tags","/example-posts/tags/:tag"], routeRequired: true },
+  { patterns: ["/member-posts","/member-posts/new","/member-posts/:id","/member-posts/:id/edit"], routeRequired: true },
+  { patterns: ["/member/social/callback/:provider"], routeRequired: false },
+  { patterns: ["/privacy","/privacy/:version","/privacy/:version/comparison"], routeRequired: false },
+  { patterns: ["/privacy/children"], routeRequired: false },
+  { patterns: ["/seminar"], routeRequired: true },
+  { patterns: ["/terms","/terms/:version","/terms/:version/comparison"], routeRequired: false },
+] as const;

@@ -69,6 +69,41 @@ describe('Table', () => {
       ).toContain('text-end');
     });
 
+    it('nowrap을 지정한 열의 칸은 모든 폭에서 줄을 바꾸지 않고, 그 표의 나머지 열은 낱말 단위로 줄을 바꾼다', () => {
+      render(
+        <Table
+          caption="Meetings"
+          rows={rows}
+          getRowKey={(row) => row.name}
+          columns={[
+            {
+              key: 'name',
+              header: 'Meeting',
+              cell: (row) => row.name,
+              rowHeader: true,
+              nowrap: true,
+            },
+            { key: 'seats', header: 'Seats', cell: (row) => row.seats },
+          ]}
+        />,
+      );
+
+      const row = within(screen.getAllByRole('row')[1]!);
+      expect(row.getByRole('rowheader').className.split(' ')).toContain('whitespace-nowrap');
+      const cell = row.getByRole('cell').className.split(' ');
+      expect(cell).not.toContain('whitespace-nowrap');
+      expect(cell).toContain('wrap-break-word');
+    });
+
+    it('nowrap을 지정하지 않은 표의 칸에는 줄바꿈 클래스가 없다', () => {
+      renderTable();
+
+      const row = within(screen.getAllByRole('row')[1]!);
+      for (const cell of [row.getByRole('rowheader'), row.getByRole('cell')]) {
+        expect(cell.className).not.toMatch(/whitespace-nowrap|wrap-break-word/);
+      }
+    });
+
     it('행 hover 규칙(kasl-table-hover)은 표에 붙는다', () => {
       renderTable();
 

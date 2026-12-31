@@ -60,7 +60,7 @@
 | (수 입력란, APG 패턴 아님) | `NumberField` · `useNumberInput` | 기본 요소 (`input type="text"`. 숫자만 받고 천 단위 쉼표를 추가합니다. 아래 "수 입력란") |
 | (날짜 입력란, APG 패턴 아님) | `DateField` · `useDateInput` | 기본 요소 (`input type="date"`. 일부만 입력한 입력란을 빈칸과 구분해 알립니다. 아래 "날짜 입력란") |
 | Switch | `SwitchField` · — | 기본 요소 (체크박스 + `role="switch"`) |
-| Table | `Table`(공개용), `DataTable`(관리자) · — | 기본 요소 (`table`, `caption`, `th scope`. 좁은 화면에서는 표 상자 안에서만 가로 스크롤하고, 넘칠 때만 상자가 초점과 이름을 받습니다. 지금 행은 `aria-current`) |
+| Table | `Table`(공개용), `DataTable`(관리자) · — | 기본 요소 (`table`, `caption`, `th scope`. 좁은 화면에서는 표 상자 안에서만 가로 스크롤하고, 넘칠 때만 상자가 초점과 이름을 받습니다. 날짜·이름·금액처럼 짧은 값의 열은 `nowrap: true`로 줄바꿈하지 않습니다. 지금 행은 `aria-current`) |
 | Tabs | `Tabs` · `Tabs` | 직접 (roving tabindex) |
 | Toolbar | `Toolbar`, `ToolbarRadioGroup` · `Toolbar`, `ToolbarRadioGroup` (에디터 도구 모음은 에디터 전용, 아이콘 버튼 + 툴팁) | 직접 (roving tabindex. 여러 줄로 표시되면 위·아래 화살표로 줄 이동) |
 | Tooltip | `Tooltip` · `Tooltip` | 직접 (WCAG 1.4.13, 아래 "툴팁". 에디터 도구 모음은 `passEscape`: 도구에 초점이 있으면 Esc가 툴팁을 닫으며 편집 영역으로 돌아가고, 포인터로만 뜬 툴팁은 Esc가 툴팁만 닫습니다. `disabled`인 동안은 표시하지 않습니다(콤보박스 목록이 열린 동안) |

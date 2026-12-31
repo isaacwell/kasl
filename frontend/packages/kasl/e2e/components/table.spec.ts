@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type Locator, expect, test } from '@playwright/test';
 import {
   TOKEN_SETS,
   focusPatternStart,
@@ -74,6 +74,36 @@ for (const tokens of TOKEN_SETS) {
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('ArrowRight');
       await expect.poll(() => box.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+    });
+
+    test('좁은 화면(360px): nowrap을 지정한 열은 한 줄이고, 나머지 열도 한 글자씩 나뉘지 않는다', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 360, height: 800 });
+      await openCatalogue(page, tokens);
+      const row = pattern(page, 'table').getByRole('row', { name: /새해 계획 세우기/ });
+      /** 칸의 글이 그려진 줄 수와 가장 넓은 줄의 폭(px) */
+      const lines = (cell: Locator) =>
+        cell.evaluate((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const boxes = [...range.getClientRects()];
+          return {
+            count: new Set(boxes.map((box) => Math.round(box.top))).size,
+            width: Math.max(...boxes.map((box) => box.width)),
+            fontSize: Number.parseFloat(getComputedStyle(element).fontSize),
+          };
+        });
+
+      for (const cell of [
+        row.getByRole('rowheader', { name: '1월 10일' }),
+        row.getByRole('cell', { name: '김하늘' }),
+        row.getByRole('cell', { name: '무료' }),
+      ]) {
+        expect((await lines(cell)).count).toBe(1);
+      }
+      const title = await lines(row.getByRole('cell', { name: '새해 계획 세우기' }));
+      expect(title.width).toBeGreaterThan(title.fontSize * 1.5);
     });
   });
 }

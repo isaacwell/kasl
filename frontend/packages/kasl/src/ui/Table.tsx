@@ -11,6 +11,11 @@ export interface TableColumn<Row> {
   rowHeader?: boolean;
   /** 이 열의 정렬(열 제목과 본문 칸 모두). 숫자 열은 `end`(끝 맞춤), 짧은 상태·체크 표시는 `center`. 기본 `start` */
   align?: 'start' | 'center' | 'end';
+  /**
+   * 이 열의 칸을 줄바꿈하지 않는다. 날짜·이름·금액처럼 짧은 값의 열에 지정하고, 긴 글의 열에는 지정하지 않는다. 좁은 화면에서도 표라서
+   * 모든 폭에 적용한다: 넘치면 표 상자 안에서 가로로 스크롤한다
+   */
+  nowrap?: boolean;
 }
 
 export interface TableProps<Row> {
@@ -36,6 +41,12 @@ const CAPTION = 'text-text px-4 pt-3 pb-2 text-start font-bold';
 const HEAD_CELL =
   'bg-surface-raised text-text-muted border-line border-b px-4 py-2.5 text-sm font-semibold whitespace-nowrap';
 const CELL = 'text-text border-line border-b px-4 py-2.5 align-middle';
+/*
+ * 공개 화면의 `overflow-wrap: anywhere`는 열의 최소 폭을 한 글자까지 줄인다. 어떤 열을 줄바꿈하지 않으면 그 폭을 나머지 열이 내어 주어
+ * 한 글자씩 나뉘므로, 그 표의 나머지 열은 가장 긴 낱말보다 좁아지지 않게 한다(`break-word`는 최소 폭을 줄이지 않는다).
+ */
+const NOWRAP = 'whitespace-nowrap';
+const KEEP_WORDS = 'wrap-break-word';
 const ALIGN = { start: 'text-start', center: 'text-center', end: 'text-end' } as const;
 
 /** 상자가 가로로 넘치는지. 넘칠 때만 키보드로 스크롤할 수 있게 초점을 받는다 */
@@ -77,6 +88,11 @@ export function Table<Row>({ caption, columns, rows, getRowKey, className = '' }
   const boxRef = useRef<HTMLDivElement>(null);
   const overflowing = useOverflowing(boxRef);
   const align = (column: TableColumn<Row>) => ALIGN[column.align ?? 'start'];
+  const someNowrap = columns.some((column) => column.nowrap === true);
+  const cellClass = (column: TableColumn<Row>) => {
+    const wrap = column.nowrap === true ? ` ${NOWRAP}` : someNowrap ? ` ${KEEP_WORDS}` : '';
+    return `${CELL} ${align(column)}${wrap}`;
+  };
   return (
     <div
       ref={boxRef}
@@ -105,11 +121,11 @@ export function Table<Row>({ caption, columns, rows, getRowKey, className = '' }
             <tr key={getRowKey(row, index)}>
               {columns.map((column) =>
                 column.rowHeader === true ? (
-                  <th key={column.key} scope="row" className={`${CELL} ${align(column)} font-bold`}>
+                  <th key={column.key} scope="row" className={`${cellClass(column)} font-bold`}>
                     {column.cell(row)}
                   </th>
                 ) : (
-                  <td key={column.key} className={`${CELL} ${align(column)}`}>
+                  <td key={column.key} className={cellClass(column)}>
                     {column.cell(row)}
                   </td>
                 ),

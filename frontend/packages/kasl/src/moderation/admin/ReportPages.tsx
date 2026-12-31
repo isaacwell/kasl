@@ -698,7 +698,11 @@ function ReportDetail({
                   ) : (
                     <span>
                       <TextLink href={report.location} newWindow data-kasl-report-location="">
-                        {t('kasl.reports.location.open')}
+                        {otherSiteHost(report.location) === null
+                          ? t('kasl.reports.location.open')
+                          : t('kasl.reports.location.openOther', {
+                              host: otherSiteHost(report.location) ?? '',
+                            })}
                       </TextLink>
                     </span>
                   ))}
@@ -1996,4 +2000,10 @@ function HandleDialog({
       />
     </>
   );
+}
+
+/** 다른 사이트의 주소면 그 호스트. 이 사이트의 주소이거나 읽을 수 없으면 `null` */
+function otherSiteHost(address: string): string | null {
+  const host = URL.parse(address)?.host ?? null;
+  return host === null || host === window.location.host ? null : host;
 }

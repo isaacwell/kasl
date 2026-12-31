@@ -336,6 +336,7 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
   'kasl.reports.location.hidden':
     'This post was removed or hidden, so it cannot be opened on the public site.',
   'kasl.reports.location.open': 'Open on the public site',
+  'kasl.reports.location.openOther': 'Open on the public site ({host})',
   'kasl.reports.section.preview': 'Content of the reported post',
   'kasl.reports.preview.about':
     'The text is shown as plain text to help you decide. Images and attachments are not opened; only their names are shown, and they open in a new window when selected.',

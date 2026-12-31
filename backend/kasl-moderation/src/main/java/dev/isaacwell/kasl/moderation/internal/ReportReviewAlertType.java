@@ -23,6 +23,9 @@ public enum ReportReviewAlertType implements ReviewAlertType {
      */
     ALERT_RECIPIENT_UNSET("report-alert-recipient-unset"),
 
+    /** 기능이 준 게시 위치의 전체 주소가 허용한 호스트의 주소가 아니라 위치 없이 접수한 신고가 있다. */
+    LOCATION_REJECTED("report-location-rejected"),
+
     /** 임시조치 기간이 끝났는데 삭제하거나 풀지 않았다. */
     MEASURE_EXPIRED("report-measure-expired"),
 

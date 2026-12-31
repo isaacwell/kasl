@@ -326,6 +326,7 @@ export const koReportsAdmin = {
   'kasl.reports.field.location': '글 주소(유통 위치)',
   'kasl.reports.location.hidden': '삭제했거나 숨김 처리된 글이라 공개 화면에서는 볼 수 없습니다.',
   'kasl.reports.location.open': '공개 화면에서 보기',
+  'kasl.reports.location.openOther': '공개 화면에서 보기({host})',
   'kasl.reports.section.preview': '신고된 글의 내용',
   'kasl.reports.preview.about':
     '판단에 사용하도록 본문을 글자로만 표시합니다. 이미지와 첨부는 열지 않고 이름만 표시되며, 누르면 새 창에서 열립니다.',

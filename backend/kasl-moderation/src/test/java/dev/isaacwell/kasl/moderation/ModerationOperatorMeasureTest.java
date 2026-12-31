@@ -114,7 +114,7 @@ class ModerationOperatorMeasureTest extends MeasureTestSupport {
             assertThat(created.get("status")
                     .asString()).isEqualTo("BLOCKED");
             MailMessage mail = sentTo(AUTHOR).getFirst();
-            assertThat(mail.text()).contains("사이트 운영자가 판단해", "조치 사유", "권리 침해", "2026년 4월 13일")
+            assertThat(mail.text()).contains("사이트 운영자가 판단해", "조치 사유", "권리 침해", "2026. 4. 13.")
                     .doesNotContain("신고", NOTE);
             assertThat(lookup.measures(posts.type(), post)).singleElement()
                     .satisfies(measure -> assertThat(measure.ground()).isEqualTo(MeasureGround.OPERATOR));

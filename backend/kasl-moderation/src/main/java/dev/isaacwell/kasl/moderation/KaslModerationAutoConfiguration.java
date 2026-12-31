@@ -1,5 +1,8 @@
 package dev.isaacwell.kasl.moderation;
 
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import dev.isaacwell.kasl.autoconfigure.KaslEnvironment;
+import dev.isaacwell.kasl.moderation.internal.ReportLocations;
 import dev.isaacwell.kasl.core.ModuleApi;
 import dev.isaacwell.kasl.moderation.internal.CopyrightSettings;
 import org.slf4j.Logger;
@@ -138,6 +141,7 @@ import java.util.Map;
         KaslRateLimitAutoConfiguration.class}, before = {KaslSecurityAutoConfiguration.class,
                 KaslSchedulingAutoConfiguration.class})
 @ConditionalOnBean({ServerKeys.class, MailOutbox.class, AuditLog.class})
+@EnableConfigurationProperties(ReportProperties.class)
 @ModuleApi
 public class KaslModerationAutoConfiguration {
 
@@ -252,10 +256,14 @@ public class KaslModerationAutoConfiguration {
             Clock clock, KaslProperties kaslProperties, ObjectProvider<SiteLegalProfiles> legal, TypeNames typeNames,
             ObjectProvider<Settings> settings, ObjectProvider<RetentionChoices> retention,
             ObjectProvider<ReportAutoBlockAlerts> autoBlockAlerts,
-            ObjectProvider<ReportDeadlineAlerts> deadlineAlerts) {
+            ObjectProvider<ReportDeadlineAlerts> deadlineAlerts, ReportProperties properties,
+            ObjectProvider<ReportLocationHosts> locationHosts) {
         URI configured = kaslProperties.site()
                 .baseUrl();
-        String baseUrl = configured == null ? DEVELOPMENT_BASE_URL : configured.toString();
+        String siteUrl = configured == null ? DEVELOPMENT_BASE_URL : configured.toString();
+        String baseUrl = siteUrl.endsWith("/") ? siteUrl.substring(0, siteUrl.length() - 1) : siteUrl;
+        ReportLocations locations = new ReportLocations(baseUrl, locationHosts.getIfAvailable(() -> ReportLocations
+                .listed(properties.locationHosts())), kaslProperties.environment() == KaslEnvironment.PRODUCTION);
         // 신고 대상은 처음 쓸 때 꺼낸다: 신고 대상인 기능이 ReportLookup을 주입받아도 빈이 순환하지 않는다
         return new Reports(() -> targets.orderedStream()
                 .toList(), participants.getIfAvailable(), mails, new IpHasher(keys, IP_HASH_PURPOSE), contacts,
@@ -272,9 +280,7 @@ public class KaslModerationAutoConfiguration {
                 jdbcClient,
                 new TransactionTemplate(
                         transactionManager),
-                clock, reportRecordRetention(retention), illegalFilmingRecordRetention(retention), baseUrl.endsWith("/")
-                        ? baseUrl.substring(0, baseUrl.length() - 1)
-                        : baseUrl,
+                clock, reportRecordRetention(retention), illegalFilmingRecordRetention(retention), baseUrl, locations,
                 // 아청법 제34조 ②의 신고의무 기관이면 성착취물 신고의 삭제에 수사기관 신고 기록을 받는다
                 () -> {
                     SiteLegalProfiles profiles = legal.getIfAvailable();
@@ -677,6 +683,7 @@ public class KaslModerationAutoConfiguration {
             if (reports.alertRecipientUnset()) {
                 alerts.add(ReviewAlert.of(ReportReviewAlertType.ALERT_RECIPIENT_UNSET, "unset"));
             }
+            addCounted(alerts, ReportReviewAlertType.LOCATION_REJECTED, "host", reports.locationRejectedCount());
             addCounted(alerts, ReportReviewAlertType.URGENT, "blocked", reports.urgentCount());
             addCounted(alerts, ReportReviewAlertType.OPEN, "waiting", reports.openCount());
             addDue(alerts, ReportReviewAlertType.MEASURE_EXPIRED, "decide", reports.expiredMeasures());

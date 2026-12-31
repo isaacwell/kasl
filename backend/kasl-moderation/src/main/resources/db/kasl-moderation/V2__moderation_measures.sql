@@ -6,12 +6,14 @@
 -- applicant_notified_on, applicant_notice_channel, applicant_notice_skip_reason: 관리자가 대신 등록한 개인의 권리침해 요청에 결과를
 --   알린 날(한국 날짜)과 경로, 또는 알리지 못한 이유(정보통신망법 제44조의2 ②). 연락처를 저장하지 않으므로 메일로 알리지 못해 관리자가
 --   직접 알리고 적는다. 마지막 조치의 값이고, 조치마다의 값은 감사 로그에 있다
+-- location_rejected: 기능이 준 게시 위치의 전체 주소가 허용한 호스트의 주소가 아니라 위치 없이 접수했는지. 점검 알림이 센다
 -- 이미 있는 행의 값은 다음 파일이 채운다: 한 트랜잭션이면 열을 추가할 때의 테이블 잠금이 다 채울 때까지 이어진다.
 ALTER TABLE kasl.report ADD COLUMN blocked_at timestamptz;
 ALTER TABLE kasl.report ADD COLUMN origin text NOT NULL DEFAULT 'REPORT';
 ALTER TABLE kasl.report ADD COLUMN applicant_notified_on date;
 ALTER TABLE kasl.report ADD COLUMN applicant_notice_channel text;
 ALTER TABLE kasl.report ADD COLUMN applicant_notice_skip_reason text;
+ALTER TABLE kasl.report ADD COLUMN location_rejected boolean NOT NULL DEFAULT false;
 ALTER TABLE kasl.report ADD CONSTRAINT report_origin_ck
     CHECK (origin IN ('REPORT', 'AGENCY', 'PERSONAL', 'OPERATOR')) NOT VALID;
 ALTER TABLE kasl.report ADD CONSTRAINT report_applicant_notice_ck

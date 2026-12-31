@@ -1,5 +1,6 @@
 package dev.isaacwell.kasl.moderation;
 
+import java.net.URI;
 import dev.isaacwell.kasl.files.Owner;
 import java.util.List;
 import java.util.Locale;
@@ -254,7 +255,24 @@ public interface ReportTarget {
     }
 
     /**
-     * 메일을 받는 사람이 이 글을 열 화면의 언어. 조치를 알리는 메일은 {@link #publicPath} 앞에 이 언어의 접두어({@code /en})를 붙인 주소를 적는다.
+     * 글이 이 사이트가 아닌 다른 도메인(고객의 도메인 등)에 있을 때 그 글의 전체 주소. 값이 있으면 {@link #publicPath}보다 우선한다. 불법촬영물 등 신고의 "유통 위치"와 심의 요청에
+     * 실제 게시 주소가 남아야 하기 때문이다.
+     *
+     * <p>
+     * 허용한 호스트({@code kasl.report.location-hosts}나 {@link ReportLocationHosts} 빈)의 {@code https} 주소만 받는다. 사용자 정보,
+     * 조각({@code #}), 포트가 있거나 2,000자를 넘으면 받지 않는다(운영 환경이 아니면 {@code http}와 포트를 허용한다). 받지 않은 주소의 신고는 위치 없이 접수하고 점검 알림에
+     * 표시하며, 관리자의 등록과 직접 조치는 422로 거절한다.
+     *
+     * <p>
+     * 기본 구현은 {@code null}이다.
+     */
+    default @Nullable URI publicAddress(long targetId) {
+        return null;
+    }
+
+    /**
+     * 메일을 받는 사람이 이 글을 열 화면의 언어. 조치를 알리는 메일은 {@link #publicPath} 앞에 이 언어의 접두어({@code /en})를 붙인 주소를 적는다. 다른 도메인의 전체
+     * 주소({@link #publicAddress})에는 붙이지 않는다.
      *
      * <ul>
      * <li>글에 언어가 없어 어느 언어의 화면에서나 열리면(회원 글 등) {@code reader}를 그대로 돌려준다.

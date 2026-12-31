@@ -348,6 +348,8 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
 
     private final String baseUrl;
 
+    private final ReportLocations locations;
+
     private final SecureRandom random = new SecureRandom();
 
     /**
@@ -397,7 +399,9 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
      * @param illegalFilmingRecordRetention
      *            처리가 끝난 불법촬영물등 신고의 보관 기간(사전조치의무사업자면 3년 하한)
      * @param baseUrl
-     *            사이트의 주소(끝의 빗금 없음). 신고 기록의 유통 위치에 붙인다
+     *            사이트의 주소(끝의 빗금 없음). 메일에 적는 주소에서 언어 접두어를 넣을 자리를 찾는다
+     * @param locations
+     *            신고된 글의 게시 위치
      * @param preventiveMeasureDuty
      *            사전조치의무사업자인지(질문 7이 "예"만). 결과 통지 기한의 두 번째 연장을 거부한다
      * @param illegalFilmingReview
@@ -410,7 +414,8 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
             RestoredHoldGrace holdGrace, ReportRemovals removals, @Nullable OpsAlerts opsAlerts,
             @Nullable ReportAutoBlockAlerts autoBlockAlerts, Runnable notBlockedAlert, JdbcClient jdbcClient,
             TransactionTemplate transaction, Clock clock, Period recordRetention, Period illegalFilmingRecordRetention,
-            String baseUrl, BooleanSupplier childProtectionReporter, BooleanSupplier preventiveMeasureDuty,
+            String baseUrl, ReportLocations locations, BooleanSupplier childProtectionReporter,
+            BooleanSupplier preventiveMeasureDuty,
             BooleanSupplier illegalFilmingReview, TypeNames typeNames, BooleanSupplier showBlockedTitles) {
         this.childProtectionReporter = childProtectionReporter;
         this.preventiveMeasureDuty = preventiveMeasureDuty;
@@ -441,6 +446,7 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
         this.recordRetention = recordRetention;
         this.illegalFilmingRecordRetention = illegalFilmingRecordRetention;
         this.baseUrl = baseUrl;
+        this.locations = locations;
     }
 
     /**
@@ -771,11 +777,27 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
     }
 
     /**
-     * 공개 화면의 전체 주소. 경로가 없으면 {@code null}.
+     * 법적 요청의 기록에 남기는 글의 위치: 사이트 안의 글이면 경로 그대로, 다른 도메인의 글이면 전체 주소.
+     *
+     * @throws ReportLocationRejectedException
+     *             기능이 준 전체 주소를 받지 않을 때
      */
     @Nullable
-    String publicAddress(@Nullable String path) {
-        return path == null || !path.startsWith("/") ? null : baseUrl + path;
+    String requestLocation(ReportTarget target, long targetId) {
+        String location = locations.require(target, targetId)
+                .url();
+        return target.publicAddress(targetId) == null ? target.publicPath(targetId) : location;
+    }
+
+    /**
+     * 기능이 준 전체 주소를 받지 않아 위치 없이 접수한 신고 가운데 처리를 마치지 않은 것의 수.
+     */
+    public int locationRejectedCount() {
+        return jdbcClient.sql("""
+                SELECT count(*) FROM kasl.report WHERE location_rejected AND status IN ('OPEN', 'BLOCKED')
+                """)
+                .query(Integer.class)
+                .single();
     }
 
     /**
@@ -817,15 +839,17 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
             @Nullable String detail, @Nullable Long reporterId, @Nullable String ipHash, ReportStatus status,
             boolean autoBlocked, @Nullable String agencyName, @Nullable AgencyChannel agencyChannel,
             @Nullable AgencyChannel personalChannel, Instant now, ReportTarget target, ReportOrigin origin) {
-        String location = publicAddress(target.publicPath(targetId));
+        // 방문자의 신고는 위치를 받지 못해도 접수한다. 관리자의 등록과 조치는 앞에서 거절했다
+        ReportLocations.Location location = locations.of(target, targetId);
         return jdbcClient.sql("""
                 INSERT INTO kasl.report (target_type, target_id, reason, illegal_kinds, detail,
                                                 reporter_member_id, reporter_ip_hash, agency_name, agency_channel,
                                                 personal_channel, location, status, auto_blocked, created_at,
-                                                blocked_at, origin)
+                                                blocked_at, origin, location_rejected)
                 VALUES (:type, :targetId, :reason, :kinds, :detail, :reporterId, :ipHash, :agencyName, :agencyChannel,
                         :personalChannel, :location, :status, :autoBlocked, :now,
-                        CASE WHEN :status = 'BLOCKED' THEN CAST(:now AS timestamptz) END, :origin)
+                        CASE WHEN :status = 'BLOCKED' THEN CAST(:now AS timestamptz) END, :origin,
+                        :locationRejected)
                 RETURNING id
                 """)
                 .param("origin", origin.name())
@@ -839,7 +863,8 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                 .param("agencyName", agencyName)
                 .param("agencyChannel", agencyChannel == null ? null : agencyChannel.name())
                 .param("personalChannel", personalChannel == null ? null : personalChannel.name())
-                .param("location", location != null && location.length() <= 2000 ? location : null)
+                .param("location", location.url())
+                .param("locationRejected", location.rejected())
                 .param("status", status.name())
                 .param("autoBlocked", autoBlocked)
                 .param("now", Timestamp.from(now))
@@ -1226,7 +1251,8 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
      */
     private void tellHidden(long reportId, ReportTarget target, long targetId, BeforeHide before) {
         if (before.mails()) {
-            String location = publicAddress(target.publicPath(targetId));
+            String location = locations.of(target, targetId)
+                    .url();
             before.author()
                     .ifPresent(author -> mails.hidden(author.email(), author.localeTag(), target.type(), targetId,
                             locale -> mailAddress(location, target.type(), targetId, locale), clock.instant()));
@@ -1610,6 +1636,7 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                 throw InvalidInputException.of("targetId", "kasl.report.error.target-state",
                         String.valueOf(request.targetId()));
             }
+            locations.require(target, request.targetId());
             BeforeHide before = null;
             if (illegal) {
                 ReportMeasureContext measure = measure(MeasureGround.REQUEST, reason, true, false, null, request
@@ -1699,6 +1726,7 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                 throw InvalidInputException.of("targetId", "kasl.report.error.target-state",
                         String.valueOf(request.targetId()));
             }
+            locations.require(target, request.targetId());
             handlingReport(request.targetType(), request.targetId()).ifPresent(handling -> {
                 throw new ConflictException("kasl.report.error.operator-pending", String.valueOf(handling));
             });
@@ -2610,6 +2638,7 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
      */
     long blockForLegalRequest(long requestId, ReportTarget target, long targetId, ReportReason reason,
             String requester, boolean notifies, AdminPrincipal admin, Instant now) {
+        locations.require(target, targetId);
         ReportMeasureContext measure = legalMeasure(requestId, reason, target.type(), targetId);
         BeforeHide before = block(target, targetId, measure);
         AuthorMail notice = before.told()

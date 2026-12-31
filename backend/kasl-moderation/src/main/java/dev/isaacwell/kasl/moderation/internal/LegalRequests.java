@@ -459,7 +459,7 @@ public class LegalRequests {
                             .param("type", target.type())
                             .param("targetId", targetId)
                             .param("reportId", reportId, Types.BIGINT)
-                            .param("location", target.publicPath(targetId), Types.VARCHAR)
+                            .param("location", reports.requestLocation(target, targetId), Types.VARCHAR)
                             .param("author", subject.authorMemberId(), Types.BIGINT)
                             .update();
                 }

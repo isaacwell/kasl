@@ -383,7 +383,7 @@ EC2는 22번을 받지 않고, 비상 접속은 SSM Session Manager로 합니다
 | 로그인 방식 | 방법 |
 | --- | --- |
 | IAM 사용자 | `ssm:StartSession`을 허용하는 정책에 조건 `"Bool": {"aws:MultiFactorAuthPresent": "true"}`를 추가합니다. AWS 관리 화면에 MFA로 로그인하면 접속할 수 있습니다. 액세스 키만으로 실행하는 AWS CLI에는 이 값이 없어 거부되므로, MFA 코드로 받은 임시 자격 증명(`aws sts get-session-token`)으로 실행합니다 |
-| IAM Identity Center | **위 조건을 사용하지 않습니다.** 이 로그인의 자격 증명에는 `aws:MultiFactorAuthPresent`가 없어, 조건을 추가하면 MFA로 로그인해도 비상 접속이 거부됩니다. 대신 로그인할 때 MFA를 요구합니다 |
+| IAM Identity Center | **위 조건을 사용하지 않습니다.** AWS 문서는 외부 로그인으로 받은 자격 증명(federated identities)에 `aws:MultiFactorAuthPresent`가 없다고 설명하고, IAM Identity Center에는 다른 방법을 안내합니다. 조건을 추가하면 MFA로 로그인해도 비상 접속이 거부될 수 있습니다. 대신 로그인할 때 MFA를 요구합니다 |
 
 IAM Identity Center에서는 다음과 같이 설정합니다.
 
@@ -398,7 +398,7 @@ IAM Identity Center에서는 다음과 같이 설정합니다.
 
 출처: [IAM: aws:MultiFactorAuthPresent](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_condition-keys.html#condition-keys-multifactorauthpresent), [IAM Identity Center: Configure MFA device enforcement](https://docs.aws.amazon.com/singlesignon/latest/userguide/how-to-configure-mfa-device-enforcement.html)
 
-<!-- 확인 필요: AWS 문서로 확인했다. 실제 IAM 사용자와 IAM Identity Center 계정으로 접속해 보지 않았다 -->
+<!-- 확인 필요: AWS 문서로 확인했다. IAM Identity Center의 자격 증명에 이 값이 없다고 직접 적은 문장은 찾지 못했다(federated identities에 없다는 문장과 IAM Identity Center의 대안 안내가 같은 상자에 있다). 실제 IAM 사용자와 IAM Identity Center 계정으로 접속해 보지 않았다 -->
 
 > **참고**: 되돌리는 법도 같은 AWS 문서에 있습니다. root로 아래 한 줄을 실행하면 `ssm-user`의 비밀번호 없는 sudo가 돌아옵니다. Run Command(`AWS-RunShellScript`)는 서버에서 root로 돌아 `ssm-user`의 권한과 무관하므로, `rescue`의 비밀번호를 잃었을 때도 Run Command로 이 한 줄을 실행해 되돌릴 수 있습니다. 되돌린 뒤 일을 마치면 `server-setup`을 다시 실행해 비활성화합니다.
 >

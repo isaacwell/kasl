@@ -1,0 +1,11 @@
+# @SITE@-ext.network — caddy, 사이트가 운영하는 추가 컨테이너(@SITE@-ext-<이름>). 인터넷 없음
+# docs/environment/roles/proxy.md "추가 호스트". 앱, DB, 이미지 처리 컨테이너는 연결하지 않는다: 추가 컨테이너가 침해되어도 그 포트에 닿지 않는다.
+# site.conf의 EXTRA_HOSTS가 비어 있으면 만들지 않는다.
+# kasl-render-if: EXT_NETWORK=on
+[Unit]
+Description=KASL @SITE@ 네트워크 ext
+
+[Network]
+NetworkName=@SITE@-ext
+Subnet=@EXT_SUBNET@
+Internal=true

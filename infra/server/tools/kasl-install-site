@@ -145,6 +145,10 @@ fi
 
 # 4. 유닛 설치
 "$KASL_HOME/tools/kasl-render" "$site"
+# 무중단 배포로 전환을 마친 사이트: 부팅할 때 요청을 받는 색을 시작하는 유닛을 활성화한다. 지금 시작하지는 않는다(운영 중인 앱은 그대로 둔다)
+if [[ "$(kasl_app_layout "$site")" == blue-green ]]; then
+    systemctl --user enable "$site-app-active.service"
+fi
 
 declare -A db=()
 kasl_read_role_settings db "$site"

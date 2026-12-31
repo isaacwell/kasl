@@ -186,6 +186,28 @@
 	}
 }
 
+# 앱으로 넘기는 부분: 본문 한도, 압축, reverse_proxy. 인자: 앱 컨테이너의 이름. 무중단 배포면 색마다 한 번씩 쓴다
+(app_proxy) {
+	import body_limits
+	import compress_static
+	reverse_proxy {args[0]}:8080 {
+		# 방문자 IP는 외부 진입이 넣은 @CLIENT_IP_HEADER@를 그대로 넘긴다(권장 구성은 Cloudflare의 CF-Connecting-IP).
+		# EDGE=external이면 EDGE_TRUSTED의 자체 장비에서 온 요청만 여기에 닿고, 그 장비가 방문자가 보낸 같은 이름의 헤더를
+		# 덮어써야 한다(docs/environment/roles/edge.md).
+		# EDGE=direct면 방문자가 보낸 방문자 IP 헤더를 모두 지우고 Caddy가 본 TCP 연결의 주소를 @CLIENT_IP_HEADER@에 넣는다
+		@EDGE_HEADER_UP@
+		transport http {
+			dial_timeout 3s
+			response_header_timeout 2m
+		}
+		# 앱이 확인 쿠키를 받지 않았으면(서명이 틀림, 기한이 지남, 다른 점검 회차) 이 점검 안내와 같은 응답을 낸다
+		@app_maintenance header X-Kasl-State maintenance
+		handle_response @app_maintenance {
+			import notice maintenance /srv/maint/notice.html
+		}
+	}
+}
+
 # 터널 리스너: cloudflared만 닿는다(edge 네트워크). EDGE=external이면 server.conf의 EDGE_LISTEN으로 연 호스트 소켓을 넘겨받아
 # (<사이트>-caddy.socket, fd 3) 자체 장비의 요청을 받고, 출발지가 server.conf의 EDGE_TRUSTED 밖이면 403이다.
 # EDGE=direct면 앞단 장비가 없다: 호스트의 443을 넘겨받아(fd 4) 도메인 이름으로 받고 TLS를 직접 끝낸다. 80(fd 3)은 맨 아래 블록.
@@ -199,7 +221,7 @@
 
 	# EDGE=external: 자체 장비가 아닌 출발지는 여기서 끝낸다. 앱은 이 Caddy가 넘긴 방문자 IP 헤더를 믿으므로, 밖에서 온 요청의
 	# 그 헤더는 앱에 닿지 않아야 한다. remote_ip는 TCP 연결의 주소다(X-Forwarded-For 등 헤더를 보지 않는다)
-	@EDGE_SOURCE_CHECK@
+	@EDGE_SOURCE_CHECK@@EXTRA_HOST_ROUTES@
 
 	@unknown_host not host @SITE_DOMAIN@ www.@SITE_DOMAIN@ @MEDIA_DOMAIN@
 	handle @unknown_host {
@@ -208,29 +230,14 @@
 
 	import maintenance
 
-	handle {
-		import body_limits
-		import compress_static
-		reverse_proxy @SITE@-app:8080 {
-			# 방문자 IP는 외부 진입이 넣은 @CLIENT_IP_HEADER@를 그대로 넘긴다(권장 구성은 Cloudflare의 CF-Connecting-IP).
-			# EDGE=external이면 EDGE_TRUSTED의 자체 장비에서 온 요청만 여기에 닿고, 그 장비가 방문자가 보낸 같은 이름의 헤더를
-			# 덮어써야 한다(docs/environment/roles/edge.md).
-			# EDGE=direct면 방문자가 보낸 방문자 IP 헤더를 모두 지우고 Caddy가 본 TCP 연결의 주소를 @CLIENT_IP_HEADER@에 넣는다
-			@EDGE_HEADER_UP@
-			transport http {
-				dial_timeout 3s
-				response_header_timeout 2m
-			}
-			# 앱이 확인 쿠키를 받지 않았으면(서명이 틀림, 기한이 지남, 다른 점검 회차) 이 점검 안내와 같은 응답을 낸다
-			@app_maintenance header X-Kasl-State maintenance
-			handle_response @app_maintenance {
-				import notice maintenance /srv/maint/notice.html
-			}
-		}
-	}
+	# 앱으로 넘긴다. 무중단 배포(DEPLOY_STRATEGY=blue-green)면 표시 파일로 두 앱 가운데 하나를 선택한다
+	@APP_ROUTES@
 
 	import errors
 }
 
 # EDGE=direct의 80번: 인증서 발급(ACME HTTP-01)과 HTTPS로 넘기기만 한다. 앱에 닿지 않는다
 @EDGE_HTTP_SITE@
+
+# 무중단 배포의 전환 확인: 컨테이너 안에서만 듣고, 방문자와 같은 규칙으로 앱에 넘긴 뒤 응답한 색을 헤더로 알린다(kasl-deploy가 요청한다)
+@SLOT_PROBE_SITE@

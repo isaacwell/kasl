@@ -61,6 +61,7 @@ JEUS, WebLogic, WebSphere 같은 WAS에 war로 올리는 배포는 지원하지 
 
 - 2와 3을 함께 실행하지 않습니다. 배포는 점검 모드를 켜고 → 기존 앱을 중지하고 → 2 → 3 → 확인 → 점검 모드를 끕니다. 2가 실패하면 3으로 가지 않고 직전 이미지로 앱을 되돌립니다.
 - 스키마 변경 파일에 `-- kasl:maintenance-required` 표시가 있으면 `KASL_MIGRATE_ALLOWMAINTENANCE=true`를 지정해야 실행됩니다(점검 모드 안에서만). 잠금 대기 5초, 문장 실행 60초, `CONCURRENTLY` 문장 30분이 기본 한도입니다.
+- 이전 앱을 실행한 채 스키마를 변경하려면 `KASL_MIGRATE_REQUIRECOMPATIBILITYMARK=true`를 지정합니다(기본 `false`). 아직 적용하지 않은 파일 가운데 첫 줄에 `-- kasl:compatible-with-previous-app: <이유>` 표시가 없는 파일이 있으면 아무것도 적용하지 않고 그 파일 이름을 알리며 실패합니다. 이때는 점검 모드에서 이전 앱을 중지하고 이 설정 없이 다시 실행합니다.
 - **서버 명령**(`--kasl.ops=<명령> --reason=…`, 예: 관리자 재설정 링크, 점검 중 확인 링크, IP 허용, 복원 뒤 다시 적용)은 같은 이미지를 앱과 같은 네트워크·비밀 값으로 **일회용 프로세스**로 실행합니다. 웹 서버와 예약 작업을 실행하지 않습니다. 출력은 터미널에만 보내고 로그로 보내지 않습니다(링크가 로그에 남지 않게). 종료 코드는 성공 0, 실패 1, 사용법 오류 2입니다. 실행한 사람·명령·사유를 서버 접속기록에 남기는 것은 실행하는 쪽의 몫입니다([roles/server-access.md](roles/server-access.md)). `regenerate-images`(이미지 사본 다시 만들기)만 이미지 처리기가 **앱이 아니라 이 일회용 프로세스로** 원본을 가지러 오므로 조건이 더 있습니다([roles/imaging.md](roles/imaging.md#사본-다시-만들기regenerate-images)).
 
 ## 앱 설정 키
@@ -156,6 +157,7 @@ JEUS, WebLogic, WebSphere 같은 WAS에 war로 올리는 배포는 지원하지 
 | `export/audit/` | `/data/export/audit` | 읽기·쓰기 | 앱(봉인 단위 `audit-<순번>-<봉인 값 앞 16자>.jsonl`과 `….manifest.json`) | 서버 밖 3년 잠금 보관 뒤 삭제 |
 | `status/` | `/data/status` | **읽기 전용** | 서버 작업 | 다시 만들어지는 값 |
 | `data/` | `/data/site-data` | **읽기 전용** | 국내 IP 목록 갱신 | — |
+| `site-cache/<이름>/` | `/data/site-cache/<이름>` | 읽기·쓰기(실행 불가) | 앱(사이트 기능). `site.conf`의 `SITE_CACHE_VOLUMES`에 지정한 이름만 연결합니다([app-runtime.md](roles/app-runtime.md#사이트의-산출물-폴더)) | **백업 제외, 복원 안 함**. KASL이 삭제하지 않습니다 |
 | `maint/` | `/data/maint` | **읽기 전용** | 점검 모드 도구(`maint on`/`off`) | — |
 | `export/host/` | (앱에 붙이지 않음) | — | 호스트 작업(서버 접속기록, 검사 요약) | 서버에 60일(올린 것이 확인된 파일만 삭제합니다), 서버 밖 3년 뒤 삭제 |
 | `logs/access/` | (앱에 붙이지 않음) | — | 앞단 프록시(방문자 접속 로그) | **3개월 뒤 삭제, 백업 제외** |
@@ -250,7 +252,7 @@ JEUS, WebLogic, WebSphere 같은 WAS에 war로 올리는 배포는 지원하지 
 | --- | --- | --- | --- |
 | 외부 진입 | Cloudflare(TLS, 캐시, WAF 규칙) + Cloudflare Tunnel(cloudflared) | [roles/edge.md](roles/edge.md) | `EDGE=recommended\|external\|direct`(`direct`: 앞단 장비 없이 앞단 프록시가 인터넷에서 바로 받습니다. 앞단 보호 없음) |
 | 앞단 프록시 | Caddy | [roles/proxy.md](roles/proxy.md) | `PROXY=recommended\|external`(`EDGE=external`일 때만, 실제 서버 확인 전) |
-| 앱 실행 | Ubuntu LTS의 루트 없는 Podman + Quadlet(systemd) | [roles/app-runtime.md](roles/app-runtime.md) | 없음 |
+| 앱 실행 | Ubuntu 26.04 LTS의 루트 없는 Podman + Quadlet(systemd) | [roles/app-runtime.md](roles/app-runtime.md) | 없음 |
 | DB | PostgreSQL 18 컨테이너 + pgaudit | [외부 PostgreSQL](../site-guide/external-postgresql.md) | `DB_MODE=container\|external`, `DB_DUMP=kasl\|dba`, `DB_ROLE_PREFIX`(역할 이름의 접두어) |
 | 이미지 처리 | imgproxy 컨테이너(인터넷 없는 네트워크) | [roles/imaging.md](roles/imaging.md) | 없음(사이트의 `ImageProcessor` 빈으로 변경합니다) |
 | 업로드 검사·서버 백신 | 호스트에 설치한 ClamAV(`clamd`, `freshclam`) | [roles/malware-scan.md](roles/malware-scan.md) | `MALWARE_SCAN=recommended\|external` |
@@ -261,7 +263,7 @@ JEUS, WebLogic, WebSphere 같은 WAS에 war로 올리는 배포는 지원하지 
 | 서버 접속·접속기록·비밀 값 | WireGuard + 보안 키 SSH, 접속기록 내보내기, Podman secret | [roles/server-access.md](roles/server-access.md) | 없음 |
 | 점검 모드 | 서버의 `maint` 도구와 표시 파일 | [roles/maintenance.md](roles/maintenance.md) | 없음 |
 | 모니터링 | 앱의 운영 알림, 호스트 알림(서버 밖 상태 확인은 사이트가 따로 설정) | [roles/monitoring.md](roles/monitoring.md) | 없음 |
-| OS 갱신 | Ubuntu LTS의 자동 보안 갱신 | [roles/os-updates.md](roles/os-updates.md) | 없음 |
+| OS 갱신 | Ubuntu 26.04 LTS의 자동 보안 갱신 | [roles/os-updates.md](roles/os-updates.md) | 없음 |
 
 스위치가 없는 역할은 부분 교체를 두지 않습니다: 변경하려면 권장 인프라 전체를 사용하지 않습니다(`kaslInfra=none`). 서버 설정, 서버 작업, 배포 도구에 얽혀 있어 한 부분만 변경하면 빠지는 곳이 생기기 때문입니다. 자체 방식에서 권장 인프라로 되돌릴 때는 `kaslInfra=recommended`로 되돌리고 서버를 권장 인프라로 새로 준비합니다(운영자 설명서 [서버 준비](../manual/operator/02-server-setup.md)). 그때 역할마다 더 확인할 것은 역할 문서에 기재했습니다.
 

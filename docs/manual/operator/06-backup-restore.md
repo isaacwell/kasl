@@ -55,7 +55,7 @@ restic은 한 저장소에 암호를 여러 개 둘 수 있습니다. 사이트�
        --secret <사이트>.backup.restic-password,type=mount,target=/run/kasl/secrets/restic-password \
        --secret <사이트>.backup.r2-access-key-id,type=mount,target=/run/kasl/secrets/id \
        --secret <사이트>.backup.r2-secret-access-key,type=mount,target=/run/kasl/secrets/key \
-       --entrypoint /bin/sh <IMAGE_RESTIC> -c 'export AWS_ACCESS_KEY_ID=$(cat /run/kasl/secrets/id) AWS_SECRET_ACCESS_KEY=$(cat /run/kasl/secrets/key); \
+       --entrypoint /bin/sh <IMAGE_RESTIC> -c 'export AWS_ACCESS_KEY_ID=$(cat /run/kasl/secrets/id) AWS_SECRET_ACCESS_KEY=$(cat /run/kasl/secrets/key) AWS_DEFAULT_REGION=auto; \
            restic -r s3:<R2_ENDPOINT>/<버킷>/<접두어> --password-file /run/kasl/secrets/restic-password init'
    ```
 
@@ -128,7 +128,7 @@ kasl-svc logs <사이트> <사이트>-backup-dump.service <사이트>-backup.ser
        --secret <사이트>.cleanup.restic-password,type=mount,target=/run/kasl/secrets/restic-password \
        --secret <사이트>.cleanup.r2-access-key-id,type=mount,target=/run/kasl/secrets/id \
        --secret <사이트>.cleanup.r2-secret-access-key,type=mount,target=/run/kasl/secrets/key \
-       --entrypoint /bin/sh <IMAGE_RESTIC> -c 'export AWS_ACCESS_KEY_ID=$(cat /run/kasl/secrets/id) AWS_SECRET_ACCESS_KEY=$(cat /run/kasl/secrets/key); \
+       --entrypoint /bin/sh <IMAGE_RESTIC> -c 'export AWS_ACCESS_KEY_ID=$(cat /run/kasl/secrets/id) AWS_SECRET_ACCESS_KEY=$(cat /run/kasl/secrets/key) AWS_DEFAULT_REGION=auto; \
            restic -r s3:<R2_ENDPOINT>/<버킷>/<접두어> --password-file /run/kasl/secrets/restic-password \
                forget --host <사이트> --group-by host --keep-daily 14 --keep-weekly 4 --keep-monthly 2 --dry-run'
    ```
@@ -247,7 +247,7 @@ DB가 망가졌거나, 실수로 삭제한 데이터를 되돌려야 하거나, 
    restore recover <사이트> --reason "운영자 실수로 삭제한 게시판 복구, 고객 승인"
    ```
 
-   특정 스냅샷으로 되돌리려면 `--snapshot <id>`를 붙입니다.
+   특정 스냅샷으로 되돌리려면 `--snapshot <id>`를 붙입니다. 이전 저장소에서 꺼내야 하면 아래 "이전 백업 저장소에서 복구하기"를 봅니다.
 
 2. 끝나면 다음 안내가 표시됩니다. 이 안내의 `--since` 값(덤프 시각의 10분 전)을 그대로 사용합니다.
 
@@ -283,6 +283,21 @@ DB가 망가졌거나, 실수로 삭제한 데이터를 되돌려야 하거나, 
 실패하면 어느 단계에서 실패했는지와 현재 상태(점검 모드, DB, 업로드 폴더)를 알립니다. 꺼낸 덤프와 파일 사본은 개인정보가 있어 삭제합니다. 원인을 수정한 뒤 같은 명령을 다시 실행하면 처음부터 다시 합니다. 복원 직전의 DB는 `backup/predeploy/`의 가장 새 덤프에 있습니다. 중단된 뒤 다시 실행할 때 DB가 비어 있으면 그 덤프를 다시 만들지 않습니다(빈 덤프가 복원 직전의 덤프를 밀어내지 않게).
 
 **복구하는 중에 SSH나 VPN 연결이 끊기면** 서버는 복구를 끝까지 계속합니다. 다시 접속해 `kasl-deploy status <사이트>`로 실행 중인지와 마지막 출력을 확인합니다. 전체 출력(이어서 할 일 포함)은 `~kasl/.config/kasl/<사이트>/state/restore.log`에 있고, `kasl-shell --reason "복구 결과 확인" -- cat .config/kasl/<사이트>/state/restore.log`로 확인합니다. 실행 중에는 복구나 배포를 새로 시작할 수 없습니다.
+
+### 이전 백업 저장소에서 복구하기
+
+권한을 회수하느라 저장소를 새로 만들었으면("권한 회수") 그 전의 백업은 이전 저장소에만 있고, 서버에 등록된 암호로는 열리지 않습니다. 서버의 설정과 등록된 암호를 변경하지 않고 그 실행에만 이전 저장소를 지정합니다.
+
+```
+restore recover <사이트> --repo-prefix <이전 접두어> --ask-restic-password --reason "저장소 교체 전 시점으로 복구, 고객 승인"
+```
+
+| 옵션 | 내용 |
+| --- | --- |
+| `--repo-prefix <접두어>` | `server.conf`의 `RESTIC_REPO_PREFIX` 대신 사용할 접두어. 버킷과 R2 자격 증명은 서버에 등록된 것을 그대로 사용합니다 |
+| `--ask-restic-password` | 등록된 `backup.restic-password` 대신 사용할 암호를 묻습니다. 그 저장소의 서버용·운영자용·고객용 키 가운데 하나를 입력합니다. 입력하는 동안 화면에 표시하지 않고, 명령 기록과 프로세스 목록, 서버의 디스크에 남기지 않습니다 |
+
+두 옵션은 따로도 사용할 수 있고 복원 연습(`restore verify`)에서도 같습니다. 암호를 명령에 직접 입력하는 방법은 없습니다. sudo 비밀번호를 먼저 묻고 이어서 저장소의 암호를 묻습니다. 어느 저장소에서 복구했는지는 서버 접속기록에 남습니다. 복구한 뒤에도 매일의 백업은 지금 저장소로 계속됩니다.
 
 ### 새 서버에서 (서버를 잃었을 때)
 
@@ -333,7 +348,7 @@ DB를 복원하면 백업 뒤의 변경이 모두 사라집니다. 그 가운데
 
    실패가 남으면 수정한 뒤 같은 명령을 다시 실행합니다. 깨끗하게 끝난 뒤에 기록을 더 받았다면 **앱을 실행하기 전에만** `--reapply`를 붙여 다시 실행합니다.
 
-4. **앱 실행하기**: 3이 깨끗하게 끝난 뒤에만 앱을 실행합니다.
+4. **앱 실행하기**: 3이 깨끗하게 끝난 뒤에만 앱을 실행합니다. 무중단 배포를 선택한 사이트에서는 복구가 두 앱을 모두 중지하며, 안내에 표시된 유닛 하나만 시작합니다.
 
    ```
    kasl-svc start <사이트> <사이트>-app.service

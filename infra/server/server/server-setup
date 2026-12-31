@@ -30,6 +30,8 @@
 # --external: 사이트의 site.conf에서 자체 구성으로 바꾼 호스트 역할. malware-scan(MALWARE_SCAN=external)이면 ClamAV를 설치하지
 #   않고 검사·서명 타이머를 끈다. kr-ip(KR_IP=external)이면 국내 IP 목록 갱신 타이머를 끈다. 되돌리려면 이 인자 없이 다시 실행한다.
 #
+# 서버의 운영체제는 Ubuntu 26.04만 지원한다. 다른 버전이면 무엇도 변경하기 전에 중단한다.
+#
 # 앞 단계: ① 서버 생성(user-data.sh: 첫 운영자의 계정과 보안 키, WireGuard, 최소 방화벽) ② 서버 공개 키를 PC에 등록.
 # 이 스크립트: 패키지, 자동 업데이트, 커널 설정, sshd, nftables, chrony, 스왑, journald, 사용자, sudo 규칙과 명령 기록,
 #   Podman, 디렉터리, ClamAV(서명 업데이트·검사 서비스와 타이머), 서버 접속기록 내보내기, 국내 IP 목록 갱신, 재부팅 타이머.
@@ -92,6 +94,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 [[ "$(id -u)" -eq 0 ]] || kasl_die "root로 실행하세요(sudo)"
+kasl_check_os
 kasl_check_site "$site"
 [[ "$name" =~ ^[a-z][a-z0-9-]{0,19}$ ]] ||
     kasl_usage "--name은 서버 별칭이어야 합니다(영문 소문자로 시작, 소문자·숫자·-, 20자까지. 운영자 PC의 deploy/servers/<별칭>.conf): ${name:-(없음)}"
@@ -250,6 +253,12 @@ mapfile -t ready_admins < <(kasl_ready_admins)
 ((${#ready_admins[@]} > 0)) || kasl_die "SSH로 들어올 수 있는 root 작업 운영자가 없습니다. 아무것도 변경하지 않았습니다.
   처음 설치하는 서버면 /root/kasl-user-data-error.txt와 /var/log/cloud-init-output.log를 보고, 시작 스크립트(user-data.sh)의 값을 수정해 서버를 다시 만드세요.
   사용하던 서버면 비상 계정 rescue로 들어와 운영자를 추가하세요: sudo server-operators add <계정> --access root"
+# WireGuard가 실제로 듣는 포트와 다른 포트로 방화벽을 쓰면 운영자의 접속이 모두 끊긴다. 바꾸기 전에 멈춘다
+wg_listening="$(wg show wg0 listen-port 2>/dev/null || true)"
+if [[ "$wg_listening" =~ ^[1-9][0-9]*$ && "$wg_listening" != "$wg_port" ]]; then
+    kasl_die "이 서버의 WireGuard 포트는 $wg_listening 인데 --wg-port가 $wg_port 입니다. 방화벽이 지금 사용하는 포트를 닫게 되므로 아무것도 변경하지 않았습니다.
+  운영자 PC의 서버 파일(deploy/servers/$name.conf)에 WG_PORT=$wg_listening 을 입력하고 다시 실행하세요"
+fi
 password_ready=0
 for account in "${ready_admins[@]}"; do
     [[ "$(kasl_password_state "$account")" != ok ]] || password_ready=1

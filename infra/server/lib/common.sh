@@ -37,6 +37,26 @@ kasl_warn() {
     printf '경고: %s\n' "$*" >&2
 }
 
+# 지원하는 서버 운영체제. 운영자 PC의 명령(infra/kasl-infra-tools의 ServerOs)과 같은 값이다
+KASL_OS_ID=ubuntu
+KASL_OS_VERSION=26.04
+
+# 서버의 배포판과 버전을 확인한다. 지원하지 않으면 현재 버전, 필요한 버전, 해야 할 일을 알리고 끝낸다.
+# 서버를 변경하기 전에 부른다: 패키지를 설치한 뒤에 중단하면 사용할 수 없는 설정이 서버에 남는다
+kasl_check_os() {
+    local id version now
+    # shellcheck source=/dev/null
+    id="$(. /etc/os-release 2>/dev/null && printf '%s' "${ID:-}")" || true
+    # shellcheck source=/dev/null
+    version="$(. /etc/os-release 2>/dev/null && printf '%s' "${VERSION_ID:-}")" || true
+    [[ "$id" != "$KASL_OS_ID" || "$version" != "$KASL_OS_VERSION" ]] || return 0
+    now="${id:-알 수 없음} ${version:-}"
+    if [[ "$id" == ubuntu && "$version" == 24.04 ]]; then
+        kasl_die "이 서버의 운영체제는 지원하지 않습니다. 현재 버전: $now, 필요한 버전: $KASL_OS_ID $KASL_OS_VERSION. 아무것도 변경하지 않았습니다. 스냅샷을 만들고 do-release-upgrade로 ${KASL_OS_VERSION}으로 업그레이드한 뒤 다시 실행하세요(운영자 설명서 \"서버 준비\"의 \"Ubuntu 26.04로 업그레이드하기\")"
+    fi
+    kasl_die "이 서버의 운영체제는 지원하지 않습니다. 현재 버전: $now, 필요한 버전: $KASL_OS_ID $KASL_OS_VERSION. 아무것도 변경하지 않았습니다. Ubuntu $KASL_OS_VERSION 서버를 새로 만들어 설치하세요(운영자 설명서 \"서버 준비\")"
+}
+
 # kasl_in_list <찾을 값> [목록…]: 목록에 같은 값이 있으면 0, 없으면 1.
 # `printf '%s\n' "${목록[@]}" | grep -qxF -- "$값"`을 쓰지 않는다: grep -q가 첫 줄에서 찾고 끝나면 printf가 남은 줄을 쓰다
 # SIGPIPE(141)로 죽고, set -o pipefail 아래에서는 있는 값을 "없다"고 판정한다(부하가 있을 때만 드물게 나는 경쟁).
@@ -466,7 +486,7 @@ KASL_EDGE_DIRECT_NOTICE='EDGE=direct — CDN·웹 방화벽 보호 없음: 서�
 # site.conf에 둘 수 있는 이름. 모르는 이름은 오타로 보고 거부한다(스위치를 잘못 적으면 조용히 권장 인프라로 돈다)
 # shellcheck disable=SC2034  # kasl-render가 읽는다
 KASL_SITE_CONF_KEYS=(SITE SITE_DOMAIN MEDIA_DOMAIN DEPLOY_STRATEGY PREVIOUS_MASTER_KEYS MODULES MEMBER_PREVIOUS_PEPPERS
-    MEMBER_IDENTITY AI_PROVIDER AI_KEYS API_CALLERS API_CALLERS_ROTATING INBOUND_CALLERS INBOUND_CALLERS_ROTATING SITE_SECRETS BACKUP_STRATEGY DB_MODE DB_DUMP DB_ROLE_PREFIX DB_BACKUP_KEEP_DAYS EDGE EDGE_CLIENT_IP_HEADER PROXY MALWARE_SCAN BACKUP AUDIT_UPLOAD KR_IP
+    MEMBER_IDENTITY AI_PROVIDER AI_KEYS API_CALLERS API_CALLERS_ROTATING INBOUND_CALLERS INBOUND_CALLERS_ROTATING SITE_SECRETS SITE_CACHE_VOLUMES EXTRA_HOSTS BACKUP_STRATEGY DB_MODE DB_DUMP DB_ROLE_PREFIX DB_BACKUP_KEEP_DAYS EDGE EDGE_CLIENT_IP_HEADER PROXY MALWARE_SCAN BACKUP AUDIT_UPLOAD KR_IP
     UPLOAD_MAX_MIB ACCESS_LOG_KEEP_DAYS OUTBOUND_EXTRA)
 
 # 앞단(Caddy)의 업로드 한도(site.conf의 UPLOAD_MAX_MIB, MiB): 적지 않으면 27(앱의 요청 한도 기본값 27MB = 27MiB), 1~100의 정수만 받는다.
@@ -781,6 +801,131 @@ kasl_db_external_options() {
         printf '%s\n' --env "PGSSLROOTCERT=$KASL_DB_CA_PATH" \
             --secret "$1.db.ca-cert,type=mount,target=$KASL_DB_CA_PATH,mode=0444"
     fi
+}
+
+# --- 배포 방식 -----------------------------------------------------------
+#
+# site.conf의 DEPLOY_STRATEGY: single(점검 모드에서 앱을 교체, 기본) | blue-green(무중단 배포: 앱 유닛 둘을 번갈아 사용).
+# blue-green의 상태는 둘뿐이다(<설정 폴더>/state/):
+# - slot/active-green: 있으면 방문자의 요청을 green이, 없으면 blue가 받는다. Caddy가 요청마다 이 파일 하나만 확인하므로 이름 변경 한 번이
+#   전환이고 Caddy를 다시 읽게 하지 않는다. 파일 둘을 각각 확인하면 이름을 변경하는 사이의 요청이 어느 쪽에도 해당하지 않을 수 있다.
+# - slot-images.env: 색마다의 이미지(IMAGE_BLUE, IMAGE_GREEN). 이 파일이 있으면 앱 유닛이 색 둘로 나뉜 상태다.
+# site.conf를 변경한 뒤 첫 배포를 하기 전에는 site.conf의 방식과 유닛의 상태가 다르다. 그동안 모든 도구는 유닛의 상태(kasl_app_layout)를 따른다:
+# 운영 중인 앱의 유닛 파일을 삭제하지 않는다.
+
+# shellcheck disable=SC2034  # 서버 도구가 읽는다
+KASL_SLOT_COLORS=(blue green)
+# Caddy 컨테이너 안에서만 듣는 확인용 포트. 어느 색이 응답했는지 X-Kasl-Slot 헤더로 알린다(방문자의 요청은 이 포트에 닿지 않는다)
+# shellcheck disable=SC2034  # 서버 도구가 읽는다
+KASL_SLOT_PROBE_PORT=8099
+
+# site.conf의 배포 방식. site.conf가 아직 없으면 single이다
+kasl_deploy_strategy() {
+    local _file
+    local -A _strategy=()
+    _file="$(kasl_conf_dir "$1")/deploy/site.conf"
+    if [[ -r "$_file" ]]; then
+        kasl_read_conf _strategy "$_file"
+    fi
+    printf '%s\n' "${_strategy[DEPLOY_STRATEGY]:-single}"
+}
+
+# 앱 유닛의 현재 상태: blue-green(색 유닛 둘) | single(<사이트>-app 하나)
+kasl_app_layout() {
+    if [[ -e "$(kasl_conf_dir "$1")/state/slot-images.env" ]]; then
+        printf 'blue-green\n'
+    else
+        printf 'single\n'
+    fi
+}
+
+# 방문자의 요청을 받는 색. Caddyfile의 @slot_green과 같은 규칙이다
+kasl_slot_active() {
+    if [[ -e "$(kasl_conf_dir "$1")/state/slot/active-green" ]]; then
+        printf 'green\n'
+    else
+        printf 'blue\n'
+    fi
+}
+
+kasl_slot_other() {
+    if [[ "$1" == blue ]]; then
+        printf 'green\n'
+    else
+        printf 'blue\n'
+    fi
+}
+
+# 방문자의 요청을 받는 색을 변경한다. 이름 변경 한 번이라 중간 상태가 없다
+#   kasl_slot_switch <사이트> <색>
+kasl_slot_switch() {
+    local _slot _from
+    _slot="$(kasl_conf_dir "$1")/state/slot"
+    _from="$(kasl_slot_other "$2")"
+    [[ "$(kasl_slot_active "$1")" != "$2" ]] || return 0
+    [[ -e "$_slot/active-$_from" ]] || : >"$_slot/active-$_from" || return 1
+    mv -f -T -- "$_slot/active-$_from" "$_slot/active-$2"
+}
+
+# 그 색의 이미지. 기록이 없으면 아무것도 출력하지 않는다
+#   kasl_slot_image <사이트> <색>
+kasl_slot_image() {
+    local _file
+    local -A _slots=()
+    _file="$(kasl_conf_dir "$1")/state/slot-images.env"
+    [[ -r "$_file" ]] || return 0
+    kasl_read_conf _slots "$_file"
+    printf '%s' "${_slots[IMAGE_${2^^}]:-}"
+}
+
+# 색 하나의 이미지를 기록한다. 다른 색의 값은 그대로 둔다. 파일이 없으면 만든다(색 유닛 둘로 나뉜 상태가 된다)
+#   kasl_slot_image_set <사이트> <색> <이미지>
+kasl_slot_image_set() {
+    local _file _other
+    _file="$(kasl_conf_dir "$1")/state/slot-images.env"
+    _other="$(kasl_slot_other "$2")"
+    {
+        printf 'IMAGE_%s=%s\n' "${2^^}" "$3"
+        printf 'IMAGE_%s=%s\n' "${_other^^}" "$(kasl_slot_image "$1" "$_other")"
+    } >"$_file.tmp" && mv -f -T -- "$_file.tmp" "$_file"
+}
+
+# 이 사이트의 앱 유닛(컨테이너) 이름을 모두 한 줄에 하나씩 출력한다. 앱을 모두 중지하거나 모두 중지되었는지 확인할 때 사용한다
+kasl_app_units() {
+    if [[ "$(kasl_app_layout "$1")" == blue-green ]]; then
+        printf '%s\n' "$1-app-blue" "$1-app-green"
+    else
+        printf '%s\n' "$1-app"
+    fi
+}
+
+# 방문자의 요청을 받는 앱 유닛(컨테이너)의 이름
+kasl_app_active_unit() {
+    if [[ "$(kasl_app_layout "$1")" == blue-green ]]; then
+        printf '%s\n' "$1-app-$(kasl_slot_active "$1")"
+    else
+        printf '%s\n' "$1-app"
+    fi
+}
+
+# 배포 방식의 값과 조합을 확인한다. 배열에는 kasl_role_settings가 채운 값과 서버 규모의 값(DEPLOY_BLUE_GREEN)이 있어야 한다.
+# 운영자 PC의 ops check site-conf(kasl-infra-tools의 SiteConf)와 같은 규칙과 문구다. 규모는 서버의 값이라 여기와 ops deploy가 확인한다.
+#   kasl_deploy_settings <배열 이름> <앱 유닛의 현재 상태(kasl_app_layout)>
+kasl_deploy_settings() {
+    local -n _d="$1"
+    case "${_d[DEPLOY_STRATEGY]:-}" in
+        single)
+            [[ "$2" == single || "${_d[PROXY]}" == recommended ]] ||
+                kasl_die "무중단 배포의 앱이 운영 중입니다. 먼저 PROXY=recommended인 상태에서 DEPLOY_STRATEGY=single로 배포한 뒤 PROXY=external로 변경하세요"
+            ;;
+        blue-green)
+            [[ "${_d[PROXY]}" == recommended ]] ||
+                kasl_die "DEPLOY_STRATEGY=blue-green은 PROXY=recommended일 때만 사용할 수 있습니다(권장 인프라의 리버스 프록시가 두 앱 사이를 전환합니다)"
+            [[ "${_d[DEPLOY_BLUE_GREEN]:-0}" == 1 ]] ||
+                kasl_die "DEPLOY_STRATEGY=blue-green은 메모리 8GB 이상(규모 large)의 서버에서만 사용할 수 있습니다. 앱 둘을 함께 실행할 메모리가 필요합니다"
+            ;;
+        *) kasl_die "DEPLOY_STRATEGY는 single 또는 blue-green이어야 합니다: ${_d[DEPLOY_STRATEGY]:-없음}" ;;
+    esac
 }
 
 # --- 바깥 연결 제한 -----------------------------------------------------
@@ -1263,6 +1408,96 @@ kasl_api_caller_secrets() {
     done
     for name in $2; do
         printf '%s\n' "kasl.security.rate-limit.callers.$name.previous-secret|앱: 공개 API를 호출하는 서버($name)의 이전 비밀 값. 교체가 끝나면 삭제합니다"
+    done
+}
+
+# --- 사이트가 추가하는 쓰기 폴더와 호스트 --------------------------------------
+#
+# 두 값의 규칙과 문구는 운영자 PC의 ops check site-conf(kasl-infra-tools의 SiteCacheVolumes·ExtraHosts)와 같다(check deploy가 비교한다).
+
+# 앱이 다시 생성할 수 있는 산출물의 폴더(site.conf의 SITE_CACHE_VOLUMES). 경로는 받지 않는다: 호스트의 다른 폴더나 비밀 값을 연결하지 못하게 한다
+KASL_SITE_CACHE_MAX=4
+# KASL이 사용하는 폴더의 이름은 혼동하지 않게 받지 않는다
+KASL_SITE_CACHE_RESERVED=(uploads replay export status maint site-data log-preserve)
+# shellcheck disable=SC2034  # kasl-render가 읽는다
+KASL_SITE_CACHE_NOTICE='SITE_CACHE_VOLUMES의 폴더는 백업하지 않고 복원하지 않습니다. 복원한 뒤에는 비어 있거나 DB와 맞지 않을 수 있으므로, 앱이 다시 생성할 수 있는 산출물만 저장하세요. 정보주체의 삭제 요구, 보관 기간, 법적 보류가 이 폴더에는 적용되지 않습니다. 개인정보와 원본 파일은 업로드 기능으로 저장하세요. 용량 제한이 없으므로 이 폴더가 디스크를 채우면 업로드와 DB도 영향을 받습니다'
+
+# 올바르면 0, 아니면 이유를 표준 출력에 한 줄로 내고 1.
+#   kasl_site_cache_problem <SITE_CACHE_VOLUMES의 값>
+kasl_site_cache_problem() {
+    local name number=0 LC_ALL=C
+    local -a names=()
+    local -A seen=()
+    read -r -a names <<<"$1"
+    if ((${#names[@]} > KASL_SITE_CACHE_MAX)); then
+        printf '%s\n' "SITE_CACHE_VOLUMES는 ${KASL_SITE_CACHE_MAX}개까지 기재할 수 있습니다"
+        return 1
+    fi
+    for name in "${names[@]}"; do
+        number=$((number + 1))
+        if [[ ! "$name" =~ ^[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?$ ]]; then
+            printf '%s\n' "SITE_CACHE_VOLUMES의 ${number}번째 이름의 형식이 올바르지 않습니다: 폴더의 이름만 소문자, 숫자, 하이픈 30자 이하로 기재하세요. 경로는 기재하지 않습니다(예: reports)"
+            return 1
+        fi
+        if kasl_in_list "$name" "${KASL_SITE_CACHE_RESERVED[@]}"; then
+            printf '%s\n' "SITE_CACHE_VOLUMES의 ${number}번째 이름은 KASL이 사용하는 폴더의 이름입니다. 다른 이름을 사용하세요"
+            return 1
+        fi
+        if [[ -n "${seen[$name]+x}" ]]; then
+            printf '%s\n' "SITE_CACHE_VOLUMES에 같은 이름이 두 번 있습니다(${number}번째 이름)"
+            return 1
+        fi
+        seen[$name]=1
+    done
+}
+
+# 리버스 프록시가 사이트의 다른 컨테이너로 전달할 도메인(site.conf의 EXTRA_HOSTS, "<도메인>=ext-<이름>:<포트>").
+# 앱은 대상으로 받지 않는다: 앱은 관리자 화면을 도메인으로 구분하지 않으므로, 전달하면 관리자 화면을 포함한 사이트 전체가 그 도메인에서도 열린다
+KASL_EXTRA_HOSTS_MAX=8
+# 추가 컨테이너와 리버스 프록시만 연결하는 네트워크(ext.network)의 대역
+# shellcheck disable=SC2034  # kasl-render가 읽는다
+KASL_EXT_SUBNET=10.90.7.0/24
+# shellcheck disable=SC2034  # kasl-render가 읽는다
+KASL_EXTRA_HOSTS_NOTICE='추가 호스트(EXTRA_HOSTS)의 컨테이너는 사이트가 직접 운영하며 KASL의 보안 헤더, 점검 모드, 관리자 접근 제한이 적용되지 않습니다. 추가 호스트가 본 사이트 도메인의 하위 도메인이면 브라우저가 같은 사이트로 취급하므로, 그 컨테이너의 화면에 취약점이 있을 때 본 사이트의 로그인 상태로 요청을 보낼 수 있습니다. 본 사이트와 다른 등록 도메인을 권장합니다. 추가 호스트의 접속 로그도 본 사이트와 같은 기간 동안 보관됩니다'
+
+# 올바르면 0, 아니면 이유를 표준 출력에 한 줄로 내고 1.
+#   kasl_extra_hosts_problem <EXTRA_HOSTS의 값> <SITE_DOMAIN> <MEDIA_DOMAIN> <EDGE> <PROXY>
+kasl_extra_hosts_problem() {
+    local entry host port number=0 LC_ALL=C
+    local -a items=()
+    local -A seen=()
+    read -r -a items <<<"$1"
+    ((${#items[@]} > 0)) || return 0
+    if [[ "$4" == direct || "$5" == external ]]; then
+        printf '%s\n' "EXTRA_HOSTS는 PROXY=recommended이고 EDGE가 recommended 또는 external일 때만 사용할 수 있습니다(EDGE=direct에서는 추가 호스트의 인증서를 발급하지 않습니다)"
+        return 1
+    fi
+    if ((${#items[@]} > KASL_EXTRA_HOSTS_MAX)); then
+        printf '%s\n' "EXTRA_HOSTS는 ${KASL_EXTRA_HOSTS_MAX}개까지 기재할 수 있습니다"
+        return 1
+    fi
+    for entry in "${items[@]}"; do
+        number=$((number + 1))
+        host="${entry%%=*}"
+        if [[ "$entry" != *=* ]] || ! _kasl_outbound_name_ok "$host"; then
+            printf '%s\n' "EXTRA_HOSTS의 ${number}번째 항목의 형식이 올바르지 않습니다: <소문자 도메인>=ext-<이름>:<포트>로 기재하세요(예: files.example.kr=ext-viewer:8080)"
+            return 1
+        fi
+        port=0
+        [[ ! "${entry#*=}" =~ ^ext-[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?:([1-9][0-9]{3,4})$ ]] || port="${BASH_REMATCH[2]}"
+        if ((port < 1024 || port > 65535)); then
+            printf '%s\n' "EXTRA_HOSTS의 ${number}번째 항목의 대상이 올바르지 않습니다: 사이트가 운영하는 컨테이너만 ext-<이름>:<포트 1024~65535>로 지정할 수 있습니다. 앱(app)과 KASL의 컨테이너, IP 주소는 지정할 수 없습니다"
+            return 1
+        fi
+        if [[ "$host" == "$2" || "$host" == "www.$2" || "$host" == "$3" ]]; then
+            printf '%s\n' "EXTRA_HOSTS의 ${number}번째 항목의 도메인은 이 사이트가 사용하는 도메인입니다(SITE_DOMAIN, www, MEDIA_DOMAIN)"
+            return 1
+        fi
+        if [[ -n "${seen[$host]+x}" ]]; then
+            printf '%s\n' "EXTRA_HOSTS에 같은 도메인이 두 번 있습니다(${number}번째 항목)"
+            return 1
+        fi
+        seen[$host]=1
     done
 }
 

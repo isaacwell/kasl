@@ -203,6 +203,12 @@ public final class AddServerCommand implements Command {
         if (port != null && values.putIfAbsent("WG_PORT", port) == null) {
             out.println("[알림] WG_PORT는 시작 스크립트(" + StartScript.display(alias) + ")의 값(" + port + ")으로 기록합니다");
         }
+        // 이 PC에 시작 스크립트가 없으면 서버의 포트를 알 수 없다. 조용히 기본값으로 두지 않는다
+        if (!values.containsKey("WG_PORT") && !Files.isRegularFile(StartScript.file(root, alias))) {
+            out.println(GuideText.fold("[알림] WireGuard 포트는 기본값 " + ServersConf.DEFAULT_WG_PORT
+                    + "으로 봅니다. 서버를 만들 때 시작 스크립트의 WG_PORT를 변경했으면 " + ServersConf.display(alias)
+                    + "에 WG_PORT=<포트>를 입력하세요."));
+        }
         ServersConf.Checked checked = ServersConf.checkValues(values, site);
         if (!checked.problems()
                 .isEmpty()) {

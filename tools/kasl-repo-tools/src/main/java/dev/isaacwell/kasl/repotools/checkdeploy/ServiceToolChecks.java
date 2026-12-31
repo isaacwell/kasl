@@ -390,10 +390,22 @@ final class ServiceToolChecks {
         c.setConfValue(conf, SiteSecrets.KEY, "");
         check(bad, "뺀 뒤의 rm", secret(printed, null, "rm", SITE, name) == 0
                 && !c.exists(stored.resolve(SITE + "." + name)));
+        // 사이트 설치 전(서버에 site.conf와 server.conf가 없음): 운영자 PC의 site.conf로 정한다. 서버의 설정은 만들지 않는다
+        String siteConf = c.read(conf);
+        c.delete(conf);
+        check(bad, "설치 전의 --site-conf",
+                secret(printed, siteConf + "\nMODULES=member\nEDGE=external\nBACKUP=external\n", "list", SITE,
+                        "--site-conf") == 1
+                        && c.grep(work.resolve("out"), "^없음  kasl\\.member\\.password-pepper ")
+                        && !c.grep(work.resolve("out"), "^(있음|없음)  (tunnel\\.token|backup\\.)")
+                        && !c.exists(conf));
+        check(bad, "설치 전의 set은 목록에 없는 이름이라고 알리지 않음",
+                secret(printed, value, "set", SITE, "kasl.member.password-pepper") == 0
+                        && !c.contains(work.resolve("out"), "목록에 없는 이름"));
         String all = printed + c.read(log());
         check(bad, "비밀 값이 출력이나 기록에 있음", !all.contains("test-value") && !all.contains("dGVzdC12"));
         if (bad.isEmpty()) {
-            c.say("kasl-secret: SITE_SECRETS의 이름을 목록에 넣고(없으면 1) set·set-batch가 받고 rm이 거부하며, 값은 출력과 기록에 없습니다");
+            c.say("kasl-secret: SITE_SECRETS의 이름을 목록에 넣고(없으면 1) set·set-batch가 받고 rm이 거부하며, 설치 전에는 받은 site.conf로 목록을 정하고, 값은 출력과 기록에 없습니다");
         } else {
             c.cat(work.resolve("out"));
             c.fail("kasl-secret의 SITE_SECRETS: " + String.join(", ", bad));

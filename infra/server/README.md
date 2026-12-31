@@ -1,6 +1,6 @@
 # 서버 도구 번들 (권장 인프라)
 
-권장 인프라의 서버 쪽입니다: 사이트 서버(Ubuntu LTS x86_64, 루트 없는 Podman + Quadlet + Caddy)를 만들고 운영하는 스크립트와 배포 템플릿. 이 폴더가 통째로 서버 도구 번들(`kasl-infra-server.tar.gz`)이 되고 서버의 `/opt/kasl`에 같은 모양으로 설치됩니다. 프레임워크는 이 폴더에 기대지 않습니다. 서버 주소, 서버 번호, 비밀 값 보관 위치 같은 실제 값은 운영 문서에 둡니다.
+권장 인프라의 서버 쪽입니다: 사이트 서버(Ubuntu 26.04 LTS x86_64, 루트 없는 Podman + Quadlet + Caddy)를 만들고 운영하는 스크립트와 배포 템플릿. 이 폴더가 통째로 서버 도구 번들(`kasl-infra-server.tar.gz`)이 되고 서버의 `/opt/kasl`에 같은 모양으로 설치됩니다. 프레임워크는 이 폴더에 기대지 않습니다. 서버 주소, 서버 번호, 비밀 값 보관 위치 같은 실제 값은 운영 문서에 둡니다.
 
 ## 구성
 
@@ -42,7 +42,7 @@
 
 운영 명령(`ops …`)은 생성한 사이트에서 실행합니다(KASL 저장소의 `./kasl-repo`에는 `ops`가 없습니다). 서버 bash나 운영 명령을 수정해 테스트하는 순서는 `infra/kasl-infra-tools/README.md` "KASL 저장소에서 고쳐 테스트하기"입니다.
 
-Ubuntu LTS x86_64, 4GB 서버에서 순서대로 확인합니다(서버 도구를 실제 운영에 쓰기 전의 끝 기준).
+Ubuntu 26.04 LTS x86_64, 4GB 서버에서 순서대로 확인합니다(서버 도구를 실제 운영에 쓰기 전의 끝 기준).
 
 1. `server-setup`이 끝까지 돌고 다시 실행해도 변경되는 것이 없는지(운영자 PC의 `./kasl ops install server-tools <별칭>`으로: 번들 보내기, `ssh -t`로 실행한 sudo의 비밀번호 입력, 리눅스·macOS·Windows 운영자 PC). Ubuntu LTS의 Podman 버전(5 이상), 패키지 이름(`passt`, `clamdscan`), `ssh` 서비스 이름과 소켓 방식에서 `ListenAddress`가 듣는지
 2. ClamAV: 패키지의 `clamav-daemon` 유닛에 drop-in(clamav 사용자, capability 없음, `PrivateNetwork`, `PrivateTmp`, `ProtectSystem=strict`)을 추가해도 뜨는지, 소켓 방식(`clamav-daemon.socket`)과 소켓 권한(660, clamav 그룹), `clamd` 메모리 실측(상한 1.2GB. `/tmp`가 tmpfs면 검사 중의 임시 파일도 이 상한에 듭니다). `clamdscan --fdpass`로 전체 검사와 이미지 저장소 검사가 되는지: Ubuntu의 `clamd` AppArmor 프로필(`/etc/apparmor.d/usr.sbin.clamd`)은 `/srv`·`/usr` 등을 읽는 것을 허락하지 않으므로, 제한이 없는 `clamdscan`이 열어 넘긴 파일을 `clamd`가 읽는지와 `journalctl -k`에 `apparmor="DENIED"` 줄이 없는지 확인합니다. `kasl`만 읽을 수 있는 권한(0600)의 EICAR 파일을 `/srv/<사이트>/uploads`, `/tmp`, 이미지 저장소에 하나씩 두고 `kasl-malware-scan@`·`kasl-malware-scan-images@`가 셋을 모두 잡는지, 16단계보다 깊은 폴더에 둔 것도 잡는지. 앱 컨테이너에서 소켓에 `SCAN /root/.bashrc`처럼 `clamav` 사용자가 읽을 수 없는 경로를 보내면 "Permission denied"인지, `SHUTDOWN`을 보내면 30초쯤 뒤 `clamd`가 다시 뜨는지(개발 환경에서는 systemd를 실행한 Ubuntu 26.04 컨테이너와 테스트용 서명 하나로만 봤습니다. 그 커널에는 AppArmor가 없었습니다)
@@ -77,9 +77,28 @@ Ubuntu LTS x86_64, 4GB 서버에서 순서대로 확인합니다(서버 도구�
 30. 복원 확인의 임시 DB(개발 환경에서는 Ubuntu 26.04 검사 컨테이너 안의 Podman으로만 봤습니다): `restore verify`가 임시 DB를 서버의 DB 유닛과 같은 설정(`--userns keep-id:uid=999,gid=999 --user 999:999`, capability 없음, `no-new-privileges`)으로 실행할 때 빈 `pgdata`에 initdb가 되는지, `pg_isready`와 `pg_restore`가 끝까지 도는지, 끝의 `podman unshare rm -rf`가 복원 폴더를 남기지 않는지를 공식 이미지와 pgaudit DB 이미지 둘 다로 확인합니다. pgaudit DB 이미지에는 gosu가 없으므로 root로 실행하면 "gosu: not found"로 중단됩니다(의도한 동작입니다)
 31. 운영자 계정(개발 환경에서는 systemd로 실행한 Ubuntu 26.04 컨테이너와 일반 SSH 키로만 봤습니다, `./kasl-repo check deploy` ⑫): 시작 스크립트의 값 다섯으로 서버를 만든 뒤 기본 계정(Lightsail 브라우저 SSH, SSM)으로 들어와 첫 운영자의 비밀번호를 정하고, 실제 하드웨어 보안 키와 다른 PC의 WireGuard로 자기 계정에 들어가지는지. `ops install server-tools`가 SSH를 좁힌 뒤에도 연결이 이어지고 다시 들어가지는지, EC2 Instance Connect가 깔린 이미지에서 경고가 나오는지. `server-operators add`가 낸 WireGuard 설정과 명령을 그대로 붙여 넣어 새 운영자가 들어가는지, `ops add server --from-server <계정>@<주소>`까지 되는지. `server-operators remove`가 다른 PC에서 열어 둔 연결과 root 셸을 끊는지. **Lightsail 브라우저 SSH와 SSM으로 `rescue`에 들어가 `sudo server-operators`가 되는지**(이것이 되기 전에는 운영 서버로 사용하지 않습니다)
 32. 운영자의 DB 접속(개발 환경에서는 `./kasl-repo check deploy` ⑭가 개발 PC의 루트 없는 Podman으로 실행한 DB와 가짜 운영자 계정으로만 봤습니다): Quadlet이 실행한 DB가 `rendered/db`의 접속 허용표로 시작하는지, 운영자가 자기 계정에서 `kasl-db <사이트> --reason …`을 실행하면 sudo 비밀번호만 묻고 `ops_<계정>`으로 접속되는지(`kasl`의 subuid 범위가 컨테이너의 `nobody` 65534를 담아야 합니다: `grep kasl /etc/subuid`), SSH가 끊기면 DB의 세션도 없어지는지, 다음 날 접속기록의 `access-<날짜>.jsonl`에 `kasl-db` 줄이, `pgaudit-<날짜>.jsonl`에 여러 줄로 작성한 문장과 8KB를 넘는 문장이 끝까지 들어가는지, `server-operators remove`가 열린 DB 세션을 끊고 역할을 없애는지
+33. 시작 스크립트(개발 환경에서는 Ubuntu 24.04·26.04 컨테이너에서 systemctl·nft·wg의 일부를 가짜로 두고 봤습니다): 실제 Lightsail과 EC2가 스크립트를 어느 셸로 실행하고 앞에 무엇을 추가하는지(`/var/lib/cloud/instance/user-data.txt`, `/var/log/cloud-init-output.log`), 끝까지 실행되어 서버 공개 키 파일이 생기는지, 실패하게 했을 때 `/root/kasl-user-data-error.txt`가 남는지
+34. `server-check`의 첫날과 비상 접속(개발 환경에서는 가짜 systemctl로만 봤습니다): 설치한 날 밤 작업이 `[알림]`과 예정 시각으로 표시되고 이튿날 결과로 바뀌는지, EC2에서 SSM 에이전트의 유닛 이름(`snap.amazon-ssm-agent.amazon-ssm-agent.service`)이 맞는지, 인스턴스 역할을 연결했을 때와 제거했을 때 결과가 달라지는지, 메타데이터 조회(169.254.169.254)가 서버 방화벽을 통과하는지
+35. 이전 저장소에서 복구(`restore recover --repo-prefix … --ask-restic-password`, 개발 환경에서는 가짜 podman과 restic 이미지로만 봤습니다): sudo 비밀번호 뒤에 암호 입력이 이어지고, 실제 R2의 이전 접두어에서 꺼내지며, 암호가 접속기록에 남지 않는지
+36. Ubuntu 24.04에서 26.04로 업그레이드(개발 환경에서는 systemd로 실행한 24.04 컨테이너(aarch64)에서 시작 스크립트를 실행한 뒤 `do-release-upgrade`와 재시작까지 봤습니다. 커널, 부팅, 클라우드의 접속은 보지 못했습니다): 실제 Lightsail에서 [운영자 설명서의 절차](../../docs/manual/operator/02-server-setup.md#ubuntu-2604로-업그레이드하기)대로 끝까지 진행되고 재부팅되는지, 표시되는 질문과 걸리는 시간, 업그레이드 전후 `/`의 사용량, WireGuard·운영자 계정·방화벽·SSH 설정이 유지되는지, 브라우저 SSH와 `/etc/ssh/lightsail_instance_ca.pub`이 유지되는지, 이어서 `ops install server-tools`가 끝까지 실행되는지, 스냅샷으로 만든 서버에 같은 WireGuard 설정으로 접속되는지, `systemctl --failed`에 실패한 서비스가 없는지(컨테이너에서는 재시작 뒤 `systemd-resolved`와 `netplan-configure`가 시작되지 않았습니다)
+37. 사이트의 산출물 폴더와 추가 호스트(`SITE_CACHE_VOLUMES`, `EXTRA_HOSTS`. `./kasl-repo check deploy` ⑥-10은 추가 호스트를 개발 PC의 Podman으로만 확인합니다): 앱이 `/data/site-cache/<이름>`에 파일을 저장할 수 있고 그 파일을 실행할 수 없는지, 사이트가 설치한 `<사이트>-ext-<이름>` 컨테이너가 `<사이트>-ext` 네트워크에서 시작되고 재부팅 뒤에도 시작되는지, 추가 컨테이너에서 Caddy(10.90.7.10:8080)로 보낸 요청이 403인지, 추가 컨테이너에서 DB·앱의 포트와 인터넷에 연결할 수 없는지, 터널에 공개 호스트 이름을 추가하면 그 도메인이 추가 컨테이너로 연결되는지, `maint on` 중에도 추가 호스트가 응답하는지
+
+### 무중단 배포
+
+무중단 배포(`DEPLOY_STRATEGY=blue-green`)는 컨테이너 환경에서 검증했고 실제 서버에서는 확인하지 않았습니다. 운영 서버에 적용하기 전에 검증용 서버에서 아래 항목을 확인하세요. 개발 환경의 `./kasl-repo check deploy`는 전환을 Caddy로(⑥-9), 배포의 흐름을 가짜 systemctl·podman으로(⑮) 확인합니다. 항목 1~7은 규모 `large`(8GB) 서버에서 확인합니다.
+
+1. 색 유닛 둘(`<사이트>-app-blue`, `<사이트>-app-green`)의 실제 시작·중지와 `Notify=healthy`. 재부팅 뒤 `<사이트>-app-active.service`가 DB 다음에 요청을 받는 앱 하나만 시작하는지(linger 포함). 검사 컨테이너에서는 유닛의 생성과 인식까지만 확인했습니다
+2. Ubuntu의 Podman에서 Caddy가 방금 시작한 앱 컨테이너의 이름을 바로 찾는지(개발 환경의 Podman 6.1.3에서만 확인했습니다)
+3. 실제 터널(cloudflared) 뒤에서 요청을 계속 보내는 동안 전환해 실패한 요청이 없는지(개발 환경에서는 Caddy가 터널을 대신했습니다)
+4. 앱 둘, ClamAV, DB를 함께 실행할 때의 실제 메모리 사용량과, 새 앱이 시작하는 동안의 응답 지연
+5. 서로 다른 버전의 앱 둘을 함께 실행하는 배포와, 되돌리기로 이전 버전의 이미지가 새 스키마에서 시작되는지(로그와 운영 알림 이메일에 선언 없는 테이블이 표시되는지)
+6. 큰 파일을 업로드하는 동안 전환해 그 요청이 이전 앱에서 끝나는지, 종료 대기 시간(전환 뒤 30초, 종료 신호 뒤 30초)이 적절한지
+7. `EDGE=external`·`EDGE=direct`에서의 전환
+8. 배포 방식의 변경: `single` → `blue-green` → `single`을 `--maintenance`로 배포하고, 단계마다 재부팅과 `server-check`를 확인합니다
+9. 두 앱이 있는 상태의 다른 명령: `kasl-cmd`가 요청을 받는 앱의 이미지로 실행되는지, `restore recover`가 두 앱을 모두 중지하는지, `kasl-host-watch`의 재시작 반복 알림
 
 ## 여기에 없는 것
 
 - 서버 밖 상태 확인(사이트가 따로 설정합니다: [monitoring.md](../../docs/environment/roles/monitoring.md)), 오래된 백업 정리(운영자가 매주 서버 밖에서 합니다: [운영자 설명서 "백업과 복원"](../../docs/manual/operator/06-backup-restore.md) "정리하기 (매주)"), PC의 "운영 현황": 운영 환경의 일입니다. 이 서버 도구 번들에 포함하지 않습니다.
-- `blue-green` 배포와 PITR: 설정 값의 자리만 있고 아직 지원하지 않습니다. `kasl-render`가 그 값을 거부합니다.
+- 시점 복구(PITR): 설정 값의 자리만 있고 아직 지원하지 않습니다. `kasl-render`가 그 값을 거부합니다.
 - 릴리스 빌드: 사이트 프로젝트의 `./kasl release build`가 합니다(`docs/site-guide/release-deploy.md`). `ops deploy`는 이미 PC에 올라온 이미지를 받습니다.

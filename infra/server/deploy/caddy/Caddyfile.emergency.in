@@ -123,6 +123,24 @@
 	}
 }
 
+# 앱으로 넘기는 부분. 인자는 앱 컨테이너의 이름이다(평소 구성의 app_proxy와 같다. 방문자 IP를 정하는 줄만 다르다)
+(app_proxy) {
+	import body_limits
+	import compress_static
+	reverse_proxy {args[0]}:8080 {
+		# 방문자가 보낸 값을 버리고 연결 주소로 덮어쓴다
+		header_up CF-Connecting-IP {remote_host}
+		transport http {
+			dial_timeout 3s
+			response_header_timeout 2m
+		}
+		@app_maintenance header X-Kasl-State maintenance
+		handle_response @app_maintenance {
+			import notice maintenance /srv/maint/notice.html
+		}
+	}
+}
+
 @SITE_DOMAIN@, www.@SITE_DOMAIN@, @MEDIA_DOMAIN@ {
 	bind fd/4 {
 		protocols h1 h2
@@ -148,22 +166,7 @@
 		import notice maintenance /srv/maint/notice.html
 	}
 
-	handle {
-		import body_limits
-		import compress_static
-		reverse_proxy @SITE@-app:8080 {
-			# 방문자가 보낸 값을 버리고 연결 주소로 덮어쓴다
-			header_up CF-Connecting-IP {remote_host}
-			transport http {
-				dial_timeout 3s
-				response_header_timeout 2m
-			}
-			@app_maintenance header X-Kasl-State maintenance
-			handle_response @app_maintenance {
-				import notice maintenance /srv/maint/notice.html
-			}
-		}
-	}
+	@APP_ROUTES@
 
 	handle_errors {
 		@down_maintenance {
@@ -194,3 +197,6 @@ http://@SITE_DOMAIN@, http://www.@SITE_DOMAIN@, http://@MEDIA_DOMAIN@ {
 	header -Server
 	redir https://{host}{uri} 308
 }
+
+# 무중단 배포의 전환 확인(평소 구성과 같다)
+@SLOT_PROBE_SITE@

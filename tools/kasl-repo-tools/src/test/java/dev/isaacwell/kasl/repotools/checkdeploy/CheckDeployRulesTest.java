@@ -121,7 +121,7 @@ class CheckDeployRulesTest {
     class ShellScriptsTest {
 
         @Test
-        @DisplayName("어느 줄에든 셸 shebang이 있는 파일과 루트·템플릿의 실행 스크립트 kasl·gradlew를 정렬해 모으고 common.sh를 끝에 더한다")
+        @DisplayName("어느 줄에든 셸 shebang이 있는 파일과 루트·템플릿의 실행 스크립트 kasl·gradlew를 정렬해 모으고 서버 도구가 읽는 파일을 끝에 추가한다")
         void shellScripts_mixedFiles_returnsShellScriptsSorted(@TempDir Path root) throws IOException {
             // Given
             write(root.resolve("scripts/b-tool"), "#!/usr/bin/env bash\n");
@@ -139,7 +139,8 @@ class CheckDeployRulesTest {
             // Then
             assertThat(scripts).containsExactly("gradlew", "infra/server/tools/kasl-x", "kasl-repo", "scripts/a-tool",
                     "scripts/b-tool",
-                    "tools/kasl-new-site/src/main/site-template/kasl", "infra/server/lib/common.sh");
+                    "tools/kasl-new-site/src/main/site-template/kasl", "infra/server/lib/common.sh",
+                    "infra/server/lib/deploy-blue-green.sh");
         }
     }
 

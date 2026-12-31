@@ -1,4 +1,4 @@
-# @SITE@-app.container — 앱 (single 배포)
+# @APP_NAME@.container — 앱 (@APP_DEPLOY@ 배포)
 # docs/environment/roles/app-runtime.md, docs/manual/operator/01-overview.md "컨테이너 네트워크"·"폴더"
 #
 # 이미지가 지켜야 하는 것: 숫자 사용자 10001, ENTRYPOINT가 인자를 앱에 넘김, 8080에서 들음, bash가 있음(상태 확인).
@@ -17,8 +17,8 @@ Wants=@SITE@-imaging.service
 OnFailure=@SITE@-alert@%N.service
 
 [Container]
-ContainerName=@SITE@-app
-Image=@IMAGE_APP@
+ContainerName=@APP_NAME@
+Image=@APP_IMAGE@
 # 릴리스 빌드로 만들어 배포 스크립트가 올린 이미지만 쓴다. 레지스트리에서 받지 않는다
 Pull=never
 # DB에 닿는 네트워크: 이 서버의 DB면 backend. 외부 PostgreSQL이면 아래 outbound 네트워크로 닿으므로 설명 한 줄만 들어간다
@@ -50,7 +50,7 @@ Volume=@SITE_DIR@/uploads:/data/uploads:rw
 Volume=@SITE_DIR@/replay:/data/replay:rw
 Volume=@SITE_DIR@/export/audit:/data/export/audit:rw
 Volume=@SITE_DIR@/status:/data/status:ro
-Volume=@SITE_DIR@/data:/data/site-data:ro
+Volume=@SITE_DIR@/data:/data/site-data:ro@SITE_CACHE_LINES@
 # 점검 모드 표시 파일(maint on/off). 앱은 점검 중 확인 링크의 쿠키가 지금 회차의 것인지 이 파일로 판단한다
 Volume=@SITE_DIR@/maint:/data/maint:ro
 # 접속 로그 보전 요청(법적 보류 화면의 "접속 로그 보전"). 앱은 요청 파일만 쓰고, 보전한 사본(log-preserve/access/)은
@@ -63,7 +63,7 @@ Volume=@SITE_DIR@/maint:/data/maint:ro
 # 앱의 값(처리방침에 적힌 날수)과 다르면 앱이 시작하지 않는다
 @APP_DEPLOYED_BACKUP@
 
-Environment=KASL_INSTANCEID=@SITE@-app
+Environment=KASL_INSTANCEID=@APP_NAME@
 # DB 주소. 외부 PostgreSQL이면 server.conf의 DB_HOST·DB_PORT·DB_SSLMODE로 채운다(DB 이름은 늘 사이트 코드)
 Environment=SPRING_DATASOURCE_URL=@DB_JDBC_URL@
 Environment=SPRING_DATASOURCE_USERNAME=@DB_ROLE_APP@
@@ -93,7 +93,7 @@ Environment=KASL_ACCESS_KRIPRANGESFILE=/data/site-data/kr-ip-ranges
 @APP_CONNECT_TO@
 Environment=KASL_IMAGING_BASEURL=http://@SITE@-imaging:8080
 Environment=KASL_IMAGING_SOURCEPORT=8081
-Environment=KASL_IMAGING_SOURCEBASEURL=http://@SITE@-app:8081
+Environment=KASL_IMAGING_SOURCEBASEURL=http://@APP_NAME@:8081
 # 앞단 CDN의 캐시 퍼지. 운영 환경에서는 꼭 적는다: 권장 인프라는 Cloudflare(zone id는 app.env),
 # EDGE=external이면 설명 한 줄이고 사이트의 application.yaml이 kasl.cache-purge.provider를 정한다
 @APP_CACHE_PURGE@
@@ -141,5 +141,4 @@ RestartSec=10
 TimeoutStartSec=300
 TimeoutStopSec=60
 
-[Install]
-WantedBy=default.target
+@APP_INSTALL@

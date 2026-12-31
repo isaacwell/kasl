@@ -4,7 +4,7 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| `site.conf` | 사이트 코드, 도메인, 배포·백업 방식, 활성화한 선택 모듈(`MODULES`), 공개 API의 서버 호출자(`API_CALLERS`), 비밀 값으로 확인하는 외부 서버(`INBOUND_CALLERS`), 사이트 기능의 비밀 값 이름(`SITE_SECRETS`), DB 방식(`DB_MODE`·`DB_DUMP`, 외부 DB면 `DB_BACKUP_KEEP_DAYS`도)과 DB 역할 이름의 접두어(`DB_ROLE_PREFIX`), 역할별 스위치(`EDGE`, `PROXY`, `MALWARE_SCAN`, `BACKUP`, `AUDIT_UPLOAD`, `KR_IP`), 앞단의 업로드 한도(`UPLOAD_MAX_MIB`), 바깥 연결 허용 목록에 추가할 이름(`OUTBOUND_EXTRA`). 수정한 뒤 `./kasl ops check site-conf`로 확인합니다 |
+| `site.conf` | 사이트 코드, 도메인, 배포·백업 방식, 활성화한 선택 모듈(`MODULES`), 공개 API의 서버 호출자(`API_CALLERS`), 비밀 값으로 확인하는 외부 서버(`INBOUND_CALLERS`), 사이트 기능의 비밀 값 이름(`SITE_SECRETS`), 앱의 산출물 폴더(`SITE_CACHE_VOLUMES`), 다른 컨테이너로 전달할 도메인(`EXTRA_HOSTS`), DB 방식(`DB_MODE`·`DB_DUMP`, 외부 DB면 `DB_BACKUP_KEEP_DAYS`도)과 DB 역할 이름의 접두어(`DB_ROLE_PREFIX`), 역할별 스위치(`EDGE`, `PROXY`, `MALWARE_SCAN`, `BACKUP`, `AUDIT_UPLOAD`, `KR_IP`), 앞단의 업로드 한도(`UPLOAD_MAX_MIB`), 바깥 연결 허용 목록에 추가할 이름(`OUTBOUND_EXTRA`). 수정한 뒤 `./kasl ops check site-conf`로 확인합니다 |
 | `servers/<별칭>.conf` | 서버마다 한 파일: 접속 주소, 운영 서버인지, 서버 규모, 클라우드, WireGuard 주소, 자체 장비의 주소. `./kasl ops add server <별칭>`이 만듭니다. 이 PC에만 두는 파일입니다(`.gitignore`): 다른 사람은 `./kasl ops add server --from-server <자기 계정>@<주소>`로 서버에 기록된 값을 받습니다 |
 | `servers/<별칭>.user-data.sh` | 새 서버를 만들 때 클라우드에 입력하는 시작 스크립트. `./kasl ops prepare server <별칭>`이 만들고, `ops add server`가 여기서 답한 서버 번호·계정·포트를 이어 사용합니다. 이 PC에만 두는 파일입니다 |
 | `maintenance.html` | (선택) 점검 안내 화면을 사이트 디자인에 맞게 수정할 때만 둡니다. 없으면 서버 도구 번들의 기본 화면을 사용합니다. 바깥 파일을 불러오지 않는 한 장짜리 HTML이어야 합니다(인라인 스타일만 허용됩니다). 기본 화면의 `<!-- kasl:schedule -->` 한 줄을 남깁니다: `maint on --until`이 그 자리에 끝 예정 시각과 내용을 추가합니다 |

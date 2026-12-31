@@ -20,7 +20,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
 public final class CheckSteps {
 
     /** 한 도구가 돌 수 있는 가장 긴 시간. */
-    static final Duration STEP_TIMEOUT = Duration.ofMinutes(20);
+    public static final Duration STEP_TIMEOUT = Duration.ofMinutes(20);
 
     private final PrintStream out;
     private final ToolMode mode;

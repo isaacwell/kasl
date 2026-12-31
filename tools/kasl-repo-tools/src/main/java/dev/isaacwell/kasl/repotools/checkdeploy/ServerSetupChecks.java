@@ -34,7 +34,7 @@ final class ServerSetupChecks {
     private static final String SSHD_CONF = "/etc/ssh/sshd_config.d/10-kasl.conf";
 
     /** 아무 일도 하지 않고 성공하는 가짜 명령. */
-    private static final List<String> SILENT = List.of("apt-get", "apt-config", "systemctl", "systemd-tmpfiles", "nft",
+    private static final List<String> SILENT = List.of("apt-config", "systemctl", "systemd-tmpfiles", "nft",
             "ip", "ss", "wg", "swapon", "mkswap", "timedatectl", "sysctl", "freshclam",
             "clamdscan", "chronyc", "journalctl");
 
@@ -63,6 +63,14 @@ final class ServerSetupChecks {
             id ubuntu >/dev/null 2>&1 || useradd --create-home ubuntu
             echo key >/home/ubuntu/.ssh/authorized_keys
             files() { find /etc /opt /usr/local -type f -exec sha256sum {} + | sort | sha256sum; }
+            # 지원하지 않는 운영체제(os-release는 /usr/lib의 파일을 가리키는 링크)
+            real_os="$(readlink -f /etc/os-release)"
+            cp "$real_os" /lab/os-release
+            sed -i 's/^VERSION_ID=.*/VERSION_ID="24.04"/' "$real_os"
+            before="$(files)"
+            step old-os setup --provider lightsail --wg-address 10.88.3.1
+            if [ "$before" = "$(files)" ] && [ ! -e /lab/apt-called ]; then echo same >/lab/out/old-os.same; fi
+            cat /lab/os-release >"$real_os"
             before="$(files)"
             step no-admin setup --provider lightsail --wg-address 10.88.3.1
             if [ "$before" = "$(files)" ]; then echo same >/lab/out/no-admin.same; fi
@@ -78,6 +86,11 @@ final class ServerSetupChecks {
             echo '{"at":"2026-12-01T00:00:00Z","action":"add","account":"kim","person":"","access":"root"}' \
                 >/var/lib/kasl-operators/history.jsonl
             echo 0 >/lab/sshd-exit
+            before="$(files)"
+            echo 51999 >/lab/wg-port
+            step other-port setup --provider lightsail --wg-address 10.88.3.1
+            if [ "$before" = "$(files)" ]; then echo same >/lab/out/other-port.same; fi
+            rm /lab/wg-port
             export SUDO_USER=ubuntu SUDO_UID="$(id -u ubuntu)"
             step by-ubuntu setup --provider lightsail --wg-address 10.88.3.1
             if [ -s /home/ubuntu/.ssh/authorized_keys ]; then echo kept >/lab/out/by-ubuntu.key; fi
@@ -108,6 +121,28 @@ final class ServerSetupChecks {
             cp -R /lab/conf ~kasl/.config/kasl/@SITE@
             chown -R kasl:kasl ~kasl/.config/kasl
             step check /opt/kasl/server/server-check @SITE@
+            # 설치한 날: 밤에 도는 작업의 결과가 없는 것은 첫 실행 전이라 문제가 아니다. 예정 시각이 지났으면 문제다
+            wants=/etc/systemd/system/timers.target.wants
+            mkdir -p "$wants"
+            ln -s ../kasl-malware-scan@.timer "$wants/kasl-malware-scan@@SITE@.timer"
+            ln -s ../kasl-access-record-export@.timer "$wants/kasl-access-record-export@@SITE@.timer"
+            touch -h -d '3 days ago' "$wants/kasl-access-record-export@@SITE@.timer"
+            step check-first-day /opt/kasl/server/server-check @SITE@
+            # EC2의 비상 접속: 에이전트가 멈췄고 인스턴스 메타데이터에 닿지 않고, rescue의 비밀번호는 있다
+            echo 'rescue:lab-only' | chpasswd
+            sed -i 's/^PROVIDER=.*/PROVIDER=ec2/' /etc/kasl/setup.conf
+            echo 3 >/lab/unit-exit
+            step check-ec2 /opt/kasl/server/server-check @SITE@
+            rm /lab/unit-exit
+            sed -i 's/^PROVIDER=.*/PROVIDER=lightsail/' /etc/kasl/setup.conf
+            # 무중단 배포로 전환을 마친 사이트. 가짜 systemctl은 두 색 모두 멈춘 것으로 답한다
+            state=~kasl/.config/kasl/@SITE@/state
+            install -d -o kasl -g kasl "$state" "$state/slot"
+            printf 'IMAGE_BLUE=a:1\nIMAGE_GREEN=a:2\n' >"$state/slot-images.env"
+            : >"$state/slot/active-green"
+            chown -R kasl:kasl "$state"
+            step check-blue-green /opt/kasl/server/server-check @SITE@
+            rm -r "$state/slot" "$state/slot-images.env"
             # 다른 파일이 먼저 정하면 KASL의 값이 걸리지 않는다
             sed -i '1i readonly TMOUT=99999' /etc/bash.bashrc
             step check-idle /opt/kasl/server/server-check @SITE@
@@ -143,6 +178,15 @@ final class ServerSetupChecks {
         setupChecks();
         serverCheck("check-without-conf", "배포 설정이 없습니다");
         serverCheck("check", "모든 역할이 권장 인프라입니다");
+        serverCheck("check-first-day", "[알림] 전체 검사: 아직 실행하지 않았습니다. 첫 실행 예정: ");
+        serverCheck("check-first-day", "[문제] 서버 접속기록 내보내기: 결과 파일이 없거나 읽을 수 없습니다");
+        serverCheck("check", "[문제] 비상 계정 rescue의 비밀번호가 없습니다");
+        serverCheck("check", "[경고] 브라우저 SSH로 비상 접속이 되는지 이 명령은 확인하지 않습니다");
+        serverCheck("check-ec2", "[확인] 비상 계정 rescue의 비밀번호가 있습니다");
+        serverCheck("check-ec2", "[문제] SSM 에이전트가 실행 중이 아닙니다");
+        serverCheck("check-ec2", "[경고] 인스턴스 역할을 확인하지 못했습니다");
+        serverCheck("check-blue-green", "무중단 배포: green 앱이 방문자의 요청을 받습니다");
+        serverCheck("check-blue-green", SITE + "-app-blue.service: 중지됨");
         serverCheck("check-idle", "사용하지 않는 접속을 끊는 설정이 셸에 적용되지 않습니다");
         serverCheck("check-bad-record", "/etc/kasl/setup.conf 의 바깥 연결 값을 읽지 못했습니다");
     }
@@ -154,6 +198,17 @@ final class ServerSetupChecks {
         for (String name : SILENT) {
             c.writeScript(bin.resolve(name), "#!/bin/sh\nexit 0\n");
         }
+        c.writeScript(bin.resolve("apt-get"), "#!/bin/sh\ntouch /lab/apt-called\n");
+        // 유닛 파일의 내용을 답하고, 실행 중인지는 파일로 정한 종료 코드로 답한다
+        c.writeScript(bin.resolve("systemctl"), """
+                #!/bin/sh
+                [ "$1" != is-active ] || [ ! -e /lab/unit-exit ] || exit "$(cat /lab/unit-exit)"
+                [ "$1" = cat ] || exit 0
+                cat "/etc/systemd/system/$(printf '%s' "$2" | sed 's/@.*[.]/@./')"
+                """);
+        // WireGuard가 듣는 포트는 파일로 정한다(없으면 답하지 않는다)
+        c.writeScript(bin.resolve("wg"),
+                "#!/bin/sh\n[ \"$3\" != listen-port ] || [ ! -e /lab/wg-port ] || cat /lab/wg-port\nexit 0\n");
         // 로그인 세션의 계정과 접속해 온 주소는 파일로 정한다
         c.writeScript(bin.resolve("loginctl"), """
                 #!/bin/sh
@@ -228,11 +283,23 @@ final class ServerSetupChecks {
 
     /** 접속을 좁히는 조건: 들어올 수 있는 운영자가 있는지, 그 사람이 실행했는지, 좁힌 설정이 실제로 그 뜻인지. */
     private void operatorChecks() {
+        if (code("old-os").equals("1") && c.exists(out("old-os", "same"))
+                && c.contains(log("old-os"), "현재 버전: ubuntu 24.04, 필요한 버전: ubuntu 26.04")) {
+            c.say("server-setup: 지원하지 않는 운영체제면 패키지를 설치하기 전에 현재 버전과 필요한 버전을 알리고 멈춥니다");
+        } else {
+            problem("old-os", "지원하지 않는 운영체제인데 멈추지 않았거나 서버를 변경했습니다");
+        }
         if (code("no-admin").equals("1") && c.exists(out("no-admin", "same"))
                 && c.contains(log("no-admin"), "root 작업 운영자가 없습니다. 아무것도 변경하지 않았습니다")) {
             c.say("server-setup: 들어올 수 있는 root 작업 운영자가 없으면 무엇도 바꾸기 전에 멈춥니다");
         } else {
             problem("no-admin", "운영자가 없는데 멈추지 않았거나 파일을 바꿨습니다");
+        }
+        if (code("other-port").equals("1") && c.exists(out("other-port", "same"))
+                && c.contains(log("other-port"), "WG_PORT=51999 을 입력하고")) {
+            c.say("server-setup: WireGuard가 듣는 포트와 --wg-port가 다르면 무엇도 바꾸기 전에 멈춥니다");
+        } else {
+            problem("other-port", "WireGuard의 포트가 다른데 멈추지 않았거나 파일을 바꿨습니다");
         }
         if (code("by-ubuntu").equals("0") && !c.exists(out("by-ubuntu", "sshd")) && c.exists(out("by-ubuntu", "key"))
                 && c.contains(log("by-ubuntu"), "SSH 접속을 좁히지 않았습니다")) {

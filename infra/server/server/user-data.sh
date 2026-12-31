@@ -3,8 +3,17 @@
 # docs/manual/operator/02-server-setup.md "서버 만들기". 첫 운영자의 계정과 공개 키, WireGuard 설치와 서버 키 생성, 최소 방화벽.
 # 비밀 값을 넣지 않는다(인스턴스 메타데이터로 남는다). 아래 값은 모두 공개해도 되는 값이다. 운영자의 실제 이름도 넣지 않는다.
 # WireGuard 서버 키는 서버에서 만들고 서버 밖으로 내보내지 않는다. 공개 키만 확인해 PC에 등록한다.
-# 값이 틀리면 아무것도 바꾸지 않고 /root/kasl-user-data-error.txt에 이유를 남긴다(클라우드의 기본 접속은 그대로다).
+# 값이 틀리면 아무것도 바꾸지 않고 /root/kasl-user-data-error.txt에 이유를 남긴다(클라우드의 기본 접속은 그대로다). 중간에 실패해도 같은 파일에 남긴다.
+#
+# 본문은 bash로 작성했지만 이 파일이 bash로 실행된다고 보지 않는다. 클라우드가 자기 스크립트(#!/bin/sh)를 앞에 붙이면 첫 줄이 달라져
+# sh(Ubuntu는 dash)가 전체를 실행한다. 그래서 아래의 본문을 파일로 저장해 bash로 실행한다. 이 겉부분은 POSIX sh의 문법만 쓴다.
+# 앞에 붙은 스크립트가 set -e나 set -u를 켜 두었어도 동작한다. 본문의 검사(shellcheck, bash -n)는 ./kasl-repo check deploy가 꺼내서 한다.
+kasl_script="$(mktemp /root/kasl-user-data.XXXXXX)"
+cat >"$kasl_script" <<'KASL_USER_DATA'
+#!/bin/bash
 set -euo pipefail
+# 어느 줄에서 멈췄는지 남긴다. 값이 틀린 때처럼 이유를 적고 끝내는 곳(exit)에는 걸리지 않는다
+trap 'printf "시작 스크립트가 중간에 실패했습니다(본문 %s번째 줄, 종료 코드 %s): %s\n이 서버를 삭제하고 다시 만드세요. 자세한 기록: /var/log/cloud-init-output.log\n" "$LINENO" "$?" "$BASH_COMMAND" | tee /root/kasl-user-data-error.txt >&2' ERR
 
 # --- 서버를 만들기 전에 채운다 (서버를 만드는 사람이 첫 운영자다) -----------------
 # 이 서버에서 쓸 자기 계정 이름 (영문 소문자로 시작, 소문자·숫자·-, 2~31자. 예: kim). 여러 사람이 함께 쓰는 이름은 쓰지 않는다
@@ -133,3 +142,13 @@ nft -f /etc/nftables.conf
 
 # ② 서버 공개 키 확인: 브라우저 SSH(Lightsail)나 SSM(EC2)으로 한 번 들어와 아래 파일을 본다
 echo "WireGuard 서버 공개 키: $(wg show wg0 public-key)" >/root/kasl-wireguard-public-key.txt
+KASL_USER_DATA
+if bash "$kasl_script" </dev/null; then
+    rm -f "$kasl_script"
+else
+    rm -f "$kasl_script"
+    if [ ! -s /root/kasl-user-data-error.txt ]; then
+        echo "시작 스크립트가 끝까지 실행되지 않았습니다. 이 서버를 삭제하고 다시 만드세요. 자세한 기록: /var/log/cloud-init-output.log" >/root/kasl-user-data-error.txt
+    fi
+    exit 1
+fi

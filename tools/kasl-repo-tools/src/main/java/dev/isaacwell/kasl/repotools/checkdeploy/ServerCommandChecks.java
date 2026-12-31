@@ -57,6 +57,9 @@ final class ServerCommandChecks {
             hostUploadConfirm();
             kaslCmd();
             maint();
+            if (!root0) {
+                hostWatch();
+            }
         }
         swallowedRunning();
         if (c.linux()) {
@@ -688,7 +691,11 @@ final class ServerCommandChecks {
                 """);
         c.writeScript(cmd.resolve("bin/systemctl"), """
                 #!/bin/sh
-                cat "${KASL_FAKE_PODMAN_ARGS%/*}/app-state"
+                # 유닛마다의 상태 파일이 있으면 그것을, 없으면 함께 사용하는 상태를 답한다
+                for unit; do :; done
+                state="${KASL_FAKE_PODMAN_ARGS%/*}/app-state"
+                if [ -e "$state-$unit" ]; then state="$state-$unit"; fi
+                cat "$state"
                 """);
         BoxPath args = cmd.resolve("podman.args");
         BoxPath marker = srv.resolve("maint/on");
@@ -752,6 +759,7 @@ final class ServerCommandChecks {
         expectCmd(cmd, "migrate-repair", 0, "점검 모드 안의 적용", "--reason=x");
         c.say("kasl-cmd migrate-repair: 스키마 변경 유닛으로 띄움, 점검 모드 밖 적용 거부, 값을 붙인 --dry-run 거부");
         regenerateImages(cmd, args);
+        blueGreenCmd(cmd, args);
         // status/를 읽지 못하면(kasl_status_running의 종료 코드 3) 예약 작업이 도는지 알 수 없으므로 "없다"로 읽지 않고 멈춘다
         if (!root0) {
             c.chmod(srv.resolve("status"), "000");
@@ -823,6 +831,100 @@ final class ServerCommandChecks {
             c.fail(SITE + "-imaging.container: 허용 출처가 앱과 " + container + " 둘이 아닙니다");
         }
         c.say("kasl-cmd " + name + ": 앱이 멈춘 것을 확인해야 실행, 겹친 실행 거부, 원본 주소·컨테이너 이름·imaging의 허용 출처가 같음");
+    }
+
+    /** 무중단 배포: 요청을 받는 색의 유닛으로 실행하고, regenerate-images는 두 색이 모두 중지되어야 실행한다. */
+    private void blueGreenCmd(BoxPath cmd, BoxPath args) {
+        BoxPath state = cmd.resolve("conf/" + SITE + "/state");
+        BoxPath units = cmd.resolve("xdg/containers/systemd");
+        c.mkdirs(state.resolve("slot"));
+        for (String color : List.of("blue", "green")) {
+            c.write(units.resolve(SITE + "-app-" + color + ".container"), "Image=localhost/" + SITE + ":" + color
+                    + "\nEnvironment=KASL_IMAGING_SOURCEBASEURL=http://" + SITE + "-app-" + color + ":8081\n");
+        }
+        c.write(state.resolve("slot-images.env"), "IMAGE_BLUE=a:1\nIMAGE_GREEN=a:2\n");
+        expectCmd(cmd, "list-commands", 0, "표시 파일이 없는 무중단 배포");
+        boolean blue = c.hasLine(args, "localhost/" + SITE + ":blue");
+        c.touch(state.resolve("slot/active-green"));
+        expectCmd(cmd, "list-commands", 0, "green이 요청을 받는 무중단 배포");
+        if (!blue || !c.hasLine(args, "localhost/" + SITE + ":green")) {
+            c.fail("kasl-cmd: 요청을 받는 색의 유닛으로 실행하지 않습니다. podman 인자: " + c.describe(args));
+        }
+        BoxPath blueState = cmd.resolve("app-state-" + SITE + "-app-blue.service");
+        c.write(cmd.resolve("app-state"), "inactive\n");
+        c.write(blueState, "active\n");
+        expectCmd(cmd, "regenerate-images", 1, "다른 색이 실행 중", "--slot=hero", "--reason=x");
+        if (c.exists(args) || !c.contains(cmd.resolve("out"), "kasl-svc stop " + SITE + " " + SITE
+                + "-app-blue.service " + SITE + "-app-green.service")) {
+            c.fail("kasl-cmd regenerate-images: 다른 색이 실행 중인데 실행했거나 두 색을 중지하는 방법을 알리지 않습니다");
+        }
+        c.delete(blueState);
+        expectCmd(cmd, "regenerate-images", 0, "두 색이 모두 중지됨", "--slot=hero", "--reason=x");
+        if (!c.hasLine(args, "KASL_IMAGING_SOURCEBASEURL=http://" + SITE + "-cmd-images:8081")) {
+            c.fail("kasl-cmd regenerate-images: 무중단 배포에서 원본 주소를 변경하지 않습니다. podman 인자: " + c.describe(args));
+        }
+        c.delete(cmd.resolve("conf"));
+        c.say("kasl-cmd: 무중단 배포이면 요청을 받는 색의 유닛으로 실행하고, regenerate-images는 두 색이 모두 중지되어야 실행합니다");
+    }
+
+    /** kasl-host-watch: 무중단 배포이면 요청을 받는 색의 재시작 횟수를 보고, 전환하면 이전 색의 문제를 해결된 것으로 알린다. */
+    private void hostWatch() {
+        BoxPath dir = work.resolve("host-watch");
+        c.delete(dir);
+        BoxPath conf = dir.resolve("conf/" + SITE);
+        c.mkdirs(dir.resolve("bin"), dir.resolve("srv/" + SITE + "/status"), dir.resolve("reboot"),
+                conf.resolve("deploy"), conf.resolve("state/slot"));
+        c.copy(siteFile("deploy/site.conf"), conf.resolve("deploy/site.conf"));
+        c.copy(siteFile("server.conf"), conf.resolve("server.conf"));
+        c.write(conf.resolve("state/slot-images.env"), "IMAGE_BLUE=a:1\nIMAGE_GREEN=a:2\n");
+        c.touch(conf.resolve("state/slot/active-green"));
+        c.writeScript(dir.resolve("bin/systemctl"), """
+                #!/bin/sh
+                printf '%s\\n' "$*" >>"$KASL_FAKE_LOG"
+                case "$*" in *NRestarts*-app*) cat "$KASL_FAKE_RESTARTS" ;; *NRestarts*) echo 0 ;; esac
+                """);
+        BoxPath log = dir.resolve("log");
+        c.write(dir.resolve("restarts"), "0\n");
+        int first = runHostWatch(dir);
+        c.write(dir.resolve("restarts"), "5\n");
+        int second = runHostWatch(dir);
+        boolean loop = c.contains(log, "restart-loop-" + SITE + "-app-green.service");
+        boolean other = c.contains(log, SITE + "-app-blue.service") || c.contains(log, " " + SITE + "-app.service");
+        c.delete(conf.resolve("state/slot/active-green"));
+        int third = runHostWatch(dir);
+        boolean resolved = c.contains(log, "restart-ok-" + SITE + "-app-green.service");
+        boolean carried = c.contains(log, "restart-loop-" + SITE + "-app-blue.service");
+        if (first + second + third == 0 && loop && !other && resolved && !carried) {
+            c.say("kasl-host-watch: 요청을 받는 색의 재시작 반복을 알리고, 전환하면 이전 색의 문제를 해결된 것으로 알립니다");
+        } else {
+            c.cat(log);
+            c.cat(dir.resolve("out"));
+            c.fail("kasl-host-watch: 무중단 배포의 앱을 색에 맞게 보지 않습니다");
+        }
+        c.delete(dir);
+    }
+
+    private BoxPath siteFile(String name) {
+        return work.resolve("site/" + SITE + "/" + name);
+    }
+
+    private int runHostWatch(BoxPath dir) {
+        return c.proc(c.src("infra/server/tools/kasl-host-watch")
+                .toString(), SITE)
+                .env(c.pathWith(dir.resolve("bin")))
+                .env("KASL_SRV_ROOT", dir.resolve("srv")
+                        .toString())
+                .env("KASL_CONF_ROOT", dir.resolve("conf")
+                        .toString())
+                .env("KASL_REBOOT_STATE_DIR", dir.resolve("reboot")
+                        .toString())
+                .env("KASL_FAKE_LOG", dir.resolve("log")
+                        .toString())
+                .env("KASL_FAKE_RESTARTS", dir.resolve("restarts")
+                        .toString())
+                .via(c.io(BoxIo.NONE.bothTo(dir.resolve("out"))))
+                .run()
+                .exitCode();
     }
 
     /**
@@ -936,6 +1038,8 @@ final class ServerCommandChecks {
                 .env("XDG_CONFIG_HOME", cmd.resolve("xdg")
                         .toString())
                 .env("KASL_SRV_ROOT", cmd.resolve("srv")
+                        .toString())
+                .env("KASL_CONF_ROOT", cmd.resolve("conf")
                         .toString())
                 .env("KASL_FAKE_PODMAN_ARGS", cmd.resolve("podman.args")
                         .toString())
@@ -1141,10 +1245,12 @@ final class ServerCommandChecks {
         c.mkdirs(rest.resolve("bin"), rest.resolve("srv/" + SITE));
         c.writeScript(rest.resolve("bin/podman"), """
                 #!/bin/sh
-                # 가짜 podman: secret은 있다고 답하고, restic 복원은 덤프를 꺼내다가 실패한 것처럼 합니다
+                # 가짜 podman: secret은 있다고 답하고(물어본 이름을 남긴다), restic 복원은 덤프를 꺼내다가 실패한 것처럼 합니다
                 case "$1" in
-                    secret) exit 0 ;;
+                    secret) printf '%s\\n' "$*" >>"$KASL_FAKE_CALLS" ;;
                     run)
+                        printf '%s\\n' "$*" >>"$KASL_FAKE_CALLS"
+                        case "$*" in *' --interactive '*) cat >"$KASL_FAKE_CALLS.stdin" ;; esac
                         mkdir -p "$KASL_FAKE_RESTORE_DATA/data/db"
                         printf 'personal data\\n' >"$KASL_FAKE_RESTORE_DATA/data/db/partial.dump"
                         exit 1
@@ -1152,23 +1258,109 @@ final class ServerCommandChecks {
                 esac
                 exit 0
                 """);
+        // 아웃바운드 프록시는 떠 있다고 답한다: 없으면 백업을 꺼내기 전에 멈춘다
+        c.writeScript(rest.resolve("bin/systemctl"), "#!/bin/sh\nexit 0\n");
         BoxPath data = rest.resolve("srv/" + SITE + "/backup/restore/data");
         BoxPath out = rest.resolve("out");
-        int code = c.proc(c.src("infra/server/restore").toString(), "recover", SITE, "--reason", "검사")
-                .env(c.pathWith(rest.resolve("bin")))
-                .env("KASL_SERVICE_USER", userName())
-                .env("KASL_SRV_ROOT", rest.resolve("srv")
-                        .toString())
-                .env("KASL_FAKE_RESTORE_DATA", data.toString())
-                .via(c.io(BoxIo.NONE.bothTo(out)))
-                .run()
-                .exitCode();
+        BoxPath calls = rest.resolve("calls");
+        int code = recover(rest, data, "", out, calls);
         if (code != 0 && !c.exists(data) && c.contains(out, "단계에서 실패했습니다")) {
             c.say("restore recover: 실패 뒤 중간 산출물을 지우고 상태를 알림");
         } else {
             c.cat(out);
             c.fail("restore recover: 실패 뒤 중간 산출물이 남았거나 안내가 없습니다(종료 코드 " + code + ")");
         }
+        oldRepository(rest, data);
+        restoreStopsBothApps(rest);
         c.delete(rest);
+    }
+
+    /** 이전 저장소에서 꺼낼 때: 접두어와 암호를 그 실행에만 쓰고, 암호는 인자·출력·기록에 나오지 않는다. */
+    private void oldRepository(BoxPath rest, BoxPath data) {
+        BoxPath out = rest.resolve("old-out");
+        BoxPath calls = rest.resolve("old-calls");
+        BoxPath empty = rest.resolve("empty-out");
+        String typed = "typed-at-the-prompt";
+        recover(rest, data, typed + "\n", out, calls, "--repo-prefix", "repo-old", "--ask-restic-password");
+        boolean used = c.contains(calls, "/repo-old ") && c.contains(calls, "RESTIC_PASSWORD_FILE=/tmp/restic-password")
+                && c.lines(rest.resolve("old-calls.stdin"))
+                        .equals(List.of(typed));
+        boolean hidden = !c.contains(calls, typed) && !c.contains(out, typed)
+                && !c.contains(calls, SITE + ".backup.restic-password");
+        int withoutPassword = recover(rest, data, "", empty, rest.resolve("empty-calls"), "--ask-restic-password");
+        if (used && hidden && withoutPassword != 0 && c.contains(empty, "restic 암호를 받지 못했습니다")) {
+            c.say("restore recover: 이전 저장소의 접두어와 암호를 그 실행에만 쓰고, 암호를 인자와 출력에 남기지 않습니다");
+        } else {
+            c.cat(out);
+            c.cat(empty);
+            c.fail("restore recover: 이전 저장소의 접두어·암호를 쓰지 않았거나 암호가 인자·출력에 나왔습니다");
+        }
+    }
+
+    private int recover(BoxPath rest, BoxPath data, String input, BoxPath out, BoxPath calls, String... options) {
+        List<String> command = new ArrayList<>(
+                List.of(c.src("infra/server/restore").toString(), "recover", SITE, "--reason", "검사"));
+        command.addAll(List.of(options));
+        return c.proc(command.toArray(String[]::new))
+                .env(c.pathWith(rest.resolve("bin")))
+                .env("KASL_SERVICE_USER", userName())
+                .env("KASL_SRV_ROOT", rest.resolve("srv")
+                        .toString())
+                .env("KASL_FAKE_RESTORE_DATA", data.toString())
+                .env("KASL_FAKE_CALLS", calls.toString())
+                .stdin(input)
+                .via(c.io(BoxIo.NONE.bothTo(out)))
+                .run()
+                .exitCode();
+    }
+
+    /** restore recover: 무중단 배포이면 DB를 비우기 전에 두 색을 모두 중지한다. 복원 전 덤프를 실패시켜 DB를 비우기 직전에 끝낸다. */
+    private void restoreStopsBothApps(BoxPath rest) {
+        BoxPath state = rest.resolve("conf/" + SITE + "/state");
+        c.mkdirs(state, rest.resolve("srv/" + SITE + "/maint"), rest.resolve("conf/" + SITE + "/deploy"));
+        for (String name : List.of("deploy/site.conf", "server.conf")) {
+            c.copy(siteFile(name), rest.resolve("conf/" + SITE + "/" + name));
+        }
+        c.write(state.resolve("slot-images.env"), "IMAGE_BLUE=a:1\nIMAGE_GREEN=a:2\n");
+        c.writeScript(rest.resolve("bin/podman"), """
+                #!/bin/sh
+                case "$1" in
+                    run)
+                        mkdir -p "$KASL_FAKE_RESTORE_DATA/data/db"
+                        : >"$KASL_FAKE_RESTORE_DATA/data/db/@SITE@-1.dump"
+                        ;;
+                    exec) echo 1 ;;
+                esac
+                exit 0
+                """.replace("@SITE@", SITE));
+        c.writeScript(rest.resolve("bin/logger"), "#!/bin/sh\nexit 0\n");
+        c.writeScript(rest.resolve("bin/systemctl"), """
+                #!/bin/sh
+                printf '%s\\n' "$*" >>"$KASL_FAKE_LOG"
+                case "$*" in *predeploy-dump*) exit 1 ;; esac
+                """);
+        BoxPath log = rest.resolve("systemctl.log");
+        BoxPath out = rest.resolve("out");
+        int code = c.proc(c.src("infra/server/restore").toString(), "recover", SITE, "--reason", "검사")
+                .env(c.pathWith(rest.resolve("bin")))
+                .env("KASL_SERVICE_USER", userName())
+                .env("KASL_SRV_ROOT", rest.resolve("srv")
+                        .toString())
+                .env("KASL_CONF_ROOT", rest.resolve("conf")
+                        .toString())
+                .env("KASL_FAKE_LOG", log.toString())
+                .env("KASL_FAKE_RESTORE_DATA", rest.resolve("srv/" + SITE + "/backup/restore/data")
+                        .toString())
+                .via(c.io(BoxIo.NONE.bothTo(out)))
+                .run()
+                .exitCode();
+        if (code != 0 && c.contains(out, "복원 전 덤프에 실패했습니다")
+                && c.hasLine(log, "--user stop " + SITE + "-app-blue.service")
+                && c.hasLine(log, "--user stop " + SITE + "-app-green.service")) {
+            c.say("restore recover: 무중단 배포이면 DB를 비우기 전에 두 색의 앱을 모두 중지합니다");
+        } else {
+            c.cat(out);
+            c.fail("restore recover: 무중단 배포의 두 앱을 모두 중지하지 않습니다(종료 코드 " + code + ")");
+        }
     }
 }

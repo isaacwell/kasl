@@ -40,7 +40,10 @@ import dev.isaacwell.kasl.devtools.core.Skips;
 import dev.isaacwell.kasl.devtools.core.Tools;
 import dev.isaacwell.kasl.devtools.core.Workspace;
 import dev.isaacwell.kasl.devtools.core.codecheck.CheckTools;
+import dev.isaacwell.kasl.devtools.core.codecheck.MigrationMarks;
+import dev.isaacwell.kasl.devtools.core.codecheck.SquawkSamples;
 import dev.isaacwell.kasl.repotools.checkimages.CheckImages;
+import dev.isaacwell.kasl.repotools.newsite.ReleaseAttachments;
 
 /**
  * {@code check schema-sql}: 스키마 변경 SQL 검사.
@@ -51,11 +54,13 @@ import dev.isaacwell.kasl.repotools.checkimages.CheckImages;
  *
  * <ul>
  * <li>① 파일: 이름의 형식({@code V<번호>__<내용>.sql}), 폴더 안에서 번호가 겹치지 않는지, 제외 목록의 파일이 실제로 있는지, 권한 문장에 역할 이름을 직접 쓰지 않고 Flyway
- * 자리({@code ${app_role}} 등)로 썼는지, 모르는 자리가 없는지
+ * 자리({@code ${app_role}} 등)로 썼는지, 모르는 자리가 없는지, squawk의 무시 주석({@code squawk-ignore})이 없는지
  * <li>② squawk: 테이블을 오래 잠그는 문장을 찾는다. 자리를 기본 역할 이름으로 채운 사본을 본다. 규칙은 사이트의
  * {@code ./kasl check code}·{@code release build}가 쓰는 KASL 기본 설정({@link #SQUAWK_CONFIG})과 같다
  * <li>③ 릴리스된 파일({@code scripts/migrations-released.txt}): 고치거나 지우지 않았는지(체크섬), 새 파일의 번호가 그 폴더의 릴리스된 번호보다 큰지. 한 번 릴리스한
- * 파일은 고치지 않고 새 파일만 더한다는 규칙을 지키게 한다. 목록이 비어 있으면(첫 릴리스 전) 비교할 것이 없어 건너뛴 검사로 적는다
+ * 파일은 고치지 않고 새 파일만 더한다는 규칙을 지키게 한다. 목록이 비어 있으면(첫 릴리스 전) 비교할 것이 없어 건너뛴 검사로 적는다. 릴리스하지 않은 KASL 모듈의 파일은 첫 줄에
+ * 표시({@code -- kasl:compatible-with-previous-app: <이유>}나 {@code -- kasl:maintenance-required})가 있어야 하고, 점검 표시가 있으면 이
+ * 버전의 업그레이드 안내에 점검 모드 배포를 알리는 항목이 있어야 한다
  * </ul>
  *
  * <p>
@@ -82,9 +87,11 @@ import dev.isaacwell.kasl.repotools.checkimages.CheckImages;
  */
 public final class CheckMigrationsCommand implements Command {
 
-    static final String MAINTENANCE_MARK = "-- kasl:maintenance-required";
     /** 사이트의 squawk 설정과 같은 파일: kasl-devtools의 리소스(사이트에 루트 .squawk.toml이 없으면 check code·release가 쓴다). */
     static final String SQUAWK_CONFIG = "tools/kasl-devtools/src/main/resources/dev/isaacwell/kasl/devtools/release/squawk.toml";
+
+    /** 버전마다의 업그레이드 안내가 있는 폴더(저장소 루트에 대한 경로). */
+    static final String UPGRADE_NOTES = "tools/kasl-devtools/src/main/resources/kasl/upgrade";
 
     private static final Pattern NAME = Pattern.compile("^V([0-9]+)__[a-z0-9_]+\\.sql$");
     private static final Pattern NUMBER = Pattern.compile("^V([0-9]+)__");
@@ -221,34 +228,61 @@ public final class CheckMigrationsCommand implements Command {
         private boolean failed;
 
         /**
-         * squawk 설정의 자기 검사. 설정이 바뀌어 규칙이 꺼지면 ②가 조용히 통과하므로, 잡아야 할 변경을 정말 잡는지 먼저 본다: 이미 있는 테이블에 {@code CONCURRENTLY} 없이
-         * 색인을 만드는 변경과 CHECK 제약을 바로 거는 변경.
+         * squawk 설정의 자기 검사. 설정이 변경되어 규칙이 비활성화되면 ②가 알림 없이 통과하므로, 견본({@link SquawkSamples})마다 그 규칙이 실제로 찾는지 먼저 본다.
          */
         private void checkSquawkConfig(List<String> squawkTool) {
-            Map<String, String> cases = new LinkedHashMap<>();
-            cases.put("require-concurrent-index-creation", "CREATE INDEX a_id_ix ON a (id);\n");
-            cases.put("constraint-missing-not-valid", "ALTER TABLE a ADD CONSTRAINT a_id_ck CHECK (id > 0);\n");
             Path dir = FileOps.tempDir(root.resolve("build"), "squawk-selftest");
             try {
-                for (Map.Entry<String, String> entry : cases.entrySet()) {
-                    Path sql = dir.resolve("V3__" + entry.getKey()
-                            .replace('-', '_') + ".sql");
-                    Files.writeString(sql, entry.getValue(), StandardCharsets.UTF_8);
-                    List<String> command = new ArrayList<>(squawkTool);
-                    command.addAll(List.of("--config", squawkConfig.toString(), sql.toString()));
-                    ProcResult result = Proc.of(command)
-                            .dir(root)
-                            .capture()
-                            .run();
-                    if (result.ok() || !(result.stdout() + result.stderr()).contains(entry.getKey())) {
-                        fail("squawk 설정(" + squawkConfig + ")이 " + entry.getKey() + " 규칙의 변경을 잡지 못합니다");
-                    }
+                List<String> command = new ArrayList<>(squawkTool);
+                command.addAll(List.of("--config", squawkConfig.toString()));
+                command.addAll(SquawkSamples.OPTIONS);
+                command.addAll(SquawkSamples.write(dir, SquawkSamples.all()));
+                ProcResult result = Proc.of(command)
+                        .dir(dir)
+                        .capture()
+                        .run();
+                List<String> missed = SquawkSamples.missed(SquawkSamples.all(), result.stdout());
+                for (String rule : missed) {
+                    fail("squawk 설정(" + squawkConfig + ")이 " + rule + " 규칙의 변경을 잡지 못합니다");
                 }
-                out.println("squawk 설정의 자기 검사: 규칙 " + cases.size() + "개가 모두 변경을 잡습니다");
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
+                if (missed.isEmpty()) {
+                    out.println("squawk 설정의 자기 검사: 규칙 " + SquawkSamples.all()
+                            .size() + "개가 모두 변경을 잡습니다");
+                }
             } finally {
                 FileOps.deleteRecursively(dir);
+            }
+        }
+
+        /**
+         * 릴리스하지 않은 KASL 모듈의 파일마다 표시가 하나 있는지, 점검 표시가 있으면 이 버전의 업그레이드 안내가 점검 모드 배포를 알리는지 본다. 사이트가 되는 견본(examples)은 사이트와
+         * 같이 표시를 요구하지 않는다: 표시가 없으면 점검 모드로 배포되므로 안전하다. 첫 릴리스 전에는 이전 앱이 없으므로 보지 않는다.
+         */
+        private void checkMarks(List<String> files, Map<String, String> releasedSum) {
+            List<String> maintenance = new ArrayList<>();
+            for (String file : files) {
+                if (releasedSum.isEmpty() || !file.startsWith("backend/") || isReleased(releasedSum, file)) {
+                    continue;
+                }
+                String sql = readText(root.resolve(file));
+                if (MigrationMarks.maintenance(sql)) {
+                    maintenance.add(file);
+                } else if (!MigrationMarks.compatible(sql)) {
+                    fail(file + ": 첫 줄에 표시가 없습니다. 적용한 뒤에도 이전 버전의 앱이 함께 동작하고 오래 잠그지 않으면 " + MigrationMarks.COMPATIBLE
+                            + " <이유>, 아니면 " + MigrationMarks.MAINTENANCE + " 를 작성하세요. 무중단 배포가 이 표시로 진행할지 정합니다");
+                }
+            }
+            if (maintenance.isEmpty()) {
+                return;
+            }
+            Path notes = root.resolve(UPGRADE_NOTES)
+                    .resolve(ReleaseAttachments.mavenVersion(root) + ".txt");
+            boolean told = Files.isRegularFile(notes) && readLines(notes).stream()
+                    .anyMatch(line -> line.startsWith("== ") && line.contains("점검 모드"));
+            if (!told) {
+                fail("점검 표시가 있는 파일이 있는데 이 버전의 업그레이드 안내(" + notes.getFileName()
+                        + ")에 점검 모드로 배포해야 한다는 항목(제목에 \"점검 모드\")이 없습니다: "
+                        + String.join(", ", maintenance));
             }
         }
 
@@ -303,7 +337,12 @@ public final class CheckMigrationsCommand implements Command {
                 seen.put(key, name);
             }
             for (String file : files) {
-                checkRoles(file, withoutLineComments(readText(root.resolve(file))));
+                String sql = readText(root.resolve(file));
+                checkRoles(file, withoutLineComments(sql));
+                if (MigrationMarks.ignoresSquawk(sql)) {
+                    fail(file + ": squawk의 무시 주석(squawk-ignore)을 사용할 수 없습니다. 규칙에 걸리는 변경이 꼭 필요하면 주석을 삭제하고 첫 줄에 "
+                            + MigrationMarks.MAINTENANCE + " 를 작성하세요");
+                }
             }
             Path baseline = root.resolve("scripts/squawk-baseline.txt");
             List<String> excluded = listLines(baseline, false);
@@ -319,7 +358,7 @@ public final class CheckMigrationsCommand implements Command {
             for (String file : files) {
                 if (excluded.contains(file)) {
                     skippedBaseline++;
-                } else if (MAINTENANCE_MARK.equals(firstLine(root.resolve(file)))) {
+                } else if (MigrationMarks.maintenance(readText(root.resolve(file)))) {
                     skippedMaintenance++;
                 } else {
                     targets.add(file);
@@ -357,7 +396,7 @@ public final class CheckMigrationsCommand implements Command {
                             .dir(copies)
                             .run()
                             .ok()) {
-                        fail("squawk (오래 잠그는 변경이 꼭 필요하면 첫 줄에 -- kasl:maintenance-required 를 적으세요)");
+                        fail("squawk (오래 잠그거나 이전 앱과 함께 동작할 수 없는 변경이 꼭 필요하면 첫 줄에 -- kasl:maintenance-required 를 적으세요)");
                     }
                 } catch (IOException e) {
                     throw new UncheckedIOException(e);
@@ -398,6 +437,7 @@ public final class CheckMigrationsCommand implements Command {
                     changed++;
                 }
             }
+            checkMarks(files, releasedSum);
             int added = 0;
             for (String file : files) {
                 if (isReleased(releasedSum, file)) {
@@ -662,16 +702,6 @@ public final class CheckMigrationsCommand implements Command {
             return Files.readString(file, StandardCharsets.UTF_8);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
-        }
-    }
-
-    /** 첫 줄. 읽지 못하면 빈 글자. */
-    static String firstLine(Path file) {
-        try {
-            List<String> lines = readLines(file);
-            return lines.isEmpty() ? "" : lines.getFirst();
-        } catch (UncheckedIOException e) {
-            return "";
         }
     }
 }

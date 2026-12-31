@@ -18,6 +18,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
+import dev.isaacwell.kasl.devtools.core.DevToolException;
 import dev.isaacwell.kasl.devtools.core.Workspace;
 import dev.isaacwell.kasl.repotools.linuxcheck.BoxIo;
 import dev.isaacwell.kasl.repotools.linuxcheck.BoxPath;
@@ -31,6 +32,10 @@ import dev.isaacwell.kasl.repotools.checkimages.CheckImages;
  * ③ 셸 스크립트: 문법(bash -n, sh -n)과 shellcheck, 서버 접속기록의 실행자 판정, sudo 규칙, 예상 밖의 비밀번호 없는 sudo 찾기, 호스트 알림 메일의 이스케이프.
  */
 final class ScriptChecks {
+
+    /** 서버를 만들 때 넣는 시작 스크립트. 본문을 here 문서에 담아 bash로 실행한다. */
+    static final String USER_DATA = "infra/server/server/user-data.sh";
+    static final String USER_DATA_MARK = "KASL_USER_DATA";
 
     /** 검사 도구 이미지 목록(저장소 루트에서). shellcheck의 버전과 다이제스트를 여기서 고정한다. */
     static final String CHECK_IMAGES = CheckImages.FILE;
@@ -72,7 +77,12 @@ final class ScriptChecks {
                     c.fail(shell + " -n " + script);
                 }
             }
-            c.say("문법 확인: " + scripts.size() + "개");
+            BoxPath body = syntax.resolve("user-data-body.sh");
+            c.write(body, userDataBody(Checker.lines(root.resolve(USER_DATA))));
+            if (!c.runShown(c.linuxProc(BoxIo.NONE.in(syntax), "bash", "-n", "user-data-body.sh"))) {
+                c.fail("bash -n " + USER_DATA + "의 본문");
+            }
+            c.say("문법 확인: " + scripts.size() + "개와 시작 스크립트의 본문");
             c.delete(syntax);
         } else {
             c.skipLinuxOnly("셸 문법(bash -n, sh -n)");
@@ -126,7 +136,7 @@ final class ScriptChecks {
 
     /**
      * 검사할 셸 스크립트(저장소 루트에 대한 상대 경로, {@code /}로 나눔, 정렬). {@code scripts}·{@code infra/server} 아래에서 셸 shebang 줄이 있는 파일, 두
-     * 폴더 밖의 실행 스크립트({@link #LAUNCHERS}. 있고 셸 shebang이 있을 때), {@code infra/server/lib/common.sh}다.
+     * 폴더 밖의 실행 스크립트({@link #LAUNCHERS}. 있고 셸 shebang이 있을 때), 서버 도구가 읽는 파일({@link #LIBRARIES})이다.
      */
     static List<String> shellScripts(Path root) {
         List<String> found = new ArrayList<>();
@@ -155,9 +165,13 @@ final class ScriptChecks {
             }
         }
         found.sort(null);
-        found.add("infra/server/lib/common.sh");
+        found.addAll(LIBRARIES);
         return found;
     }
+
+    /** 서버 도구가 읽는 셸 파일(shebang이 없다). */
+    static final List<String> LIBRARIES = List.of("infra/server/lib/common.sh",
+            "infra/server/lib/deploy-blue-green.sh");
 
     /** 폴더 밖에 따로 있는 셸 실행 스크립트. */
     static final List<String> LAUNCHERS = List.of("kasl-repo", "gradlew", Workspace.SITE_TEMPLATE + "/kasl",
@@ -206,6 +220,24 @@ final class ScriptChecks {
         if (!c.runShown(Proc.of(command))) {
             c.fail("shellcheck");
         }
+        // 시작 스크립트의 본문은 here 문서 안에 있어 위의 검사가 글자로만 본다. 꺼내서 표준 입력으로 준다
+        List<String> body = List.of("podman", "run", "--rm", "--interactive", "--name",
+                "kasl-dev-shellcheck-" + RunId.current(), "--network", "none", image, "--format=gcc", "--shell=bash",
+                "-");
+        if (!c.runShown(Proc.of(body)
+                .stdin(userDataBody(Checker.lines(root.resolve(USER_DATA)))))) {
+            c.fail("shellcheck: " + USER_DATA + "의 본문(줄 번호는 본문의 첫 줄부터)");
+        }
+    }
+
+    /** 시작 스크립트의 here 문서({@value #USER_DATA_MARK})에 든 본문. 없으면 멈춘다. */
+    static String userDataBody(List<String> lines) {
+        int start = lines.indexOf("cat >\"$kasl_script\" <<'" + USER_DATA_MARK + "'");
+        int end = lines.indexOf(USER_DATA_MARK);
+        if (start < 0 || end <= start) {
+            throw DevToolException.fail("오류: " + USER_DATA + "에서 본문(" + USER_DATA_MARK + ")을 찾지 못했습니다");
+        }
+        return String.join("\n", lines.subList(start + 1, end)) + "\n";
     }
 
     /** 검사 도구 이미지 목록의 shellcheck 이미지를 다이제스트로({@code docker.io/koalaman/shellcheck@sha256:…}). 없거나 고정되지 않았으면 멈춘다. */
@@ -258,7 +290,7 @@ final class ScriptChecks {
         List<String> found = new ArrayList<>();
         for (String script : scripts) {
             List<String> lines = Checker.lines(root.resolve(script));
-            if (!script.endsWith("/common.sh") && lines.stream()
+            if (!LIBRARIES.contains(script) && lines.stream()
                     .noneMatch(line -> line.contains("pipefail"))) {
                 continue;
             }
@@ -303,7 +335,7 @@ final class ScriptChecks {
             }
             List<String> lines = Checker.lines(root.resolve(script));
             Set<String> known = assignedVariables(lines);
-            if (lines.stream()
+            if (LIBRARIES.contains(script) || lines.stream()
                     .anyMatch(line -> line.contains("source ") && line.contains("common.sh"))) {
                 known.addAll(shared);
             }

@@ -17,6 +17,65 @@
 | 규칙(무료) | ① 스캐너가 찾는 주소(`.php`, `wp-`, `.env`, `.git`, `cgi-bin` 등) 차단 ② 관리자 영역(관리자 주소, `/api/admin`)에 국외 요청은 관리형 챌린지(차단이 아님) ③ 관리자 로그인 API 횟수 제한 ④ media 도메인에서 쿼리가 있거나 `Origin`·`X-Forwarded-Host`·`X-Host`·`X-Forwarded-Scheme`·`X-Original-URL`·`X-Rewrite-URL`·`Forwarded` 헤더가 실린 요청은 캐시하지 않음(Cache Rule의 Bypass cache. 서명된 임시 주소와, URL 단위 퍼지가 삭제하지 못하는 변형 사본이 엣지에 남지 않게 합니다. 앱도 서명 없는 공개 파일 요청에 쿼리가 있으면 쿼리를 뗀 주소로 보내고(302, `private, no-store`), `Origin`이 실린 요청은 `private, no-store`로 답합니다). Bot Fight Mode는 비활성화합니다 |
 | AI 크롤러 | 관리자가 AI 크롤러 허용을 변경하면 앱이 robots.txt를 변경하고 운영자에게 "앞단 설정도 맞춰 주세요" 메일을 보냅니다. 운영자가 Cloudflare의 AI 봇 차단을 직접 맞춥니다 |
 
+### 규칙의 예시 (Cloudflare)
+
+위 표의 "규칙(무료)" ①~③을 Cloudflare 관리 화면의 식 편집기(Edit expression)에 입력하는 값입니다. 무료 요금제에서는 사용자 지정 규칙(Custom rules)을 5개, 횟수 제한 규칙(Rate limiting rules)을 1개 만들 수 있고, 정규식 연산자 `matches`는 사용할 수 없습니다. 아래 식은 이 범위 안에 있습니다. 문자열 비교는 대소문자를 구분하므로 `lower()`를 사용합니다.
+
+`<관리자 주소>`는 사이트의 실제 관리자 주소(`/`로 시작)로 변경합니다. 이 주소를 저장소의 문서나 공개된 곳에 기재하지 않습니다.
+
+**① 스캐너가 찾는 주소** (사용자 지정 규칙, 동작 Block)
+
+```
+(ends_with(lower(http.request.uri.path), ".php"))
+or (starts_with(lower(http.request.uri.path), "/wp-"))
+or (lower(http.request.uri.path) contains "/.env")
+or (lower(http.request.uri.path) contains "/.git")
+or (starts_with(lower(http.request.uri.path), "/cgi-bin/"))
+```
+
+이전 사이트의 `.php` 주소를 새 주소로 이동시키면(301) 첫 줄을 제외합니다. 차단이 앱의 이동보다 먼저 적용되어 방문자가 새 주소로 가지 못합니다. 점으로 시작하는 주소를 모두 차단하지 않습니다. `/.well-known/`은 도메인 확인 등에 사용됩니다.
+
+**② 관리자 영역의 국외 요청** (사용자 지정 규칙, 동작 Managed Challenge)
+
+```
+(ip.src.country ne "KR") and (
+  http.request.uri.path eq "<관리자 주소>"
+  or starts_with(http.request.uri.path, "<관리자 주소>/")
+  or starts_with(http.request.uri.path, "/api/admin/")
+)
+```
+
+챌린지는 화면을 여는 요청에서 통과해야 하고, 화면이 보내는 API 요청은 스스로 통과하지 못합니다. 관리자가 국외에서 일하는 동안 저장이나 업로드가 실패하면 화면을 새로고침해 다시 통과합니다. 통과한 상태의 유지 시간(Challenge Passage)은 기본 30분입니다. `/api/admin/`을 화면 없이 호출하는 프로그램이 국외에 있으면 차단됩니다. KASL의 관리자 API는 화면에서 로그인한 관리자만 사용합니다.
+
+**③ 관리자 로그인 API** (횟수 제한 규칙)
+
+```
+starts_with(http.request.uri.path, "/api/admin/auth/login/")
+or starts_with(http.request.uri.path, "/api/admin/auth/recovery/")
+```
+
+| 항목 | 값 | 이유 |
+| --- | --- | --- |
+| 세는 기준 | IP | 무료 요금제에서 선택할 수 있는 기준 |
+| 기간 | 10초 | 무료 요금제에서 선택할 수 있는 기간 |
+| 요청 수 | 20 | 로그인 한 번이 두 요청입니다(`…/login/options`, `…/login/verify`). 한 사무실에서 공인 IP 하나로 여러 명이 동시에 로그인해도 도달하지 않습니다 |
+| 동작과 차단 시간 | Block, 10초 | 무료 요금제에서 선택할 수 있는 시간 |
+
+이 규칙은 짧은 시간에 몰리는 요청을 서버 앞에서 줄이는 용도입니다. 반복되는 로그인 실패는 앱이 따로 제한합니다(계정 잠금, 등록되지 않은 키의 IP별 제한). `/api/admin/auth/` 전체를 지정하지 않습니다. 로그인 상태 확인과 연장 요청(`…/me`, `…/keepalive`)이 함께 집계됩니다.
+
+**차단하지 않아야 하는 요청**: 규칙을 추가하거나 범위를 넓힐 때 아래가 포함되지 않는지 확인합니다. 위의 예시는 포함하지 않습니다(②의 국외 관리자 제외).
+
+| 요청 | 주소 |
+| --- | --- |
+| 파일 업로드 | `/api/admin/files/*`, `/api/member/uploads/*`, `/api/admin/legal-requests/with-files`, `/api/admin/legal-requests/*/files` |
+| 공개 API와 이를 호출하는 다른 서버 | `/api/public/*`(`X-Kasl-Api-Key` 헤더를 보내는 서버는 브라우저가 아니므로 챌린지를 통과하지 못합니다) |
+| 다른 서비스가 사이트에 결과를 보내는 주소 | `/api/inbound/*`. 보내는 서버가 국외에 있을 수 있어 국가 조건과 챌린지를 적용하지 않습니다 |
+| 소셜 로그인에서 돌아오는 주소 | `/member/social/callback/*`, `/api/member/auth/social/*` |
+
+출처: [Custom rules](https://developers.cloudflare.com/waf/custom-rules/), [Rate limiting rules](https://developers.cloudflare.com/waf/rate-limiting-rules/), [Operators](https://developers.cloudflare.com/ruleset-engine/rules-language/operators/), [Challenge Passage](https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/challenge-passage/)(2026-12-31 확인)
+
+<!-- 확인 필요: 문서로만 확인했다. 실제 무료 요금제의 관리 화면에 식을 입력해 저장되는지, 국외 관리자의 저장·업로드가 챌린지 통과 뒤 되는지 확인하지 않았다 -->
+
 ## 지켜야 할 약속
 
 다른 CDN·WAF·자체 외부 접속 장비로 변경해도 아래를 지킵니다.

@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.regex.Pattern;
 
@@ -42,6 +43,8 @@ import dev.isaacwell.kasl.repotools.newsite.RepoSiteTemplate;
  * <li>②-8 예전 마스터 키
  * <li>②-9 사이트 기능의 비밀 값
  * <li>②-10 받는 파일의 종류, sudo로 부를 때의 경로 옵션, 유닛에 들어가는 값의 글자
+ * <li>②-11 무중단 배포({@link BlueGreenChecks})
+ * <li>②-12 사이트의 산출물 폴더와 추가 호스트({@link SiteExtensionChecks})
  * </ul>
  */
 final class RenderChecks {
@@ -81,6 +84,8 @@ final class RenderChecks {
         accessLogRetention();
         outbound();
         callerInput();
+        new BlueGreenChecks(c).render();
+        new SiteExtensionChecks(c).render();
     }
 
     /**
@@ -575,18 +580,25 @@ final class RenderChecks {
         return work.resolve(out + "/" + APP_UNIT);
     }
 
+    private static final Set<String> APP_UNIT_NAMES = Set.of(SITE + "-app.container", SITE + "-app-blue.container",
+            SITE + "-app-green.container");
+
     /** 앱이 아닌 Quadlet 유닛에 정규식에 맞는 줄이 있는가. */
     private boolean otherUnitsMention(String out, String regex) {
-        BoxPath app = unit(out);
-        for (BoxPath path : c.list(work.resolve(out + "/quadlet"))) {
-            if (!path.equals(app) && c.isFile(path) && c.grep(path, regex)) {
+        return otherUnitsMention(c, work.resolve(out + "/quadlet"), regex);
+    }
+
+    /** 무중단 배포이면 색 유닛 둘이 모두 앱이다. */
+    static boolean otherUnitsMention(Checker c, BoxPath quadlet, String regex) {
+        for (BoxPath path : c.list(quadlet)) {
+            if (!APP_UNIT_NAMES.contains(path.name()) && c.isFile(path) && c.grep(path, regex)) {
                 return true;
             }
         }
         return false;
     }
 
-    private static String secretLine(String name) {
+    static String secretLine(String name) {
         return "Secret=" + SITE + "." + name + ",type=mount,target=/run/kasl/secrets/" + name
                 + ",uid=10001,gid=10001,mode=0400";
     }

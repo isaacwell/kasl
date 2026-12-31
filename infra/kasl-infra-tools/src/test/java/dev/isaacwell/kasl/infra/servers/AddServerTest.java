@@ -137,7 +137,9 @@ class AddServerTest {
             assertThat(code).isZero();
             assertThat(text).contains("이 서버는 운영 서버인가요? (yes/no)", "  왜 묻나요? 운영 서버면 배포·서버 도구 설치 때 별칭을 직접 입력해 확인하고",
                     "  나중에 변경할 수 있나요? ", "이 PC에 등록된 다른 서버가 없습니다.",
-                    "  서버 도구 설치   ./kasl ops install server-tools prod\n")
+                    "  서버 도구 설치   ./kasl ops install server-tools prod\n",
+                    // 이 PC에 시작 스크립트가 없어 포트를 알 수 없다
+                    "[알림] WireGuard 포트는 기본값 51820")
                     .doesNotContain("EDGE_LISTEN", "자체 장비");
             assertThat(ServersConf.require(root, "prod", Map.of("SITE", "demo")))
                     .extracting(ServersConf.Server::production, ServersConf.Server::wgAddress,

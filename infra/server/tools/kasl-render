@@ -16,6 +16,9 @@
 #   <설정 폴더>/deploy/down.html            (있으면) 사이트가 고친 장애 안내. 없으면 번들의 caddy/down.html
 #   <설정 폴더>/app.env                     SMTP 주소가 server.conf의 ALERT_SMTP_*와 같은지 비교만 한다
 #   <설정 폴더>/state/release.env           지금 배포된 앱 이미지 (kasl-deploy가 씀)
+#   <설정 폴더>/state/slot-images.env       무중단 배포(DEPLOY_STRATEGY=blue-green)의 색마다의 앱 이미지 (kasl-deploy가 씀). 있으면 앱 유닛을
+#                                           <사이트>-app 대신 <사이트>-app-blue·<사이트>-app-green 둘로 만든다. site.conf를 변경해도 첫 배포가
+#                                           이 파일을 만들거나 삭제하기 전에는 운영 중인 유닛을 그대로 만든다
 #   <설정 폴더>/state/db-image.env          kasl-deploy가 올린 pgaudit DB 이미지(있으면 images.env의 IMAGE_DB와
 #                                           DB_PRELOAD_LIBRARIES를 덮는다. 이 둘만 덮어쓰기를 허용한다)
 # 쓰는 것:
@@ -118,11 +121,6 @@ for key in SITE_DOMAIN MEDIA_DOMAIN; do
     fi
 done
 [[ "${values[SITE_DOMAIN]}" != "${values[MEDIA_DOMAIN]}" ]] || kasl_die "site.conf의 MEDIA_DOMAIN은 SITE_DOMAIN과 다른 호스트여야 합니다"
-case "${values[DEPLOY_STRATEGY]:-}" in
-    single) ;;
-    blue-green) kasl_die "DEPLOY_STRATEGY=blue-green은 아직 지원하지 않습니다(single만 지원합니다)" ;;
-    *) kasl_die "DEPLOY_STRATEGY는 single 또는 blue-green이어야 합니다: ${values[DEPLOY_STRATEGY]:-없음}" ;;
-esac
 case "${values[BACKUP_STRATEGY]:-}" in
     daily) ;;
     pitr) kasl_die "BACKUP_STRATEGY=pitr은 아직 지원하지 않습니다(daily만 지원합니다)" ;;
@@ -206,6 +204,17 @@ add_conf "$server_conf"
 # 역할별 스위치, 업로드 한도와 DB 방식을 확인한다. 틀린 값·조합이면 멈춘다
 kasl_role_settings values
 kasl_role_notices values
+# 배포 방식. APP_LAYOUT은 앱 유닛의 현재 상태다(common.sh의 "배포 방식")
+values[APP_LAYOUT]="$(kasl_app_layout "$site")"
+kasl_deploy_settings values "${values[APP_LAYOUT]}"
+# 사이트가 추가하는 쓰기 폴더와 호스트
+problem="$(kasl_site_cache_problem "${values[SITE_CACHE_VOLUMES]:-}")" || kasl_die "site.conf의 $problem"
+problem="$(kasl_extra_hosts_problem "${values[EXTRA_HOSTS]:-}" "${values[SITE_DOMAIN]}" "${values[MEDIA_DOMAIN]}" "${values[EDGE]}" "${values[PROXY]}")" ||
+    kasl_die "site.conf의 $problem"
+read -r -a cache_volumes <<<"${values[SITE_CACHE_VOLUMES]:-}"
+read -r -a extra_hosts <<<"${values[EXTRA_HOSTS]:-}"
+((${#cache_volumes[@]} == 0)) || printf '알림: %s\n' "$KASL_SITE_CACHE_NOTICE" >&2
+((${#extra_hosts[@]} == 0)) || printf '알림: %s\n' "$KASL_EXTRA_HOSTS_NOTICE" >&2
 # 방문자 접속 로그를 두는 날수. 처리방침에 적힌 날수(앱 설정)와 같은 값이어야 한다
 kasl_access_log_settings values
 # 외부 PostgreSQL에서 DBA의 백업이 남는 날수
@@ -270,7 +279,7 @@ if [[ "${values[EDGE]}" == direct ]]; then
     values[EDGE_BIND]="bind fd/4 {"$'\n\t\t'"protocols h1 h2"$'\n\t'"}"$'\n\t'"tls {"$'\n\t\t'"protocols tls1.2 tls1.3"$'\n\t'"}"
     values[EDGE_SOURCE_CHECK]="# EDGE=direct: 출발지를 가리지 않는다(누구나 온다). 방문자 IP 헤더는 아래 reverse_proxy에서 삭제하고 덮어쓴다"
     values[ACCESS_LOG_IP]="{remote_host}"
-    values[EDGE_HEADER_UP]="header_up -CF-Connecting-IP"$'\n\t\t\t'"header_up -True-Client-IP"$'\n\t\t\t'"header_up -X-Real-IP"$'\n\t\t\t'"header_up -X-Client-IP"$'\n\t\t\t'"header_up -Forwarded"$'\n\t\t\t'"header_up ${values[CLIENT_IP_HEADER]} {remote_host}"
+    values[EDGE_HEADER_UP]="header_up -CF-Connecting-IP"$'\n\t\t'"header_up -True-Client-IP"$'\n\t\t'"header_up -X-Real-IP"$'\n\t\t'"header_up -X-Client-IP"$'\n\t\t'"header_up -Forwarded"$'\n\t\t'"header_up ${values[CLIENT_IP_HEADER]} {remote_host}"
     values[EDGE_HTTP_SITE]="http://${direct_hosts//, /, http://} {"$'\n\t'"bind fd/3 {"$'\n\t\t'"protocols h1"$'\n\t'"}"$'\n\t'"header -Server"$'\n\t'"redir https://{host}{uri} 308"$'\n'"}"
 fi
 if [[ "${values[PROXY]}" == external ]]; then
@@ -436,6 +445,53 @@ values[SITE_DIR]="$(kasl_site_dir "$site")"
 values[CONF_DIR]="$conf_dir"
 values[KASL_HOME]="${KASL_RENDER_HOME:-$KASL_HOME}"
 
+# 배포 방식에 따라 달라지는 자리. single이면 유닛 파일이 무중단 배포가 없을 때와 바이트까지 같아야 한다: 템플릿에 주석이나 줄을 추가하지 않고
+# 기존 줄의 끝에 붙인 자리(CADDY_SLOT_VOLUME 등)를 빈 글자로 채운다. ./kasl-repo check deploy가 줄마다 확인한다
+values[APP_NAME]="$site-app"
+values[APP_DEPLOY]=single
+values[APP_IMAGE]="${values[IMAGE_APP]}"
+values[APP_INSTALL]="[Install]"$'\n'"WantedBy=default.target"
+values[MIGRATE_CONFLICTS]="# 앱과 함께 뜨지 않는다. single 배포는 기존 앱을 먼저 멈춘 뒤 실행한다"$'\n'"Conflicts=$site-app.service"
+values[IMAGING_APP_SOURCES]="http://$site-app:8081/src/"
+values[CADDY_SLOT_VOLUME]=""
+values[APP_ROUTES]="handle {"$'\n\t\t'"import app_proxy $site-app"$'\n\t'"}"
+values[SLOT_PROBE_SITE]="# 이 구성: 앱이 하나다"
+if [[ "${values[APP_LAYOUT]}" == blue-green ]]; then
+    values[APP_DEPLOY]=blue-green
+    # 부팅할 때 어느 색을 시작할지는 유닛이 정할 수 없다: <사이트>-app-active.service가 표시 파일의 색만 시작한다
+    values[APP_INSTALL]="# 부팅할 때 $site-app-active.service가 요청을 받는 색만 시작한다"
+    values[MIGRATE_CONFLICTS]="# 무중단 배포는 이전 앱이 요청을 받는 동안 실행한다"
+    values[IMAGING_APP_SOURCES]="http://$site-app-blue:8081/src/,http://$site-app-green:8081/src/"
+    values[CADDY_SLOT_VOLUME]=$'\n'"# 요청을 받는 색의 표시 파일(kasl-deploy가 이름을 변경한다)"$'\n'"Volume=$conf_dir/state/slot:/srv/slot:ro"
+    # 색마다 handle로 나눈다: 지시어의 실행 순서와 관계없이 하나만 실행된다. 파일은 active-green 하나만 확인한다
+    slot_green="@slot_green file {"$'\n\t\t'"root /srv/slot"$'\n\t\t'"try_files /active-green"$'\n\t'"}"
+    values[APP_ROUTES]="$slot_green"$'\n\t'"handle @slot_green {"$'\n\t\t'"import app_proxy $site-app-green"$'\n\t'"}"$'\n\t'"handle {"$'\n\t\t'"import app_proxy $site-app-blue"$'\n\t'"}"
+    values[SLOT_PROBE_SITE]="http://:$KASL_SLOT_PROBE_PORT {"$'\n\t'"bind 127.0.0.1"$'\n\t'"$slot_green"$'\n\t'"handle @slot_green {"$'\n\t\t'"header X-Kasl-Slot green"$'\n\t\t'"import app_proxy $site-app-green"$'\n\t'"}"$'\n\t'"handle {"$'\n\t\t'"header X-Kasl-Slot blue"$'\n\t\t'"import app_proxy $site-app-blue"$'\n\t'"}"$'\n'"}"
+fi
+
+# 사이트가 추가하는 쓰기 폴더와 호스트. 지정하지 않으면 위와 같이 빈 글자로 채운다
+values[SITE_CACHE_LINES]=""
+for name in "${cache_volumes[@]}"; do
+    values[SITE_CACHE_LINES]+=$'\n'"Volume=${values[SITE_DIR]}/site-cache/$name:/data/site-cache/$name:rw,noexec,nosuid,nodev"
+done
+values[EXT_NETWORK]=off
+values[CADDY_EXT_NETWORK]=""
+values[EXTRA_HOST_ROUTES]=""
+if ((${#extra_hosts[@]} > 0)); then
+    values[EXT_NETWORK]=on
+    values[EXT_SUBNET]="$KASL_EXT_SUBNET"
+    values[CADDY_EXT_NETWORK]=$'\n'"# 추가 호스트(EXTRA_HOSTS)의 컨테이너가 닿는 네트워크. 그 컨테이너는 이 고정 주소에서 온 방문자 IP 헤더만 믿는다"$'\n'"Network=$site-ext.network:ip=${KASL_EXT_SUBNET%.*}.10"
+    # 추가 컨테이너에서 온 요청은 어느 호스트로 왔든 거부한다: 앱은 이 Caddy가 넘긴 방문자 IP 헤더를 믿으므로, 그 컨테이너가 헤더를 지어내 넘길 수
+    # 없어야 한다. 점검 모드보다 먼저 판단하므로 추가 호스트에는 점검 안내를 내지 않는다
+    values[EXTRA_HOST_ROUTES]=$'\n\n\t'"# 추가 호스트(EXTRA_HOSTS)의 컨테이너에서 온 요청은 거부한다(방문자 IP 헤더를 지어낼 수 없게 한다)"$'\n\t'"@ext_network remote_ip $KASL_EXT_SUBNET"$'\n\t'"handle @ext_network {"$'\n\t\t'"request_header -${values[CLIENT_IP_HEADER]}"$'\n\t\t'"respond 403"$'\n\t'"}"
+    # 본문 한도 2MB와 접속 로그만 적용한다. 압축, 업로드 한도 확대, 앱의 보안 헤더는 적용하지 않는다. 컨테이너가 응답하지 않으면 장애 안내를 낸다
+    number=0
+    for entry in "${extra_hosts[@]}"; do
+        number=$((number + 1))
+        values[EXTRA_HOST_ROUTES]+=$'\n\t'"@extra_host_$number host ${entry%%=*}"$'\n\t'"handle @extra_host_$number {"$'\n\t\t'"request_body {"$'\n\t\t\t'"max_size 2MB"$'\n\t\t'"}"$'\n\t\t'"reverse_proxy $site-${entry#*=} {"$'\n\t\t\t'"transport http {"$'\n\t\t\t\t'"dial_timeout 3s"$'\n\t\t\t\t'"response_header_timeout 2m"$'\n\t\t\t'"}"$'\n\t\t'"}"$'\n\t'"}"
+    done
+fi
+
 # 템플릿 하나를 채워 쓴다. 채우지 못한 자리가 남으면 오류다.
 render_file() {
     local source="$1" target="$2" content key left
@@ -462,6 +518,14 @@ else
     db_dir="$conf_dir/rendered/db"
 fi
 mkdir -p "$quadlet_dir" "$user_dir" "$caddy_dir" "$outbound_dir"
+# Caddy 유닛이 연결하는 폴더: 없으면 Caddy가 시작하지 않는다
+[[ -n "$out" || "${values[APP_LAYOUT]}" == single ]] || mkdir -p "$conf_dir/state/slot"
+# 앱 유닛이 연결하는 폴더: 없으면 앱이 시작하지 않는다. 지정에서 제외한 폴더는 삭제하지 않는다(운영자가 확인하고 삭제한다)
+if [[ -z "$out" ]] && ((${#cache_volumes[@]} > 0)); then
+    for name in "" "${cache_volumes[@]}"; do
+        [[ -d "${values[SITE_DIR]}/site-cache/$name" ]] || install -d -m 0750 "${values[SITE_DIR]}/site-cache/$name"
+    done
+fi
 
 rendered=()
 # 템플릿의 "# kasl-render-if: 이름=값[|값…]" 줄: 그 값이 아니면 이 템플릿으로 파일을 만들지 않는다(외부 DB의 DB 유닛 등)
@@ -476,12 +540,28 @@ wanted() {
     done < <(grep '^# kasl-render-if:' "$1" || true)
     return 0
 }
+# 앱 유닛의 템플릿 하나를 색마다 채운다. 이름과 이미지만 다르다
+render_colors() {
+    local source="$1" target_dir="$2" color image
+    for color in "${KASL_SLOT_COLORS[@]}"; do
+        image="$(kasl_slot_image "$site" "$color")"
+        values[APP_NAME]="$site-app-$color"
+        # 아직 배포한 적 없는 색이다. 유닛은 만들어 두고 배포할 때 이미지를 채워 시작한다
+        values[APP_IMAGE]="${image:-localhost/$site:not-deployed}"
+        render_file "$source" "$target_dir/$site-app-$color.container"
+        rendered+=("$target_dir/$site-app-$color.container")
+    done
+}
 render_dir() {
     local source_dir="$1" target_dir="$2" source name
     for source in "$source_dir"/*.in; do
         [[ -e "$source" ]] || continue
         wanted "$source" || continue
         name="$(basename "$source" .in)"
+        if [[ "$name" == app.container && "${values[APP_LAYOUT]}" == blue-green ]]; then
+            render_colors "$source" "$target_dir"
+            continue
+        fi
         render_file "$source" "$target_dir/$site-$name"
         rendered+=("$target_dir/$site-$name")
     done

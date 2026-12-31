@@ -135,7 +135,8 @@ bad_values() {
     shift
     fill_user_data "$@"
     rm -f /root/kasl-user-data-error.txt
-    bash /root/user-data.sh >"$OUT/user-data-bad.log" 2>&1
+    # sh로 실행해도(클라우드가 자기 스크립트를 앞에 붙인 때) 본문은 bash로 돌고 이유를 남긴다
+    sh /root/user-data.sh >"$OUT/user-data-bad.log" 2>&1
     if [[ $? -eq 1 && -s /root/kasl-user-data-error.txt && ! -e /etc/ssh/sshd_config.d/10-kasl.conf && ! -e /etc/sudoers.d/kasl &&
         ! -e $WG_CONF ]] && ! getent group kasl-operator >/dev/null; then
         pass "$name"
@@ -151,8 +152,19 @@ bad_values "생성 스크립트: 내용이 틀린 보안 키를 거부한다" ki
 bad_values "생성 스크립트: 틀린 WireGuard 키를 거부한다" kim "$(sk_key kim)" "채운다" 3
 bad_values "생성 스크립트: 틀린 서버 번호를 거부한다" kim "$(sk_key kim)" "$kim_wg" 300
 fill_user_data kim "$(sk_key kim)" "$kim_wg" 3
-bash /root/user-data.sh >"$OUT/user-data.log" 2>&1
-same "생성 스크립트: 끝까지 실행된다" "$?" 0
+# 중간에 실패하면(패키지를 받지 못한 때 등) 어디서 멈췄는지 남긴다
+rm -f /root/kasl-user-data-error.txt
+printf '#!/bin/sh\nexit 100\n' >/usr/local/sbin/apt-get
+bash /root/user-data.sh >"$OUT/user-data-broken.log" 2>&1
+same "생성 스크립트: 중간에 실패하면 종료 코드와 멈춘 명령을 남긴다" "$? $(grep -c '종료 코드 100): apt-get update' /root/kasl-user-data-error.txt)" "1 1"
+printf '#!/bin/sh\nexit 0\n' >/usr/local/sbin/apt-get
+rm -f /root/kasl-user-data-error.txt
+# 클라우드가 자기 sh 스크립트를 앞에 붙인 모양으로 실행한다
+{ printf '#!/bin/sh\nset -eu\necho cloud >/root/cloud-prefix\n' && cat /root/user-data.sh; } >/root/user-data-prefixed.sh
+chmod 0700 /root/user-data-prefixed.sh
+/root/user-data-prefixed.sh >"$OUT/user-data.log" 2>&1
+same "생성 스크립트: 앞에 sh 스크립트가 붙어도 끝까지 실행된다" "$? $(cat /root/cloud-prefix)" "0 cloud"
+same "생성 스크립트: 끝나면 오류 파일과 임시 파일이 없다" "$(find /root -maxdepth 1 -name 'kasl-user-data*' | wc -l)" 0
 private_key="$(sed -n 's/^PrivateKey = //p' "$WG_CONF")"
 [[ ${#private_key} -eq 44 ]] || fail "생성 스크립트: WireGuard 서버 키" "wg0.conf에 개인 키가 없습니다"
 same "생성 스크립트: 첫 운영자의 uid와 두 그룹" "$(id -u kim) $(id -nG kim)" "20000 kim kasl-operator kasl-admin"

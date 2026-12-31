@@ -2,6 +2,8 @@ package dev.isaacwell.kasl.autoconfigure;
 
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.audit.internal.AuditContextProvider;
+import dev.isaacwell.kasl.db.KaslMigrator;
+import dev.isaacwell.kasl.db.internal.NewerSchema;
 import dev.isaacwell.kasl.files.FileVault;
 import dev.isaacwell.kasl.files.StoredFiles;
 import dev.isaacwell.kasl.forms.internal.FormSubmissionService;
@@ -36,6 +38,7 @@ import dev.isaacwell.kasl.retention.internal.AccessResponseNoticeController;
 import dev.isaacwell.kasl.retention.internal.CoreHoldSnapshots;
 import dev.isaacwell.kasl.retention.internal.CoreHoldTargetSearches;
 import dev.isaacwell.kasl.retention.internal.HoldSnapshotRepository;
+import dev.isaacwell.kasl.retention.internal.NewerSchemaAlert;
 import dev.isaacwell.kasl.retention.internal.RetentionSchedules;
 import dev.isaacwell.kasl.retention.internal.RestoredHoldGraceRepository;
 import dev.isaacwell.kasl.retention.internal.RetentionHoldController;
@@ -43,6 +46,7 @@ import dev.isaacwell.kasl.retention.internal.RetentionHoldNotices;
 import dev.isaacwell.kasl.retention.internal.RetentionHoldRepository;
 import dev.isaacwell.kasl.retention.internal.RetentionHoldTargets;
 import dev.isaacwell.kasl.retention.internal.RetentionPrivacyHoldLinks;
+import dev.isaacwell.kasl.retention.internal.RetentionTableCatalog;
 import dev.isaacwell.kasl.review.ReviewAlert;
 import dev.isaacwell.kasl.review.ReviewAlertProvider;
 import dev.isaacwell.kasl.review.internal.CoreReviewAlertType;
@@ -75,6 +79,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import dev.isaacwell.kasl.i18n.TypeNameSource;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.core.annotation.Order;
 
@@ -402,7 +407,8 @@ class KaslRetentionAutoConfiguration {
         }
 
         /**
-         * 실제 DB의 테이블과 테이블의 보관 성격 선언({@link RetentionTables})을 맞춰 보고, 선언 없는 테이블이 있으면 시작하지 않는다. 끄는 설정
+         * 실제 DB의 테이블과 테이블의 보관 성격 선언({@link RetentionTables})을 맞춰 보고, 선언 없는 테이블이 있으면 시작하지 않는다. DB의 스키마가 이 앱보다 새
+         * 버전이면({@link NewerSchema}) 새 버전이 추가한 테이블은 로그와 운영 알림으로 알리고 시작한다: 시작하지 않으면 되돌리기와 배포 중의 재부팅에서 사이트가 중단된다. 끄는 설정
          * {@code kasl.retention.table-check=false}는 개발 환경에서만 받는다: {@code kasl-test}가 여러 테스트 앱이 한 DB를 함께 쓰는 모듈의 테스트에서
          * 끄고, 사이트는 시작 계약 테스트({@code SiteStartupTest})가 같은 검사를 따로 돈다.
          */
@@ -410,7 +416,8 @@ class KaslRetentionAutoConfiguration {
         SmartInitializingSingleton retentionTableCheck(JdbcClient jdbcClient,
                 ObjectProvider<RetentionTables> declarations, ObjectProvider<RetentionHoldType> holdTypes,
                 ObjectProvider<ContentType<?>> contentTypes, ObjectProvider<MembersOnlyTables> membersOnly,
-                ObjectProvider<TradeRecordSource> tradeRecords, KaslProperties properties) {
+                ObjectProvider<TradeRecordSource> tradeRecords, ObjectProvider<RepeatedOpsAlerts> alerts,
+                ObjectProvider<Clock> clock, KaslProperties properties) {
             return () -> {
                 if (!properties.retention()
                         .tableCheck()) {
@@ -424,15 +431,26 @@ class KaslRetentionAutoConfiguration {
                         tradeRecords.orderedStream()
                                 .map(TradeRecordSource::retentionTables))
                         .toList();
-                List<String> problems = RetentionTableCheck.findProblems(jdbcClient, declared,
+                List<NewerSchema.Stage> newer = NewerSchema.find(jdbcClient, KaslMigrator.discoverModules());
+                RetentionTableCheck.Outcome outcome = RetentionTableCheck.check(
+                        RetentionTableCatalog.tables(jdbcClient), declared,
                         holdTypes.orderedStream()
                                 .toList(),
                         contentTypes.orderedStream()
                                 .toList(),
-                        membersOnlyTables(membersOnly));
+                        membersOnlyTables(membersOnly), newer.stream()
+                                .flatMap(stage -> stage.schemas()
+                                        .stream())
+                                .collect(Collectors.toSet()));
+                List<String> problems = outcome.problems();
                 if (!problems.isEmpty()) {
                     throw new IllegalStateException("테이블의 보관 성격 선언이 DB와 맞지 않습니다:\n  " + String.join("\n  ",
                             problems));
+                }
+                if (!outcome.newerTables()
+                        .isEmpty()) {
+                    new NewerSchemaAlert(alerts.getIfAvailable(), clock.getIfAvailable(Clock::systemUTC))
+                            .send(outcome.newerTables(), newer);
                 }
                 RetentionTableCheck.findTextColumnWarnings(jdbcClient, declared)
                         .forEach(LOG::warn);

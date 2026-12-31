@@ -111,6 +111,7 @@ class ServerToolsTest {
 
         final List<String> calls = new ArrayList<>();
         private final String setupConf;
+        private String os = "OS_ID=ubuntu\nOS_VERSION_ID=\"26.04\"\n";
         private final int readCode;
         private final int sendCode;
         private final int interactiveCode;
@@ -126,10 +127,15 @@ class ServerToolsTest {
             return new FakeSsh("SETUP=missing\n", 0, 0, 0);
         }
 
+        FakeSsh withOs(String output) {
+            this.os = output;
+            return this;
+        }
+
         @Override
         public ProcResult capture(List<String> command) {
             calls.add(String.join(" ", command));
-            return new ProcResult("ssh", readCode, setupConf, "", false);
+            return new ProcResult("ssh", readCode, setupConf + os, "", false);
         }
 
         @Override
@@ -287,7 +293,8 @@ class ServerToolsTest {
             // Then
             assertThat(code).isEqualTo(7);
             assertThat(ssh.calls).containsExactly(
-                    SSH_PREFIX + "echo SHELL=ran; cat /etc/kasl/setup.conf 2>/dev/null || echo SETUP=missing",
+                    SSH_PREFIX + "echo SHELL=ran; cat /etc/kasl/setup.conf 2>/dev/null || echo SETUP=missing"
+                            + "; grep -E '^(ID|VERSION_ID)=' /etc/os-release | sed 's/^/OS_/'",
                     SSH_PREFIX + "rm -rf kasl-infra-server && tar -xzf - < kasl-infra-server.tar.gz",
                     "ssh -t -p 22 -l kim 10.88.3.1 sudo kasl-infra-server/server/server-setup --site demo --name prod"
                             + " --production no --size standard --provider lightsail --wg-address 10.88.3.1 --wg-port 51820"
@@ -310,6 +317,33 @@ class ServerToolsTest {
                     new InstallArgs("prod", false, null), createServer(false), "n\n", false, ssh))
                     .hasMessage("오류: 그만둡니다");
             assertThat(ssh.calls).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("지원하지 않는 운영체제면 기록만 읽고, 현재 버전과 필요한 버전과 할 일을 알리며 멈춘다")
+        void run_unsupportedOs_sendsNothing(@TempDir Path root) throws IOException {
+            // Given
+            createBundle(root.resolve(ServerToolsCommand.SITE_BUNDLE), "KASL_VERSION=1.4.0\n");
+            FakeSsh noble = FakeSsh.firstInstall()
+                    .withOs("OS_VERSION_ID=\"24.04\"\nOS_ID=ubuntu\n");
+            FakeSsh debian = FakeSsh.firstInstall()
+                    .withOs("OS_VERSION_ID=\"13\"\nOS_ID=debian\n");
+            FakeSsh unknown = FakeSsh.firstInstall()
+                    .withOs("");
+            InstallArgs args = new InstallArgs("prod", true, null);
+
+            // When, Then
+            assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(), args,
+                    createServer(false), "", false, noble)).hasMessageContainingAll(
+                            "현재 버전: ubuntu 24.04, 필요한 버전: ubuntu 26.04", "서버를 변경하지 않았습니다", "do-release-upgrade");
+            assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(), args,
+                    createServer(false), "", false, debian))
+                    .hasMessageContainingAll("현재 버전: debian 13,", "서버를 새로 만들어");
+            assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(), args,
+                    createServer(false), "", false, unknown)).hasMessageContaining("현재 버전: 알 수 없음,");
+            assertThat(noble.calls).hasSize(1);
+            assertThat(debian.calls).hasSize(1);
+            assertThat(unknown.calls).hasSize(1);
         }
 
         @Test

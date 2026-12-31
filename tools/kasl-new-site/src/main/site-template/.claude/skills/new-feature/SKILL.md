@@ -16,6 +16,7 @@ description: KASL 사이트에 새 기능(게시물형, 정렬 목록형, 단일
 | `.claude/kasl/docs/recipes/public-screen.md` | 공개 화면: 라우트와 `PublicPageProvider`, 초기 데이터의 주소 규칙, 쪽·검색, 404, 제목, 고정 페이지, 팝업존, 공개 폼 |
 | `.claude/kasl/docs/recipes/modules.md` | 선택 모듈(게시판, 회원, 댓글, 신고, AI) 활성화, 회원만 열람하는 콘텐츠 |
 | `.claude/kasl/docs/recipes/external-services.md` | 외부 업체의 API를 호출하는 기능: 외부 주소의 연결 확인, 운영에 꼭 있어야 하는 비밀 값, 업체에 넘기는 개인정보 |
+| `.claude/kasl/docs/recipes/inbound-calls.md` | 외부 업체의 서버가 보내는 요청(웹훅) 받기: 서명이나 조회로 확인하기, 중복 처리 방지, 계약 테스트, 비밀 값 |
 | `.claude/kasl/docs/recipes/public-api-clients.md` | 다른 서버에서 공개 API 호출하기: 서버 호출자의 별도 횟수 제한과 비밀 값, 조회수 |
 | `.claude/kasl/docs/recipes/overrides.md` | KASL 기본값을 변경하는 자리(배치, 토큰, 진입 HTML, 덮어쓸 수 있는 빈), `./kasl site customize` |
 | `.claude/kasl/docs/recipes/checks.md` | API 타입 생성, 검사 순서, 실행해서 확인, E2E |

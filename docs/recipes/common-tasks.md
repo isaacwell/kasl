@@ -137,6 +137,7 @@
 | 하려는 일 | 사용할 것 | 샘플 | 설명 |
 | --- | --- | --- | --- |
 | 외부 업체의 API 호출하기 | `OutboundTargetProvider`, `RequiredSecretProvider` | 없음 | [외부 서비스 연동하기](external-services.md) |
+| 외부 업체의 서버가 호출하는 주소(웹훅) 만들기 | `@InboundCall`, `InboundVerifier` | `partnervisit` | [외부 서버가 보내는 요청 받기](inbound-calls.md) |
 | 다른 서버가 공개 API를 자주 호출하게 하기 | 설정 `kasl.security.rate-limit.callers` | 없음 | [서버 호출자 등록하기](public-api-clients.md#서버-호출자-등록하기) |
 | 다른 사이트의 화면이 공개 API를 직접 호출하게 하기 | 설정 `kasl.security.cors`, 제외는 `@SameOriginOnly` | 없음 | [다른 출처의 화면에 허용하기](public-api-clients.md#다른-출처의-화면에-허용하기) |
 | 관리자 챗봇과 방문자 AI 활성화하기 | 설정 `kasl.ai.admin-assistant`, `kasl.ai.visitor-assistant` | `application.yaml` | [AI](modules.md#ai-kasl-ai) |
@@ -147,7 +148,7 @@
 
 | 하려는 일 | 대신할 수 있는 것 |
 | --- | --- |
-| 외부 업체의 서버가 호출하는 주소(웹훅), 결제 창이 POST로 돌아오는 주소 | 없습니다. 업체가 결과 조회 API를 주면 예약 작업으로 조회합니다 |
+| 결제 창이 POST로 돌아오는 주소 | 없습니다. 결제 창이 GET으로 돌아오게 설정합니다 |
 | 비회원이 폼에 파일 첨부하기 | 폼에는 글만 받고, 파일은 담당자의 이메일로 받도록 안내합니다 |
 | 대시보드에 사이트의 현황 카드 추가하기 | 기능의 관리자 화면에 두고, 챙길 일이면 [점검 알림](README.md#점검-알림)으로 알립니다 |
 | 가입하는 순간 사이트의 처리 실행하기 | 회원의 행이 없을 때 기본값으로 다루고, 회원이 그 기능을 처음 사용할 때 행을 만듭니다 |

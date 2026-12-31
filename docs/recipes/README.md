@@ -16,6 +16,7 @@ KASL 사이트에 기능을 추가하는 방법입니다. 목표는 어떤 사�
 | [member-writing.md](member-writing.md) | 회원이 글을 작성하는 화면: 관리자와 같은 본문 편집기, 회원의 본문을 정화해 저장하기, 관리자 화면에서 회원의 글 보기 |
 | [member-mail.md](member-mail.md) | 회원에게 알림 메일 보내기: 회원의 메일 주소와 언어, 알림을 비활성화하는 설정, 처리방침, 가입 직후의 글쓰기 제한 |
 | [external-services.md](external-services.md) | 외부 업체의 API를 호출하는 기능: 외부 주소의 연결 확인, 운영에 꼭 있어야 하는 비밀 값, 업체에 넘기는 개인정보 |
+| [inbound-calls.md](inbound-calls.md) | 외부 업체의 서버가 보내는 요청(웹훅) 받기: 서명이나 조회로 확인하기, 중복 처리 방지, 계약 테스트, 비밀 값 |
 | [public-api-clients.md](public-api-clients.md) | 다른 서버에서 공개 API 호출하기: 서버 호출자의 별도 횟수 제한과 비밀 값, 조회수, 다른 출처의 화면에 허용하기(CORS) |
 | [checks.md](checks.md) | API 타입 생성(`gen:api`), 검사 순서, 실행해서 확인, E2E |
 | [overrides.md](overrides.md) | KASL의 기본값을 변경하는 법: 덮어쓸 수 있는 백엔드 빈, 프론트의 덮어쓰기 자리와 swizzle, `defineSite`의 항목, 조건 보고 |
@@ -148,6 +149,7 @@ frontend/src/features/notice/
 | 운영 중에 변경하는 값 | 최고관리자가 화면에서 변경할 값은 `SettingKey`로 둡니다(아래 "사이트 설정에 값 더하기") |
 | 암호화해 저장하는 값 | `Sealer`와 `SealedColumn`(아래 "암호화해 저장하는 열") |
 | 운영 알림 메일 | 운영자가 알아야 할 서버 쪽 문제는 `OpsAlerts.send(종류, MailTemplate)`. 본문에 파일 내용과 개인정보를 포함하지 않고, 이미 알린 상태에서는 다시 호출하지 않습니다. 남아 있는 동안 간격을 두고 되풀이해 알리려면 `RepeatedOpsAlerts.sendIfDue(…)`를 사용합니다 |
+| 외부 업체의 서버가 보내는 요청 | `/api/inbound/` 아래의 `@InboundCall` 처리 메소드와 `InboundVerifier` 빈. [inbound-calls.md](inbound-calls.md) |
 | 외부 업체의 API 호출 | 연결하는 주소는 `OutboundTargetProvider`, 운영에 꼭 있어야 하는 API 키는 `RequiredSecretProvider` 빈으로 알립니다. 차단된 연결은 점검 알림으로, 누락된 키는 시작 실패로 드러납니다. [external-services.md](external-services.md) |
 | 로그 | 개인정보, 토큰, 메일 본문을 로그에 남기지 않습니다. 테스트가 알린 값(`LogLeakMarkers`)이나 개인정보·비밀 값의 모양(이메일, 주민등록번호, 전화번호, 토큰)이 테스트 출력이나 실제 서버 E2E의 앱 기록에 포함되면 실패합니다(아래 "테스트") |
 

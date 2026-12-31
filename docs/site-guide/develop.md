@@ -82,7 +82,7 @@ KASL이 관리하는 파일은 `./kasl upgrade`가 KASL 버전의 원본으로 �
 | 화면에 표시될 문구는 코드에 직접 작성하지 않고 메시지 키로 작성합니다(백엔드 `messages/site/<기능>.properties`, 프론트 기능의 `messages.ts`) | 프론트는 린트 실패(한글 문구 직접 쓰기). 백엔드 코드의 문자열은 잡지 않습니다. 문구 파일의 잘못된 인코딩과 여러 문구 파일에 같은 키를 둔 것은 빌드 실패 |
 | 색 값·Tailwind 임의 값을 직접 작성하지 않고 토큰을 사용합니다(토큰을 변경하려면 `src/ui/tokens.css`). 입력란에 placeholder를 사용하지 않습니다 | 린트 실패 |
 | 공개 화면 코드는 관리자 코드(`admin/`, `@isaacwell/kasl/admin`)를 가져오지 않습니다 | 린트와 빌드 실패 |
-| API 경로는 `/api/public/**`(GET만. 비회원의 쓰기는 `/api/public/site/` 아래의 `@PublicWrite`만)와 `/api/admin/**`(회원 모듈을 활성화한 사이트는 `/api/member/**`도)뿐입니다. 관리자 API에는 등록한 메뉴의 `@RequiresPermission(menu, action)`을 붙이고 `@SuperAdminOnly`·`@AuthenticatedOnly`는 사용하지 않습니다 | 앱이 시작하지 않습니다(계약 테스트의 앱 시작, 경계 규칙) |
+| API 경로는 `/api/public/**`(GET만. 비회원의 쓰기는 `/api/public/site/` 아래의 `@PublicWrite`만), 외부 서버가 호출하는 `/api/inbound/**`(`@InboundCall`만), `/api/admin/**`(회원 모듈을 활성화한 사이트는 `/api/member/**`도)뿐입니다. 관리자 API에는 등록한 메뉴의 `@RequiresPermission(menu, action)`을 붙이고 `@SuperAdminOnly`·`@AuthenticatedOnly`는 사용하지 않습니다 | 앱이 시작하지 않습니다(계약 테스트의 앱 시작, 경계 규칙) |
 | 보안 설정 클래스, `@EntityScan`, `@EnableJpaRepositories`를 만들지 않습니다. 코어의 빈은 KASL이 공개한 덮어쓸 수 있는 빈만 변경합니다 | 보안 빈을 변경하면 앱이 시작하지 않습니다 |
 | Spring Cache, 직접 만든 `DataSource`, AI 공급자의 SDK를 사이트 코드에서 사용하지 않습니다 | 빌드 실패(경계 규칙) |
 | 스키마 변경 파일로 만든 테이블마다 보관 성격을 선언합니다([modules.md](../recipes/modules.md) "테이블의 보관 성격") | 앱이 시작하지 않습니다 |

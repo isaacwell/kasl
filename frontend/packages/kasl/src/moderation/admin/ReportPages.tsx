@@ -87,6 +87,18 @@ import {
   thisMonth,
 } from './api.ts';
 import { legalRequestPath } from './legal-api.ts';
+import {
+  ApplicantNoticeFields,
+  ApplicantNoticeText,
+  type ApplicantNoticeValue,
+  InvestigatorFields,
+  type InvestigatorValue,
+  KindsField,
+  applicantNoticeErrors,
+  applicantNoticeRequest,
+  investigatorErrors,
+  investigatorRequest,
+} from './handle-fields.tsx';
 import { QueryFailed, ReportStatusBadge, Row, Section } from './parts.tsx';
 import { type ReloadFocus, useReloadedHeading, useReloadFocus } from './reload-focus.ts';
 
@@ -429,269 +441,6 @@ function ReportExport() {
       fallbackName="illegal-filming-reports.csv"
       download={(from, to, reason) => api.exportReports(from, to, reason)}
     />
-  );
-}
-
-/**
- * 관리자가 대신 등록하는 삭제 요청 (`/reports/agency`, 메뉴 `reports`의 `UPDATE`). 등록하면 그 글이 바로 가려진다.
- * 기관·단체 요청(시행령 제30조의5 ①): 성폭력피해상담소, 한국여성인권진흥원 등에서 이메일·공문으로 온 요청.
- * 개인 요청: 신고 버튼을 누를 수 없는 사람(회원만 보는 글과 그 댓글을 볼 수 없는 피해자 등)이 1:1 문의·이메일·전화로 알려 온 요청.
- * 요청한 사람의 이름·연락처는 받지 않는다(기관 이름 칸이 없고 안내 문구를 보인다).
- */
-export function ReportAgencyPage() {
-  const t = useReportsAdminT();
-  const api = useReportsAdminApi();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const types = useQuery({
-    queryKey: apiKey(`${REPORTS_URL}/target-types`),
-    queryFn: ({ signal }) => api.reportTargetTypes({ signal }),
-  });
-  const { typeName, settled: named } = useTypeNames();
-  const [kind, setKind] = useState<RequestKind>('AGENCY');
-  const personal = kind === 'PERSONAL';
-  const channels: readonly AgencyChannel[] = personal ? PERSONAL_CHANNELS : AGENCY_CHANNELS;
-  const [targetType, setTargetType] = useState('');
-  const [targetId, setTargetId] = useState('');
-  const [agencyName, setAgencyName] = useState('');
-  const [channel, setChannel] = useState<AgencyChannel | ''>('');
-  const [kinds, setKinds] = useState<ReadonlySet<IllegalFilmingKind>>(new Set());
-  const [detail, setDetail] = useState('');
-  const [errors, setErrors] = useState<Partial<Record<AgencyField, string>>>({});
-  const targetTypeRef = useRef<HTMLElement>(null);
-  const targetIdRef = useRef<HTMLButtonElement>(null);
-  const agencyNameRef = useRef<HTMLInputElement>(null);
-  const channelRef = useRef<HTMLInputElement>(null);
-  const kindsRef = useRef<HTMLInputElement>(null);
-  const guard = useFormGuard();
-  const { busy, run } = useManageAction();
-
-  const show = (found: Partial<Record<AgencyField, string>>) => {
-    setErrors(found);
-    const first = AGENCY_FIELDS.find((field) => found[field] !== undefined);
-    const refOf = {
-      targetType: targetTypeRef,
-      targetId: targetIdRef,
-      agencyName: agencyNameRef,
-      channel: channelRef,
-      illegalKinds: kindsRef,
-    };
-    const target = first === undefined ? null : refOf[first].current;
-    if (target !== null) focusByCode(target);
-  };
-
-  const submit = (event: SyntheticEvent) => {
-    event.preventDefault();
-    if (busy) return;
-    const found: Partial<Record<AgencyField, string>> = {};
-    const id = Number(targetId);
-    if (targetType === '') found.targetType = t('kasl.reports.agency.targetType.required');
-    else if (targetId === '') found.targetId = t('kasl.reports.agency.targetId.required');
-    if (!personal && agencyName.trim() === '') {
-      found.agencyName = t('kasl.reports.agency.name.required');
-    }
-    if (channel === '') found.channel = t('kasl.reports.agency.channel.required');
-    if (kinds.size === 0) found.illegalKinds = t('kasl.reports.agency.kinds.required');
-    if (Object.keys(found).length > 0 || channel === '') {
-      show(found);
-      return;
-    }
-    setErrors({});
-    run(async () => {
-      try {
-        const created = await api.registerAgencyReport({
-          requestKind: kind,
-          targetType,
-          targetId: id,
-          ...(personal ? {} : { agencyName: agencyName.trim() }),
-          channel,
-          illegalKinds: ILLEGAL_FILMING_KINDS.filter((kind) => kinds.has(kind)),
-          ...(detail.trim() === '' ? {} : { detail: detail.trim() }),
-        });
-        guard.saved();
-        await queryClient.invalidateQueries({ queryKey: [REPORTS_URL] });
-        void navigate(reportPath(created.id));
-        return t(personal ? 'kasl.reports.agency.done.PERSONAL' : 'kasl.reports.agency.done');
-      } catch (error) {
-        const fields = fieldErrorsFromApi<Record<AgencyField, string>>(error);
-        if (fields !== undefined) {
-          show(fields);
-          return null;
-        }
-        throw error;
-      }
-    }, true);
-  };
-
-  if (!named) return <LoadingState />;
-  return (
-    <>
-      <PageHeader
-        title={t('kasl.reports.agency.title')}
-        description={t('kasl.reports.agency.description')}
-        parent={{ to: REPORTS_PATH, label: t('kasl.reports.title') }}
-      />
-      <AdminForm guardLeave={guard} onSubmit={submit}>
-        <RadioGroupField
-          label={t('kasl.reports.agency.kind')}
-          name="requestKind"
-          required
-          value={kind}
-          onChange={(value) => {
-            const next = value as RequestKind;
-            setKind(next);
-            // 구분마다 고를 수 있는 경로가 다르다: 새 구분에 없는 경로는 비운다
-            const allowed: readonly AgencyChannel[] =
-              next === 'PERSONAL' ? PERSONAL_CHANNELS : AGENCY_CHANNELS;
-            if (channel !== '' && !allowed.includes(channel)) setChannel('');
-            setErrors({});
-          }}
-          options={REQUEST_KINDS.map((value) => ({
-            value,
-            label: t(`kasl.reports.agency.kind.${value}`),
-          }))}
-        />
-        {personal && <Notice>{t('kasl.reports.agency.personalNotice')}</Notice>}
-        <SelectField
-          label={t('kasl.reports.agency.targetType')}
-          required
-          value={targetType}
-          error={errors.targetType}
-          inputRef={targetTypeRef}
-          onChange={(next) => {
-            setTargetType(next);
-            // 종류가 바뀌면 고른 글을 비우고 찾기를 새로 연다
-            setTargetId('');
-          }}
-          options={[
-            { value: '', label: t('kasl.reports.agency.targetType.choose') },
-            ...(types.data ?? []).map((value) => ({ value, label: typeName(value) })),
-          ]}
-        />
-        {/* 게시물은 번호를 적지 않고 고른 종류에서 찾아 고른다 */}
-        {targetType !== '' && (
-          <TargetPicker
-            key={targetType}
-            type={targetType}
-            typeName={typeName(targetType)}
-            written
-            label={t('kasl.reports.agency.targetId')}
-            help={t('kasl.reports.agency.targetId.help')}
-            moreHelp={t('kasl.reports.agency.targetId.help.more')}
-            required
-            value={targetId === '' ? [] : [targetId]}
-            error={errors.targetId}
-            inputRef={targetIdRef}
-            onChange={(ids) => {
-              setTargetId(ids[0] ?? '');
-            }}
-            search={(...request) => api.searchReportTargets(targetType, ...request)}
-          />
-        )}
-        {!personal && (
-          <TextField
-            label={t('kasl.reports.agency.name')}
-            help={t('kasl.reports.agency.name.help')}
-            required
-            maxLength={100}
-            autoComplete="organization"
-            value={agencyName}
-            error={errors.agencyName}
-            inputRef={agencyNameRef}
-            onChange={setAgencyName}
-          />
-        )}
-        <RadioGroupField
-          label={t('kasl.reports.agency.channel')}
-          name="channel"
-          required
-          value={channel}
-          error={errors.channel}
-          inputRef={channelRef}
-          onChange={(value) => {
-            setChannel(value as AgencyChannel);
-          }}
-          options={channels.map((value) => ({
-            value,
-            label: t(`kasl.reports.agency.channel.${value}`),
-          }))}
-        />
-        <KindsField
-          value={kinds}
-          error={errors.illegalKinds}
-          inputRef={kindsRef}
-          onChange={setKinds}
-        />
-        <TextAreaField
-          label={t('kasl.reports.agency.detail')}
-          optional
-          help={t(
-            personal
-              ? 'kasl.reports.agency.detail.help.PERSONAL'
-              : 'kasl.reports.agency.detail.help',
-          )}
-          rows={3}
-          maxLength={1000}
-          autoComplete="off"
-          value={detail}
-          onChange={setDetail}
-        />
-        <Notice tone="warning">{t('kasl.reports.agency.blockNotice')}</Notice>
-        <div>
-          <Button type="submit" variant="primary" aria-disabled={busy ? true : undefined}>
-            {t('kasl.reports.agency.submit')}
-          </Button>
-        </div>
-        <p role="status">{busy ? t('kasl.content.working') : ''}</p>
-      </AdminForm>
-    </>
-  );
-}
-
-const AGENCY_FIELDS = ['targetType', 'targetId', 'agencyName', 'channel', 'illegalKinds'] as const;
-type AgencyField = (typeof AGENCY_FIELDS)[number];
-
-function KindsField({
-  value,
-  error,
-  inputRef,
-  onChange,
-  legend,
-}: {
-  value: ReadonlySet<IllegalFilmingKind>;
-  error: string | undefined;
-  inputRef: RefObject<HTMLInputElement | null>;
-  onChange: (value: ReadonlySet<IllegalFilmingKind>) => void;
-  /** 묶음의 이름. 없으면 "신고·삭제 요청 사유" */
-  legend?: string;
-}) {
-  const t = useReportsAdminT();
-  const errorId = useId();
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-1 font-bold">
-        {legend ?? t('kasl.reports.field.illegalKinds')}
-        {` (${t('kasl.a11y.required')})`}
-      </legend>
-      {ILLEGAL_FILMING_KINDS.map((kind, index) => (
-        <CheckboxField
-          key={kind}
-          label={t(`kasl.report.illegalKind.${kind}`)}
-          value={value.has(kind)}
-          {...(index === 0 ? { inputRef } : {})}
-          error={error}
-          errorAt={errorId}
-          announceError={index === 0}
-          onChange={(checked) => {
-            const next = new Set(value);
-            if (checked) next.add(kind);
-            else next.delete(kind);
-            onChange(next);
-          }}
-        />
-      ))}
-      <CheckboxGroupError id={errorId} error={error} />
-    </fieldset>
   );
 }
 
@@ -1087,6 +836,11 @@ function ReportDetail({
             {/* 기관 요청을 끝내며 한 처리는 사유가 그 요청의 처리 기록에 있다 */}
             {report.handleNote !== null && (
               <Row label={t('kasl.reports.field.handleNote')}>{report.handleNote}</Row>
+            )}
+            {report.applicantNotice !== null && (
+              <Row label={t('kasl.reports.applicant.legend')}>
+                <ApplicantNoticeText notice={report.applicantNotice} />
+              </Row>
             )}
             {report.investigatorReport !== null && (
               <Row label={t('kasl.reports.investigator.legend')}>
@@ -1673,6 +1427,10 @@ interface HandleErrors {
   reviewDate?: string | undefined;
   investigatorReportedOn?: string | undefined;
   investigatorAgency?: string | undefined;
+  applicantTold?: string | undefined;
+  applicantNotifiedOn?: string | undefined;
+  applicantNoticeChannel?: string | undefined;
+  applicantNoticeSkipReason?: string | undefined;
   note?: string | undefined;
 }
 
@@ -1774,9 +1532,18 @@ function HandleDialog({
   // 심의 요청·회신 날과 수사기관에 신고한 날은 오늘을 채워 둔다. 다른 날이면 고친다
   const [reviewDate, setReviewDate] = useState(() => isoDate(Date.now()));
   const [note, setNote] = useState('');
-  const [investigatorOn, setInvestigatorOn] = useState(today);
-  const [investigatorAgency, setInvestigatorAgency] = useState('');
-  const [investigatorReceipt, setInvestigatorReceipt] = useState('');
+  const [investigator, setInvestigator] = useState<InvestigatorValue>({
+    on: today,
+    agency: '',
+    receipt: '',
+  });
+  // 대신 등록한 개인의 권리침해 요청: 요청한 사람에게 결과를 알린 기록
+  const [applicant, setApplicant] = useState<ApplicantNoticeValue>({
+    told: '',
+    on: today,
+    channel: '',
+    reason: '',
+  });
   // 다른 사유로 접수된 신고를 불법촬영물등으로 표시하기: 삭제에서는 고르고, 심의 요청에서는 꼭 한다
   const [markChecked, setMarkChecked] = useState(false);
   const [markKinds, setMarkKinds] = useState<ReadonlySet<IllegalFilmingKind>>(new Set());
@@ -1801,6 +1568,10 @@ function HandleDialog({
   const noteRef = useRef<HTMLTextAreaElement>(null);
   const investigatorOnRef = useRef<HTMLInputElement>(null);
   const investigatorAgencyRef = useRef<HTMLInputElement>(null);
+  const applicantToldRef = useRef<HTMLInputElement>(null);
+  const applicantOnRef = useRef<HTMLInputElement>(null);
+  const applicantChannelRef = useRef<HTMLInputElement>(null);
+  const applicantReasonRef = useRef<HTMLTextAreaElement>(null);
   const markCheckRef = useRef<HTMLInputElement>(null);
   const markKindsRef = useRef<HTMLInputElement>(null);
   const max = report.maxMeasureDays;
@@ -1821,6 +1592,15 @@ function HandleDialog({
     kinds.includes('CHILD_SEXUAL_EXPLOITATION') &&
     (action === 'REMOVE' || (action === 'REVIEW_RESULT' && reviewResult === 'APPLICABLE'));
 
+  // 연락처를 저장하지 않아 이메일로 알리지 못하므로, 임시조치를 적용할 때와 처리를 마칠 때 알린 기록을 받는다(서버도 같은 조건)
+  const needsApplicantNotice =
+    report.applicantNoticeRequired &&
+    (action === 'TEMPORARY_BLOCK' ||
+      action === 'REMOVE' ||
+      action === 'DISMISS' ||
+      action === 'RESTORE' ||
+      (action === 'REVIEW_RESULT' && reviewResult === 'APPLICABLE'));
+
   const invalidField = (found: HandleErrors) =>
     found.action !== undefined
       ? actionRef.current
@@ -1840,7 +1620,15 @@ function HandleDialog({
                     ? investigatorAgencyRef.current
                     : found.confirmedNotIllegal !== undefined
                       ? confirmRef.current
-                      : noteRef.current;
+                      : found.applicantTold !== undefined
+                        ? applicantToldRef.current
+                        : found.applicantNotifiedOn !== undefined
+                          ? applicantOnRef.current
+                          : found.applicantNoticeChannel !== undefined
+                            ? applicantChannelRef.current
+                            : found.applicantNoticeSkipReason !== undefined
+                              ? applicantReasonRef.current
+                              : noteRef.current;
   const show = (found: HandleErrors) => {
     setErrors(found);
     const target = invalidField(found);
@@ -1877,11 +1665,9 @@ function HandleDialog({
     if (needsConfirm && !confirmed) {
       found.confirmedNotIllegal = t('kasl.reports.handle.confirm.required');
     }
-    if (needsInvestigator && (investigatorOn === '' || investigatorOn > today)) {
-      found.investigatorReportedOn = t('kasl.reports.investigator.date.required');
-    }
-    if (needsInvestigator && investigatorAgency.trim() === '') {
-      found.investigatorAgency = t('kasl.reports.investigator.agency.required');
+    if (needsInvestigator) Object.assign(found, investigatorErrors(investigator, today, t));
+    if (needsApplicantNotice) {
+      Object.assign(found, applicantNoticeErrors(applicant, isoDate(report.createdAt), today, t));
     }
     if (note.trim() === '') found.note = t('kasl.reports.handle.note.required');
     if (action === '' || Object.keys(found).length > 0) {
@@ -1906,15 +1692,8 @@ function HandleDialog({
         ...(action === 'REVIEW_RESULT' && reviewResult !== '' ? { reviewResult } : {}),
         ...(notReviewed ? { reviewReason: reviewReason.trim() } : {}),
         ...(reviewing ? { reviewDate } : {}),
-        ...(needsInvestigator
-          ? {
-              investigatorReportedOn: investigatorOn,
-              investigatorAgency: investigatorAgency.trim(),
-              ...(investigatorReceipt.trim() === ''
-                ? {}
-                : { investigatorReceipt: investigatorReceipt.trim() }),
-            }
-          : {}),
+        ...(needsInvestigator ? investigatorRequest(investigator) : {}),
+        ...(needsApplicantNotice ? applicantNoticeRequest(applicant) : {}),
         note: note.trim(),
         version: report.version,
       })
@@ -2149,54 +1928,25 @@ function HandleDialog({
           />
         )}
         {needsInvestigator && (
-          <fieldset
-            className="border-line rounded-card flex flex-col gap-4 border p-4"
-            data-kasl-report-investigator=""
-          >
-            <legend className="px-1 font-bold">{t('kasl.reports.investigator.legend')}</legend>
-            <HelpParagraph
-              subject={t('kasl.reports.investigator.legend')}
-              moreHelp={t('kasl.reports.investigator.help.more')}
-              basis={lawBasis(
-                'youthSexProtectionAct',
-                t('kasl.reports.investigator.help.basis.article'),
-                t('kasl.reports.investigator.help.basis.summary'),
-              )}
-            >
-              {t('kasl.reports.investigator.help')}
-            </HelpParagraph>
-            <TextField
-              label={t('kasl.reports.investigator.date')}
-              width="sm"
-              required
-              type="date"
-              autoComplete="off"
-              max={today}
-              value={investigatorOn}
-              error={errors.investigatorReportedOn}
-              inputRef={investigatorOnRef}
-              onChange={setInvestigatorOn}
-            />
-            <TextField
-              label={t('kasl.reports.investigator.agency')}
-              help={t('kasl.reports.investigator.agency.help')}
-              required
-              maxLength={200}
-              autoComplete="off"
-              value={investigatorAgency}
-              error={errors.investigatorAgency}
-              inputRef={investigatorAgencyRef}
-              onChange={setInvestigatorAgency}
-            />
-            <TextField
-              label={t('kasl.reports.investigator.receipt')}
-              help={t('kasl.reports.investigator.receipt.help')}
-              maxLength={100}
-              autoComplete="off"
-              value={investigatorReceipt}
-              onChange={setInvestigatorReceipt}
-            />
-          </fieldset>
+          <InvestigatorFields
+            value={investigator}
+            errors={errors}
+            onRef={investigatorOnRef}
+            agencyRef={investigatorAgencyRef}
+            onChange={setInvestigator}
+          />
+        )}
+        {needsApplicantNotice && (
+          <ApplicantNoticeFields
+            value={applicant}
+            errors={errors}
+            minDate={isoDate(report.createdAt)}
+            toldRef={applicantToldRef}
+            onRef={applicantOnRef}
+            channelRef={applicantChannelRef}
+            reasonRef={applicantReasonRef}
+            onChange={setApplicant}
+          />
         )}
         {needsConfirm && (
           <>

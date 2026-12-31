@@ -10,7 +10,8 @@ import {
   LegalRequestListPage,
 } from './LegalRequestPages.tsx';
 import { reportsAdminI18n } from './messages/index.ts';
-import { ReportAgencyPage, ReportDetailPage, ReportListPage } from './ReportPages.tsx';
+import { ReportDetailPage, ReportListPage } from './ReportPages.tsx';
+import { ReportAgencyPage } from './ReportRegisterPage.tsx';
 
 /**
  * `@isaacwell/kasl/moderation/admin`: 신고 처리 관리자 화면. 사이트의 관리자 진입 파일이 `createModerationAdmin()`이
@@ -108,7 +109,8 @@ export {
   reportPath,
   useReportsAdminApi,
 } from './api.ts';
-export { ReportAgencyPage, ReportDetailPage, ReportListPage } from './ReportPages.tsx';
+export { ReportDetailPage, ReportListPage } from './ReportPages.tsx';
+export { ReportAgencyPage } from './ReportRegisterPage.tsx';
 export {
   type LegalRequest,
   type LegalRequestsApi,

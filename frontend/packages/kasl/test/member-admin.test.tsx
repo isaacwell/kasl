@@ -1427,6 +1427,8 @@ describe('신고 처리', () => {
     investigatorReport: null,
     authorHideNotice: null,
     authorReleaseNotice: null,
+    applicantNoticeRequired: false,
+    applicantNotice: null,
     legalRequestId: null,
     blockedByOther: false,
     targetVisible: null,
@@ -2076,7 +2078,7 @@ describe('신고 처리', () => {
         json(200, report({ reporter: 'PERSONAL', agencyChannel: 'INQUIRY' })),
     });
     mountApp(backend.client, '/reports/agency', moderation);
-    await heading('기관·개인 요청 등록');
+    await heading('요청 등록·직접 조치');
     expect(screen.getByLabelText(/^요청한 기관·단체/)).toBeDefined();
     expect(screen.queryByRole('radio', { name: '1:1 문의' })).toBeNull();
 

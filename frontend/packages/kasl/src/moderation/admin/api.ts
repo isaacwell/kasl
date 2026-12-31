@@ -113,6 +113,23 @@ export const PERSONAL_CHANNELS = [
   'POST',
   'OTHER',
 ] as const satisfies readonly AgencyChannel[];
+/** 요청한 사람에게 결과를 알린 기록(관리자가 대신 등록한 개인의 권리침해 요청) */
+export type ApplicantNotice = ModerationSchemas['ApplicantNotice'];
+/** 신고·요청 등록에서 고르는 사유 */
+export type AdminReportReason = AdminReport['reason'];
+export const ADMIN_REPORT_REASONS = [
+  'RIGHTS_INFRINGEMENT',
+  'ILLEGAL_FILMING',
+  'ILLEGAL_CONTENT',
+  'SPAM',
+  'ABUSE',
+  'OTHER',
+] as const satisfies readonly AdminReportReason[];
+/** 신고나 요청 없이 운영자가 직접 하는 조치 */
+export type ReportOperatorRequest = ModerationSchemas['ReportOperatorRequest'];
+export type ReportRegistration = ModerationSchemas['ReportRegistrationView'];
+/** 등록 화면이 알아야 하는 것(시행 중인 이용약관이 있는지, 임시조치 기간의 상한) */
+export const REPORT_REGISTRATION_URL = `${REPORTS_URL}/registration`;
 /** 관리자가 대신 등록하는 요청의 구분 */
 export type RequestKind = NonNullable<ModerationSchemas['ReportAgencyRequest']['requestKind']>;
 export const REQUEST_KINDS = ['AGENCY', 'PERSONAL'] as const satisfies readonly RequestKind[];
@@ -271,6 +288,11 @@ export function createReportsAdminApi(client: ApiClient) {
     /** 기관·단체의 삭제 요청이나 개인 요청을 등록한다. 그 글이 바로 막힌다 */
     registerAgencyReport: (request: ReportAgencyRequest) =>
       client.post<AdminReport>(`${REPORTS_URL}/agency`, request),
+    /** 신고나 요청 없이 운영자가 직접 조치한다. 처리 중인 신고가 있는 글이면 409 */
+    registerOperatorMeasure: (request: ReportOperatorRequest) =>
+      client.post<AdminReport>(`${REPORTS_URL}/operator`, request),
+    reportRegistration: (options?: RequestOptions) =>
+      client.get<ReportRegistration>(REPORT_REGISTRATION_URL, options),
     /** 신고 기록 CSV. 메뉴의 `EXPORT`와 재인증이 필요하고 사유가 감사 로그에 남는다 */
     exportReports: (from: string, to: string, reason: string) =>
       client.download(reportExportUrl(from, to, reason)),

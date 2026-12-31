@@ -68,7 +68,7 @@ final class TargetMeasures {
 
     private List<Row> rows(String targetType, long targetId) {
         return jdbcClient.sql("""
-                SELECT r.id, r.reason, r.illegal, r.status, r.measure_until, r.blocked_at, r.handled_at,
+                SELECT r.id, r.origin, r.reason, r.illegal, r.status, r.measure_until, r.blocked_at, r.handled_at,
                        r.agency_name, r.personal_channel, r.legal_request_id, r.author_hide_notice, l.basis,
                        l.notify_author,
                        EXISTS (SELECT 1 FROM kasl.report o
@@ -102,6 +102,9 @@ final class TargetMeasures {
         MeasureGround ground = MeasureGround.REPORT;
         if (legal) {
             ground = MeasureGround.LEGAL_REQUEST;
+        } else if (Reports.ReportOrigin.OPERATOR.name()
+                .equals(result.getString("origin"))) {
+            ground = MeasureGround.OPERATOR;
         } else if (result.getString("agency_name") != null || result.getString("personal_channel") != null) {
             ground = MeasureGround.REQUEST;
         }

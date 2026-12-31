@@ -6,3 +6,11 @@ UPDATE kasl.report
                          ELSE coalesce(measure_started_at, handled_at) END
  WHERE status IN ('BLOCKED', 'REMOVED', 'RESTORED')
    AND (status = 'BLOCKED' OR auto_blocked OR legal_request_id IS NOT NULL);
+
+-- 관리자가 대신 등록한 요청의 출처를 채운다. 나머지는 신고라 기본값 그대로다.
+UPDATE kasl.report
+   SET origin = CASE WHEN personal_channel IS NOT NULL THEN 'PERSONAL' ELSE 'AGENCY' END
+ WHERE personal_channel IS NOT NULL OR agency_name IS NOT NULL;
+
+ALTER TABLE kasl.report VALIDATE CONSTRAINT report_origin_ck;
+ALTER TABLE kasl.report VALIDATE CONSTRAINT report_applicant_notice_ck;

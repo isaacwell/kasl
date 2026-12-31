@@ -6,6 +6,7 @@ import dev.isaacwell.kasl.i18n.TypeNames;
 import dev.isaacwell.kasl.mail.MailComposer;
 import dev.isaacwell.kasl.mail.MailOutbox;
 import dev.isaacwell.kasl.mail.MailTemplate;
+import dev.isaacwell.kasl.moderation.internal.Reports.ReporterKind;
 import dev.isaacwell.kasl.moderation.internal.Reports.ReportView;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -125,23 +126,33 @@ public class ReportMails {
      *            글의 제목. 게시자에게 보내는 메일에만 넣는다: 제목 자체가 침해 내용일 수 있어 신고인에게는 {@code null}로 부른다
      * @param until
      *            임시조치가 끝나는 시각. 임시조치가 아니면 {@code null}
+     * @param measuredAt
+     *            조치한 시각. 운영자가 직접 한 조치의 메일에 적는다
      */
     public void measure(String address, String localeTag, String name, ReportView report,
-            Function<Locale, @Nullable String> url, @Nullable String title, @Nullable Instant until) {
+            Function<Locale, @Nullable String> url, @Nullable String title, @Nullable Instant until,
+            Instant measuredAt) {
         Locale locale = locale(localeTag);
         String noun = noun(report.targetType(), locale);
         MailTemplate.Builder builder = MailTemplate.builder(KEY + name + ".subject", noun)
                 .paragraph(KEY + name + ".body", composer.siteLabel(locale), noun);
         target(builder, report.targetType(), report.targetId(), title, url.apply(locale), locale);
-        if (!name.startsWith("author.access-block-restored")) {
+        boolean operator = report.reporter() == ReporterKind.OPERATOR;
+        if (operator) {
+            // 신고가 없었으므로 접수한 날이 아니라 조치한 날이다. 다시 공개한 메일에는 적지 않는다
+            if (name.startsWith("author.operator-")) {
+                builder.fact(KEY + "measured-on", KstTime.formatDate(KstTime.toDate(measuredAt), locale));
+            }
+        } else if (!name.startsWith("author.access-block-restored")) {
             // 불법촬영물등 신고로 가렸을 때 글쓴이에게 신고가 있었다고 알리지 않았으므로 푼 것을 알릴 때도 적지 않는다
             builder.fact(KEY + "reported-on", KstTime.formatDate(report.createdAt()
                     .atZone(KstTime.ZONE)
                     .toLocalDate(), locale));
         }
         if (name.startsWith("author.") && !report.illegalFilming()) {
-            builder.fact(KEY + "reason", messages.getMessage(KEY + "reason." + report.reason()
-                    .name(), null, locale));
+            builder.fact(KEY + (operator ? "measure-reason" : "reason"),
+                    messages.getMessage(KEY + "reason." + report.reason()
+                            .name(), null, locale));
         }
         if (until != null) {
             // 임시조치의 기간은 법적 통지라 한국어 메일에도 시간대를 밝힌다
@@ -248,6 +259,11 @@ public class ReportMails {
     private String contactPlace(Locale locale) {
         return messages.getMessage(KEY + (termsInForce.getAsBoolean() ? "contact-place-terms" : "contact-place"), null,
                 locale);
+    }
+
+    /** 시행 중인 이용약관이 있는지. */
+    boolean termsInForce() {
+        return termsInForce.getAsBoolean();
     }
 
     /** 메일 본문에 적는 사이트의 이름(그 언어의 이름, 정하지 않았으면 호스트). */

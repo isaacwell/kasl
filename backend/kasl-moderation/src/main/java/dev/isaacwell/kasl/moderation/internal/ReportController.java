@@ -18,6 +18,8 @@ import dev.isaacwell.kasl.moderation.internal.Reports.ReportFormalView;
 import dev.isaacwell.kasl.moderation.internal.Reports.ReportHandleRequest;
 import dev.isaacwell.kasl.moderation.internal.Reports.ReportHeldContentView;
 import dev.isaacwell.kasl.moderation.internal.Reports.ReportNoticeExtensionRequest;
+import dev.isaacwell.kasl.moderation.internal.Reports.ReportOperatorRequest;
+import dev.isaacwell.kasl.moderation.internal.Reports.ReportRegistrationView;
 import dev.isaacwell.kasl.moderation.internal.Reports.ReportPreviewView;
 import dev.isaacwell.kasl.moderation.internal.Reports.ReportReceipt;
 import dev.isaacwell.kasl.moderation.internal.Reports.ReportRequest;
@@ -165,6 +167,14 @@ public class ReportController {
                 .map(found -> ReportTargetCandidateView.of(type, found, messages));
     }
 
+    /** 관리자가 대신 등록하는 요청과 직접 조치의 화면이 알아야 하는 것. */
+    @GetMapping(ADMIN_BASE + "/registration")
+    @RequiresPermission(menu = ReportLookup.MENU, action = PermissionAction.VIEW)
+    @NotPersonalData("사이트의 상태와 상한뿐이다")
+    ReportRegistrationView registration() {
+        return reports.registration();
+    }
+
     @GetMapping(ADMIN_BASE + "/export")
     @RequiresPermission(menu = ReportLookup.MENU, action = PermissionAction.EXPORT)
     @RequiresReauth
@@ -179,6 +189,15 @@ public class ReportController {
             @Valid @RequestBody ReportAgencyRequest body) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(reports.shown(reports.registerAgency(body, admin)));
+    }
+
+    /** 신고나 요청 없이 운영자가 직접 하는 조치. 신고 처리 기록에 출처가 "운영자 직접"인 신고로 남는다. */
+    @PostMapping(ADMIN_BASE + "/operator")
+    @RequiresPermission(menu = ReportLookup.MENU, action = PermissionAction.UPDATE)
+    ResponseEntity<ReportView> operator(@CurrentAdmin AdminPrincipal admin,
+            @Valid @RequestBody ReportOperatorRequest body) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(reports.shown(reports.registerOperator(body, admin)));
     }
 
     @GetMapping(ADMIN_BASE)

@@ -482,6 +482,10 @@ export function routeLegalRequests(
   const need = (action: string) => {
     if (!host.can(MENU, action)) throw forbidden('이 작업을 할 권한이 없습니다.');
   };
+  if (path === '/api/admin/reports/registration' && method === 'GET') {
+    need('VIEW');
+    return { status: 200, body: { termsInForce: true, maxMeasureDays: 30 } };
+  }
   if (path === '/api/admin/reports/target-types' && method === 'GET') {
     need('VIEW');
     return { status: 200, body: ['member-post', 'comment'] };

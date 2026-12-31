@@ -268,19 +268,36 @@ check_sshd() {
 check_sshd "permitrootlogin no"
 check_sshd "passwordauthentication no"
 check_sshd "kbdinteractiveauthentication no"
-if grep -qi '^pubkeyacceptedalgorithms .*sk-ssh-ed25519@openssh.com' <<<"$sshd_config" &&
-    ! grep -qiE '^pubkeyacceptedalgorithms .*(ssh-rsa|ecdsa-sha2|,ssh-ed25519|^pubkeyacceptedalgorithms ssh-ed25519)' <<<"$sshd_config"; then
-    ok "sshd: 보안 키 방식만 받습니다"
-else
-    bad "sshd: 보안 키 방식(sk-ssh-ed25519)만 받아야 합니다"
-fi
-grep -i '^allowgroups' <<<"$sshd_config" | sed 's/^/       WireGuard 밖에서 받는 그룹: /'
+check_sshd "allowgroups $KASL_NO_LOGIN_GROUP"
+# 클라우드가 sshd_config에 넣은 CA를 모든 계정에 적용하면 그 CA가 서명한 운영자 이름의 인증서로 들어올 수 있다
+check_sshd "trustedusercakeys none"
 # 운영자의 키는 root가 가진 폴더에서만 읽는다: 홈의 authorized_keys를 읽으면 기록 없이 키를 더할 수 있다
 check_sshd "authorizedkeysfile $KASL_OPERATOR_KEYS/%u"
 if [[ -z "$(kasl_sshd_keys_command)" ]] && grep -qix 'authorizedkeyscommand none' <<<"$sshd_config"; then
     ok "sshd: 등록한 키 파일 밖에서 키를 가져오지 않습니다"
 else
     bad "sshd가 다른 명령으로 키를 가져옵니다(AuthorizedKeysCommand). 등록하지 않은 사람이 들어올 수 있습니다. EC2 Instance Connect면 삭제하세요: sudo apt-get purge ec2-instance-connect"
+fi
+
+# 접속 방식은 계정마다 다르므로 운영자마다 유효 설정을 되묻는다
+wg_peer_address="${setup_record[WG_ADDRESS]:-10.88.0.1}"
+wg_peer_address="${wg_peer_address%.*}.2"
+sshd_login_problems=0
+declare -A login_counts=([otp]=0 [security-key]=0)
+while IFS= read -r account; do
+    if [[ -z "$account" ]] || ! getent passwd "$account" >/dev/null; then
+        continue
+    fi
+    login="$(kasl_operator_login "$account")"
+    login_counts[$login]=$((login_counts[$login] + 1))
+    if ! differences="$(kasl_sshd_operator_problems "$account" "$wg_peer_address" "$KASL_HOME" 2>/dev/null)"; then
+        bad "sshd: 운영자 $account 이(가) 정해진 방식으로만 접속하는 설정이 아닙니다. 다르거나 없는 것: ${differences//$'\n'/, }. server-setup을 다시 실행하고 sshd_config.d의 다른 파일을 확인하세요"
+        sshd_login_problems=1
+    fi
+done < <(kasl_group_members "$KASL_OPERATOR_GROUP")
+if ((!sshd_login_problems)); then
+    ((login_counts[security-key] == 0)) || ok "sshd: 보안 키 방식의 운영자는 보안 키만 받습니다"
+    ((login_counts[otp] == 0)) || ok "sshd: OTP 방식의 운영자는 일반 키와 OTP를 모두 요구합니다"
 fi
 
 section "운영자 계정"
@@ -322,7 +339,25 @@ while IFS=: read -r account _ uid _ _ _ shell; do
                     warn "운영자 $account의 사람 이름이 기록에 없습니다: sudo server-operators change $account --person \"<이름>\""
                 ;;
         esac
-        [[ -s "$KASL_OPERATOR_KEYS/$account" ]] || account_bad "운영자 $account의 SSH 키가 없습니다"
+        login="$(kasl_operator_login "$account")"
+        login_type="$(kasl_login_key_type "$login")"
+        if ! grep -qs "^$login_type " "$KASL_OPERATOR_KEYS/$account"; then
+            account_bad "운영자 $account의 SSH 키가 없습니다(접속 방식에 맞는 키: $login_type)"
+        elif grep -qv "^$login_type " "$KASL_OPERATOR_KEYS/$account"; then
+            warn "운영자 $account의 키 파일에 접속 방식과 다른 종류의 키가 있습니다. 그 키로는 접속할 수 없습니다. 제외하세요: sudo server-operators key remove $account <지문>"
+        fi
+        recorded_login="$(kasl_operator_recorded_value "$account" login)"
+        [[ "$login" == "${recorded_login:-security-key}" ]] ||
+            account_bad "운영자 $account의 접속 방식($login)이 기록(${recorded_login:-security-key})과 다릅니다. server-operators를 거치지 않고 그룹을 변경했는지 확인하세요"
+        if [[ "$login" == otp ]]; then
+            case "$(kasl_otp_state "$account")" in
+                pending) note "$account 이(가) OTP를 아직 등록하지 않았습니다" ;;
+                expired) warn "$account의 OTP 등록 번호의 유효 시간이 지났습니다: sudo server-operators otp reset $account" ;;
+                missing) account_bad "$account의 OTP 파일이 없거나 소유자·권한이 다릅니다. 이 운영자는 접속할 수 없습니다: sudo server-operators otp reset $account" ;;
+            esac
+        elif [[ -e "$KASL_OTP_DIR/$account" ]] || kasl_in_group "$account" "$KASL_OTP_PENDING_GROUP"; then
+            warn "보안 키 방식인 $account의 OTP 파일이나 그룹이 남아 있습니다. 접속에는 사용하지 않습니다. 삭제하세요: $KASL_OTP_DIR/$account, sudo gpasswd --delete $account $KASL_OTP_PENDING_GROUP"
+        fi
         grep -q "^$account|" <<<"$peers" || account_bad "운영자 $account의 WireGuard 피어가 없습니다"
         if has_line "$account" "$admin_names"; then
             case "$(kasl_password_state "$account")" in
@@ -348,13 +383,27 @@ done < <(getent passwd)
 while IFS= read -r account; do
     [[ -z "$account" ]] || has_line "$account" "$operator_names" || account_bad "$KASL_ADMIN_GROUP 그룹에만 있는 계정입니다: $account"
 done <<<"$admin_names"
+for group in "$KASL_OTP_GROUP" "$KASL_OTP_PENDING_GROUP"; do
+    while IFS= read -r account; do
+        [[ -z "$account" ]] || has_line "$account" "$operator_names" || warn "$group 그룹에 운영자가 아닌 계정이 있습니다: $account"
+    done < <(kasl_group_members "$group")
+done
+# OTP를 확인하는 PAM 설정. 두 곳에 모두 있어야 한다: 하나가 없어지면 다른 하나를 쓰고, 둘 다 없으면 계정 비밀번호를 확인하는 기본 설정이 쓰인다
+for pam_file in "${KASL_OTP_PAM_FILES[@]}"; do
+    if ! cmp -s "$pam_file" "$KASL_HOME/host/etc/pam-kasl-sshd-otp" || [[ "$(stat -c '%U %a' "$pam_file" 2>/dev/null)" != "root 644" ]]; then
+        account_bad "OTP를 확인하는 PAM 설정($pam_file)이 없거나 다릅니다. 계정 비밀번호로 접속될 수 있습니다. server-setup을 다시 실행하세요"
+    fi
+done
+if [[ -e "$KASL_OTP_DIR" && "$(stat -c '%U %a' "$KASL_OTP_DIR")" != "root 700" ]]; then
+    account_bad "OTP의 비밀 값 폴더($KASL_OTP_DIR)의 소유자와 권한이 root 700이 아닙니다"
+fi
 for group in sudo admin; do
     members="$(kasl_group_members "$group" | tr '\n' ' ')"
     [[ -z "$members" ]] || account_bad "배포판의 $group 그룹에 계정이 있습니다: $members(sudo 권한은 server-operators로만 줍니다)"
 done
 while IFS= read -r account; do
     [[ -z "$account" ]] || ! has_line "$account" "$operator_names" ||
-        account_bad "운영자 $account 이(가) rescue 그룹에 있습니다. WireGuard 밖에서 들어올 수 있습니다: sudo gpasswd --delete $account rescue"
+        account_bad "운영자 $account 이(가) rescue 그룹에 있습니다. 비상 계정의 파일에 접근할 수 있습니다: sudo gpasswd --delete $account rescue"
 done < <(kasl_group_members rescue)
 # 비밀번호를 묻는 규칙이라도 정한 파일 밖에 있으면 기록 없이 준 권한이다
 while IFS= read -r line; do
@@ -401,7 +450,7 @@ done < <(kasl_ready_admins)
 if ((ready_admins == 0)); then
     account_bad "들어와서 root 작업을 할 수 있는 운영자가 없습니다(키, WireGuard, 스스로 정한 sudo 비밀번호가 모두 있어야 합니다)"
 elif ((ready_admins == 1)); then
-    warn "root 작업을 할 수 있는 운영자가 한 명입니다. 보안 키를 분실하면 비상 접속만 남습니다. 한 명을 더 두세요: sudo server-operators add <계정>"
+    warn "root 작업을 할 수 있는 운영자가 한 명입니다. 보안 키나 휴대폰을 분실하면 비상 접속만 남습니다. 한 명을 더 두세요: sudo server-operators add <계정>"
 fi
 ((account_problems > 0)) || ok "운영자 $(grep -c . <<<"$operator_names")명의 계정, 권한, SSH 키, VPN, 기록이 서로 맞습니다"
 note "계정마다 한 사람만 사용하는지는 서버가 알 수 없습니다. 명단이 지금 담당자와 맞는지 확인하세요: sudo server-operators list"
@@ -469,10 +518,26 @@ check_emergency_ec2() {
     esac
     note "실제로 접속되는지는 서버 안에서 확인할 수 없습니다. 사이트를 공개하기 전과 재해 훈련 때 Session Manager로 접속해 su - rescue와 sudo까지 확인하세요"
 }
-# Lightsail은 22번을 잠시 열고 브라우저 SSH로 들어온다. sshd의 유효 설정과 인증서 CA 파일을 여기서 본다(브라우저 SSH의 인증서를
-# 받는 설정을 정한 뒤 추가한다). 그때까지는 접속된다고 답하지 않는다
+# Lightsail은 22번을 잠시 열고 브라우저 SSH로 들어온다: ubuntu에 인증서로 접속하면 sshd가 su - rescue를 실행한다
 check_emergency_lightsail() {
-    warn "브라우저 SSH로 비상 접속이 되는지 이 명령은 확인하지 않습니다. 보안 키 방식만 받는 sshd 설정이 브라우저 SSH를 거부할 수 있으므로, 사이트를 공개하기 전에 실제로 접속해 su·sudo까지 확인하세요"
+    local ca differences groups
+    if ca="$(ssh-keygen -l -f "$KASL_LIGHTSAIL_CA" 2>/dev/null)"; then
+        ok "브라우저 SSH의 인증서 CA 파일이 있습니다: $(awk '{print $2, $NF}' <<<"$ca" | printable)"
+    else
+        bad "브라우저 SSH의 인증서 CA 파일($KASL_LIGHTSAIL_CA)을 읽을 수 없습니다: 비상 접속을 할 수 없습니다. 파일을 확인하고 server-setup을 다시 실행하세요"
+    fi
+    if ! id ubuntu >/dev/null 2>&1; then
+        bad "클라우드의 기본 계정 ubuntu가 없습니다: 브라우저 SSH는 이 계정으로만 접속합니다"
+        return
+    fi
+    if differences="$(kasl_sshd_emergency_problems "$wg_peer_address" 2>/dev/null)"; then
+        ok "sshd: WireGuard 밖에서는 ubuntu만 인증서로 받고, 셸 대신 su - rescue를 실행합니다"
+    else
+        bad "sshd: 브라우저 SSH의 비상 접속 설정이 기준과 다릅니다. 다르거나 없는 것: ${differences//$'\n'/, }. server-setup을 다시 실행하세요"
+    fi
+    groups="$(id -Gn ubuntu)"
+    [[ "$groups" == ubuntu ]] || warn "ubuntu 계정에 다른 그룹이 있습니다: $groups. root 작업 운영자가 자기 계정으로 접속해 server-setup을 다시 실행하면 제외합니다"
+    warn "AWS 방화벽의 22번이 닫혀 있는지는 이 명령으로 확인할 수 없습니다. 평소에는 닫아 두고, 비상 접속을 할 때만 브라우저 SSH에 한해 여세요. 사이트를 공개하기 전에 브라우저 SSH로 접속해 rescue의 비밀번호와 sudo까지 확인하세요"
 }
 case "${setup_record[PROVIDER]:-}" in
     ec2) check_emergency_ec2 ;;

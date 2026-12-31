@@ -1,33 +1,48 @@
 # /etc/ssh/sshd_config.d/10-kasl.conf — sshd 설정 (docs/environment/roles/server-access.md)
-# 보안 키 방식(ed25519-sk)만. 비밀번호·키보드 입력 인증 끔. root 로그인 금지.
-# 계정은 출발지에 따라 나눈다: WireGuard 대역에서는 운영자(kasl-operator 그룹)만, 그 밖의 주소에서는 rescue만(비상 접속, Lightsail).
-# rescue의 인증 방식은 Lightsail 브라우저 SSH가 쓰는 방식에 맞춰야 한다(검증용 서버에서 확인, infra/server/README.md "검증용 서버에서 확인할 것" 15).
+# 운영자는 WireGuard 대역에서만 받는다. 접속 방식은 운영자마다 하나다: 보안 키(sk-ssh-ed25519), 또는 일반 키(ssh-ed25519)와 OTP(kasl-otp 그룹).
+# 계정 비밀번호로는 접속할 수 없다. root 로그인 금지.
+# Match는 조건이 맞는 블록을 모두 적용하고, 같은 설정이 여러 블록에 있으면 먼저 나온 값을 사용한다. 블록의 순서를 변경하지 않는다.
 @LISTEN_ADDRESS@
 PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PubkeyAuthentication yes
-PubkeyAcceptedAlgorithms sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com
+PubkeyAcceptedAlgorithms @GLOBAL_ALGORITHMS@
 AuthenticationMethods publickey
-# 운영자의 공개 키는 root가 가진 이 폴더에서만 읽는다(server-operators가 쓴다). 홈의 authorized_keys는 읽지 않는다:
-# 운영자가 등록과 기록 없이 다른 사람의 키를 더해 계정을 나눠 쓰지 못한다
+# 클라우드가 /etc/ssh/sshd_config의 끝에 넣은 TrustedUserCAKeys(Lightsail)를 모든 계정에 적용하지 않는다. 이 파일이 먼저 읽히므로 이 값이 사용된다
+TrustedUserCAKeys none
+# 운영자의 공개 키는 root 소유의 이 폴더에서만 읽는다(server-operators가 작성한다). 홈의 authorized_keys는 읽지 않는다:
+# 운영자가 등록과 기록 없이 다른 사람의 키를 더해 계정을 나눠 사용하지 못한다
 AuthorizedKeysFile /etc/ssh/kasl-keys/%u
 AuthorizedKeysCommand none
 AllowAgentForwarding no
 AllowTcpForwarding no
+AllowStreamLocalForwarding no
+GatewayPorts no
 X11Forwarding no
 PermitTunnel no
+PermitUserEnvironment no
 MaxAuthTries 3
 LoginGraceTime 30
 LogLevel VERBOSE
-# 기본은 아무도 받지 않는다. 아래 Match가 출발지별로 허용한다
+# 기본은 아무도 받지 않는다(구성원이 없는 그룹). 아래 Match가 출발지별로 허용한다
 # AllowUsers를 함께 두지 않는다: 둘 다 있으면 둘 다 맞아야 받는다
-AllowGroups @DEFAULT_ALLOW_GROUPS@
+AllowGroups kasl-no-login
 
+# OTP를 아직 등록하지 않은 운영자: 키와 등록 번호로 접속하면 등록 화면만 실행한다.
+# bash는 sshd가 실행한 명령에서 홈의 .bashrc를 먼저 읽는다. SHLVL을 주면 읽지 않으므로, 본인이 바꾼 .bashrc나 ~/.ssh/rc로 등록 화면을 건너뛰지 못한다
+Match Group kasl-otp-pending Address @WG_SUBNET@
+    ForceCommand /usr/bin/sudo -n /opt/kasl/server/server-otp-enroll
+    PermitUserRC no
+    SetEnv SHLVL=1
+# OTP 방식의 운영자: 일반 키와 OTP가 모두 맞아야 한다. PAM 서비스는 OTP만 확인한다(계정 비밀번호를 확인하지 않는다)
+Match Group kasl-otp Address @WG_SUBNET@
+    PubkeyAcceptedAlgorithms ssh-ed25519
+    KbdInteractiveAuthentication yes
+    AuthenticationMethods publickey,keyboard-interactive:pam
+    PAMServiceName kasl-sshd-otp
+# 그 밖의 운영자: 보안 키만
 Match Address @WG_SUBNET@
     AllowGroups kasl-operator
-
-# 비상용 계정 rescue: 브라우저 SSH(Lightsail)의 인증 방식이 확인되면 여기에 맞춘다. 예(인증서 방식일 때):
-#   Match User rescue
-#       PubkeyAcceptedAlgorithms ssh-ed25519-cert-v01@openssh.com
-#       TrustedUserCAKeys /etc/ssh/lightsail_instance_ca.pub
+    PubkeyAcceptedAlgorithms sk-ssh-ed25519@openssh.com
+@EMERGENCY_BLOCK@

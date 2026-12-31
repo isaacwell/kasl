@@ -32,7 +32,8 @@
 #
 # 서버의 운영체제는 Ubuntu 26.04만 지원한다. 다른 버전이면 무엇도 변경하기 전에 중단한다.
 #
-# 앞 단계: ① 서버 생성(user-data.sh: 첫 운영자의 계정과 보안 키, WireGuard, 최소 방화벽) ② 서버 공개 키를 PC에 등록.
+# 앞 단계: ① 서버 생성(user-data.sh: 첫 운영자의 계정과 SSH 공개 키, WireGuard, 최소 방화벽) ② 서버 공개 키를 PC에 등록.
+# 첫 운영자가 OTP 방식이면 접속을 좁히기 전에 그 운영자의 OTP를 등록한다(server-otp-enroll). 등록하지 못하면 아무것도 변경하지 않는다.
 # 이 스크립트: 패키지, 자동 업데이트, 커널 설정, sshd, nftables, chrony, 스왑, journald, 사용자, sudo 규칙과 명령 기록,
 #   Podman, 디렉터리, ClamAV(서명 업데이트·검사 서비스와 타이머), 서버 접속기록 내보내기, 국내 IP 목록 갱신, 재부팅 타이머.
 # 다음 단계: ④ 비밀 값(사이트 저장소의 ./kasl ops push secrets <별칭>) ⑤ 사이트 설치(kasl-install-site)와 첫 배포 ⑥ server-check.
@@ -203,19 +204,14 @@ case "$size" in
 esac
 case "$provider" in
     lightsail)
-        # 비상 접속(브라우저 SSH) 때문에 모든 주소에서 듣고, WireGuard 밖에서는 rescue만 받는다
-        listen_address="# 모든 주소에서 듣는다(Lightsail 비상 접속)"
-        default_allow_groups="rescue"
+        # 비상 접속(브라우저 SSH) 때문에 모든 주소에서 듣고, WireGuard 밖에서는 ubuntu만 인증서로 받는다(common.sh의 kasl_sshd_config)
         ssh_public_rule="tcp dport 22 accept"
         ;;
     ec2)
-        listen_address="ListenAddress $wg_address"
-        default_allow_groups="$KASL_OPERATOR_GROUP"
         ssh_public_rule="# EC2는 SSM으로 비상 접속한다. 22번을 받지 않는다"
         ;;
     *) kasl_usage "--provider는 lightsail 또는 ec2여야 합니다" ;;
 esac
-wg_subnet="${wg_address%.*}.0/24"
 site_dir="/srv/$site"
 service_user="$service_user_name"
 step() { printf '\n== %s\n' "$*"; }
@@ -247,10 +243,19 @@ fill() {
 }
 shopt -u patsub_replacement 2>/dev/null || true
 
+# 첫 운영자가 OTP 방식이면 지금 등록한다: 접속을 좁힌 뒤에는 등록하지 않은 운영자가 들어올 수 없다. 이미 좁힌 서버에서는
+# 등록 번호로 접속해 등록하므로(sshd-kasl.conf.in) 여기서 하지 않는다
+invoker="$(kasl_invoker)"
+if kasl_in_group "$invoker" "$KASL_OTP_PENDING_GROUP" && ! grep -qs '^AllowGroups ' "$KASL_SSHD_CONF"; then
+    "$source_root/server/server-otp-enroll" ||
+        kasl_die "OTP를 등록하지 않아 서버 설정을 시작하지 않았습니다. 다시 실행하면 처음부터 등록합니다"
+fi
+
 # root 작업을 할 운영자가 WireGuard와 SSH로 들어올 수 있어야 한다. 없으면 아래에서 접속을 좁히는 순간 아무도 들어오지 못하므로
 # 무엇도 바꾸기 전에 멈춘다. 비밀번호는 알리기만 한다(비상 계정으로 들어와 고치는 중일 수 있다)
 mapfile -t ready_admins < <(kasl_ready_admins)
 ((${#ready_admins[@]} > 0)) || kasl_die "SSH로 들어올 수 있는 root 작업 운영자가 없습니다. 아무것도 변경하지 않았습니다.
+  OTP 방식의 운영자가 아직 등록하지 않았으면 그 계정으로 접속해 다시 실행하세요.
   처음 설치하는 서버면 /root/kasl-user-data-error.txt와 /var/log/cloud-init-output.log를 보고, 시작 스크립트(user-data.sh)의 값을 수정해 서버를 다시 만드세요.
   사용하던 서버면 비상 계정 rescue로 들어와 운영자를 추가하세요: sudo server-operators add <계정> --access root"
 # WireGuard가 실제로 듣는 포트와 다른 포트로 방화벽을 쓰면 운영자의 접속이 모두 끊긴다. 바꾸기 전에 멈춘다
@@ -284,7 +289,8 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 packages=(podman uidmap passt slirp4netns crun
     jq zstd curl ca-certificates python3
-    chrony nftables wireguard-tools unattended-upgrades)
+    chrony nftables wireguard-tools unattended-upgrades
+    libpam-google-authenticator qrencode)
 ((external_malware_scan)) || packages+=(clamav-daemon clamav-freshclam clamdscan)
 apt-get install -y -q --no-install-recommends "${packages[@]}"
 # 쓰지 않는 기본 패키지를 지운다(오류 보고 전송 등). snapd는 EC2의 SSM 에이전트가 쓰므로 그대로 둔다
@@ -326,11 +332,14 @@ grep -q "^$service_user:" /etc/subuid || usermod --add-subuids 100000-165535 --a
 loginctl enable-linger "$service_user"
 # clamd 소켓을 쓰는 그룹(자체 백신이면 clamav가 없다)
 ((external_malware_scan)) || usermod --append --groups clamav "$service_user"
-# rescue: 비상 접속 계정. Lightsail은 브라우저 SSH로 들어오고, EC2는 SSM 세션(ssm-user)에서 su - rescue로 넘어온다.
+# OTP 방식의 운영자(server-operators가 넣고 뺀다)
+groupadd --force "$KASL_OTP_GROUP"
+groupadd --force "$KASL_OTP_PENDING_GROUP"
+# rescue: 비상 접속 계정. SSH로 직접 접속하지 않는다. Lightsail은 브라우저 SSH로 ubuntu에 접속하면 su - rescue가 실행되고, EC2는 SSM 세션(ssm-user)에서 su - rescue로 넘어온다.
 # sudo에는 비밀번호가 필요하다(sudoers-kasl). 비밀번호를 정하기 전에는 su도 sudo도 되지 않는다
 if ! id rescue >/dev/null 2>&1; then
     useradd --create-home --shell /bin/bash rescue
-    kasl_warn "비상용 계정 rescue를 만들었습니다. sudo 비밀번호를 정하세요: passwd rescue (값은 서버 밖 비밀 값 보관소에)"
+    kasl_warn "비상용 계정 rescue를 만들었습니다. sudo 비밀번호를 정하세요: passwd rescue (서버 밖 비밀 값 보관소에서 만든 20자 이상의 무작위 값)"
 fi
 
 step "sudo 규칙과 명령 기록"
@@ -351,6 +360,9 @@ if ! grep -qxF "$KASL_IDLE_BASHRC_LINE" /etc/bash.bashrc; then
     printf '  수정함: %s\n' /etc/bash.bashrc
 fi
 
+# 비상 계정으로 로그인하면 표시하는 영문 안내
+put "$source_root/host/etc/emergency-notice.sh" /etc/profile.d/kasl-emergency.sh 0644 || true
+
 step "KASL 스크립트 설치 (/opt/kasl)"
 if [[ "$source_root" != "/opt/kasl" ]]; then
     for part in lib tools container host share deploy; do
@@ -365,6 +377,7 @@ if [[ "$source_root" != "/opt/kasl" ]]; then
     done
     install -D -m 0755 -o root -g root "$source_root/server/server-check" /opt/kasl/server/server-check
     install -D -m 0755 -o root -g root "$source_root/server/server-operators" /opt/kasl/server/server-operators
+    install -D -m 0755 -o root -g root "$source_root/server/server-otp-enroll" /opt/kasl/server/server-otp-enroll
     install -D -m 0755 -o root -g root "$source_root/restore" /opt/kasl/restore
     install -D -m 0755 -o root -g root "$source_root/server/server-setup" /opt/kasl/server/server-setup
 fi
@@ -375,6 +388,7 @@ for tool in kasl-cmd maint kasl-deploy kasl-secret kasl-status kasl-install-site
 done
 ln -sfn /opt/kasl/server/server-check /usr/local/bin/server-check
 ln -sfn /opt/kasl/server/server-operators /usr/local/bin/server-operators
+ln -sfn /opt/kasl/server/server-otp-enroll /usr/local/bin/server-otp-enroll
 ln -sfn /opt/kasl/restore /usr/local/bin/restore
 
 step "디렉터리 ($site_dir)"
@@ -392,32 +406,48 @@ for sub in uploads db backup logs logs/access status data replay export export/a
 done
 
 step "sshd"
-fill "$source_root/host/etc/sshd-kasl.conf.in" "LISTEN_ADDRESS=$listen_address" "DEFAULT_ALLOW_GROUPS=$default_allow_groups" "WG_SUBNET=$wg_subnet"
+# OTP를 확인하는 PAM 설정과 비밀 값의 폴더를 sshd 설정보다 먼저 둔다: 없으면 PAM이 계정 비밀번호를 확인하는 기본 설정을 사용한다
+for file in "${KASL_OTP_PAM_FILES[@]}"; do
+    put "$source_root/host/etc/pam-kasl-sshd-otp" "$file" 0644 || true
+done
+install -d -m 0700 -o root -g root "$KASL_OPERATOR_STATE" "$KASL_OTP_DIR"
+if [[ "$provider" == lightsail ]] && ! kasl_lightsail_ca_ok; then
+    kasl_warn "Lightsail의 인증서 CA 파일($KASL_LIGHTSAIL_CA)을 읽을 수 없어 브라우저 SSH의 비상 접속을 설정하지 않았습니다.
+  운영자가 모두 접속하지 못하면 서버에 접속할 방법이 없습니다. 파일을 확인하고 다시 실행하세요"
+fi
+filled="$(mktemp)"
+kasl_sshd_config "$source_root/host/etc/sshd-kasl.conf.in" "$provider" "$wg_address" >"$filled"
 # sshd -t는 설치된 자리의 설정 전체를 보므로 먼저 바꾸고 검사한다. 이전 파일을 떠 두었다가 검사가 실패하면 되돌린다:
 # 틀린 파일이 남거나 KASL 설정이 통째로 빠지면 다음 재시작 때 접속이 막히거나 기본 설정으로 열린다
-sshd_conf=/etc/ssh/sshd_config.d/10-kasl.conf
+sshd_conf="$KASL_SSHD_CONF"
 sshd_previous=""
 if [[ -e "$sshd_conf" ]]; then
     sshd_previous="$(mktemp)"
     cat "$sshd_conf" >"$sshd_previous"
 fi
-# sshd가 이 설정을 어떻게 읽었는지 되묻는다: 운영자는 WireGuard에서, rescue는 밖에서(Lightsail) 들어올 수 있어야 한다.
+# sshd가 이 설정을 어떻게 읽었는지 되묻는다: 들어올 수 있는 운영자가 모두 자기 접속 방식으로만 들어오고, Lightsail은 비상 접속이 되어야 한다.
 # 다른 파일이 앞서 정한 값(sshd는 먼저 나온 값을 쓴다)이 KASL 설정을 이기는 경우를 잡는다
 sshd_accepts() {
-    local effective
+    local account problems
     sshd -t || return 1
-    effective="$(sshd -T -C "user=${ready_admins[0]},host=x,addr=${wg_address%.*}.2")" || return 1
-    if ! grep -qx "allowgroups $KASL_OPERATOR_GROUP" <<<"$effective" ||
-        ! grep -qx "authorizedkeysfile $KASL_OPERATOR_KEYS/%u" <<<"$effective"; then
-        kasl_warn "운영자가 WireGuard에서 들어올 수 없는 설정입니다. /etc/ssh/sshd_config와 sshd_config.d의 다른 파일을 확인하세요"
-        return 1
+    for account in "${ready_admins[@]}"; do
+        problems="$(kasl_sshd_operator_problems "$account" "${wg_address%.*}.2" "$source_root")" || {
+            kasl_warn "운영자 $account 이(가) WireGuard에서 정해진 방식으로 접속할 수 없는 설정입니다. /etc/ssh/sshd_config와 sshd_config.d의 다른 파일을 확인하세요.
+  다르거나 없는 것: ${problems//$'\n'/, }"
+            return 1
+        }
+    done
+    if [[ "$provider" == lightsail ]] && kasl_lightsail_ca_ok && id ubuntu >/dev/null 2>&1; then
+        problems="$(kasl_sshd_emergency_problems "${wg_address%.*}.2")" || {
+            kasl_warn "브라우저 SSH의 비상 접속이 되지 않거나 정한 것보다 넓게 허용하는 설정입니다. 다르거나 없는 것: ${problems//$'\n'/, }"
+            return 1
+        }
     fi
-    if [[ "$provider" == lightsail ]]; then
-        effective="$(sshd -T -C "user=rescue,host=x,addr=203.0.113.1")" || return 1
-        grep -qx "allowgroups rescue" <<<"$effective" || { kasl_warn "비상 계정 rescue가 WireGuard 밖에서 들어올 수 없는 설정입니다" && return 1; }
-    elif ! grep -qx "listenaddress $wg_address:22" <<<"$effective"; then
-        kasl_warn "sshd가 WireGuard 주소($wg_address)에서 듣지 않는 설정입니다"
-        return 1
+    if [[ "$provider" == ec2 ]]; then
+        kasl_sshd_missing "${ready_admins[0]}" "${wg_address%.*}.2" "listenaddress $wg_address:22" >/dev/null || {
+            kasl_warn "sshd가 WireGuard 주소($wg_address)에서 듣지 않는 설정입니다"
+            return 1
+        }
     fi
 }
 if [[ -n "$(kasl_sshd_keys_command)" ]]; then
@@ -520,7 +550,8 @@ step "클라우드 기본 계정"
 if id ubuntu >/dev/null 2>&1; then
     if ((operator_confirmed)); then
         rm -f /etc/sudoers.d/90-cloud-init-users
-        gpasswd --delete ubuntu sudo >/dev/null 2>&1 || true
+        # sudo·admin과 그 밖의 보조 그룹(lxd, adm 등)도 뺀다. 비상 접속은 그룹 ubuntu만 있으면 된다
+        usermod --groups "" ubuntu
         rm -f /home/ubuntu/.ssh/authorized_keys
         passwd --lock ubuntu >/dev/null
     else
@@ -628,7 +659,10 @@ for account in "${ready_admins[@]}"; do
     fi
 done
 if ((${#ready_admins[@]} < 2)); then
-    printf '\nroot 작업 운영자가 한 명입니다. 보안 키를 잃어도 들어올 수 있게 한 명을 더 두세요\n  sudo server-operators add <계정>\n'
+    printf '\nroot 작업 운영자가 한 명입니다. 보안 키나 휴대폰을 잃어도 들어올 수 있게 한 명을 더 두세요\n  sudo server-operators add <계정>\n'
+fi
+if ((operator_confirmed)) && [[ "$(kasl_operator_login "$invoker")" == otp ]]; then
+    printf '\n이 창을 닫기 전에 새 터미널에서 ssh %s@%s 로 접속해 키와 OTP로 접속되는지 확인하세요\n' "$invoker" "$wg_address"
 fi
 cat <<EOF
 

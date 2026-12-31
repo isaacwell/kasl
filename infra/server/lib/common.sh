@@ -1119,6 +1119,12 @@ kasl_operator_nopasswd_expected() {
     done
 }
 
+# OTP를 아직 등록하지 않은 운영자에게만 보이는 줄: 본인의 OTP를 등록하는 명령
+KASL_OTP_ENROLL_COMMAND=/opt/kasl/server/server-otp-enroll
+kasl_otp_nopasswd_expected() {
+    [[ "$1" =~ ^[[:space:]]*\(root\)\ NOPASSWD:\ "$KASL_OTP_ENROLL_COMMAND"[[:space:]]*$ ]]
+}
+
 # 예상한 규칙 밖의 NOPASSWD를 한 줄에 하나씩 찍는다(없으면 아무것도 찍지 않는다). root로 부른다.
 # 사용: kasl_nopasswd_findings <이 번들의 sudoers-kasl> [sudoers 파일] [sudoers.d 폴더]
 # ① sudoers 파일: 주석이 아닌 줄에 NOPASSWD가 있으면 모두. /etc/sudoers.d/kasl은 번들의 것과 내용이 같을 때만 뺀다.
@@ -1126,8 +1132,9 @@ kasl_operator_nopasswd_expected() {
 # 찍는 값에는 서버의 파일 이름과 내용이 들어가므로, 부르는 쪽이 제어 문자를 걸러 보여 준다.
 kasl_nopasswd_findings() {
     local expected="$1" main="${2:-/etc/sudoers}" dir="${3:-/etc/sudoers.d}" file line user
-    local -a operators=()
+    local -a operators=() pending=()
     mapfile -t operators < <(kasl_group_members "$KASL_OPERATOR_GROUP")
+    mapfile -t pending < <(kasl_group_members "$KASL_OTP_PENDING_GROUP")
     for file in "$main" "$dir"/*; do
         [[ -f "$file" ]] || continue
         if [[ "$file" == "$dir/kasl" ]] && cmp -s "$file" "$expected"; then
@@ -1142,6 +1149,9 @@ kasl_nopasswd_findings() {
         [[ -n "$user" && "$user" != root ]] || continue
         while IFS= read -r line; do
             if kasl_in_list "$user" "${operators[@]}" && kasl_operator_nopasswd_expected "$line"; then
+                continue
+            fi
+            if kasl_in_list "$user" "${pending[@]}" && kasl_otp_nopasswd_expected "$line"; then
                 continue
             fi
             printf 'sudo -l -U %s: %s\n' "$user" "$line"
@@ -1163,6 +1173,22 @@ KASL_OPERATOR_KEYS=/etc/ssh/kasl-keys
 KASL_OPERATOR_STATE=/var/lib/kasl-operators
 KASL_OPERATOR_HISTORY="$KASL_OPERATOR_STATE/history.jsonl"
 KASL_WG_CONF=/etc/wireguard/wg0.conf
+# 접속 방식은 운영자마다 하나다: 보안 키(기본), 또는 일반 SSH 키와 OTP. OTP 방식의 운영자는 KASL_OTP_GROUP에 들고, OTP를 등록할 때까지
+# KASL_OTP_PENDING_GROUP에도 든다(sshd가 등록 화면만 실행한다). sshd-kasl.conf.in과 user-data.sh가 같은 이름을 쓴다
+KASL_OTP_GROUP=kasl-otp
+KASL_OTP_PENDING_GROUP=kasl-otp-pending
+# OTP의 비밀 값. 계정마다 파일 하나(root 소유, 0600 이하). pam-kasl-sshd-otp가 같은 폴더를 읽는다
+KASL_OTP_DIR="$KASL_OPERATOR_STATE/otp"
+# 등록 번호의 유효 시간
+KASL_OTP_REGISTRATION_HOURS=72
+KASL_OTP_PAM_FILES=(/etc/pam.d/kasl-sshd-otp /usr/lib/pam.d/kasl-sshd-otp)
+# shellcheck disable=SC2034  # server-setup·server-operators·server-otp-enroll가 읽는다
+KASL_SSHD_CONF=/etc/ssh/sshd_config.d/10-kasl.conf
+# 구성원을 두지 않는 그룹의 이름(만들지 않는다). sshd의 기본 AllowGroups다: WireGuard 밖에서는 아무도 받지 않는다
+KASL_NO_LOGIN_GROUP=kasl-no-login
+# Lightsail의 브라우저 SSH(비상 접속): 이 CA가 서명한 이 종류의 인증서로 클라우드의 기본 계정 ubuntu에 접속한다
+KASL_LIGHTSAIL_CA=/etc/ssh/lightsail_instance_ca.pub
+KASL_LIGHTSAIL_CERT_ALGORITHMS=ecdsa-sha2-nistp256-cert-v01@openssh.com
 # 운영자의 uid. 다른 계정(kasl, rescue, ssm-user)은 이 아래에서 받는다(login.defs의 UID_MAX): 제외한 운영자의 uid를 다른 계정이 받지 않는다
 KASL_OPERATOR_UID_MIN=20000
 # shellcheck disable=SC2034  # server-operators와 server-check가 읽는다
@@ -1194,10 +1220,145 @@ kasl_operator_peers() {
     ' "${1:-$KASL_WG_CONF}"
 }
 
-# 그 계정으로 WireGuard와 SSH를 거쳐 들어올 수 있는가: 두 그룹, 비지 않은 키 파일, 표시된 피어
+# 그 계정의 접속 방식: otp | security-key. sshd가 그룹으로 나누므로 그룹이 원본이다
+kasl_operator_login() {
+    if kasl_in_group "$1" "$KASL_OTP_GROUP"; then printf 'otp'; else printf 'security-key'; fi
+}
+
+# 접속 방식에 맞는 SSH 키의 종류
+#   kasl_login_key_type <otp | security-key>
+kasl_login_key_type() {
+    if [[ "$1" == otp ]]; then printf 'ssh-ed25519'; else printf 'sk-ssh-ed25519@openssh.com'; fi
+}
+
+# OTP 파일을 PAM 모듈이 받는가: root 소유의 비지 않은 일반 파일이고 다른 사용자가 읽을 수 없다
+kasl_otp_file_ok() {
+    [[ -f "$KASL_OTP_DIR/$1" && ! -L "$KASL_OTP_DIR/$1" && -s "$KASL_OTP_DIR/$1" ]] &&
+        [[ "$(stat -c '%U %a' "$KASL_OTP_DIR/$1")" =~ ^root\ [46]00$ ]]
+}
+
+# 등록 번호를 마지막으로 발급한 시각(UTC). 없으면 비운다
+kasl_otp_issued_at() {
+    kasl_operator_history | jq -rs --arg account "$1" \
+        '[.[] | select(.account == $account and .login == "otp" and (.action | IN("add", "otp-reset", "login-change"))) | .at] | last // ""'
+}
+
+# OTP 방식인 계정의 상태: enrolled(등록함) | pending(등록 전) | expired(등록 전이고 등록 번호의 유효 시간이 지남) | missing(파일이 없거나 쓸 수 없음)
+kasl_otp_state() {
+    if ! kasl_in_group "$1" "$KASL_OTP_PENDING_GROUP"; then
+        if kasl_otp_file_ok "$1"; then printf 'enrolled'; else printf 'missing'; fi
+    elif [[ "$(kasl_otp_issued_at "$1")" > "$(date -u -d "$KASL_OTP_REGISTRATION_HOURS hours ago" +%Y-%m-%dT%H:%M:%SZ)" ]]; then
+        printf 'pending'
+    else
+        printf 'expired'
+    fi
+}
+
+# 그 계정으로 WireGuard와 SSH를 거쳐 들어올 수 있는가: 두 그룹, 접속 방식에 맞는 키, 표시된 피어, OTP 방식이면 등록한 OTP
 kasl_admin_can_enter() {
+    local login
+    login="$(kasl_operator_login "$1")"
     kasl_in_group "$1" "$KASL_OPERATOR_GROUP" && kasl_in_group "$1" "$KASL_ADMIN_GROUP" &&
-        [[ -s "$KASL_OPERATOR_KEYS/$1" ]] && grep -q "^$1|" < <(kasl_operator_peers 2>/dev/null)
+        grep -qs "^$(kasl_login_key_type "$login") " "$KASL_OPERATOR_KEYS/$1" && grep -q "^$1|" < <(kasl_operator_peers 2>/dev/null) &&
+        [[ "$login" != otp || "$(kasl_otp_state "$1")" == enrolled ]]
+}
+
+kasl_lightsail_ca_ok() {
+    ssh-keygen -l -f "$KASL_LIGHTSAIL_CA" >/dev/null 2>&1
+}
+
+# sshd 설정(sshd-kasl.conf.in)의 자리를 채워 낸다. Lightsail이고 CA 파일을 읽을 수 있을 때만 비상 접속을 넣는다.
+#   kasl_sshd_config <sshd-kasl.conf.in> <lightsail | ec2> <서버의 WireGuard 주소>
+kasl_sshd_config() {
+    local content listen algorithms emergency subnet="${3%.*}.0/24"
+    algorithms="$(kasl_login_key_type security-key)"
+    emergency="# 비상 접속: SSH로는 받지 않는다"
+    listen="ListenAddress $3"
+    if [[ "$2" == lightsail ]]; then
+        listen="# 모든 주소에서 듣는다(Lightsail 비상 접속)"
+        if kasl_lightsail_ca_ok; then
+            # 접속하기 전에 서버가 알리는 목록만 확인하는 클라이언트가 있어 전역 목록에도 넣는다. CA를 신뢰하는 곳은 아래 블록뿐이라
+            # 다른 계정은 이 종류의 인증서로 접속할 수 없다
+            algorithms+=",$KASL_LIGHTSAIL_CERT_ALGORITHMS"
+            # ubuntu에게 셸을 주지 않는다: 셸이 있으면 전달을 차단해도 서버 안의 주소와 컨테이너에 닿는다
+            emergency="# 비상 접속(Lightsail 브라우저 SSH): WireGuard 밖에서 클라우드의 기본 계정을 인증서로만 받는다.
+# 셸을 주지 않고 비상 계정으로 전환하는 명령만 실행한다(rescue의 비밀번호가 필요하다). 인증서가 허용하는 전달 기능은 모두 차단한다
+# 이 CA는 여러 서버가 함께 쓸 수 있고 인증서에 출발지 제한이 없다: 다른 서버용 인증서로 접속해도 rescue의 비밀번호에서 멈춰야 한다
+Match User ubuntu Address *,!$subnet
+    AllowGroups ubuntu
+    AuthorizedKeysFile none
+    PubkeyAcceptedAlgorithms $KASL_LIGHTSAIL_CERT_ALGORITHMS
+    TrustedUserCAKeys $KASL_LIGHTSAIL_CA
+    AuthenticationMethods publickey
+    KbdInteractiveAuthentication no
+    AllowTcpForwarding no
+    AllowStreamLocalForwarding no
+    AllowAgentForwarding no
+    X11Forwarding no
+    PermitTunnel no
+    PermitUserRC no
+    PermitTTY yes
+    ForceCommand /usr/bin/su - rescue"
+        fi
+    fi
+    content="$(<"$1")"
+    content="${content//@LISTEN_ADDRESS@/$listen}"
+    content="${content//@WG_SUBNET@/$subnet}"
+    content="${content//@GLOBAL_ALGORITHMS@/$algorithms}"
+    printf '%s\n' "${content//@EMERGENCY_BLOCK@/$emergency}"
+}
+
+# sshd의 유효 설정에서 기대한 줄이 빠진 것을 "설정 값" 한 줄씩 낸다. 모두 있으면 0.
+#   kasl_sshd_missing <계정> <접속해 오는 주소> <기대하는 줄 …>
+kasl_sshd_missing() {
+    local account="$1" address="$2" effective line result=0
+    shift 2
+    if ! effective="$(sshd -T -C "user=$account,host=x,addr=$address")"; then
+        printf 'sshd -T\n'
+        return 1
+    fi
+    for line in "$@"; do
+        if ! grep -qxF -- "$line" <<<"$effective"; then
+            printf '%s\n' "$line"
+            result=1
+        fi
+    done
+    return "$result"
+}
+
+# 그 운영자가 자기 접속 방식으로만 들어오는 설정인가. 다른 것을 한 줄씩 낸다(server-setup은 되돌리고 server-check는 문제로 알린다).
+#   kasl_sshd_operator_problems <계정> <WireGuard 대역의 주소> <서버 도구 폴더>
+kasl_sshd_operator_problems() {
+    local account="$1" address="$2" root="$3" file result=0
+    local -a required=("allowgroups $KASL_OPERATOR_GROUP" "authorizedkeysfile $KASL_OPERATOR_KEYS/%u" "trustedusercakeys none"
+        "usepam yes" "passwordauthentication no" "pubkeyacceptedalgorithms $(kasl_login_key_type "$(kasl_operator_login "$account")")")
+    if [[ "$(kasl_operator_login "$account")" == otp ]]; then
+        required+=("authenticationmethods publickey,keyboard-interactive:pam" "kbdinteractiveauthentication yes" "pamservicename kasl-sshd-otp")
+        # PAM 파일이 없거나 다르면 계정 비밀번호로 접속될 수 있다
+        for file in "${KASL_OTP_PAM_FILES[@]}"; do
+            cmp -s "$root/host/etc/pam-kasl-sshd-otp" "$file" || { printf '%s\n' "$file" && result=1; }
+        done
+        compgen -G '/usr/lib/*/security/pam_google_authenticator.so' >/dev/null || { printf 'pam_google_authenticator.so\n' && result=1; }
+    else
+        required+=("authenticationmethods publickey" "kbdinteractiveauthentication no")
+    fi
+    kasl_sshd_missing "$account" "$address" "${required[@]}" || result=1
+    # WireGuard 밖에서는 받지 않는다
+    kasl_sshd_missing "$account" 203.0.113.1 "allowgroups $KASL_NO_LOGIN_GROUP" || result=1
+    return "$result"
+}
+
+# Lightsail의 비상 접속 설정이 맞는가. 다른 것을 한 줄씩 낸다.
+#   kasl_sshd_emergency_problems <WireGuard 대역의 주소>
+kasl_sshd_emergency_problems() {
+    local result=0
+    kasl_sshd_missing ubuntu 203.0.113.1 "allowgroups ubuntu" "pubkeyacceptedalgorithms $KASL_LIGHTSAIL_CERT_ALGORITHMS" \
+        "trustedusercakeys $KASL_LIGHTSAIL_CA" "authorizedkeysfile none" "authenticationmethods publickey" "passwordauthentication no" \
+        "kbdinteractiveauthentication no" "forcecommand /usr/bin/su - rescue" "allowtcpforwarding no" "allowstreamlocalforwarding no" \
+        "allowagentforwarding no" "x11forwarding no" "permittunnel no" "permituserrc no" || result=1
+    # 운영자가 들어오는 WireGuard 대역에서는 이 CA를 신뢰하지 않는다
+    kasl_sshd_missing ubuntu "$1" "trustedusercakeys none" "allowgroups $KASL_OPERATOR_GROUP" || result=1
+    return "$result"
 }
 
 # sudo 비밀번호의 상태: ok(스스로 정함) | temporary(임시 비밀번호를 아직 바꾸지 않음) | none(없음·잠김)
@@ -1243,7 +1404,7 @@ kasl_ready_admins() {
 # shellcheck disable=SC2016  # $line은 jq의 변수다
 KASL_OPERATOR_HISTORY_VALID='(try fromjson catch null) as $line
     | ($line | type) == "object" and ([$line.at, $line.action, $line.account] | all(type == "string"))
-        and ([$line.person, $line.access, $line.by, $line.approved_by, $line.reason] | all(. == null or type == "string"))
+        and ([$line.person, $line.access, $line.login, $line.by, $line.approved_by, $line.reason] | all(. == null or type == "string"))
         and ($line.at | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))'
 kasl_operator_history() {
     [[ -s "$KASL_OPERATOR_HISTORY" ]] || return 0
@@ -1261,9 +1422,58 @@ kasl_operator_recorded() {
         | if . == null then "none" elif .action == "add" then "active" else "removed" end'
 }
 
-# 그 계정의 기록에서 마지막 값: person | access | uid
+# 그 계정의 기록에서 마지막 값: person | access | login | uid
 kasl_operator_recorded_value() {
     kasl_operator_history | jq -rs --arg account "$1" --arg name "$2" '[.[] | select(.account == $account) | .[$name] | select(. != null and . != "")] | last // ""'
+}
+
+# 그 계정의 SSH 키 지문과 WireGuard 주소를 한 줄에 하나씩
+kasl_operator_fingerprints() {
+    [[ ! -s "$KASL_OPERATOR_KEYS/$1" ]] || ssh-keygen -l -f "$KASL_OPERATOR_KEYS/$1" 2>/dev/null | awk '{print $2}' || true
+}
+kasl_operator_addresses() {
+    { kasl_operator_peers 2>/dev/null || true; } | awk -F'|' -v account="$1" '$1 == account {sub(/\/32$/, "", $4); print $4}'
+}
+
+# 권한 부여·변경·말소와 접속 수단의 기록 한 줄. 쓰지 못하면 실패한다(부르는 쪽이 권한을 주지 않는다). OTP의 비밀 값과 등록 번호는 받지 않는다
+#   kasl_operator_record <action> <계정> <권한> <접속 방식> <사람> <실행한 계정> <승인한 사람> <사유>
+kasl_operator_record() {
+    local line uid size=0
+    uid="$({ getent passwd "$2" || true; } | cut -d: -f3)"
+    # 계정이 이미 없으면 기록에 있던 번호를 적는다
+    [[ -n "$uid" ]] || uid="$(kasl_operator_recorded_value "$2" uid)" || return 1
+    line="$(jq -n -c --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg action "$1" --arg account "$2" --arg person "$5" \
+        --arg uid "$uid" --arg access "$3" --arg login "$4" --arg by "$6" --arg approved_by "$7" --arg reason "$8" \
+        --arg ssh "$(kasl_operator_fingerprints "$2")" --arg wg "$(kasl_operator_addresses "$2")" \
+        '{at: $at, action: $action, account: $account, person: $person, uid: ($uid | tonumber? // null), access: $access, login: $login, by: $by,
+          approved_by: $approved_by, reason: $reason, ssh_fingerprints: ($ssh | split("\n") | map(select(. != ""))),
+          wg_addresses: ($wg | split("\n") | map(select(. != "")))}')" || return 1
+    # 앞줄이 줄바꿈 없이 끊겼으면 새 줄에서 시작한다. 다 쓰지 못했으면 쓰다 만 줄을 남기지 않는다
+    if [[ -s "$KASL_OPERATOR_HISTORY" ]]; then
+        size="$(stat -c %s "$KASL_OPERATOR_HISTORY")" || return 1
+        [[ -z "$(tail -c 1 "$KASL_OPERATOR_HISTORY")" ]] || line=$'\n'"$line"
+    fi
+    if ! (umask 077 && printf '%s\n' "$line" >>"$KASL_OPERATOR_HISTORY" && sync "$KASL_OPERATOR_HISTORY") 2>/dev/null; then
+        [[ ! -f "$KASL_OPERATOR_HISTORY" ]] || truncate --size "$size" "$KASL_OPERATOR_HISTORY" || true
+        return 1
+    fi
+    kasl_operator_log "${line#$'\n'}" ||
+        { printf '경고: journald에 기록하지 못했습니다. 서버의 기록(%s)에는 남았습니다\n' "$KASL_OPERATOR_HISTORY" >&2 2>/dev/null || true; }
+}
+
+# OTP 파일을 표준 입력의 내용으로 바꾼다(root 소유, 0600). 폴더가 없으면 만든다
+#   kasl_otp_replace <계정>
+kasl_otp_replace() {
+    local draft
+    install -d -m 0700 -o root -g root "$KASL_OPERATOR_STATE" "$KASL_OTP_DIR" || return 1
+    draft="$(umask 077 && mktemp "$KASL_OTP_DIR/.draft.XXXXXXXX")" || return 1
+    if cat >"$draft" && mv -f "$draft" "$KASL_OTP_DIR/$1"; then return 0; fi
+    rm -f "$draft"
+    return 1
+}
+# OTP의 새 비밀 값(base32 32자). 인자나 환경 변수로 넘기지 않는다
+kasl_otp_secret() {
+    head -c 20 /dev/urandom | base32 --wrap=0
 }
 
 # 기록 한 줄(JSON)을 journald에도 남긴다: 접속기록 내보내기가 서버 밖으로 보낸다(root가 남긴 줄만 고른다)

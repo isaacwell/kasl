@@ -28,15 +28,19 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  *
  * <p>
  * 연결 재사용: 리눅스·macOS에서는 OpenSSH의 연결 다중화({@code ControlMaster=auto})로 한 명령 안의 여러 접속이 처음 연결 하나를 함께 쓴다. 하드웨어 보안 키를 한 번만
- * 터치한다. 소켓은 이 실행만의 0700 폴더({@code ~/.kasl/run/<난수>/s})에 두고, 끝나면(실패해도, 종료 훅에서도) {@code ssh -O exit}로 닫는다.
+ * 터치하고 OTP를 한 번만 입력한다. 소켓은 이 실행만의 0700 폴더({@code ~/.kasl/run/<난수>/s})에 두고, 끝나면(실패해도, 종료 훅에서도) {@code ssh -O exit}로 닫는다.
  * {@code ControlPersist}는 짧게 둔다(프로세스가 죽어 닫지 못해도 곧 닫힌다). 명령줄의 {@code -o}가 {@code ~/.ssh/config}의 같은 설정보다 앞선다. 남는 위험: 연결이
  * 사는 동안 같은 사용자의 다른 프로세스가 터치 없이 그 연결로 kasl 사용자의 도구를 부를 수 있다(root 작업은 sudo 비밀번호가 막는다). Windows의 OpenSSH는 연결 다중화를 지원하지 않아
- * 접속마다 터치한다. 소켓 경로가 OS 한도(약 104바이트)를 넘을 만큼 홈 폴더가 길어도 재사용하지 않는다.
+ * 접속마다 터치한다. OTP는 서버가 5분 동안 같은 PC에 다시 묻지 않는다(서버의 PAM 설정 {@code grace_period}). 소켓 경로가 OS 한도(약 104바이트)를 넘을 만큼 홈 폴더가 길어도
+ * 재사용하지 않는다.
  */
 public final class SshTarget implements AutoCloseable {
 
     /** 연결 재사용 소켓 경로의 상한(바이트). 유닉스 소켓 경로의 한도(macOS 104, 리눅스 108)보다 넉넉히 짧게. */
     static final int CONTROL_PATH_MAX = 90;
+
+    /** 연결을 재사용하지 못할 때 사람이 할 일. */
+    private static final String EACH = "보안 키는 접속마다 터치하고, OTP는 5분이 지나면 다시 입력합니다";
 
     /** 마지막 접속 뒤 연결을 살려 두는 시간(초). */
     static final int CONTROL_PERSIST_SECONDS = 60;
@@ -93,13 +97,13 @@ public final class SshTarget implements AutoCloseable {
     /** 연결 재사용 소켓의 자리. 쓰지 않으면 null(알림을 한 줄 찍는다). */
     static @Nullable Path controlPath(Os os, Path home, PrintStream err) {
         if (os == Os.WINDOWS) {
-            err.println("알림: 이 OS의 ssh는 연결을 재사용하지 못해 접속마다 보안 키를 터치합니다");
+            err.println("알림: 이 OS의 ssh는 연결을 재사용하지 못합니다. " + EACH);
             return null;
         }
         if (home.toString()
                 .contains("%")) {
             // ssh가 ControlPath의 %를 토큰(%h, %p …)으로 풀어 다른 자리를 가리킨다
-            err.println(GuideText.fold("알림: 홈 폴더의 경로에 %가 있어 SSH 연결을 재사용하지 않습니다(접속마다 보안 키를 터치합니다)"));
+            err.println(GuideText.fold("알림: 홈 폴더의 경로에 %가 있어 SSH 연결을 재사용하지 않습니다. " + EACH));
             return null;
         }
         Path run = home.resolve(".kasl")
@@ -113,7 +117,7 @@ public final class SshTarget implements AutoCloseable {
         Path socket = dir.resolve("s");
         if (socket.toString()
                 .getBytes(StandardCharsets.UTF_8).length > CONTROL_PATH_MAX) {
-            err.println(GuideText.fold("알림: 홈 폴더의 경로가 길어 SSH 연결을 재사용하지 않습니다(접속마다 보안 키를 터치합니다): " + socket));
+            err.println(GuideText.fold("알림: 홈 폴더의 경로가 길어 SSH 연결을 재사용하지 않습니다: " + socket + ". " + EACH));
             return null;
         }
         try {
@@ -121,7 +125,7 @@ public final class SshTarget implements AutoCloseable {
             Files.createDirectory(dir,
                     PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
         } catch (IOException | UnsupportedOperationException e) {
-            err.println(GuideText.fold("알림: SSH 연결을 재사용할 폴더를 만들지 못했습니다(접속마다 보안 키를 터치합니다): " + dir));
+            err.println(GuideText.fold("알림: SSH 연결을 재사용할 폴더를 만들지 못했습니다: " + dir + ". " + EACH));
             return null;
         }
         return socket;

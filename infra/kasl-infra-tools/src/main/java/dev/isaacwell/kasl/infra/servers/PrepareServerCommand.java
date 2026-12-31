@@ -39,6 +39,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  *
  * <ul>
  * <li>비밀 값은 묻지 않고 파일에도 적지 않는다. WireGuard 개인 키로 보이는 값은 확인을 받고, {@code --yes}면 {@code --wg-key-checked}가 있어야 받는다.
+ * <li>접속 방식(보안 키, 일반 키와 OTP)을 먼저 묻고 그 방식의 키만 받는다. 스크립트에는 키만 적는다(키의 종류가 방식이다). {@code --set}으로 키를 주면 묻지 않는다.
  * <li>포트는 묻지 않는다. 바꿀 때만 {@code --set WG_PORT=…}를 준다.
  * <li>종료 코드: 0 만듦, 1 오류, 2 사용법.
  * </ul>
@@ -146,6 +147,11 @@ public final class PrepareServerCommand implements Command {
         boolean keyChecked = args.wgKeyChecked();
         if (!args.yes()) {
             for (Question question : questions(others)) {
+                if (question.key()
+                        .equals(StartScript.SSH_KEY) && !values.containsKey(StartScript.SSH_KEY)) {
+                    StartScript.Login login = askLogin(out, stdin);
+                    values.put(StartScript.SSH_KEY, askKey(out, stdin, login, others));
+                }
                 if (!values.containsKey(question.key())) {
                     values.put(question.key(), ask(out, stdin, question, others));
                 }
@@ -184,7 +190,10 @@ public final class PrepareServerCommand implements Command {
                 .line("이어서 할 일")
                 .text("1. 클라우드에서 Ubuntu 26.04(x86_64) 서버를 만들 때 이 파일의 내용을 모두 시작 스크립트(user data)에 입력합니다."
                         + " 26.04를 선택할 수 없으면 24.04로 만들고 서버 도구를 설치하기 전에 26.04로 업그레이드합니다.")
-                .text("2. 서버의 WireGuard 공개 키를 이 PC에 등록하고 접속되는지 확인합니다.")
+                .text("2. 서버의 WireGuard 공개 키를 이 PC에 등록하고 접속되는지 확인합니다."
+                        + (StartScript.Login.of(ServersConf.get(values, StartScript.SSH_KEY)) == StartScript.Login.OTP
+                                ? " OTP는 서버 도구를 처음 설치할 때 등록합니다. 휴대폰에 인증 앱을 설치해 두세요."
+                                : ""))
                 .text("3. 서버 파일을 만듭니다. 여기서 답한 서버 번호, 계정, 포트를 이어서 사용합니다.")
                 .command("./kasl ops add server " + alias);
     }
@@ -199,10 +208,7 @@ public final class PrepareServerCommand implements Command {
                         "서버를 만드는 사람이 첫 운영자가 되고 root 작업까지 하는 권한을 받습니다. 접속기록에 이 이름이 남으므로 admin처럼 여러 사람이 함께 사용하는"
                                 + " 이름은 받지 않습니다. 실제 이름은 여기에 입력하지 않습니다.",
                         "서버에서 새 계정을 추가하고 이 계정을 제외합니다(sudo server-operators)."),
-                new Question(StartScript.SSH_KEY, "자기 SSH 공개 키를 한 줄로 붙여 넣으세요 (sk-ssh-ed25519@openssh.com AAAA…)",
-                        "서버는 하드웨어 보안 키로 만든 SSH 키만 받습니다. 이름이 .pub로 끝나는 파일의 내용입니다(예: ~/.ssh/id_ed25519_sk.pub). 개인 키는"
-                                + " 입력하지 않습니다.",
-                        "서버에서 sudo server-operators key add로 새 키를 추가하고 옛 키를 제외합니다."),
+                sshKeyQuestion(StartScript.Login.SECURITY_KEY),
                 new Question(StartScript.WG_KEY, "이 PC의 WireGuard 공개 키를 입력하세요 (44자)",
                         "SSH는 WireGuard로 연결한 PC에서만 접속할 수 있습니다. WireGuard 앱의 \"공개 키\" 항목에 표시되는 값이나 wg pubkey가 출력한 값입니다."
                                 + " wg genkey가 만든 값과 설정 파일의 PrivateKey는 개인 키이므로 입력하지 않습니다.",
@@ -211,6 +217,50 @@ public final class PrepareServerCommand implements Command {
                         "WireGuard 주소 10.88.<서버 번호>.1에 사용합니다. 이 PC가 여러 서버에 함께 연결하므로 서버마다 달라야 합니다. 운영 문서의 서버 목록에서 비어"
                                 + " 있는 번호를 선택하세요. " + StartScript.describe(others),
                         "번호를 변경하려면 서버의 WireGuard 설정도 함께 변경해야 합니다(운영자 설명서 \"서버 준비\")."));
+    }
+
+    private static Question sshKeyQuestion(StartScript.Login login) {
+        boolean otp = login == StartScript.Login.OTP;
+        return new Question(StartScript.SSH_KEY, "자기 SSH 공개 키를 한 줄로 붙여 넣으세요 (" + login.keyType() + " AAAA…)",
+                "이 키를 등록한 PC에서만 서버에 접속할 수 있습니다. 이름이 .pub로 끝나는 파일의 내용입니다(예: ~/.ssh/"
+                        + (otp ? "id_ed25519.pub" : "id_ed25519_sk.pub") + "). 개인 키는 입력하지 않습니다.",
+                "서버에서 sudo server-operators key add로 새 키를 추가하고 옛 키를 제외합니다.");
+    }
+
+    /** 접속 방식을 묻는다. 그냥 엔터면 보안 키다. */
+    private static StartScript.Login askLogin(PrintStream out, InputStream stdin) {
+        out.println();
+        out.println("서버의 접속 방식을 입력하세요 (security-key / otp. 그냥 엔터를 누르면 security-key)");
+        out.println("  security-key(권장): 하드웨어 보안 키로 만든 SSH 키만 사용합니다. 키를 복사할 수 없습니다.");
+        out.println("  otp: 일반 SSH 키와 휴대폰 인증 앱의 번호를 함께 사용합니다. 보안 키 제품이 없어도 됩니다.");
+        out.println(GuideText.fold("  왜 묻나요? 개인정보를 처리하는 서버에 외부에서 접속할 때는 안전한 인증수단이 필요합니다(「개인정보의 안전성 확보조치 기준」 제6조 제2항)."
+                + " OTP는 서버 도구를 처음 설치할 때 등록하고, 여기에는 비밀 값을 입력하지 않습니다."));
+        out.println(GuideText.fold("  나중에 변경할 수 있나요? 서버에서 sudo server-operators change <계정> --login으로 변경합니다."));
+        while (true) {
+            String answer = answer(out, stdin);
+            if (answer.isEmpty()) {
+                return StartScript.Login.SECURITY_KEY;
+            }
+            for (StartScript.Login login : StartScript.Login.values()) {
+                if (login.id()
+                        .equals(answer)) {
+                    return login;
+                }
+            }
+            out.println("  security-key 또는 otp를 입력하세요");
+        }
+    }
+
+    /** 고른 접속 방식의 키를 받을 때까지 묻는다. */
+    private static String askKey(PrintStream out, InputStream stdin, StartScript.Login login,
+            Map<Integer, String> others) {
+        while (true) {
+            String key = ask(out, stdin, sshKeyQuestion(login), others);
+            if (StartScript.Login.of(key) == login) {
+                return key;
+            }
+            out.println("  선택한 접속 방식(" + login.id() + ")의 키가 아닙니다. " + login.keyType() + "로 시작하는 공개 키를 입력하세요");
+        }
     }
 
     /** 답이 틀리면 까닭을 보이고 다시 묻는다. */

@@ -59,11 +59,41 @@ final class StartScript {
             "utmp", "video", "sasl", "plugdev", "staff", "users", "input", "crontab", "sgx", "clock", "kvm", "render",
             "messagebus", "syslog", "uuidd", "tcpdump", "landscape", "fwupd-refresh", "polkitd", "netdev", "lxd",
             "sshd", "tss", "dhcpcd", "pollinate", "systemd-network", "systemd-resolve", "systemd-timesync",
-            "systemd-journal", "kasl-admin", "kasl-operator");
+            "systemd-journal", "kasl-admin", "kasl-operator", "kasl-otp", "kasl-otp-pending");
 
-    private static final String SSH_KEY_TYPE = "sk-ssh-ed25519@openssh.com";
+    /** 접속 방식마다 받는 SSH 키의 종류. 스크립트는 키의 종류로 접속 방식을 정하므로 방식을 따로 적지 않는다. */
+    enum Login {
+        SECURITY_KEY("security-key", "sk-ssh-ed25519@openssh.com"), OTP("otp", "ssh-ed25519");
+
+        private final String id;
+        private final String keyType;
+
+        Login(String id, String keyType) {
+            this.id = id;
+            this.keyType = keyType;
+        }
+
+        String id() {
+            return id;
+        }
+
+        String keyType() {
+            return keyType;
+        }
+
+        /** 공개 키 한 줄의 종류로 정해지는 접속 방식. 받지 않는 종류면 null. */
+        static @Nullable Login of(String sshKey) {
+            for (Login login : values()) {
+                if (sshKey.startsWith(login.keyType + " ")) {
+                    return login;
+                }
+            }
+            return null;
+        }
+    }
+
     private static final Pattern SSH_KEY_LINE = Pattern
-            .compile("(sk-ssh-ed25519@openssh\\.com) ([A-Za-z0-9+/]+=*)( [^\\p{Cntrl}]*)?");
+            .compile("(sk-ssh-ed25519@openssh\\.com|ssh-ed25519) ([A-Za-z0-9+/]+=*)( [^\\p{Cntrl}]*)?");
     private static final Pattern LINE = Pattern.compile("(?m)^([A-Z_]+)=\"([^\"\\n]*)\"$");
     private static final String SUFFIX = ".user-data.sh";
 
@@ -119,17 +149,20 @@ final class StartScript {
             return SSH_KEY + "에 개인 키를 입력했습니다. 이름이 .pub로 끝나는 공개 키 파일의 내용을 입력하세요";
         }
         Matcher matcher = SSH_KEY_LINE.matcher(value);
-        if (matcher.matches() && isSecurityKey(matcher.group(2))) {
+        if (matcher.matches() && isComplete(matcher.group(1), matcher.group(2))) {
             return null;
         }
-        if (value.startsWith("ssh-") || value.startsWith("ecdsa-") || value.startsWith("sk-ecdsa-")) {
-            return SSH_KEY + "는 하드웨어 보안 키로 만든 ed25519 키만 됩니다(ssh-keygen -t ed25519-sk)";
+        if (Login.of(value) == null
+                && (value.startsWith("ssh-") || value.startsWith("ecdsa-") || value.startsWith("sk-ecdsa-"))) {
+            return SSH_KEY
+                    + "는 ed25519 키만 됩니다(보안 키: ssh-keygen -t ed25519-sk, OTP와 함께 사용하는 일반 키: ssh-keygen -t ed25519)";
         }
-        return SSH_KEY + "는 하드웨어 보안 키의 공개 키 한 줄(" + SSH_KEY_TYPE + " AAAA…)이어야 합니다. 줄이 잘리지 않았는지 확인하세요";
+        return SSH_KEY + "는 공개 키 한 줄(" + Login.SECURITY_KEY.keyType() + " AAAA… 또는 " + Login.OTP.keyType()
+                + " AAAA…)이어야 합니다. 줄이 잘리지 않았는지 확인하세요";
     }
 
-    /** 공개 키의 내용이 온전한지: 종류, 32바이트 키, 애플리케이션 이름이 차례로 있고 남는 것이 없다(서버의 {@code ssh-keygen -l}이 거부할 잘린 키를 가려낸다). */
-    private static boolean isSecurityKey(String base64) {
+    /** 공개 키의 내용이 온전한지: 종류, 32바이트 키, (보안 키면) 애플리케이션 이름이 차례로 있고 남는 것이 없다(서버의 {@code ssh-keygen -l}이 거부할 잘린 키를 가려낸다). */
+    private static boolean isComplete(String keyType, String base64) {
         if (base64.length() % 4 != 0) {
             return false;
         }
@@ -138,9 +171,9 @@ final class StartScript {
                     .decode(base64));
             byte[] type = field(data);
             byte[] key = field(data);
-            byte[] application = field(data);
-            return type != null && key != null && application != null
-                    && new String(type, StandardCharsets.US_ASCII).equals(SSH_KEY_TYPE)
+            boolean application = keyType.equals(Login.OTP.keyType()) || field(data) != null;
+            return type != null && key != null && application
+                    && new String(type, StandardCharsets.US_ASCII).equals(keyType)
                     && key.length == 32
                     && !data.hasRemaining();
         } catch (IllegalArgumentException e) {

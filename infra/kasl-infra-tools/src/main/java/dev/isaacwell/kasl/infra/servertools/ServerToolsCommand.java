@@ -285,6 +285,7 @@ public final class ServerToolsCommand implements Command {
                 .blank()
                 .text("server-setup은 서버의 OS 설정을 변경합니다. 같은 값으로 다시 실행해도 결과가 같습니다.")
                 .text("root 작업까지 하는 운영자만 실행할 수 있습니다(sudo 비밀번호를 묻습니다). 서비스 작업 운영자라면 그 운영자에게 맡기세요.")
+                .text("OTP 방식의 운영자가 처음 설치하면 OTP 등록 화면이 표시됩니다. 휴대폰의 인증 앱을 준비하세요.")
                 .blank()
                 .toString()
                 .lines()

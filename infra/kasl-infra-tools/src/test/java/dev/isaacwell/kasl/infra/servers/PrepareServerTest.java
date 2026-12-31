@@ -55,6 +55,18 @@ class PrepareServerTest {
                 .encodeToString(data.array());
     }
 
+    /** 모양만 맞는 일반 키의 공개 키(OTP와 함께 쓴다). */
+    private static String plainKey(int length) {
+        byte[] type = "ssh-ed25519".getBytes(StandardCharsets.US_ASCII);
+        ByteBuffer data = ByteBuffer.allocate(8 + type.length + length);
+        data.putInt(type.length)
+                .put(type)
+                .putInt(length)
+                .put(new byte[length]);
+        return "ssh-ed25519 " + Base64.getEncoder()
+                .encodeToString(data.array());
+    }
+
     private static String wgKey(int first, int last) {
         byte[] key = new byte[32];
         key[0] = (byte) first;
@@ -130,7 +142,7 @@ class PrepareServerTest {
                     "\"$SERVER_NUMBER\" =~ " + StartScript.NUMBER_FORMAT + " ]]",
                     "[[ \" " + StartScript.RESERVED + " \" ==",
                     "\"$WG_PORT\" =~ ^[1-9][0-9]{0,4}$ ]] || ((WG_PORT > 65535))",
-                    "key_pattern='^sk-ssh-ed25519@openssh\\.com [A-Za-z0-9+/]+=*( [^[:cntrl:]]*)?$'",
+                    "key_pattern='^(sk-ssh-ed25519@openssh\\.com|ssh-ed25519) [A-Za-z0-9+/]+=*( [^[:cntrl:]]*)?$'",
                     "\nWG_PORT=\"" + ServersConf.DEFAULT_WG_PORT + "\"\n");
         }
 
@@ -166,15 +178,17 @@ class PrepareServerTest {
         }
 
         @Test
-        @DisplayName("SSH 공개 키는 온전한 하드웨어 보안 키만 받고, 거부할 때 받은 값을 보이지 않는다")
-        void problem_sshKey_onlySecurityKey() {
+        @DisplayName("SSH 공개 키는 온전한 보안 키와 일반 ed25519 키만 받고, 거부할 때 받은 값을 보이지 않는다")
+        void problem_sshKey_onlyEd25519() {
             // When, Then
             assertThat(StartScript.problem(StartScript.SSH_KEY, SSH_KEY)).isNull();
             assertThat(StartScript.problem(StartScript.SSH_KEY, SSH_KEY + " kim@pc")).isNull();
             assertThat(StartScript.problem(StartScript.SSH_KEY, SSH_KEY.substring(0, SSH_KEY.length() - 4)))
                     .contains("줄이 잘리지 않았는지");
             assertThat(StartScript.problem(StartScript.SSH_KEY, sshKey(31))).contains("줄이 잘리지 않았는지");
-            assertThat(StartScript.problem(StartScript.SSH_KEY, "ssh-ed25519 AAAAexample"))
+            assertThat(StartScript.problem(StartScript.SSH_KEY, plainKey(32))).isNull();
+            assertThat(StartScript.problem(StartScript.SSH_KEY, plainKey(31))).contains("줄이 잘리지 않았는지");
+            assertThat(StartScript.problem(StartScript.SSH_KEY, "ssh-rsa AAAAexample"))
                     .contains("ssh-keygen -t ed25519-sk")
                     .doesNotContain("AAAAexample");
             assertThat(StartScript.problem(StartScript.SSH_KEY, "-----BEGIN OPENSSH " + "PRIVATE KEY-----"))
@@ -209,7 +223,7 @@ class PrepareServerTest {
 
             // When
             int code = run(root, out, List.of("prod"),
-                    "admin\nkim\n" + SSH_KEY + " kim's \"$(pc)\"\n" + WG_KEY + "\n300\n3\n");
+                    "admin\nkim\n\n" + SSH_KEY + " kim's \"$(pc)\"\n" + WG_KEY + "\n300\n3\n");
 
             // Then
             assertThat(code).isZero();
@@ -221,6 +235,24 @@ class PrepareServerTest {
                     .replace("\nFIRST_OPERATOR_SSH_KEY=\"\"\n", "\nFIRST_OPERATOR_SSH_KEY=\"" + SSH_KEY + "\"\n")
                     .replace("\nFIRST_OPERATOR_WG_KEY=\"\"\n", "\nFIRST_OPERATOR_WG_KEY=\"" + WG_KEY + "\"\n")
                     .replace("\nSERVER_NUMBER=\"\"\n", "\nSERVER_NUMBER=\"3\"\n"));
+        }
+
+        @Test
+        @DisplayName("접속 방식을 otp로 선택하면 일반 키만 받고, 키의 종류로 방식을 전한다")
+        void run_otp_acceptsPlainKeyOnly(@TempDir Path dir) throws IOException {
+            // Given
+            Path root = createSite(dir);
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+
+            // When
+            int code = run(root, out, List.of("prod"), "kim\nyubikey\notp\n" + SSH_KEY + "\n" + plainKey(32) + "\n"
+                    + WG_KEY + "\n3\n");
+
+            // Then
+            assertThat(code).isZero();
+            assertThat(out.toString(StandardCharsets.UTF_8)).contains("  security-key 또는 otp를 입력하세요",
+                    "선택한 접속 방식(otp)의 키가 아닙니다", "휴대폰에 인증 앱을 설치해 두세요");
+            assertThat(StartScript.read(root, "prod")).containsEntry(StartScript.SSH_KEY, plainKey(32));
         }
 
         @Test

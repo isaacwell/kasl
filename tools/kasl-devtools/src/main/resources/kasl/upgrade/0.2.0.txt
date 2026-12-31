@@ -282,6 +282,7 @@ deploy/site.conf에 API_CALLERS, API_CALLERS_ROTATING, INBOUND_CALLERS, INBOUND_
 권장 인프라를 사용하는 사이트만 확인합니다. ./kasl ops install server-tools <별칭>으로 서버 도구를 다시 설치하면 적용됩니다.
 - 기존 운영자는 보안 키 방식으로 유지되고 할 일이 없습니다. sshd 설정 파일(/etc/ssh/sshd_config.d/10-kasl.conf)은 새 내용으로 교체됩니다. 교체한 뒤 접속할 수 있는 운영자를 확인하고, 다르면 이전 설정으로 되돌립니다. 설치를 실행한 창을 닫기 전에 새 터미널에서 접속되는지 확인합니다.
 - /etc/ssh/sshd_config.d/에 직접 추가한 파일이 AllowGroups, PubkeyAcceptedAlgorithms, AuthenticationMethods, TrustedUserCAKeys 등을 먼저 설정하면 server-setup이 이전 설정으로 되돌리고 중단합니다. 출력에 표시된 항목을 그 파일에서 제외합니다.
+- sshd 설정에 직접 추가한 AcceptEnv가 BASH_ENV, ENV, SHLVL이나 LD_PRELOAD 같은 변수를 허용하면(AcceptEnv * 포함) server-setup이 이전 설정으로 되돌리고 중단합니다. 필요한 변수의 이름만 남깁니다.
 - 패키지 libpam-google-authenticator와 qrencode가 추가로 설치됩니다.
 - Lightsail: 비상 접속의 방법이 변경되었습니다. 브라우저 SSH로 접속하면 rescue의 비밀번호를 묻습니다. rescue의 비밀번호를 서버 밖 보관소에서 만든 20자 이상의 무작위 값으로 정하고(sudo passwd rescue), AWS 방화벽의 22번을 브라우저 SSH에만 열어 접속과 sudo를 확인한 뒤 22번 규칙을 삭제합니다. ubuntu에 추가한 그룹(adm, lxd 등)은 모두 제외됩니다.
 - server-check의 출력에서 "sshd: 보안 키 방식만 받습니다"가 접속 방식별 두 줄로 변경되었습니다. 출력을 글자로 읽는 스크립트가 있으면 수정합니다.

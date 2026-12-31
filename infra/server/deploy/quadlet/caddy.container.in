@@ -14,7 +14,7 @@ Image=@IMAGE_CADDY@
 Network=@SITE@-proxy.network:ip=10.90.3.10
 # 터널(cloudflared)이 닿는 네트워크. 권장 구성(EDGE=recommended)은 호스트에 여는 포트가 없다.
 # 점검 중 확인은 확인 링크로 한다 (docs/manual/operator/04-deploy.md "확인 링크로 확인")
-Network=@SITE@-edge.network
+Network=@SITE@-edge.network@CADDY_EXT_NETWORK@
 # 인증서를 직접 받는 구성(EDGE=direct)만 outbound 네트워크의 아웃바운드 프록시로 ACME 발급처에 닿는다. 그 밖은 바깥으로 나가지 않아 설명 한 줄이다
 @CADDY_OUTBOUND@
 # 외부 진입 장비가 닿는 호스트 포트: 어느 구성에서도 PublishPort를 쓰지 않는다. EDGE=external이면 server.conf의 EDGE_LISTEN을

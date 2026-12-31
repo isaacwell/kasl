@@ -199,6 +199,14 @@ kasl_role_notices values
 # 배포 방식. APP_LAYOUT은 앱 유닛의 현재 상태다(common.sh의 "배포 방식")
 values[APP_LAYOUT]="$(kasl_app_layout "$site")"
 kasl_deploy_settings values "${values[APP_LAYOUT]}"
+# 사이트가 추가하는 쓰기 폴더와 호스트
+problem="$(kasl_site_cache_problem "${values[SITE_CACHE_VOLUMES]:-}")" || kasl_die "site.conf의 $problem"
+problem="$(kasl_extra_hosts_problem "${values[EXTRA_HOSTS]:-}" "${values[SITE_DOMAIN]}" "${values[MEDIA_DOMAIN]}" "${values[EDGE]}" "${values[PROXY]}")" ||
+    kasl_die "site.conf의 $problem"
+read -r -a cache_volumes <<<"${values[SITE_CACHE_VOLUMES]:-}"
+read -r -a extra_hosts <<<"${values[EXTRA_HOSTS]:-}"
+((${#cache_volumes[@]} == 0)) || printf '알림: %s\n' "$KASL_SITE_CACHE_NOTICE" >&2
+((${#extra_hosts[@]} == 0)) || printf '알림: %s\n' "$KASL_EXTRA_HOSTS_NOTICE" >&2
 # 방문자 접속 로그를 두는 날수. 처리방침에 적힌 날수(앱 설정)와 같은 값이어야 한다
 kasl_access_log_settings values
 # 외부 PostgreSQL에서 DBA의 백업이 남는 날수
@@ -453,6 +461,28 @@ if [[ "${values[APP_LAYOUT]}" == blue-green ]]; then
     values[SLOT_PROBE_SITE]="http://:$KASL_SLOT_PROBE_PORT {"$'\n\t'"bind 127.0.0.1"$'\n\t'"$slot_green"$'\n\t'"handle @slot_green {"$'\n\t\t'"header X-Kasl-Slot green"$'\n\t\t'"import app_proxy $site-app-green"$'\n\t'"}"$'\n\t'"handle {"$'\n\t\t'"header X-Kasl-Slot blue"$'\n\t\t'"import app_proxy $site-app-blue"$'\n\t'"}"$'\n'"}"
 fi
 
+# 사이트가 추가하는 쓰기 폴더와 호스트. 지정하지 않으면 위와 같이 빈 글자로 채운다
+values[SITE_CACHE_LINES]=""
+for name in "${cache_volumes[@]}"; do
+    values[SITE_CACHE_LINES]+=$'\n'"Volume=${values[SITE_DIR]}/site-cache/$name:/data/site-cache/$name:rw,noexec,nosuid,nodev"
+done
+values[EXT_NETWORK]=off
+values[CADDY_EXT_NETWORK]=""
+values[EXTRA_HOST_ROUTES]=""
+if ((${#extra_hosts[@]} > 0)); then
+    values[EXT_NETWORK]=on
+    values[EXT_SUBNET]="$KASL_EXT_SUBNET"
+    values[CADDY_EXT_NETWORK]=$'\n'"# 추가 호스트(EXTRA_HOSTS)의 컨테이너가 닿는 네트워크. 그 컨테이너는 이 고정 주소에서 온 방문자 IP 헤더만 믿는다"$'\n'"Network=$site-ext.network:ip=${KASL_EXT_SUBNET%.*}.10"
+    # 추가 컨테이너에서 온 요청은 어느 호스트로 왔든 거부한다: 앱은 이 Caddy가 넘긴 방문자 IP 헤더를 믿으므로, 그 컨테이너가 헤더를 지어내 넘길 수
+    # 없어야 한다. 점검 모드보다 먼저 판단하므로 추가 호스트에는 점검 안내를 내지 않는다
+    values[EXTRA_HOST_ROUTES]=$'\n\n\t'"# 추가 호스트(EXTRA_HOSTS)의 컨테이너에서 온 요청은 거부한다(방문자 IP 헤더를 지어낼 수 없게 한다)"$'\n\t'"@ext_network remote_ip $KASL_EXT_SUBNET"$'\n\t'"handle @ext_network {"$'\n\t\t'"request_header -${values[CLIENT_IP_HEADER]}"$'\n\t\t'"respond 403"$'\n\t'"}"
+    number=0
+    for entry in "${extra_hosts[@]}"; do
+        number=$((number + 1))
+        values[EXTRA_HOST_ROUTES]+=$'\n\t'"@extra_host_$number host ${entry%%=*}"$'\n\t'"handle @extra_host_$number {"$'\n\t\t'"import extra_host $site-${entry#*=}"$'\n\t'"}"
+    done
+fi
+
 # 템플릿 하나를 채워 쓴다. 채우지 못한 자리가 남으면 오류다.
 render_file() {
     local source="$1" target="$2" content key left
@@ -481,6 +511,12 @@ fi
 mkdir -p "$quadlet_dir" "$user_dir" "$caddy_dir" "$outbound_dir"
 # Caddy 유닛이 연결하는 폴더: 없으면 Caddy가 시작하지 않는다
 [[ -n "$out" || "${values[APP_LAYOUT]}" == single ]] || mkdir -p "$conf_dir/state/slot"
+# 앱 유닛이 연결하는 폴더: 없으면 앱이 시작하지 않는다. 지정에서 제외한 폴더는 삭제하지 않는다(운영자가 확인하고 삭제한다)
+if [[ -z "$out" ]] && ((${#cache_volumes[@]} > 0)); then
+    for name in "" "${cache_volumes[@]}"; do
+        [[ -d "${values[SITE_DIR]}/site-cache/$name" ]] || install -d -m 0750 "${values[SITE_DIR]}/site-cache/$name"
+    done
+fi
 
 rendered=()
 # 템플릿의 "# kasl-render-if: 이름=값[|값…]" 줄: 그 값이 아니면 이 템플릿으로 파일을 만들지 않는다(외부 DB의 DB 유닛 등)

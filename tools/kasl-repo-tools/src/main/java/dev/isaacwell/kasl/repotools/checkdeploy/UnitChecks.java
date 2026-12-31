@@ -30,6 +30,7 @@ final class UnitChecks {
                 RenderChecks.EXTERNAL_OUT, RenderChecks.EXTERNAL_DBA_OUT));
         outs.addAll(RoleChecks.OUTS);
         outs.add(BlueGreenChecks.OUT);
+        outs.add(SiteExtensionChecks.OUT);
         return List.copyOf(outs);
     }
 

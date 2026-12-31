@@ -466,7 +466,7 @@ KASL_EDGE_DIRECT_NOTICE='EDGE=direct — CDN·웹 방화벽 보호 없음: 서�
 # site.conf에 둘 수 있는 이름. 모르는 이름은 오타로 보고 거부한다(스위치를 잘못 적으면 조용히 권장 인프라로 돈다)
 # shellcheck disable=SC2034  # kasl-render가 읽는다
 KASL_SITE_CONF_KEYS=(SITE SITE_DOMAIN MEDIA_DOMAIN DEPLOY_STRATEGY PREVIOUS_MASTER_KEYS MODULES MEMBER_PREVIOUS_PEPPERS
-    MEMBER_IDENTITY AI_PROVIDER AI_KEYS API_CALLERS API_CALLERS_ROTATING SITE_SECRETS BACKUP_STRATEGY DB_MODE DB_DUMP DB_ROLE_PREFIX DB_BACKUP_KEEP_DAYS EDGE EDGE_CLIENT_IP_HEADER PROXY MALWARE_SCAN BACKUP AUDIT_UPLOAD KR_IP
+    MEMBER_IDENTITY AI_PROVIDER AI_KEYS API_CALLERS API_CALLERS_ROTATING SITE_SECRETS SITE_CACHE_VOLUMES EXTRA_HOSTS BACKUP_STRATEGY DB_MODE DB_DUMP DB_ROLE_PREFIX DB_BACKUP_KEEP_DAYS EDGE EDGE_CLIENT_IP_HEADER PROXY MALWARE_SCAN BACKUP AUDIT_UPLOAD KR_IP
     UPLOAD_MAX_MIB ACCESS_LOG_KEEP_DAYS OUTBOUND_EXTRA)
 
 # 앞단(Caddy)의 업로드 한도(site.conf의 UPLOAD_MAX_MIB, MiB): 적지 않으면 27(앱의 요청 한도 기본값 27MB = 27MiB), 1~100의 정수만 받는다.
@@ -1388,6 +1388,96 @@ kasl_api_caller_secrets() {
     done
     for name in $2; do
         printf '%s\n' "kasl.security.rate-limit.callers.$name.previous-secret|앱: 공개 API를 호출하는 서버($name)의 이전 비밀 값. 교체가 끝나면 삭제합니다"
+    done
+}
+
+# --- 사이트가 추가하는 쓰기 폴더와 호스트 --------------------------------------
+#
+# 두 값의 규칙과 문구는 운영자 PC의 ops check site-conf(kasl-infra-tools의 SiteCacheVolumes·ExtraHosts)와 같다(check deploy가 비교한다).
+
+# 앱이 다시 생성할 수 있는 산출물의 폴더(site.conf의 SITE_CACHE_VOLUMES). 경로는 받지 않는다: 호스트의 다른 폴더나 비밀 값을 연결하지 못하게 한다
+KASL_SITE_CACHE_MAX=4
+# KASL이 사용하는 폴더의 이름은 혼동하지 않게 받지 않는다
+KASL_SITE_CACHE_RESERVED=(uploads replay export status maint site-data log-preserve)
+# shellcheck disable=SC2034  # kasl-render가 읽는다
+KASL_SITE_CACHE_NOTICE='SITE_CACHE_VOLUMES의 폴더는 백업하지 않고 복원하지 않습니다. 복원한 뒤에는 비어 있거나 DB와 맞지 않을 수 있으므로, 앱이 다시 생성할 수 있는 산출물만 저장하세요. 정보주체의 삭제 요구, 보관 기간, 법적 보류가 이 폴더에는 적용되지 않습니다. 개인정보와 원본 파일은 업로드 기능으로 저장하세요. 용량 제한이 없으므로 이 폴더가 디스크를 채우면 업로드와 DB도 영향을 받습니다'
+
+# 올바르면 0, 아니면 이유를 표준 출력에 한 줄로 내고 1.
+#   kasl_site_cache_problem <SITE_CACHE_VOLUMES의 값>
+kasl_site_cache_problem() {
+    local name number=0 LC_ALL=C
+    local -a names=()
+    local -A seen=()
+    read -r -a names <<<"$1"
+    if ((${#names[@]} > KASL_SITE_CACHE_MAX)); then
+        printf '%s\n' "SITE_CACHE_VOLUMES는 ${KASL_SITE_CACHE_MAX}개까지 기재할 수 있습니다"
+        return 1
+    fi
+    for name in "${names[@]}"; do
+        number=$((number + 1))
+        if [[ ! "$name" =~ ^[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?$ ]]; then
+            printf '%s\n' "SITE_CACHE_VOLUMES의 ${number}번째 이름의 형식이 올바르지 않습니다: 폴더의 이름만 소문자, 숫자, 하이픈 30자 이하로 기재하세요. 경로는 기재하지 않습니다(예: reports)"
+            return 1
+        fi
+        if kasl_in_list "$name" "${KASL_SITE_CACHE_RESERVED[@]}"; then
+            printf '%s\n' "SITE_CACHE_VOLUMES의 ${number}번째 이름은 KASL이 사용하는 폴더의 이름입니다. 다른 이름을 사용하세요"
+            return 1
+        fi
+        if [[ -n "${seen[$name]+x}" ]]; then
+            printf '%s\n' "SITE_CACHE_VOLUMES에 같은 이름이 두 번 있습니다(${number}번째 이름)"
+            return 1
+        fi
+        seen[$name]=1
+    done
+}
+
+# 리버스 프록시가 사이트의 다른 컨테이너로 전달할 도메인(site.conf의 EXTRA_HOSTS, "<도메인>=ext-<이름>:<포트>").
+# 앱은 대상으로 받지 않는다: 앱은 관리자 화면을 도메인으로 구분하지 않으므로, 전달하면 관리자 화면을 포함한 사이트 전체가 그 도메인에서도 열린다
+KASL_EXTRA_HOSTS_MAX=8
+# 추가 컨테이너와 리버스 프록시만 연결하는 네트워크(ext.network)의 대역
+# shellcheck disable=SC2034  # kasl-render가 읽는다
+KASL_EXT_SUBNET=10.90.7.0/24
+# shellcheck disable=SC2034  # kasl-render가 읽는다
+KASL_EXTRA_HOSTS_NOTICE='추가 호스트(EXTRA_HOSTS)의 컨테이너는 사이트가 직접 운영하며 KASL의 보안 헤더, 점검 모드, 관리자 접근 제한이 적용되지 않습니다. 추가 호스트가 본 사이트 도메인의 하위 도메인이면 브라우저가 같은 사이트로 취급하므로, 그 컨테이너의 화면에 취약점이 있을 때 본 사이트의 로그인 상태로 요청을 보낼 수 있습니다. 본 사이트와 다른 등록 도메인을 권장합니다. 추가 호스트의 접속 로그도 본 사이트와 같은 기간 동안 보관됩니다'
+
+# 올바르면 0, 아니면 이유를 표준 출력에 한 줄로 내고 1.
+#   kasl_extra_hosts_problem <EXTRA_HOSTS의 값> <SITE_DOMAIN> <MEDIA_DOMAIN> <EDGE> <PROXY>
+kasl_extra_hosts_problem() {
+    local entry host port number=0 LC_ALL=C
+    local -a items=()
+    local -A seen=()
+    read -r -a items <<<"$1"
+    ((${#items[@]} > 0)) || return 0
+    if [[ "$4" == direct || "$5" == external ]]; then
+        printf '%s\n' "EXTRA_HOSTS는 PROXY=recommended이고 EDGE가 recommended 또는 external일 때만 사용할 수 있습니다(EDGE=direct에서는 추가 호스트의 인증서를 발급하지 않습니다)"
+        return 1
+    fi
+    if ((${#items[@]} > KASL_EXTRA_HOSTS_MAX)); then
+        printf '%s\n' "EXTRA_HOSTS는 ${KASL_EXTRA_HOSTS_MAX}개까지 기재할 수 있습니다"
+        return 1
+    fi
+    for entry in "${items[@]}"; do
+        number=$((number + 1))
+        host="${entry%%=*}"
+        if [[ "$entry" != *=* ]] || ! _kasl_outbound_name_ok "$host"; then
+            printf '%s\n' "EXTRA_HOSTS의 ${number}번째 항목의 형식이 올바르지 않습니다: <소문자 도메인>=ext-<이름>:<포트>로 기재하세요(예: files.example.kr=ext-viewer:8080)"
+            return 1
+        fi
+        port=0
+        [[ ! "${entry#*=}" =~ ^ext-[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?:([1-9][0-9]{3,4})$ ]] || port="${BASH_REMATCH[2]}"
+        if ((port < 1024 || port > 65535)); then
+            printf '%s\n' "EXTRA_HOSTS의 ${number}번째 항목의 대상이 올바르지 않습니다: 사이트가 운영하는 컨테이너만 ext-<이름>:<포트 1024~65535>로 지정할 수 있습니다. 앱(app)과 KASL의 컨테이너, IP 주소는 지정할 수 없습니다"
+            return 1
+        fi
+        if [[ "$host" == "$2" || "$host" == "www.$2" || "$host" == "$3" ]]; then
+            printf '%s\n' "EXTRA_HOSTS의 ${number}번째 항목의 도메인은 이 사이트가 사용하는 도메인입니다(SITE_DOMAIN, www, MEDIA_DOMAIN)"
+            return 1
+        fi
+        if [[ -n "${seen[$host]+x}" ]]; then
+            printf '%s\n' "EXTRA_HOSTS에 같은 도메인이 두 번 있습니다(${number}번째 항목)"
+            return 1
+        fi
+        seen[$host]=1
     done
 }
 

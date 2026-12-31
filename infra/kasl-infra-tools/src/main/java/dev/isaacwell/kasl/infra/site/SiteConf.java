@@ -68,7 +68,8 @@ public final class SiteConf {
      */
     public static final Set<String> KEYS = Set.of("SITE", "SITE_DOMAIN", "MEDIA_DOMAIN", DEPLOY_STRATEGY_KEY,
             "PREVIOUS_MASTER_KEYS", "MODULES", "MEMBER_PREVIOUS_PEPPERS", "MEMBER_IDENTITY", "AI_PROVIDER", "AI_KEYS",
-            ApiCallerNames.KEY, ApiCallerNames.ROTATING_KEY, SiteSecrets.KEY, "BACKUP_STRATEGY", "DB_MODE",
+            ApiCallerNames.KEY, ApiCallerNames.ROTATING_KEY, SiteSecrets.KEY, SiteCacheVolumes.KEY,
+            ExtraHosts.KEY, "BACKUP_STRATEGY", "DB_MODE",
             "DB_DUMP", "DB_ROLE_PREFIX", DB_BACKUP_KEY,
             "EDGE", "EDGE_CLIENT_IP_HEADER", "PROXY", "MALWARE_SCAN", "BACKUP", "AUDIT_UPLOAD", "KR_IP",
             "UPLOAD_MAX_MIB", "OUTBOUND_EXTRA", "ACCESS_LOG_KEEP_DAYS");
@@ -301,6 +302,7 @@ public final class SiteConf {
         if (siteSecrets != null) {
             problems.add(siteSecrets);
         }
+        checkExtensions(values, problems, notices);
         // 바깥 연결의 허용 목록에 더할 이름: 소문자 도메인만. 와일드카드·IP·포트·주소는 받지 않는다(서버의 kasl-render와 같은 규칙)
         List<String> extra = words(get(values, "OUTBOUND_EXTRA"));
         for (String name : extra) {
@@ -650,6 +652,31 @@ public final class SiteConf {
         }
     }
 
+    /** 사이트가 추가하는 쓰기 폴더와 호스트. 지정했으면 KASL이 보증하지 않는 것을 알린다. */
+    private static void checkExtensions(Map<String, String> values, List<String> problems, List<String> notices) {
+        String volumes = get(values, SiteCacheVolumes.KEY);
+        String volumeProblem = SiteCacheVolumes.problem(volumes);
+        if (volumeProblem != null) {
+            problems.add(volumeProblem);
+        } else if (!words(volumes).isEmpty()) {
+            notices.add(SiteCacheVolumes.NOTICE);
+        }
+        String hosts = get(values, ExtraHosts.KEY);
+        String hostProblem = ExtraHosts.problem(hosts, get(values, "SITE_DOMAIN"), get(values, "MEDIA_DOMAIN"),
+                getOr(values, Role.EDGE.key(), Role.RECOMMENDED), getOr(values, Role.PROXY.key(), Role.RECOMMENDED));
+        if (hostProblem != null) {
+            problems.add(hostProblem);
+        } else if (!words(hosts).isEmpty()) {
+            notices.add(ExtraHosts.NOTICE);
+        }
+    }
+
+    /** 소문자 도메인인지. */
+    static boolean isDomain(String value) {
+        return DOMAIN.matcher(value)
+                .matches();
+    }
+
     private static void checkDb(Map<String, String> values, List<String> problems) {
         String mode = getOr(values, "DB_MODE", "container");
         String dump = getOr(values, "DB_DUMP", "kasl");
@@ -748,7 +775,7 @@ public final class SiteConf {
         return value.isEmpty() ? fallback : value;
     }
 
-    private static List<String> words(String value) {
+    static List<String> words(String value) {
         return value.isBlank()
                 ? List.of()
                 : List.of(value.strip()

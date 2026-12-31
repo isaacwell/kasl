@@ -208,6 +208,20 @@
 	}
 }
 
+# 추가 호스트(site.conf의 EXTRA_HOSTS): 사이트가 운영하는 컨테이너로 넘긴다. 인자: 컨테이너의 이름과 포트. 본문 한도 2MB와 접속 로그만 적용한다.
+# 압축, 업로드 한도 확대, 점검 모드, 앱의 보안 헤더는 적용하지 않는다. 그 컨테이너가 응답하지 않으면 장애 안내를 낸다
+(extra_host) {
+	request_body {
+		max_size 2MB
+	}
+	reverse_proxy {args[0]} {
+		transport http {
+			dial_timeout 3s
+			response_header_timeout 2m
+		}
+	}
+}
+
 # 터널 리스너: cloudflared만 닿는다(edge 네트워크). EDGE=external이면 server.conf의 EDGE_LISTEN으로 연 호스트 소켓을 넘겨받아
 # (<사이트>-caddy.socket, fd 3) 자체 장비의 요청을 받고, 출발지가 server.conf의 EDGE_TRUSTED 밖이면 403이다.
 # EDGE=direct면 앞단 장비가 없다: 호스트의 443을 넘겨받아(fd 4) 도메인 이름으로 받고 TLS를 직접 끝낸다. 80(fd 3)은 맨 아래 블록.
@@ -221,7 +235,7 @@
 
 	# EDGE=external: 자체 장비가 아닌 출발지는 여기서 끝낸다. 앱은 이 Caddy가 넘긴 방문자 IP 헤더를 믿으므로, 밖에서 온 요청의
 	# 그 헤더는 앱에 닿지 않아야 한다. remote_ip는 TCP 연결의 주소다(X-Forwarded-For 등 헤더를 보지 않는다)
-	@EDGE_SOURCE_CHECK@
+	@EDGE_SOURCE_CHECK@@EXTRA_HOST_ROUTES@
 
 	@unknown_host not host @SITE_DOMAIN@ www.@SITE_DOMAIN@ @MEDIA_DOMAIN@
 	handle @unknown_host {

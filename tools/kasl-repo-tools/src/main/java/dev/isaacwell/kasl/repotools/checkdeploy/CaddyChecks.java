@@ -275,6 +275,7 @@ final class CaddyChecks {
         c.step("⑥-9 무중단 배포의 전환: 표시 파일의 이름을 변경하는 동안 실패하는 요청이 없는지");
         if (c.linux()) {
             new BlueGreenChecks(c).lab(caddyImage, labCleanups);
+            new SiteExtensionChecks(c).lab(caddyImage, labCleanups);
         } else {
             c.skipLinuxOnly("무중단 배포의 전환을 Caddy로 실행해 보기");
         }
@@ -833,6 +834,7 @@ final class CaddyChecks {
                 "PROXY=external의 ");
         // 두 색의 대상을 담은 Caddyfile(무중단 배포)
         validate(work.resolve(BlueGreenChecks.OUT + "/caddy"), CONFIGS, "blue-green의 ");
+        validate(work.resolve(SiteExtensionChecks.OUT + "/caddy"), CONFIGS, "추가 호스트의 ");
     }
 
     private void validate(BoxPath dir, List<String> configs, String label) {

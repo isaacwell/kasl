@@ -50,7 +50,7 @@ Volume=@SITE_DIR@/uploads:/data/uploads:rw
 Volume=@SITE_DIR@/replay:/data/replay:rw
 Volume=@SITE_DIR@/export/audit:/data/export/audit:rw
 Volume=@SITE_DIR@/status:/data/status:ro
-Volume=@SITE_DIR@/data:/data/site-data:ro
+Volume=@SITE_DIR@/data:/data/site-data:ro@SITE_CACHE_LINES@
 # 점검 모드 표시 파일(maint on/off). 앱은 점검 중 확인 링크의 쿠키가 지금 회차의 것인지 이 파일로 판단한다
 Volume=@SITE_DIR@/maint:/data/maint:ro
 # 접속 로그 보전 요청(법적 보류 화면의 "접속 로그 보전"). 앱은 요청 파일만 쓰고, 보전한 사본(log-preserve/access/)은

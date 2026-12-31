@@ -378,7 +378,7 @@ KASL의 기본 배치(`DefaultLayout`, `@isaacwell/kasl/site-ui`)가 건너뛰�
 
 - 주 메뉴에 기능을 추가하려면 그 라우트에 `menu: i18n.text('site.nav.<기능>')`을 적거나, 순서를 직접 정하려면 `defineSite({ menu: [{ path, label }, …] })`에 한 줄을 추가하고 사전에 이름을 둡니다.
 - 푸터의 연락처는 `defineSite({ footer: { lines } })`에 지정합니다.
-- 배치에 사이트 부품을 추가하려면 `./kasl site customize layout --wrap`으로 `src/ui/SiteLayout.tsx`를 만들어 자리(`headerEnd`, `afterMain`, `footerLinks`, `end`)만 채웁니다. 예시: 데모의 `src/ui/SiteLayout.tsx`([overrides.md](overrides.md)).
+- 배치에 사이트 부품을 추가하려면 `./kasl site customize layout --wrap`으로 `src/ui/SiteLayout.tsx`를 만들어 자리(`brandMark`, `headerEnd`, `afterMain`, `footerLinks`, `end`)만 채웁니다. 예시: 데모의 `src/ui/SiteLayout.tsx`([overrides.md](overrides.md)). 사이트 이름 앞의 로고는 아래 "머리글의 로고"입니다.
 - 메뉴의 이름·순서, 머리글·푸터의 순서, 연락처의 위치는 유지보수 중에 변경하지 않습니다.
 - 넓고 높은 창(너비 64rem, 높이 40rem 이상)에서는 머리글이 스크롤해도 위에 남습니다. 좁거나 낮은 창(확대한 화면 포함), 머리글이 창 높이의 1/4보다 높을 때, 인쇄에서는 고정하지 않습니다. 고정하는 동안에는 키보드 초점과 `#주소` 이동이 머리글에 가리지 않게 여백을 둡니다(WCAG 2.4.11). 비활성화하려면 `src/ui/SiteLayout.tsx`에서 `<DefaultLayout stickyHeader={false} … />`로 지정합니다. 배치를 통째로 꺼낸 사이트는 `<StickyHeader>`(`@isaacwell/kasl/site-ui`)를 사용하면 같은 동작입니다. 사이트가 화면 위에 고정하는 것을 추가하면 이 여백에 그 높이가 들어가지 않으므로 직접 맞춥니다.
 - 좁은 화면(너비 48rem 미만)에서는 주 메뉴와 머리글 오른쪽의 것(`headerEnd`의 부품, 회원 링크, 언어, 화면 모드)을 "메뉴" 버튼 하나로 접어, 머리글이 사이트 이름과 버튼의 한 줄이 됩니다. 넓은 화면은 접지 않습니다. 스크립트를 사용하지 않는 브라우저에서도 접지 않고, 스크립트 파일을 받지 못한 화면에서도 버튼을 누르면 메뉴가 펼쳐집니다. 메뉴 항목이 두세 개뿐이어서 접을 필요가 없으면 `<DefaultLayout collapseMenu={false} … />`로 접지 않습니다.
@@ -388,6 +388,36 @@ KASL의 기본 배치(`DefaultLayout`, `@isaacwell/kasl/site-ui`)가 건너뛰�
 - 펼침 버튼(`Disclosure`, `Accordion`, `NavMenu`)은 스크립트가 준비되기 전에 눌러도 준비된 뒤 한 번 눌린 것으로 처리합니다. 실제 서버 E2E에서는 `page.goto`로 연 뒤 처음 누르기 전에 `waitUntilReady(page)`(`@isaacwell/kasl/testing/e2e-real`)로 기다립니다: 사이트가 직접 만든 버튼은 준비되기 전의 누름을 잃습니다.
 - 모든 페이지의 레이아웃이 사용하는 서버 데이터는 주소마다 싣지 않고 백엔드의 `LayoutDataProvider` 빈으로 내놓습니다. 화면은 그 초기 데이터가 없으면 그 기능이 없는 것으로 보고 API를 호출하지 않게 만듭니다.
 - 화면에 표시되는 사이트 이름은 서버가 첫 HTML에 포함한 값(관리자가 설정에서 정한 값)이 우선입니다. 방문자가 화면에서 언어를 변경해도 그 언어로 정한 값을 사용하고, 그 언어의 값이 없으면 기본 언어의 값을 사용합니다. `defineSite({ name })`은 서버가 채우지 않은 HTML(개발 서버)과, 관리자가 이름을 아직 정하지 않은 사이트의 머리글·바닥글에서 사용됩니다.
+
+### 머리글의 로고
+
+머리글의 사이트 이름 앞에는 기본으로 대표 색 띠가 있습니다. 배치의 `brandMark` 자리에 부품을 지정하면 색 띠 대신 그 부품이 표시됩니다.
+
+```tsx
+// src/ui/SiteLayout.tsx (./kasl site customize layout --wrap으로 만듭니다)
+function BrandMark() {
+  // frontend/public/logo.svg
+  return <img src="/logo.svg" alt="" width={32} height={32} className="kasl-logo-plate rounded-control p-0.5" />;
+}
+
+export function SiteLayout() {
+  return <DefaultLayout parts={{ brandMark: BrandMark }} />;
+}
+```
+
+- **사이트 이름은 항상 글자로 표시됩니다.** 로고는 장식입니다: KASL이 자리 전체를 `aria-hidden`으로 감싸 화면 낭독기는 사이트 이름만 읽습니다. 이미지에는 `alt=""`를 지정합니다. 이 자리는 첫 화면으로 가는 링크 안에 있으므로 링크나 버튼을 넣지 않습니다. 이름까지 그린 가로형 로고를 넣으면 이름이 두 번 표시되므로 심벌만 사용합니다.
+- 이미지 파일은 `frontend/public/`에 두고 `/logo.svg`처럼 주소로 지정합니다. `src/`에 두고 `import`하면 4KB보다 작은 파일은 빌드가 `data:` 주소로 변경하고, 이 주소는 보안 정책(CSP)이 차단해 운영에서 로고가 표시되지 않습니다.
+- `width`와 `height`를 지정해 이미지를 받기 전에도 자리를 확보합니다. 머리글 한 줄에 맞게 높이는 44px 이하로 합니다.
+
+어두운 테마(`kasl.theme.dark`를 활성화한 사이트)에서는 짙은 색의 로고가 바탕에 묻힙니다. 다음 가운데 하나로 처리합니다.
+
+| 로고 | 방법 |
+| --- | --- |
+| 한 가지 색의 심벌 | `<svg>`를 부품에 직접 작성하고 색을 `fill="currentColor"`로 지정합니다. `className="text-primary"`를 지정하면 두 테마의 대표 색을 따르고, Windows 대비 테마에서도 표시됩니다. 예시: 데모의 `src/ui/SiteLayout.tsx` |
+| 색을 변경할 수 없는 이미지 | 위 예처럼 `kasl-logo-plate`를 지정합니다. 어두운 테마에서만 로고 뒤에 흰 배경판이 표시됩니다. 여백은 안쪽 여백(`p-0.5`)으로 정합니다 |
+| 어두운 배경용 파일이 따로 있음 | 두 이미지를 함께 두고 한쪽만 표시합니다: 밝은 테마용은 `className="kasl-logo-plate dark:hidden"`, 어두운 테마용은 `className="hidden dark:block"`. `<picture>`의 `prefers-color-scheme`은 방문자가 화면 모드 메뉴에서 선택한 테마를 따르지 않으므로 사용하지 않습니다 |
+
+다크 모드를 비활성화한 사이트는 처리할 것이 없습니다. `dark:`도 사용하지 않습니다(이 사이트에서는 기기 설정만 보고 적용되어, 밝은 화면에 어두운 테마용 로고가 표시됩니다).
 
 ## 자주 틀리는 점
 

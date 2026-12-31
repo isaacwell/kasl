@@ -3,6 +3,7 @@ import type { SiteConfig } from '../src/config/site-config.ts';
 import { PageHeading } from '../src/routing/RouterShell.tsx';
 import { renderPath, routeManifest } from '../src/prerender/index.tsx';
 import {
+  type SiteLayoutParts,
   type SiteModule,
   type SiteOptions,
   defineFeature,
@@ -303,6 +304,35 @@ describe('createSitePublicApp', () => {
     expect(html).toContain('data-wrapped');
     expect(html).not.toContain('declared');
     expect(routeManifest(app).map((route) => route.pattern)).toContain('/en/about');
+  });
+
+  it('사이트 이름 앞의 자리(brandMark): 로고가 색 띠를 대신하고 장식으로 감싸지며, 이름은 글자로 남는다', async () => {
+    const header = async (parts?: SiteLayoutParts) => {
+      const app = createSitePublicApp(
+        defineSite({
+          name: '데모문화재단',
+          routes: [about],
+          modules: [
+            { ...fakeModule, layout: { brandMark: () => <span data-module-mark="">M</span> } },
+          ],
+        }),
+        parts === undefined
+          ? { config }
+          : { config, layout: () => <DefaultLayout parts={parts} /> },
+      );
+      const html = await renderPath(app, '/about');
+      return html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+    };
+    const band = /<span aria-hidden="true" class="bg-primary [^"]*"><\/span>데모문화재단<\/a>/;
+
+    expect(await header()).toMatch(band);
+    const marked = await header({ brandMark: () => <img src="/logo.svg" alt="" /> });
+    expect(marked).toMatch(
+      /<span aria-hidden="true" class="[^"]*"><img src="\/logo\.svg" alt=""\/><\/span>데모문화재단<\/a>/,
+    );
+    expect(marked).not.toMatch(band);
+    // 로고는 사이트의 것 하나다: 모듈의 묶음에 있는 것은 그리지 않는다
+    expect(await header()).not.toContain('data-module-mark');
   });
 
   it('묶음이 있는 메뉴: 주 메뉴는 펼침 버튼과 하위 목록, 언어로 다 빠진 묶음은 숨는다', async () => {

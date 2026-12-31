@@ -44,6 +44,7 @@
 | 다른 언어판과 번역 만들기 | 프론트 기능 선언의 `translations` | `examplepost` | [AI 도움 표시와 번역 만들기](post.md#ai-도움-표시와-번역-만들기-선택) |
 | 팝업존 이미지의 "글로 보기" 모양 변경, 카드 안에서 펼치기 | `PopupZoneSlot`의 `imageText`, `classNames.imageText` | 없음 | [팝업존 자리](public-screen.md#팝업존-자리) |
 | 공지가 있을 때만 미리 만든 첫 화면에 자리 확보 | `PublicPage.withFlag`, `PopupZone.addTo` | `home` | [고정 페이지](public-screen.md#고정-페이지) |
+| 머리글에 로고 표시 | `DefaultLayout`의 `parts.brandMark` | `src/ui/SiteLayout.tsx` | [머리글의 로고](public-screen.md#머리글의-로고) |
 | 좁은 화면의 메뉴를 접지 않기, 꺼낸 배치에서 접기 | `DefaultLayout`의 `collapseMenu`, `CollapsibleMenu` | | [레이아웃](public-screen.md#레이아웃) |
 | 목록의 페이지 이동(누르면 목록의 처음으로) | `PageNav`의 `listId`, 직접 만들면 `pageNavState` | `examplepost` | [목록: 쪽과 검색](public-screen.md#목록-쪽과-검색) |
 | 목록에서 검색 | `SearchPattern`, `PageRequestParams` | `examplepost` | [목록: 쪽과 검색](public-screen.md#목록-쪽과-검색) |

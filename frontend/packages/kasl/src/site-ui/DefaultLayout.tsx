@@ -54,6 +54,7 @@ function Slot({ parts }: { parts: readonly (ComponentType | undefined)[] }) {
  * - 테마 전환 메뉴(밝게·어둡게·기기 설정 + "선명하게")는 공개 다크 모드를 `system-with-toggle`로 켠 사이트만 보인다.
  *   그 밖의 사이트에는 "선명하게"(대비 높이기) 토글 버튼만 있다.
  * - 모양: 흰 머리글에 사이트 이름과 메뉴, 지금 위치는 링크 색·굵기·밑줄로. 본문은 넉넉한 위아래 여백, 푸터는 한 단 올린 바탕.
+ * - 사이트 이름 앞의 대표 색 띠는 `parts.brandMark`로 로고로 바꾼다. 이름은 늘 글자다.
  * - 머리글은 넓고 높은 창에서 스크롤해도 위에 남는다(`StickyHeader`, 끄려면 `stickyHeader={false}`).
  * - 좁은 화면에서는 주 메뉴와 `headerEnd`·언어·화면 모드를 "메뉴" 버튼으로 접어 머리글이 한 줄이다(`CollapsibleMenu`). 접지 않으려면
  *   `collapseMenu={false}`를 준다: 여러 줄로 내려온다.
@@ -76,6 +77,7 @@ export function DefaultLayout({
     ...moduleParts.map((part) => part[key]),
   ];
   const siteName = localize(name, locale);
+  const BrandMark = parts.brandMark;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -90,8 +92,14 @@ export function DefaultLayout({
               to={to('/')}
               className="rounded-control inline-flex min-h-11 items-center gap-2.5 text-xl font-extrabold tracking-tight"
             >
-              {/* 장식: 사이트 이름 앞의 대표 색 띠 */}
-              <span aria-hidden="true" className="bg-primary h-6 w-1.5 shrink-0 rounded-full" />
+              {/* 장식: 사이트가 채운 로고, 없으면 대표 색 띠. 이름은 바로 뒤의 글자가 알린다 */}
+              {BrandMark === undefined ? (
+                <span aria-hidden="true" className="bg-primary h-6 w-1.5 shrink-0 rounded-full" />
+              ) : (
+                <span aria-hidden="true" className="flex shrink-0 items-center">
+                  <BrandMark />
+                </span>
+              )}
               {siteName}
             </Link>
           </div>

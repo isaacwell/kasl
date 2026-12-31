@@ -108,6 +108,14 @@ final class ServerSetupChecks {
             cp -R /lab/conf ~kasl/.config/kasl/@SITE@
             chown -R kasl:kasl ~kasl/.config/kasl
             step check /opt/kasl/server/server-check @SITE@
+            # 무중단 배포로 전환을 마친 사이트. 가짜 systemctl은 두 색 모두 멈춘 것으로 답한다
+            state=~kasl/.config/kasl/@SITE@/state
+            install -d -o kasl -g kasl "$state" "$state/slot"
+            printf 'IMAGE_BLUE=a:1\nIMAGE_GREEN=a:2\n' >"$state/slot-images.env"
+            : >"$state/slot/active-green"
+            chown -R kasl:kasl "$state"
+            step check-blue-green /opt/kasl/server/server-check @SITE@
+            rm -r "$state/slot" "$state/slot-images.env"
             # 다른 파일이 먼저 정하면 KASL의 값이 걸리지 않는다
             sed -i '1i readonly TMOUT=99999' /etc/bash.bashrc
             step check-idle /opt/kasl/server/server-check @SITE@
@@ -143,6 +151,8 @@ final class ServerSetupChecks {
         setupChecks();
         serverCheck("check-without-conf", "배포 설정이 없습니다");
         serverCheck("check", "모든 역할이 권장 인프라입니다");
+        serverCheck("check-blue-green", "무중단 배포: green 앱이 방문자의 요청을 받습니다");
+        serverCheck("check-blue-green", SITE + "-app-blue.service: 중지됨");
         serverCheck("check-idle", "사용하지 않는 접속을 끊는 설정이 셸에 적용되지 않습니다");
         serverCheck("check-bad-record", "/etc/kasl/setup.conf 의 바깥 연결 값을 읽지 못했습니다");
     }

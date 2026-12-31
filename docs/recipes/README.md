@@ -58,6 +58,7 @@ KASL 사이트에 기능을 추가하는 방법입니다. 목표는 어떤 사�
 - 사이트에는 보안 설정, 엔티티 스캔, 스키마 실행 코드가 없습니다. 코어의 자동 구성이 합니다.
 - 외래 키(`REFERENCES`)를 걸면 그 열로 시작하는 색인도 만듭니다(`CREATE INDEX counsel_member_ix ON site.counsel (member_id);`). PostgreSQL은 외래 키에 색인을 자동으로 만들지 않고, 없으면 가리키는 행을 삭제할 때마다(회원 탈퇴 등) 그 테이블 전체를 읽습니다. 누락되면 시작 계약 테스트(`KaslStartupTest`)가 실패합니다. 행이 늘지 않는 테이블이라 필요하지 않으면 이유를 기재합니다: `COMMENT ON CONSTRAINT <외래 키> ON site.<테이블> IS 'kasl:no-index <이유>';`
 - 이미 있는 테이블에 색인을 추가할 때는 그 문장만 든 파일에 `CREATE INDEX CONCURRENTLY`로 작성합니다(squawk가 확인합니다). 이 파일은 트랜잭션 밖에서 실행되고 문장 실행 한도가 따로입니다(`kasl.migrate.concurrent-statement-timeout`, 기본 30분). 실행이 중간에 끝나면 사용할 수 없는(INVALID) 색인과 이력의 실패 행이 남아 다음 `migrate`가 거부됩니다. 그때는 `migrator` 계정으로 `DROP INDEX CONCURRENTLY IF EXISTS <색인>`과 `DELETE FROM site.flyway_schema_history WHERE NOT success`를 실행한 뒤 다시 실행합니다. 색인을 `IF NOT EXISTS`로 만들지 않습니다: 남은 INVALID 색인을 지나칩니다.
+- 스키마 변경 파일의 첫 줄에 배포 방법을 표시합니다. 적용한 뒤에도 이전 버전의 앱이 함께 동작하는 변경은 `-- kasl:compatible-with-previous-app: <이유>`, 테이블을 오래 잠그거나 이전 버전의 앱과 함께 동작할 수 없는 변경은 `-- kasl:maintenance-required`입니다. 무중단 배포를 선택한 사이트에서 표시가 없는 파일은 점검 모드로 배포됩니다. squawk의 무시 주석(`squawk-ignore`)은 사용할 수 없습니다. 기준은 사이트의 `backend/src/main/resources/db/site/README.md` "무중단 배포와 표시"에 있습니다.
 
 ## 프론트엔드: 기능 하나 = 폴더 하나
 

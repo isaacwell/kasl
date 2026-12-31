@@ -70,7 +70,9 @@ notify disk "$level" "disk-$level" disk-ok
 # 외부 PostgreSQL(DB_MODE=external)이면 이 서버에 DB 유닛이 없다. DB의 감시는 DBA가 한다
 declare -A db=()
 kasl_read_db_settings db "$site"
-watched=(app)
+# 무중단 배포이면 방문자의 요청을 받는 색을 본다. 이름(app-green)마다 표본과 알림을 따로 둔다: 두 색의 재시작 횟수를 이어서 비교하지 않는다
+active_app="$(kasl_app_active_unit "$site")"
+watched=("${active_app#"$site-"}")
 [[ "${db[DB_MODE]}" == container ]] && watched+=(db)
 for name in "${watched[@]}"; do
     unit="$site-$name.service"
@@ -96,6 +98,11 @@ for name in "${watched[@]}"; do
         notify "restart-$name" ok "restart-loop-$site-$name" "restart-ok-$site-$name"
     fi
 done
+# 요청을 받지 않게 된 색에 남은 문제는 전환으로 해결되었다
+while IFS= read -r unit; do
+    name="${unit#"$site-"}"
+    [[ "$unit" == "$active_app" ]] || notify "restart-$name" ok "restart-loop-$site-$name" "restart-ok-$site-$name"
+done < <(kasl_app_units "$site")
 
 # --- 미뤄진 재부팅 --------------------------------------------------------
 # 보안 업데이트 뒤의 재부팅은 서버 작업이 "실행 중"이면 미룬다(kasl-reboot-if-needed). 그 표시는 서비스 사용자가 쓰는

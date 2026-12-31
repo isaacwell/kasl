@@ -77,8 +77,21 @@ Ubuntu LTS x86_64, 4GB 서버에서 순서대로 확인합니다(서버 도구�
 30. 복원 확인의 임시 DB(개발 환경에서는 Ubuntu 26.04 검사 컨테이너 안의 Podman으로만 봤습니다): `restore verify`가 임시 DB를 서버의 DB 유닛과 같은 설정(`--userns keep-id:uid=999,gid=999 --user 999:999`, capability 없음, `no-new-privileges`)으로 실행할 때 빈 `pgdata`에 initdb가 되는지, `pg_isready`와 `pg_restore`가 끝까지 도는지, 끝의 `podman unshare rm -rf`가 복원 폴더를 남기지 않는지를 공식 이미지와 pgaudit DB 이미지 둘 다로 확인합니다. pgaudit DB 이미지에는 gosu가 없으므로 root로 실행하면 "gosu: not found"로 중단됩니다(의도한 동작입니다)
 31. 운영자 계정(개발 환경에서는 systemd로 실행한 Ubuntu 26.04 컨테이너와 일반 SSH 키로만 봤습니다, `./kasl-repo check deploy` ⑫): 시작 스크립트의 값 다섯으로 서버를 만든 뒤 기본 계정(Lightsail 브라우저 SSH, SSM)으로 들어와 첫 운영자의 비밀번호를 정하고, 실제 하드웨어 보안 키와 다른 PC의 WireGuard로 자기 계정에 들어가지는지. `ops install server-tools`가 SSH를 좁힌 뒤에도 연결이 이어지고 다시 들어가지는지, EC2 Instance Connect가 깔린 이미지에서 경고가 나오는지. `server-operators add`가 낸 WireGuard 설정과 명령을 그대로 붙여 넣어 새 운영자가 들어가는지, `ops add server --from-server <계정>@<주소>`까지 되는지. `server-operators remove`가 다른 PC에서 열어 둔 연결과 root 셸을 끊는지. **Lightsail 브라우저 SSH와 SSM으로 `rescue`에 들어가 `sudo server-operators`가 되는지**(이것이 되기 전에는 운영 서버로 사용하지 않습니다)
 32. 운영자의 DB 접속(개발 환경에서는 `./kasl-repo check deploy` ⑭가 개발 PC의 루트 없는 Podman으로 실행한 DB와 가짜 운영자 계정으로만 봤습니다): Quadlet이 실행한 DB가 `rendered/db`의 접속 허용표로 시작하는지, 운영자가 자기 계정에서 `kasl-db <사이트> --reason …`을 실행하면 sudo 비밀번호만 묻고 `ops_<계정>`으로 접속되는지(`kasl`의 subuid 범위가 컨테이너의 `nobody` 65534를 담아야 합니다: `grep kasl /etc/subuid`), SSH가 끊기면 DB의 세션도 없어지는지, 다음 날 접속기록의 `access-<날짜>.jsonl`에 `kasl-db` 줄이, `pgaudit-<날짜>.jsonl`에 여러 줄로 작성한 문장과 8KB를 넘는 문장이 끝까지 들어가는지, `server-operators remove`가 열린 DB 세션을 끊고 역할을 없애는지
-33. 무중단 배포(`DEPLOY_STRATEGY=blue-green`. 컨테이너 환경에서 검증했고 실제 서버에서는 확인하지 않았습니다. `./kasl-repo check deploy` ⑥-9는 전환을 Caddy로, ⑮는 배포의 흐름을 가짜 systemctl·podman으로 확인합니다): 색 유닛 둘(`<사이트>-app-blue`·`<사이트>-app-green`)의 시작과 중지, 상태 확인이 통과한 뒤에만 시작한 것으로 처리되는지(`Notify=healthy`), 재부팅하면 `<사이트>-app-active`가 DB 다음에 요청을 받는 색 하나만 시작하는지, 새로 시작한 색의 컨테이너 이름을 Caddy가 바로 찾는지(Ubuntu의 Podman), 실제 터널(cloudflared) 뒤에서 전환하는 동안 실패한 요청이 없는지, 8GB 서버에서 앱 둘과 ClamAV·DB의 실제 메모리 사용량과 새 앱이 시작하는 동안의 응답 지연, 이전 앱을 중지할 때 진행 중인 요청이 끝나기를 기다리는 시간이 충분한지, `EDGE=external`·`EDGE=direct`에서도 전환되는지, 처음 `blue-green`으로 변경하는 배포와 `single`로 돌아가는 배포(모두 `--maintenance`)
-34. 사이트의 산출물 폴더와 추가 호스트(`SITE_CACHE_VOLUMES`, `EXTRA_HOSTS`. `./kasl-repo check deploy` ⑥-10은 추가 호스트를 개발 PC의 Podman으로만 확인합니다): 앱이 `/data/site-cache/<이름>`에 파일을 저장할 수 있고 그 파일을 실행할 수 없는지, 사이트가 설치한 `<사이트>-ext-<이름>` 컨테이너가 `<사이트>-ext` 네트워크에서 시작되고 재부팅 뒤에도 시작되는지, 추가 컨테이너에서 Caddy(10.90.7.10:8080)로 보낸 요청이 403인지, 추가 컨테이너에서 DB·앱의 포트와 인터넷에 연결할 수 없는지, 터널에 공개 호스트 이름을 추가하면 그 도메인이 추가 컨테이너로 연결되는지, `maint on` 중에도 추가 호스트가 응답하는지
+33. 사이트의 산출물 폴더와 추가 호스트(`SITE_CACHE_VOLUMES`, `EXTRA_HOSTS`. `./kasl-repo check deploy` ⑥-10은 추가 호스트를 개발 PC의 Podman으로만 확인합니다): 앱이 `/data/site-cache/<이름>`에 파일을 저장할 수 있고 그 파일을 실행할 수 없는지, 사이트가 설치한 `<사이트>-ext-<이름>` 컨테이너가 `<사이트>-ext` 네트워크에서 시작되고 재부팅 뒤에도 시작되는지, 추가 컨테이너에서 Caddy(10.90.7.10:8080)로 보낸 요청이 403인지, 추가 컨테이너에서 DB·앱의 포트와 인터넷에 연결할 수 없는지, 터널에 공개 호스트 이름을 추가하면 그 도메인이 추가 컨테이너로 연결되는지, `maint on` 중에도 추가 호스트가 응답하는지
+
+### 무중단 배포
+
+무중단 배포(`DEPLOY_STRATEGY=blue-green`)는 컨테이너 환경에서 검증했고 실제 서버에서는 확인하지 않았습니다. 운영 서버에 적용하기 전에 검증용 서버에서 아래 항목을 확인하세요. 개발 환경의 `./kasl-repo check deploy`는 전환을 Caddy로(⑥-9), 배포의 흐름을 가짜 systemctl·podman으로(⑮) 확인합니다. 항목 1~7은 규모 `large`(8GB) 서버에서 확인합니다.
+
+1. 색 유닛 둘(`<사이트>-app-blue`, `<사이트>-app-green`)의 실제 시작·중지와 `Notify=healthy`. 재부팅 뒤 `<사이트>-app-active.service`가 DB 다음에 요청을 받는 앱 하나만 시작하는지(linger 포함). 검사 컨테이너에서는 유닛의 생성과 인식까지만 확인했습니다
+2. Ubuntu의 Podman에서 Caddy가 방금 시작한 앱 컨테이너의 이름을 바로 찾는지(개발 환경의 Podman 6.1.3에서만 확인했습니다)
+3. 실제 터널(cloudflared) 뒤에서 요청을 계속 보내는 동안 전환해 실패한 요청이 없는지(개발 환경에서는 Caddy가 터널을 대신했습니다)
+4. 앱 둘, ClamAV, DB를 함께 실행할 때의 실제 메모리 사용량과, 새 앱이 시작하는 동안의 응답 지연
+5. 서로 다른 버전의 앱 둘을 함께 실행하는 배포와, 되돌리기로 이전 버전의 이미지가 새 스키마에서 시작되는지(로그와 운영 알림 이메일에 선언 없는 테이블이 표시되는지)
+6. 큰 파일을 업로드하는 동안 전환해 그 요청이 이전 앱에서 끝나는지, 종료 대기 시간(전환 뒤 30초, 종료 신호 뒤 30초)이 적절한지
+7. `EDGE=external`·`EDGE=direct`에서의 전환
+8. 배포 방식의 변경: `single` → `blue-green` → `single`을 `--maintenance`로 배포하고, 단계마다 재부팅과 `server-check`를 확인합니다
+9. 두 앱이 있는 상태의 다른 명령: `kasl-cmd`가 요청을 받는 앱의 이미지로 실행되는지, `restore recover`가 두 앱을 모두 중지하는지, `kasl-host-watch`의 재시작 반복 알림
 
 ## 여기에 없는 것
 

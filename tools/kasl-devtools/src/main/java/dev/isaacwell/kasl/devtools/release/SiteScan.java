@@ -2,7 +2,6 @@ package dev.isaacwell.kasl.devtools.release;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,8 +16,10 @@ import dev.isaacwell.kasl.devtools.core.Command;
 import dev.isaacwell.kasl.devtools.core.CommandAction;
 import dev.isaacwell.kasl.devtools.core.Context;
 import dev.isaacwell.kasl.devtools.core.DevToolException;
+import dev.isaacwell.kasl.devtools.core.EnvFile;
 import dev.isaacwell.kasl.devtools.core.Section;
 import dev.isaacwell.kasl.devtools.core.Workspace;
+import dev.isaacwell.kasl.devtools.core.codecheck.MigrationMarks;
 
 /**
  * 사이트의 {@code check code}·{@code check leaks} 명령. CI의 비밀 값 없는 작업에서 실행한다. 검사는 {@link SiteCodeCheck}(semgrep, shellcheck,
@@ -48,9 +49,6 @@ public final class SiteScan implements CommandAction {
             사용법: ./kasl check leaks [--strict]
               git 기록 전체에서 비밀 값 유출을 찾습니다(gitleaks, 고정 버전). 도구를 준비하지 못하면 건너뛴 검사로 기록하고, --strict와 CI(CI=true)에서는
               실패합니다""";
-
-    /** 점검 모드로 적용하겠다고 선언한 스키마 변경 파일의 첫 줄. squawk가 보지 않는다. */
-    static final String MAINTENANCE_MARK = "-- kasl:maintenance-required";
 
     private static final Pattern SHEBANG = Pattern.compile("^#!.*\\b(ba)?sh\\b");
 
@@ -146,21 +144,36 @@ public final class SiteScan implements CommandAction {
     static List<String> migrations(Path root, List<String> files) {
         List<String> found = new ArrayList<>();
         for (String file : files) {
-            if (!MAINTENANCE_MARK.equals(firstLine(root.resolve(file)))) {
+            if (!MigrationMarks.maintenance(MigrationMarks.read(root.resolve(file)))) {
                 found.add(file);
             }
         }
         return found;
     }
 
-    private static String firstLine(Path file) {
-        try {
-            String text = Files.readString(file, StandardCharsets.UTF_8);
-            int end = text.indexOf('\n');
-            String line = end < 0 ? text : text.substring(0, end);
-            return line.endsWith("\r") ? line.substring(0, line.length() - 1) : line;
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+    /** squawk의 무시 주석이 있는 스키마 변경 파일. */
+    static List<String> ignoringSquawk(Path root, List<String> files) {
+        return files.stream()
+                .filter(file -> MigrationMarks.ignoresSquawk(MigrationMarks.read(root.resolve(file))))
+                .toList();
+    }
+
+    /** 점검 표시도, 이전 앱과 함께 동작한다는 표시도 없는 스키마 변경 파일. 무중단 배포가 거부하고 점검 모드로만 배포할 수 있다. */
+    static List<String> undeclared(Path root, List<String> files) {
+        return files.stream()
+                .filter(file -> {
+                    String sql = MigrationMarks.read(root.resolve(file));
+                    return !MigrationMarks.maintenance(sql) && !MigrationMarks.compatible(sql);
+                })
+                .toList();
+    }
+
+    /** {@code deploy/site.conf}가 무중단 배포({@code DEPLOY_STRATEGY=blue-green})를 선택했는가. 권장 인프라를 사용하지 않아 파일이 없으면 아니다. */
+    static boolean blueGreen(Path root) {
+        return EnvFile.readIfExists(root.resolve("deploy/site.conf"))
+                .getOrDefault("DEPLOY_STRATEGY", "")
+                .replace("\"", "")
+                .strip()
+                .equals("blue-green");
     }
 }

@@ -61,6 +61,7 @@ JEUS, WebLogic, WebSphere 같은 WAS에 war로 올리는 배포는 지원하지 
 
 - 2와 3을 함께 실행하지 않습니다. 배포는 점검 모드를 켜고 → 기존 앱을 중지하고 → 2 → 3 → 확인 → 점검 모드를 끕니다. 2가 실패하면 3으로 가지 않고 직전 이미지로 앱을 되돌립니다.
 - 스키마 변경 파일에 `-- kasl:maintenance-required` 표시가 있으면 `KASL_MIGRATE_ALLOWMAINTENANCE=true`를 지정해야 실행됩니다(점검 모드 안에서만). 잠금 대기 5초, 문장 실행 60초, `CONCURRENTLY` 문장 30분이 기본 한도입니다.
+- 이전 앱을 실행한 채 스키마를 변경하려면 `KASL_MIGRATE_REQUIRECOMPATIBILITYMARK=true`를 지정합니다(기본 `false`). 아직 적용하지 않은 파일 가운데 첫 줄에 `-- kasl:compatible-with-previous-app: <이유>` 표시가 없는 파일이 있으면 아무것도 적용하지 않고 그 파일 이름을 알리며 실패합니다. 이때는 점검 모드에서 이전 앱을 중지하고 이 설정 없이 다시 실행합니다.
 - **서버 명령**(`--kasl.ops=<명령> --reason=…`, 예: 관리자 재설정 링크, 점검 중 확인 링크, IP 허용, 복원 뒤 다시 적용)은 같은 이미지를 앱과 같은 네트워크·비밀 값으로 **일회용 프로세스**로 실행합니다. 웹 서버와 예약 작업을 실행하지 않습니다. 출력은 터미널에만 보내고 로그로 보내지 않습니다(링크가 로그에 남지 않게). 종료 코드는 성공 0, 실패 1, 사용법 오류 2입니다. 실행한 사람·명령·사유를 서버 접속기록에 남기는 것은 실행하는 쪽의 몫입니다([roles/server-access.md](roles/server-access.md)). `regenerate-images`(이미지 사본 다시 만들기)만 이미지 처리기가 **앱이 아니라 이 일회용 프로세스로** 원본을 가지러 오므로 조건이 더 있습니다([roles/imaging.md](roles/imaging.md#사본-다시-만들기regenerate-images)).
 
 ## 앱 설정 키

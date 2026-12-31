@@ -36,6 +36,7 @@ import dev.isaacwell.kasl.replay.ReplayTarget;
 import dev.isaacwell.kasl.security.PermissionAction;
 import dev.isaacwell.kasl.forms.FormSubmissions;
 import dev.isaacwell.kasl.forms.PublicForm;
+import dev.isaacwell.kasl.forms.PublicFormContacts;
 import dev.isaacwell.kasl.forms.PublicFormHandler;
 import dev.isaacwell.kasl.forms.PublicFormSubmission;
 import dev.isaacwell.kasl.forms.FormField;
@@ -127,6 +128,8 @@ public class FormSubmissionService implements FormSubmissions {
 
     private final EnforcedPrivacyPolicy policies;
 
+    private final PublicFormContacts contacts;
+
     private final AutoPurge autoPurge;
 
     private final PurgeGuard purgeGuard;
@@ -195,6 +198,8 @@ public class FormSubmissionService implements FormSubmissions {
      *            문구 사전
      * @param policies
      *            지금 시행 중인 처리방침(버전 번호와 국외 이전)
+     * @param contacts
+     *            관리자가 저장한 연락처
      * @param autoPurge
      *            야간 파기를 자동 삭제 보류에 묻고 돌리는 곳
      * @param purgeGuard
@@ -205,8 +210,10 @@ public class FormSubmissionService implements FormSubmissions {
     public FormSubmissionService(PublicForms forms, PublicFormHandlers handlers, FormSubmissionRepository repository,
             AuditLog auditLog,
             ReplayLog replayLog, FormMails mails, FormReplies replies, MessageSource messages,
-            EnforcedPrivacyPolicy policies, AutoPurge autoPurge, PurgeGuard purgeGuard,
+            EnforcedPrivacyPolicy policies, PublicFormContacts contacts, AutoPurge autoPurge,
+            PurgeGuard purgeGuard,
             Clock clock) {
+        this.contacts = contacts;
         this.autoPurge = autoPurge;
         this.purgeGuard = purgeGuard;
         this.forms = forms;
@@ -241,11 +248,29 @@ public class FormSubmissionService implements FormSubmissions {
         boolean personal = form.collectsPersonalData();
         // 개인정보를 받는 폼은 처리방침을 시행하기 전에 받지 않는다(처리 항목과 근거를 공개하기 전이다, 개인정보 보호법 제30조). 화면은 양식 대신 "준비 중"을 그린다
         EnforcedPrivacyPolicy.Current policy = personal ? policies.current() : null;
+        String alternative = null;
+        if (form.consentRequired() && alternativeKey != null) {
+            // 처리방침을 시행하기 전에는 보호책임자의 연락처를 아직 공개하지 않은 것이다: 저장한 값을 싣지 않는다
+            alternative = policy == null ? text(alternativeKey, locale) : alternativeText(alternativeKey, locale);
+        }
         return new PublicFormView(form.key(), text(form.labelKey(), locale), fields, purposeText(form, locale),
                 retentionText(form.retention(), locale), personalItems(form, locale), form.consentRequired(),
                 policy == null ? null : transfer(form, transfersOf(form, policy), locale),
-                form.consentRequired() && alternativeKey != null ? text(alternativeKey, locale) : null, POLICY_URL,
+                alternative, POLICY_URL,
                 policy == null ? null : policy.version(), form.replyable(), personal && policy == null);
+    }
+
+    /** 다른 연락 방법의 문구. 관리자가 저장한 연락처로 안내하는 폼이면 그 연락처로 만든다. */
+    private String alternativeText(String key, Locale locale) {
+        PublicFormContacts.Contact contact = key.equals(PublicForm.SETTINGS_CONTACT) ? contacts.current() : null;
+        if (contact == null) {
+            return text(key, locale);
+        }
+        String phone = contact.phone();
+        String email = contact.email();
+        String saved = phone == null ? "email" : email == null ? "phone" : "both";
+        return messages.getMessage("kasl.forms.alternative." + contact.owner()
+                .code() + "." + saved, new Object[]{phone == null ? "" : phone, email == null ? "" : email}, locale);
     }
 
     /** 시행 중인 처리방침의 국외 이전 가운데 이 폼으로 받은 정보에 닿는 것. */
@@ -289,7 +314,7 @@ public class FormSubmissionService implements FormSubmissions {
             String alternative = form.alternativeContactKey();
             return messages.getMessage("kasl.forms.overseas.refusal.consent", new Object[]{alternative == null
                     ? ""
-                    : text(alternative, locale)}, locale);
+                    : alternativeText(alternative, locale)}, locale);
         }
         List<String> written = transfers.stream()
                 .map(transfer -> transfer.refusal(locale))
@@ -352,7 +377,7 @@ public class FormSubmissionService implements FormSubmissions {
             if (consent == null || !consent.fourteenOrOlder()) {
                 String alternative = form.alternativeContactKey();
                 errors.add(FieldMessage.of("consent.fourteenOrOlder", "kasl.forms.error.fourteen-or-older-required",
-                        alternative == null ? "" : text(alternative, locale)));
+                        alternative == null ? "" : alternativeText(alternative, locale)));
             }
             if (consent == null || !consent.collection()) {
                 errors.add(FieldMessage.of("consent.collection", "kasl.forms.error.collection-consent-required"));
@@ -361,7 +386,7 @@ public class FormSubmissionService implements FormSubmissions {
                 // 동의하지 않으면 제출 대신 다른 연락 방법을 안내한다.
                 String alternative = form.alternativeContactKey();
                 errors.add(FieldMessage.of("consent.transfer", "kasl.forms.error.transfer-consent-required",
-                        alternative == null ? "" : text(alternative, locale)));
+                        alternative == null ? "" : alternativeText(alternative, locale)));
             }
             consentedAt = now;
             consentText = consentText(form, transfer, locale);

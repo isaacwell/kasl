@@ -13,7 +13,7 @@
 | TLS | Cloudflare가 방문자 구간을 받습니다. 서버 안(앞단 프록시까지)은 HTTP |
 | 도메인 | 본 사이트(`example.org`, `www`는 Cloudflare에서 301로 하나로)와 media 도메인(`media.example.org`). Cloudflare 무료 인증서는 한 단계 아래 하위 도메인까지입니다 |
 | 방문자 IP | Cloudflare가 `CF-Connecting-IP`를 기록합니다 |
-| 캐시 | media 도메인의 파일은 엣지에 1년(`s-maxage=31536000`), 삭제·비공개 때 앱이 URL 단위로 퍼지합니다. 페이지 HTML은 엣지에 캐시하지 않습니다(`no-cache` + ETag) |
+| 캐시 | media 도메인의 파일은 엣지에 1년(`s-maxage=31536000`), 삭제·비공개 때 앱이 URL 단위로 퍼지합니다. 방문자의 브라우저는 최대 1일(`max-age=86400`) 보관하고 원격으로 삭제할 수 없습니다. 앱 설정 `kasl.media.browser-max-age`로 줄일 수 있습니다. 페이지 HTML은 엣지에 캐시하지 않습니다(`no-cache` + ETag) |
 | 규칙(무료) | ① 스캐너가 찾는 주소(`.php`, `wp-`, `.env`, `.git`, `cgi-bin` 등) 차단 ② 관리자 영역(관리자 주소, `/api/admin`)에 국외 요청은 관리형 챌린지(차단이 아님) ③ 관리자 로그인 API 횟수 제한 ④ media 도메인에서 쿼리가 있거나 `Origin`·`X-Forwarded-Host`·`X-Host`·`X-Forwarded-Scheme`·`X-Original-URL`·`X-Rewrite-URL`·`Forwarded` 헤더가 실린 요청은 캐시하지 않음(Cache Rule의 Bypass cache. 서명된 임시 주소와, URL 단위 퍼지가 삭제하지 못하는 변형 사본이 엣지에 남지 않게 합니다. 앱도 서명 없는 공개 파일 요청에 쿼리가 있으면 쿼리를 뗀 주소로 보내고(302, `private, no-store`), `Origin`이 실린 요청은 `private, no-store`로 답합니다). Bot Fight Mode는 비활성화합니다 |
 | AI 크롤러 | 관리자가 AI 크롤러 허용을 변경하면 앱이 robots.txt를 변경하고 운영자에게 "앞단 설정도 맞춰 주세요" 메일을 보냅니다. 운영자가 Cloudflare의 AI 봇 차단을 직접 맞춥니다 |
 

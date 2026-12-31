@@ -534,15 +534,21 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      * @param signingKey
      *            서명된 임시 주소의 키(HMAC-SHA256). 비밀 값 보관소에서 온다({@code kasl.media.signing-key}, 환경 변수로는
      *            {@code KASL_MEDIA_SIGNING_KEY}). 운영 환경에서는 꼭 있어야 하고 32자 이상이어야 한다. 개발 환경은 고정된 기본값을 쓴다
+     * @param browserMaxAge
+     *            방문자의 브라우저가 공개 파일을 보관하는 시간. 기본 1일이고 줄이기만 할 수 있다(0~1일). 삭제하거나 비공개로 변경한 파일은 엣지 캐시에서 바로 지우지만 이미 본 사람의
+     *            브라우저에서는 지울 수 없어 이 시간까지 남는다. 줄이면 다시 방문한 사람이 같은 파일을 더 자주 받는다
      */
-    public record Media(@Nullable URI baseUrl, @Nullable String signingKey) {
+    public record Media(@Nullable URI baseUrl, @Nullable String signingKey,
+            @DefaultValue("1d") @NotNull @DurationMin(millis = 0) @DurationMax(days = 1) Duration browserMaxAge) {
 
         /**
          * 서명 키가 로그에 찍히지 않게 가린다.
          */
         @Override
         public String toString() {
-            return "Media[baseUrl=" + baseUrl + ", signingKey=" + (signingKey == null ? "없음" : "****") + "]";
+            return "Media[baseUrl=" + baseUrl + ", signingKey=" + (signingKey == null ? "없음" : "****")
+                    + ", browserMaxAge="
+                    + browserMaxAge + "]";
         }
     }
 

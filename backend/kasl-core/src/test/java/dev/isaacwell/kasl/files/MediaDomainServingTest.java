@@ -29,7 +29,8 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * media 도메인을 따로 둔 구성: 그 호스트로 온 요청에서만 파일을 내주고, 그 호스트에서는 본 사이트의 것이 나가지 않는다.
  */
-@KaslIntegrationTest(classes = TestApplication.class, properties = "kasl.media.base-url=https://media.example.org")
+@KaslIntegrationTest(classes = TestApplication.class, properties = {
+        "kasl.media.base-url=https://media.example.org", "kasl.media.browser-max-age=5m"})
 class MediaDomainServingTest {
 
     private static final Owner POST = Owner.of(TestFileFeatures.POST, 1);
@@ -90,6 +91,19 @@ class MediaDomainServingTest {
     @Nested
     @DisplayName("media 호스트 테스트")
     class MediaHostTest {
+
+        @Test
+        @DisplayName("설정으로 줄인 브라우저 보관 시간을 내보내고, 공유 캐시의 시간은 그대로다")
+        void get_shorterBrowserMaxAge_setsOnlyBrowserCache() throws Exception {
+            // Given
+            StoredFile file = testFiles.uploadPublic(POST, "attachment");
+
+            // When
+            MockHttpServletResponse response = fetch(MEDIA_HOST, "/" + file.storageKey());
+
+            // Then
+            assertThat(response.getHeader("Cache-Control")).isEqualTo("public, max-age=300, s-maxage=31536000");
+        }
 
         @Test
         @DisplayName("내보내는 주소는 media 도메인과 저장 경로로 만든다")

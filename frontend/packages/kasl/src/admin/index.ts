@@ -226,7 +226,7 @@ export {
   ReauthPrompt,
   useCloseGuard,
 } from './AdminDialog.tsx';
-export { useReasonHelp } from './reason-help.ts';
+export { type ReasonVisibility, useReasonHelp } from './reason-help.ts';
 export { type ShowFailure, type ShowFailureOptions, useShowFailure } from './Failure.tsx';
 export {
   type EmptyStateProps,

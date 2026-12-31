@@ -1100,6 +1100,39 @@ describe('대화상자', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('ReasonDialog: 사유가 상대방에게 표시되는지를 주면 공용 도움말이 그 사실을 알린다', () => {
+    const helpOf = (visibility?: 'recipient' | 'internal') => {
+      const { unmount } = render(
+        <ReasonDialog
+          open
+          title="신청 반려"
+          description="신청을 반려합니다."
+          confirmLabel="반려"
+          reasonExample="예: 정원이 찼습니다."
+          {...(visibility === undefined ? {} : { reasonVisibility: visibility })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      const ids = screen.getByRole('textbox', { name: /^사유/ }).getAttribute('aria-describedby');
+      const text = (ids ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ');
+      unmount();
+      return text;
+    };
+
+    expect(helpOf()).toContain('감사 로그에 남습니다.');
+    expect(helpOf()).not.toContain('상대방');
+    expect(helpOf('recipient')).toContain('상대방에게 그대로 표시되고');
+    expect(helpOf('recipient')).toContain('다른 사람의 개인정보');
+    expect(helpOf('internal')).toContain('상대방에게는 표시되지 않습니다');
+    for (const each of [undefined, 'recipient', 'internal'] as const) {
+      expect(helpOf(each)).toContain('예: 정원이 찼습니다.');
+    }
+  });
+
   it('ReasonDialog: 사유가 없으면 칸 옆에 오류를 보이고 초점을 칸으로 옮긴다', () => {
     const onConfirm = vi.fn();
     render(

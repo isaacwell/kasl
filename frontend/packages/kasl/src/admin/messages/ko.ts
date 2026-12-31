@@ -227,6 +227,10 @@ export const koAdmin = defineMessages({
   'kasl.reason.label': '사유',
   'kasl.reason.help':
     '왜 하는지와 근거를 입력합니다. 감사 로그에 남습니다. 주민등록번호 등 신분증의 번호와 필요하지 않은 개인정보는 입력하지 않습니다.',
+  'kasl.reason.help.recipient':
+    '왜 하는지와 근거를 입력합니다. 입력한 사유는 이 처리의 상대방에게 그대로 표시되고 처리 기록에도 남습니다. 상대방이 이해할 수 있게 작성하고, 다른 사람의 개인정보와 내부에서만 확인할 내용은 입력하지 않습니다. 주민등록번호 등 신분증의 번호도 입력하지 않습니다.',
+  'kasl.reason.help.internal':
+    '왜 하는지와 근거를 입력합니다. 입력한 사유는 감사 로그 등 내부 기록에만 남고 이 처리의 상대방에게는 표시되지 않습니다. 주민등록번호 등 신분증의 번호와 필요하지 않은 개인정보는 입력하지 않습니다.',
   'kasl.reason.example.accountUpdate': '예: 업무를 담당하는 기간이 늘어 사용 기한을 변경함',
   'kasl.reason.example.accountRole': '예: 부서를 옮겨 회원 관리 업무를 담당하지 않음',
   'kasl.reason.example.accountSuspend': '예: 퇴사해 더는 업무를 담당하지 않음',

@@ -217,6 +217,10 @@ export const enAdmin: Dictionary<typeof koAdmin> = {
   'kasl.reason.label': 'Reason',
   'kasl.reason.help':
     'Enter why you are doing this and what it is based on. It is kept in the audit log. Leave out ID numbers such as a resident registration number and personal data that is not needed.',
+  'kasl.reason.help.recipient':
+    'Enter why you are doing this and what it is based on. The reason is shown as written to the person this action concerns and is also kept in the records. Write it so that they can understand it, and leave out other people’s personal data and anything meant only for staff. Also leave out ID numbers such as a resident registration number.',
+  'kasl.reason.help.internal':
+    'Enter why you are doing this and what it is based on. The reason is kept only in internal records such as the audit log and is not shown to the person this action concerns. Leave out ID numbers such as a resident registration number and personal data that is not needed.',
   'kasl.reason.example.accountUpdate':
     'Example: the assignment was extended, so the period of use changes',
   'kasl.reason.example.accountRole':

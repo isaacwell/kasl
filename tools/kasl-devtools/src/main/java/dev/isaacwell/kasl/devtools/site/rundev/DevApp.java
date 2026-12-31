@@ -111,6 +111,7 @@ public final class DevApp {
     private final RunDevSettings dev;
     private final PrintStream out;
     private final Path stateDir;
+    private final Path ideEnv;
     private final Path appPidFile;
     private final Path appLog;
     private final Path appState;
@@ -132,6 +133,7 @@ public final class DevApp {
         this.linkFile = stateDir.resolve("setup-link");
         this.migrateLog = stateDir.resolve("start-migrate.log");
         this.buildLog = stateDir.resolve("start-build.log");
+        this.ideEnv = stateDir.resolve(RunDev.IDE_ENV);
     }
 
     // ---- 경계 판단(순수 함수) ----
@@ -262,7 +264,7 @@ public final class DevApp {
     // ---- 명령 ----
 
     /**
-     * {@code start}.
+     * {@code start}. {@code --no-app}이면 개발용 컨테이너만 실행하고, IDE의 앱에 필요한 값을 모두 담은 파일({@value RunDev#IDE_ENV})을 작성한다.
      *
      * @param options
      *            {@code --no-app}, {@code --skip-build}, {@code --setup-link}, {@code --app-port N},
@@ -283,6 +285,7 @@ public final class DevApp {
             if (newDb) {
                 deleteQuietly(linkFile);
             }
+            writeIdeEnv(parsed.appPort() == null ? RunDev.APP_PORT_BASE : parsed.appPort());
             out.println(noAppGuide());
             return Exit.OK;
         }
@@ -564,11 +567,7 @@ public final class DevApp {
             port = options.appPort() == null ? Ports.freeFrom(RunDev.APP_PORT_BASE) : claim(options.appPort());
         }
         String url = "http://localhost:" + port;
-        List<String> args = new ArrayList<>(List.of("--server.address=127.0.0.1", "--server.port=" + port,
-                "--kasl.site.base-url=" + url));
-        args.addAll(dev.extraAppArgs());
-        args.addAll(settings.configs()
-                .get(config));
+        List<String> args = appArgs(port, url, config);
         out.println("앱을 실행합니다…");
         out.flush();
         Proc proc = jarProc(jar, args).env(env)
@@ -638,7 +637,9 @@ public final class DevApp {
         GuideText guide = new GuideText().blank()
                 .line("개발용 컨테이너를 실행했습니다. 앱은 IDE에서 실행하세요.")
                 .blank()
-                .item("앱에 줄 환경 변수", relative(services.stateFile()).toString());
+                .item("환경 변수 파일", relative(ideEnv).toString())
+                .text("앱에 필요한 값이 모두 들어 있습니다. IDE의 실행 설정이 이 파일을 읽게 하세요(VS Code: launch.json의 envFile).")
+                .text("빈 DB이거나 스키마 변경 파일을 수정했으면 앱보다 먼저 --kasl.mode=migrate 인자로 한 번 실행하세요.");
         String mailUrl = ServicesCommand.mailUrl(context, services);
         if (mailUrl != null) {
             guide.item("이메일 보기", mailUrl);
@@ -686,6 +687,25 @@ public final class DevApp {
                     .toString());
         }
         return before.isEmpty() || !before.equals(state.getOrDefault("KASL_DEV_DB_SUPERUSER_PASSWORD", ""));
+    }
+
+    /** 앱의 인자: 주소와 포트, 사이트 주소, 이 저장소의 추가 인자, 구성의 인자. */
+    private List<String> appArgs(int port, String url, String config) {
+        List<String> args = new ArrayList<>(List.of("--server.address=127.0.0.1", "--server.port=" + port,
+                "--kasl.site.base-url=" + url));
+        args.addAll(dev.extraAppArgs());
+        args.addAll(settings.configs()
+                .get(config));
+        return args;
+    }
+
+    /**
+     * IDE의 앱에 줄 값을 한 파일에 작성한다. 컨테이너의 상태 파일에는 접속 정보만 있어 그것만으로는 앱이 시작하지 않는다. {@code dev --no-app}과 같은 파일이라 IDE의 실행 설정 하나로
+     * 두 명령을 모두 사용할 수 있다. 다만 화면을 내주는 Vite가 없으므로 사이트 주소는 앱 자신의 주소다.
+     */
+    void writeIdeEnv(int port) {
+        EnvFile.writePrivate(ideEnv, RunDev.ideEnvLines(settings.commands() + " start --no-app", appEnv(),
+                appArgs(port, "http://localhost:" + port, DEFAULT_CONFIG)));
     }
 
     private Map<String, String> appEnv() {
@@ -1002,8 +1022,8 @@ public final class DevApp {
                     default -> throw DevToolException.usage(settings.usage());
                 }
             }
-            if (noApp && (skipBuild || setupLink || appPort != null || config != null)) {
-                throw DevToolException.usage("--no-app에는 다른 옵션을 함께 줄 수 없습니다");
+            if (noApp && (skipBuild || setupLink || config != null)) {
+                throw DevToolException.usage("--no-app에는 --app-port만 함께 줄 수 있습니다");
             }
             return new Options(noApp, skipBuild, setupLink, appPort, config);
         }

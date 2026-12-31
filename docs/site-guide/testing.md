@@ -26,6 +26,7 @@ Windows PowerShell에서는 `./kasl` 대신 `.\kasl.cmd`를 사용합니다.
 
 - 백엔드는 JUnit 5와 AssertJ입니다. 통합 테스트는 `kasl-test`가 Testcontainers로 실행하는 실제 PostgreSQL 18을 사용합니다. 그래서 루트 없는 Podman 소켓이 있어야 합니다(리눅스는 빌드가 `DOCKER_HOST`를 잡습니다). DB 목과 H2는 사용하지 않고, 목은 외부 서비스 경계(메일 발송, 캐시 퍼지, 이미지 처리)에서만 사용합니다.
 - 테스트는 로그인을 우회하지 않습니다. 관리자 API는 권한을 부여한 계정으로 실제 로그인해 호출합니다(`AdminTestClient.loginWith("notice:VIEW")`). 시간은 기다리지 않고 `MutableClock`으로 옮깁니다.
+- 테스트가 실패해도 MockMvc의 요청과 응답 내용은 출력하지 않습니다. 세션 쿠키와 본문이 CI 기록에 남지 않게 하기 위해서입니다. 원인을 찾을 때만 그 테스트에 `@KaslIntegrationTest(properties = "spring.test.mockmvc.print=default")`를 지정하면 실패한 요청의 내용이 표준 출력에 나옵니다. 확인한 뒤에는 되돌립니다.
 - 개인정보를 흉내 낸 값을 사용하는 테스트는 `LogLeakMarkers.register(값)`으로 알립니다. 그 값이 테스트 출력에 포함되면 빌드가 실패합니다.
 - 프론트는 Vitest입니다. `frontend/test/kasl.test.ts`의 `kaslSuites()`가 KASL 기본 테스트(사이트를 한 번 빌드해 빌드 결과와 공개 앱, `server` 라우트와 백엔드 주소 패턴의 대조)를 실행합니다.
 - 테스트 문체(이름, `@Nested`, Given·When·Then)는 [레시피](../recipes/README.md) "테스트"를 따릅니다.
@@ -42,6 +43,7 @@ Windows PowerShell에서는 `./kasl` 대신 `.\kasl.cmd`를 사용합니다.
 
 ```
 ./kasl test e2e                              # 실행 → Chromium·Firefox로 확인 → 중지(실패해도 중지)
+./kasl test e2e --only-browser=chromium      # 엔진 하나만. 실행하지 않은 엔진은 끝에 표시한다
 ```
 
 - 사이트 CI에는 E2E가 없고, axe 접근성 검사도 여기에만 있습니다. 화면을 변경했을 때와 릴리스 태그를 붙이기 전에 직접 실행합니다.

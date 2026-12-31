@@ -337,9 +337,21 @@ public final class RunDev {
      * 인자({@link #appArgs})를 옮긴 {@code SPRING_APPLICATION_JSON}.
      */
     List<String> ideEnvLines(Map<String, String> env, int appPort, int webPort) {
+        return ideEnvLines(settings.commands() + " dev --no-app", env, appArgs(appPort, webPort));
+    }
+
+    /**
+     * IDE용 환경 변수 파일의 줄({@code start --no-app}도 같은 형식으로 작성한다).
+     *
+     * @param command
+     *            파일을 작성한 명령(첫 줄에 적는다)
+     * @param args
+     *            {@code SPRING_APPLICATION_JSON}으로 옮길 {@code --키=값} 인자
+     */
+    static List<String> ideEnvLines(String command, Map<String, String> env, List<String> args) {
         List<String> lines = new ArrayList<>();
-        lines.add("# " + settings.commands()
-                + " dev --no-app이 작성한 파일입니다. IDE의 실행 설정이 읽습니다(VS Code: launch.json의 envFile).");
+        lines.add("# " + command
+                + "이 작성한 파일입니다. IDE의 실행 설정이 읽습니다(VS Code: launch.json의 envFile).");
         lines.add("# 비밀번호가 들어 있습니다. 다른 곳에 이동하지 마세요. 실행할 때마다 다시 작성합니다.");
         for (Map.Entry<String, String> entry : env.entrySet()) {
             if (!entry.getKey()
@@ -347,7 +359,7 @@ public final class RunDev {
                 lines.add(entry.getKey() + "=" + entry.getValue());
             }
         }
-        lines.add("SPRING_APPLICATION_JSON=" + springJson(appArgs(appPort, webPort)));
+        lines.add("SPRING_APPLICATION_JSON=" + springJson(args));
         return lines;
     }
 

@@ -240,7 +240,7 @@ cat build/dev-services/setup-link
 
 다 사용한 링크 파일은 삭제합니다(`demo reset`은 `build/run-dev/`만 삭제하고 이 파일은 삭제하지 않습니다). 패스키는 아래 "가상 인증기"를 권합니다.
 
-**IDE에서 실행할 때**는 위 "IDE에서 백엔드를 실행할 때"의 `demo dev --no-app`이 값을 모아 줍니다. `demo start --no-app` 위에 IDE로 직접 실행하려면 주 클래스와 `--kasl.frontend.manifest` 인자는 그 절과 같고, 환경 변수는 `build/dev-services/demo.env`의 줄과 위 넷입니다(VS Code의 Java 확장은 `launch.json`의 `envFile`에 이 파일의 경로를 주고 넷은 `env`에, STS는 실행 구성의 Environment 탭에). 프로그램 인자는 위 명령줄의 `--server.port=8080 --server.address=127.0.0.1 --kasl.site.base-url=http://localhost:8080`에 `--kasl.frontend.manifest`를 추가한 것입니다. 스키마 변경과 설정 링크는 같은 실행 구성의 인자만 `--kasl.mode=migrate`나 `--kasl.ops=issue-reset-link …`로 변경해 실행하거나 위의 jar로 실행합니다.
+**IDE에서 실행할 때**는 위 "IDE에서 백엔드를 실행할 때"의 `demo dev --no-app`이 값을 모아 줍니다. `demo start --no-app` 위에 IDE로 직접 실행하려면 주 클래스와 `--kasl.frontend.manifest` 인자는 그 절과 같고, 환경 변수는 이 명령이 작성하는 `build/run-dev/ide.env`에 모두 있습니다(접속 정보, 위 넷, 포트와 주소. 포트는 `--app-port`, 기본 8080). VS Code의 Java 확장은 `launch.json`의 `envFile`에 이 파일의 경로를 지정하고, STS는 실행 구성의 Environment 탭에 옮겨 입력합니다. `demo dev --no-app`과 같은 파일이라 실행 구성 하나로 둘 다 사용할 수 있습니다. 스키마 변경과 설정 링크는 같은 실행 구성의 인자만 `--kasl.mode=migrate`나 `--kasl.ops=issue-reset-link …`로 변경해 실행하거나 위의 jar로 실행합니다.
 
 위 명령줄 차례는 리눅스에서 확인했습니다. VS Code·STS 화면에서 직접 실행해 본 것과 Windows(PowerShell)에서 환경 변수를 싣는 것은 확인하지 않았습니다.
 

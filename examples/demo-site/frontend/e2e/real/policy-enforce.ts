@@ -20,9 +20,22 @@ export async function discardLeftovers(page: Page, path: string, title: string):
     .filter({ has: page.getByRole('link', { name: new RegExp(`^${title} 버전 \\d+$`) }) });
   // 버전이 하나도 없으면 줄 대신 첫 초안을 만드는 버튼이 있다
   const empty = main(page).getByRole('button', { name: `${title}: 빈 화면으로 시작` });
+  // 본인 확인을 한 지 오래됐으면 다시 묻는다. 끝나면 그 버튼이 사라진다
   const confirm = async (name: string) => {
-    await main(page).getByRole('button', { name, exact: true }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name, exact: true }).click();
+    const button = main(page).getByRole('button', { name, exact: true });
+    await button.click();
+    const asked = page.getByRole('alertdialog');
+    await asked.getByRole('button', { name, exact: true }).click();
+    // 대화상자가 떠 있는 동안에는 뒤의 버튼이 역할로 찾아지지 않으므로 대화상자가 닫혔는지도 본다
+    await expect
+      .poll(
+        async () =>
+          (await reauthDialog(page).isVisible()) ||
+          ((await asked.count()) === 0 && (await button.count()) === 0),
+      )
+      .toBe(true);
+    if (await reauthDialog(page).isVisible()) await reauthenticate(page);
+    await expect(button).toHaveCount(0);
   };
   for (;;) {
     await page.goto(`${ADMIN}${path}`);
@@ -38,7 +51,6 @@ export async function discardLeftovers(page: Page, path: string, title: string):
       await expect(notices(page)).toContainText('시행 예약을 취소했습니다.');
     }
     await confirm('초안 삭제');
-    await expect(main(page).getByRole('button', { name: '초안 삭제' })).toHaveCount(0);
   }
 }
 

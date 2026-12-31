@@ -260,7 +260,7 @@ test.describe('IP 접근 제어', () => {
     await expect(notices(page)).toContainText('"관리자 접속은 국내 IP만"을 비활성화했습니다.');
     await expect(state(page).getByText('사용하지 않음', { exact: true })).toBeVisible();
 
-    await state(page).getByRole('button', { name: '국내 IP만 허용' }).click();
+    await state(page).getByRole('button', { name: '국내 IP만 허용', exact: true }).click();
     await confirmWithReason(page, '국내 IP만 허용', '행사 종료');
     await expect(state(page).getByText('사용', { exact: true })).toBeVisible();
   });

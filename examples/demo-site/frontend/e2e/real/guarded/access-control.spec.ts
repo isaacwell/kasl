@@ -49,10 +49,10 @@ async function toggleDomestic(
   page: Page,
   action: '국내 IP만 허용' | '국내 IP만 허용 해제',
 ): Promise<void> {
-  await state(page).getByRole('button', { name: action }).click();
-  const dialog = page.getByRole('dialog', { name: action });
+  await state(page).getByRole('button', { name: action, exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: action, exact: true });
   await dialog.getByLabel('사유').fill('E2E: 국외 접속 막기 확인');
-  await dialog.getByRole('button', { name: action }).click();
+  await dialog.getByRole('button', { name: action, exact: true }).click();
 }
 
 async function removeRule(page: Page, range: string): Promise<void> {
@@ -94,7 +94,7 @@ test('관리자 접속은 국내 IP만: 켜져 있으면 국외에서는 관리�
   await expect(state(page)).toContainText(OWNER_IP);
   await expect(state(page)).toContainText('IPv4 대역 2개');
   // 켜진 상태에서 시작한다. 앞선 실행이 도중에 멈춰 꺼 둔 채면 다시 켠다
-  const turnOn = state(page).getByRole('button', { name: '국내 IP만 허용' });
+  const turnOn = state(page).getByRole('button', { name: '국내 IP만 허용', exact: true });
   await expect(
     turnOn.or(state(page).getByRole('button', { name: '국내 IP만 허용 해제' })),
   ).toBeVisible();

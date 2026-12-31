@@ -193,7 +193,9 @@ test('처리방침 갱신 알림: 달라진 설정을 넣은 버전을 예약하
   const targets = await changeAudience(page, '회원과 비회원', '회원만');
   expect(targets.length).toBeGreaterThan(0);
   await page.goto(`${ADMIN}/`);
-  await expect(todo).toContainText('새 버전을 만들어 시행해 주세요.');
+  // 댓글 설정은 이용약관의 할 일도 만들 수 있으므로(앞선 테스트가 비회원 댓글의 조가 든 약관을 시행했으면) 문서의 이름까지 본다
+  const outdated = '시행 중인 처리방침을 만든 뒤 사이트 설정이';
+  await expect(todo).toContainText(outdated);
 
   // 그 설정을 넣은 버전을 예약하면 할 일이 끝난다
   await page.goto(`${ADMIN}/policy-documents`);
@@ -214,7 +216,7 @@ test('처리방침 갱신 알림: 달라진 설정을 넣은 버전을 예약하
   expect(await updateAlert(page)).toBe('');
   await page.goto(`${ADMIN}/`);
   await expect(h1(page, '대시보드')).toBeVisible();
-  await expect(main(page)).not.toContainText('새 버전을 만들어 시행해 주세요.');
+  await expect(main(page)).not.toContainText(outdated);
   await openCurrent();
   await expect(main(page)).toContainText('달라진 설정은 그 버전에 반영되어 있습니다.');
   await expect(main(page).getByText('갱신이 필요합니다')).toHaveCount(0);

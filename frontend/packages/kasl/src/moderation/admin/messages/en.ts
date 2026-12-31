@@ -58,8 +58,18 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
     'One member’s reports of illegally filmed material went over the number of posts hidden on receipt per day, so this post was not hidden when the report was received.',
   'kasl.reports.autoBlockSkipped.REVIEWED_BEFORE':
     'An administrator has already checked this post and took no action or lifted the block, so it was not hidden when it was reported again as illegally filmed material. The content may have changed since then.',
+  'kasl.reports.autoBlockSkipped.TARGET_POLICY':
+    'This kind is not hidden automatically when a report is received, so it was not hidden.',
   'kasl.reports.autoBlockSkipped.visible':
     'Other people can see the post now. Check it and act without delay. If checking takes time, hide the post first with “Hide until decided”.',
+  'kasl.reports.alertOnReceipt.body':
+    'Content of this kind is not hidden automatically when a report is received. Illegally filmed material must be acted on without delay once you become aware of it (Telecommunications Business Act, Article 22-5).',
+  'kasl.reports.alertOnReceipt.reason': 'Why it is not hidden automatically: {reason}',
+  'kasl.reports.alertOnReceipt.settings.title': 'Kinds that are not hidden automatically',
+  'kasl.reports.alertOnReceipt.settings.body':
+    'When a report of illegally filmed material is received for the kinds below, the content is not hidden automatically. The operations contacts are emailed at once, and again every hour until the report is handled. Illegally filmed material must be acted on without delay once you become aware of it (Telecommunications Business Act, Article 22-5). This list was set when the site was built and cannot be changed here.',
+  'kasl.reports.alertOnReceipt.settings.noRecipients':
+    'No one receives operations emails, so for now the kinds below are also hidden as soon as a report is received.',
   'kasl.reports.reporter.MEMBER': 'Member',
   'kasl.reports.reporter.GUEST': 'Non-member',
   'kasl.reports.notFound.title': 'Report not found',
@@ -396,6 +406,9 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
   'kasl.reports.export.reason':
     'The file can contain reporters’ personal information. Enter the reason for downloading. The reason and the included reports are recorded in the audit log.',
   'kasl.reports.agency.title': 'Register a request or act directly',
+  'kasl.reports.agency.wholeType.title': 'Confirm hiding everything',
+  'kasl.reports.agency.wholeType.body':
+    'Hiding this kind takes the whole selected {type} away from visitors. Do you want to continue?',
   'kasl.reports.agency.description': 'Registers a removal request that an organization or a person sent by inquiry, email or phone as a report, or applies a measure the site operator decided on without a report or request. Requests that public authorities send under a law and copyright takedown requests are registered in the Authority requests menu instead.',
   'kasl.reports.agency.kind': 'Kind',
   'kasl.reports.agency.kind.AGENCY': 'Organization request',

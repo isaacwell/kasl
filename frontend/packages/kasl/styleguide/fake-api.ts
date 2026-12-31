@@ -1697,7 +1697,9 @@ function createHandler(site: FakeSite) {
     if (
       path.startsWith('/api/member/') ||
       (method === 'POST' && path === '/api/public/reports') ||
-      (method === 'GET' && path === '/api/public/reports/overseas-transfers')
+      (method === 'GET' &&
+        (path === '/api/public/reports/overseas-transfers' ||
+          path === '/api/public/reports/options'))
     ) {
       if (write && (world.csrf === null || request.headers['x-xsrf-token'] !== world.csrf)) {
         throw new Problem(403, 'csrf', '요청을 확인하지 못했습니다. 다시 시도해 주세요.');

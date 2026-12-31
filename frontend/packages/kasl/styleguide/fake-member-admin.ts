@@ -217,6 +217,8 @@ function reportView(state: MemberState, report: FakeReport, list = false): CoreA
     authorReleaseNotice: report.status === 'RESTORED' ? 'SENT' : null,
     applicantNoticeRequired: false,
     applicantNotice: null,
+    alertOnReceiptReason: null,
+    confirmNotIllegal: null,
     deletion: null,
     investigatorReport: report.investigatorReport ?? null,
     history: report.history ?? [],

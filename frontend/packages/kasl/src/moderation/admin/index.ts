@@ -2,6 +2,7 @@ import type { AdminNavItem } from '../../admin/AdminLayout.tsx';
 import type { AdminExtensions } from '../../admin/extensions.tsx';
 import type { AdminRoute } from '../../routing/routes.ts';
 import { REPORT_AGENCY_PATH, REPORTS_MENU, REPORTS_PATH } from './api.ts';
+import { AlertOnReceiptSection } from './AlertOnReceiptSection.tsx';
 import { COPYRIGHT_AGENT_SETTING_KEYS, CopyrightAgentSection } from './CopyrightAgentSection.tsx';
 import { LEGAL_REQUEST_NEW_PATH, LEGAL_REQUESTS_PATH } from './legal-api.ts';
 import {
@@ -84,6 +85,7 @@ export function createModerationAdmin(): ModerationAdminModule {
     ],
     extensions: {
       settingsSections: [
+        { group: 'report', keys: [], component: AlertOnReceiptSection, superAdminOnly: true },
         {
           group: 'copyright',
           keys: COPYRIGHT_AGENT_SETTING_KEYS,

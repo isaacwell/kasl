@@ -96,6 +96,27 @@ public class ReportMails {
     }
 
     /**
+     * 불법촬영물 등 신고를 받은 글의 차단을 풀거나 조치하지 않기로 할 때 관리자가 확인하는 문구의 키: 종류마다 문구 사전에 {@code
+     * kasl.report.confirm-not-illegal.<종류>}를 두면 그것이다. 게시물이 아닌 종류("이 고객의 사이트를 직접 확인했고…")에 맞는 말을 쓰기 위해서다.
+     *
+     * @return 키. 그 종류의 문구가 없으면 {@code null}
+     */
+    @Nullable
+    String confirmNotIllegalKey(String targetType) {
+        String key = "kasl.report.confirm-not-illegal." + targetType;
+        return messages.getMessage(key, null, null, Locale.KOREAN) == null ? null : key;
+    }
+
+    /**
+     * 종류마다 정한 확인 문구({@link #confirmNotIllegalKey}). 없으면 {@code null}이다.
+     */
+    @Nullable
+    String confirmNotIllegal(String targetType, Locale locale) {
+        String key = confirmNotIllegalKey(targetType);
+        return key == null ? null : messages.getMessage(key, null, locale);
+    }
+
+    /**
      * 메일에 적는 글의 위치: 공개 화면의 전체 주소. 주소가 없는 글은 종류 이름과 번호로 가리킨다.
      *
      * @param url

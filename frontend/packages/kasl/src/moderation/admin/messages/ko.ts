@@ -58,8 +58,18 @@ export const koReportsAdmin = {
     '회원 한 명의 불법촬영물 등 신고로 하루에 바로 숨김 처리되는 글의 수를 넘어, 접수하면서 글이 숨김 처리되지 않았습니다.',
   'kasl.reports.autoBlockSkipped.REVIEWED_BEFORE':
     '관리자가 전에 확인해 조치하지 않았거나 숨김 처리를 해제한 글이라, 불법촬영물 등으로 다시 신고됐지만 접수하면서 글이 숨김 처리되지 않았습니다. 그 뒤에 내용이 변경되었을 수 있습니다.',
+  'kasl.reports.autoBlockSkipped.TARGET_POLICY':
+    '접수해도 자동으로 숨김 처리하지 않는 종류라 숨김 처리되지 않았습니다.',
   'kasl.reports.autoBlockSkipped.visible':
     '글이 지금 다른 사람에게 표시됩니다. 지체 없이 확인해 조치하고, 확인하는 데 시간이 걸리면 먼저 "판단할 때까지 숨김 처리"를 선택해 주세요.',
+  'kasl.reports.alertOnReceipt.body':
+    '이 종류는 신고를 접수해도 자동으로 숨김 처리되지 않습니다. 불법촬영물 등은 인식하면 지체 없이 조치해야 합니다(전기통신사업법 제22조의5).',
+  'kasl.reports.alertOnReceipt.reason': '자동으로 숨김 처리하지 않는 이유: {reason}',
+  'kasl.reports.alertOnReceipt.settings.title': '자동으로 숨김 처리하지 않는 종류',
+  'kasl.reports.alertOnReceipt.settings.body':
+    '아래 종류는 불법촬영물 등 신고를 접수해도 자동으로 숨김 처리하지 않고 운영 담당자에게 이메일로 바로 알립니다. 처리할 때까지 한 시간마다 다시 알립니다. 불법촬영물 등은 인식하면 지체 없이 조치해야 합니다(전기통신사업법 제22조의5). 이 목록은 사이트를 만들 때 정한 것이라 여기에서 변경할 수 없습니다.',
+  'kasl.reports.alertOnReceipt.settings.noRecipients':
+    '운영 알림 이메일을 받는 사람이 없어, 지금은 아래 종류도 접수하는 즉시 숨김 처리합니다.',
   'kasl.reports.reporter.MEMBER': '회원',
   'kasl.reports.reporter.GUEST': '비회원',
   'kasl.reports.notFound.title': '신고를 찾을 수 없습니다',
@@ -380,6 +390,9 @@ export const koReportsAdmin = {
   'kasl.reports.export.reason':
     '신고인의 개인정보가 담길 수 있는 파일입니다. 다운로드 사유를 입력해 주세요. 사유와 담긴 신고가 감사 로그에 남습니다.',
   'kasl.reports.agency.title': '요청 등록·직접 조치',
+  'kasl.reports.agency.wholeType.title': '전체 숨김 처리 확인',
+  'kasl.reports.agency.wholeType.body':
+    '이 종류는 숨김 처리하면 선택한 {type} 전체가 방문자에게 표시되지 않습니다. 계속하시겠습니까?',
   'kasl.reports.agency.description': '기관·단체나 개인이 문의·이메일·전화로 보낸 삭제 요청을 신고로 등록하거나, 신고나 요청이 없어도 운영자가 판단해 게시물을 조치합니다. 행정기관이 법에 근거해 보낸 요청과 저작권 게시중단은 [기관 요청] 메뉴에서 등록합니다.',
   'kasl.reports.agency.kind': '구분',
   'kasl.reports.agency.kind.AGENCY': '기관·단체 요청',

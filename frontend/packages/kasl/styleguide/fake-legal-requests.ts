@@ -484,7 +484,7 @@ export function routeLegalRequests(
   };
   if (path === '/api/admin/reports/registration' && method === 'GET') {
     need('VIEW');
-    return { status: 200, body: { termsInForce: true, maxMeasureDays: 30 } };
+    return { status: 200, body: { termsInForce: true, maxMeasureDays: 30, alertOnReceiptTypes: [], alertRecipients: true } };
   }
   if (path === '/api/admin/reports/target-types' && method === 'GET') {
     need('VIEW');

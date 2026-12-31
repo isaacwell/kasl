@@ -767,6 +767,12 @@ function ReportDetail({
             </Row>
           )}
         </dl>
+        {report.alertOnReceiptReason !== null && (
+          <Notice tone={report.status === 'OPEN' ? 'warning' : 'info'}>
+            {t('kasl.reports.alertOnReceipt.body')}{' '}
+            {t('kasl.reports.alertOnReceipt.reason', { reason: report.alertOnReceiptReason })}
+          </Notice>
+        )}
         {report.autoBlocked && report.status === 'BLOCKED' && !reviewPending(report) && (
           <Notice tone="warning">{t('kasl.reports.autoBlocked.body')}</Notice>
         )}
@@ -1952,7 +1958,7 @@ function HandleDialog({
           <>
             <Notice tone="warning">{t('kasl.reports.handle.confirm.notice')}</Notice>
             <CheckboxField
-              label={t('kasl.reports.handle.confirm')}
+              label={report.confirmNotIllegal ?? t('kasl.reports.handle.confirm')}
               required
               value={confirmed}
               error={errors.confirmedNotIllegal}

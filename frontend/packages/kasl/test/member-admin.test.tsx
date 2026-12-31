@@ -1429,6 +1429,8 @@ describe('신고 처리', () => {
     authorReleaseNotice: null,
     applicantNoticeRequired: false,
     applicantNotice: null,
+    alertOnReceiptReason: null,
+    confirmNotIllegal: null,
     legalRequestId: null,
     blockedByOther: false,
     targetVisible: null,

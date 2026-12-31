@@ -111,6 +111,42 @@ public interface ReportTarget {
     }
 
     /**
+     * 이 종류가 받는 신고 사유. 제외한 사유의 신고는 400으로 답하고 신고 화면의 선택 목록에도 나오지 않는다. 불법촬영물등과 권리침해는 제외할 수 없다({@link ReportReasons}).
+     *
+     * <p>
+     * 기본 구현은 모든 사유를 받는다.
+     */
+    default ReportReasons reasons() {
+        return ReportReasons.all();
+    }
+
+    /**
+     * 불법촬영물등 신고를 접수했을 때의 처리. 차단하면 게시물 하나가 아니라 서비스 단위가 중단되는 종류만 {@link IllegalFilmingIntake#alertOnReceipt}를 돌려준다. 조건과
+     * 근거(전기통신사업법 제22조의5 ①)는 그 메소드에 있다.
+     *
+     * <p>
+     * 기본 구현은 접수하면서 바로 차단한다.
+     */
+    default IllegalFilmingIntake illegalFilmingIntake() {
+        return IllegalFilmingIntake.blockOnReceipt();
+    }
+
+    /**
+     * 비회원의 불법촬영물등 신고로 바로 차단하는 수를 따로 제한하는 묶음(고객 번호 등). 한 묶음에서 한 시간에 차단하는 수를 사이트 설정({@code
+     * kasl.report.auto-block.guest-per-group-hour})으로 제한해, 한 고객에 대한 신고가 사이트 전체의 상한을 소진하지 못하게 한다. 종류 전체에 상한을 두려면 늘 같은 값을
+     * 돌려준다.
+     *
+     * <p>
+     * 값은 횟수 제한 표에 그대로 저장되므로 <b>개인정보(이메일, 이름 등)를 넣지 않는다.</b> 100자까지다.
+     *
+     * <p>
+     * 기본 구현은 {@code null}이다(신고인마다의 상한과 사이트 전체의 상한만 적용한다).
+     */
+    default @Nullable String autoBlockGroup(long targetId) {
+        return null;
+    }
+
+    /**
      * 글쓴 회원의 id. 탈퇴했거나 회원이 쓴 글이 아니면 {@code null}. 조치를 게시자에게 알리는 데 쓴다(회원 모듈이 있을 때, {@link ReportParticipants}).
      */
     @Nullable

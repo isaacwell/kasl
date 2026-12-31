@@ -23,6 +23,7 @@ import dev.isaacwell.kasl.mail.MailTemplate;
 import dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause;
 import dev.isaacwell.kasl.moderation.AuthorDisclosure;
 import dev.isaacwell.kasl.moderation.AuthorMeasure;
+import dev.isaacwell.kasl.moderation.IllegalFilmingIntake;
 import dev.isaacwell.kasl.moderation.MeasureGround;
 import dev.isaacwell.kasl.moderation.ReportLookup;
 import dev.isaacwell.kasl.moderation.ReportMeasureContext;
@@ -93,6 +94,7 @@ import dev.isaacwell.kasl.moderation.OperatorMeasures;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -181,6 +183,12 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
     /** 회원 신고의 자동 차단 상한(신고한 회원마다 하루)을 세는 종류 이름. */
     static final String MEMBER_AUTO_BLOCK_KIND = "report-auto-block-member";
 
+    /** 비회원 신고의 자동 차단 상한(신고 대상이 정한 묶음마다 한 시간)을 세는 종류 이름. */
+    static final String GUEST_AUTO_BLOCK_GROUP_KIND = "report-auto-block-group";
+
+    /** 묶음({@link ReportTarget#autoBlockGroup})의 최대 길이. */
+    private static final int MAX_AUTO_BLOCK_GROUP_LENGTH = 100;
+
     /** 정식 신고서를 받아 막는 수의 상한(처음 신고한 신고인마다 하루)을 세는 종류 이름. */
     static final String FORMAL_AUTO_BLOCK_REPORTER_KIND = "report-auto-block-formal";
 
@@ -197,6 +205,9 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
 
     /** 자동 차단을 건너뛴 까닭: 회원 신고의 자동 차단 상한을 넘었다. */
     static final String SKIPPED_MEMBER_LIMIT = "member-limit";
+
+    /** 자동 차단을 건너뛴 이유: 접수하면서 차단하지 않고 바로 알리기로 한 종류다({@link IllegalFilmingIntake#alertOnReceipt}). */
+    static final String SKIPPED_TARGET_POLICY = "target-policy";
 
     /** 상한을 넘어 막지 않은 까닭 전부. 정식 신고서를 받으면 그때 막을 수 있는 신고다. */
     static final Set<String> SKIPPED_OVER_LIMIT = Set.of(SKIPPED_GUEST_LIMIT, SKIPPED_MEMBER_LIMIT);
@@ -297,6 +308,10 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
 
     private final @Nullable OpsAlerts opsAlerts;
 
+    private final @Nullable ReportAutoBlockAlerts autoBlockAlerts;
+
+    private final Runnable notBlockedAlert;
+
     private final JdbcClient jdbcClient;
 
     private final TargetMeasures targetMeasures;
@@ -367,6 +382,10 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
      *            {@code null}을 낸다
      * @param opsAlerts
      *            운영 알림 메일. 없으면 오래 보존 중인 신고를 메일로 알리지 않는다(점검 알림은 뜬다)
+     * @param autoBlockAlerts
+     *            접수하면서 바로 차단한 신고의 운영 알림. 운영 알림이 없는 구성이면 {@code null}
+     * @param notBlockedAlert
+     *            차단하지 않고 알리기로 한 종류의 신고를 접수한 직후 부른다({@link ReportDeadlineAlerts#alertNotBlockedNow()})
      * @param jdbcClient
      *            DB 연결
      * @param transaction
@@ -388,7 +407,8 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
             IpHasher ipHasher, ReportContacts contacts, AuditLog auditLog, ReplayLog replayLog,
             RateLimiter rateLimiter, KeyedHasher mailLimitHasher, Supplier<AutoBlockLimits> autoBlockLimits,
             Supplier<@Nullable ContentPurges> purges, Supplier<@Nullable RetentionHoldOperations> retentionHolds,
-            RestoredHoldGrace holdGrace, ReportRemovals removals, @Nullable OpsAlerts opsAlerts, JdbcClient jdbcClient,
+            RestoredHoldGrace holdGrace, ReportRemovals removals, @Nullable OpsAlerts opsAlerts,
+            @Nullable ReportAutoBlockAlerts autoBlockAlerts, Runnable notBlockedAlert, JdbcClient jdbcClient,
             TransactionTemplate transaction, Clock clock, Period recordRetention, Period illegalFilmingRecordRetention,
             String baseUrl, BooleanSupplier childProtectionReporter, BooleanSupplier preventiveMeasureDuty,
             BooleanSupplier illegalFilmingReview, TypeNames typeNames, BooleanSupplier showBlockedTitles) {
@@ -402,6 +422,8 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
         this.holdGrace = holdGrace;
         this.removals = removals;
         this.opsAlerts = opsAlerts;
+        this.autoBlockAlerts = autoBlockAlerts;
+        this.notBlockedAlert = notBlockedAlert;
         this.targetSource = targets;
         this.participants = participants;
         this.mails = mails;
@@ -436,6 +458,9 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                     .matches("[a-z][a-z0-9-]{0,49}") || byType.put(target.type(), target) != null) {
                 throw new IllegalStateException("신고 대상의 종류가 규칙을 어기거나 두 번 등록됐습니다: " + target.type());
             }
+            // 잘못 선언한 값(이유가 없는 제외·알림, 제외할 수 없는 사유)은 만들 때 예외를 내므로 시작할 때 드러나게 한 번 읽는다
+            target.reasons();
+            target.illegalFilmingIntake();
         }
         targetsByType = byType;
         return byType;
@@ -448,7 +473,60 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
         return List.copyOf(targets().keySet());
     }
 
+    /**
+     * 불법촬영물 등 신고를 접수하면서 차단하지 않고 바로 알리기로 한 종류({@link IllegalFilmingIntake#alertOnReceipt}).
+     */
+    public List<AlertOnReceiptType> alertOnReceiptTypes() {
+        List<AlertOnReceiptType> types = new ArrayList<>();
+        for (ReportTarget target : targets().values()) {
+            if (target.illegalFilmingIntake() instanceof IllegalFilmingIntake.AlertOnReceipt alert) {
+                types.add(new AlertOnReceiptType(target.type(), typeNames.name(target.type()), alert.reason()));
+            }
+        }
+        return types;
+    }
+
+    /**
+     * 차단하지 않고 알리기로 한 종류가 있는데 운영 알림 메일을 받는 사람이 없는지. 그동안은 그 종류도 접수하면서 바로 차단한다.
+     */
+    public boolean alertRecipientUnset() {
+        return !alertable() && !alertOnReceiptTypes().isEmpty();
+    }
+
+    private boolean alertable() {
+        return opsAlerts != null && opsAlerts.recipientCount() > 0;
+    }
+
+    /** 이 종류의 불법촬영물 등 신고를 차단하지 않고 접수하는지. 알릴 사람이 없으면 선언과 관계없이 차단한다: 아무도 모르는 접수로는 "지체 없이"를 지킬 수 없다. */
+    private boolean alertsOnly(ReportTarget target) {
+        return target.illegalFilmingIntake() instanceof IllegalFilmingIntake.AlertOnReceipt && alertable();
+    }
+
+    /** 커밋한 뒤 바로 알린다. 실패해도 접수는 끝났다: 매시 작업이 다시 알린다. */
+    private void alertNotBlocked() {
+        try {
+            notBlockedAlert.run();
+        } catch (RuntimeException e) {
+            log.error("차단하지 않은 불법촬영물 등 신고의 운영 알림을 보내지 못했습니다. 매시 작업이 다시 알립니다", e);
+        }
+    }
+
     // ---- 신고 ----
+
+    /**
+     * 이 종류가 받는 신고 사유. 신고 화면이 선택 목록에 표시한다.
+     *
+     * @throws InvalidInputException
+     *             모르는 종류일 때
+     */
+    public ReportOptionsView options(String targetType) {
+        ReportTarget target = targets().get(targetType);
+        if (target == null) {
+            throw InvalidInputException.of("targetType", "kasl.report.error.target");
+        }
+        return new ReportOptionsView(target.reasons()
+                .accepted());
+    }
 
     /**
      * 신고를 받는다. 같은 사람이 같은 글을 처리 전에 다시 신고하면 새로 쌓지 않는다(응답은 같다). 불법촬영물 등의 신고는 앞 신고도 불법촬영물 등일 때만 묶는다. 다만 앞 신고에 없던 연락처(권리침해의
@@ -462,14 +540,18 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
      * @param ip
      *            신고한 사람의 IP. 해시로만 남긴다
      * @throws InvalidInputException
-     *             모르는 종류이거나 없는 글(회원 전용 대상에 비회원이 낸 신고는 빼고: {@link ReportTarget#visibility}), 불법촬영물 신고에 세부 사유가 없거나, 이메일을
-     *             주고 동의하지 않았을 때
+     *             모르는 종류이거나, 그 종류가 받지 않는 사유이거나, 없는 글(회원 전용 대상에 비회원이 낸 신고는 빼고: {@link ReportTarget#visibility}), 불법촬영물
+     *             신고에 세부 사유가 없거나, 이메일을 주고 동의하지 않았을 때
      */
     public ReportReceipt report(ReportRequest request, @Nullable Long reporterId,
             @Nullable String ip) {
         ReportTarget target = targets().get(request.targetType());
         if (target == null) {
             throw InvalidInputException.of("targetType", "kasl.report.error.target");
+        }
+        if (!target.reasons()
+                .accepts(request.reason())) {
+            throw InvalidInputException.of("reason", "kasl.report.error.reason-not-accepted");
         }
         boolean illegal = request.reason() == ReportReason.ILLEGAL_FILMING;
         Set<IllegalFilmingKind> kinds = kinds(request.illegalKinds());
@@ -506,10 +588,11 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
             return new ReportReceipt(now, formalToken, formalUntil, reviewProvision());
         }
         // 상한은 접수 트랜잭션 밖에서 센다: 세는 일은 따로 커밋하므로(RateLimiter) 안에서 세면 요청 하나가 DB 연결 둘을 겹쳐 잡는다.
-        boolean limited = illegal && wouldAutoBlock(target, request, reporterId, ipHashes)
+        boolean alertsOnly = illegal && alertsOnly(target);
+        boolean limited = illegal && !alertsOnly && wouldAutoBlock(target, request, reporterId, ipHashes)
                 && !blockedByOther(request.targetType(), request.targetId(), NO_REPORT)
-                && !autoBlockAllowed(false, reporterId, ipHash);
-        Boolean issued = transaction.execute(status -> {
+                && !autoBlockAllowed(false, reporterId, ipHash, target, request.targetId());
+        Received received = transaction.execute(status -> {
             if (illegal) {
                 // 막을지 정하는 값(관리자가 이미 판단했는지)을 읽기 전에 잠근다: 관리자가 푸는 중이면 그 판단이 커밋된 뒤에 읽는다
                 lockTarget(request.targetType(), request.targetId());
@@ -524,16 +607,18 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                 if (email != null && !contacts.exists(id)) {
                     contacts.saveRightsEmail(id, email, locale);
                 }
-                return illegal && formalToken != null && formalUntil != null && issueFormalToken(id, formalToken,
-                        formalUntil);
+                return new Received(illegal && formalToken != null && formalUntil != null && issueFormalToken(id,
+                        formalToken, formalUntil), false);
             }
             // 불법촬영물 등은 판단을 기다리지 않고 바로 막는다. 풀지 지울지는 관리자가 정한다.
             // 관리자가 이미 살펴본 글이면 다시 자동으로 막지 않고 접수로만 받는다.
             // 자동 차단 상한을 넘었으면 접수만 하고 점검 알림으로 지체 없이 확인하게 한다.
             boolean reviewed = illegal && reviewedBefore(request.targetType(), request.targetId());
-            boolean urgent = illegal && !reviewed && !limited;
-            String overLimit = reporterId == null ? SKIPPED_GUEST_LIMIT : SKIPPED_MEMBER_LIMIT;
-            String skipped = !illegal || urgent ? null : reviewed ? SKIPPED_REVIEWED : overLimit;
+            boolean urgent = illegal && !reviewed && !limited && !alertsOnly;
+            String notBlocked = alertsOnly
+                    ? SKIPPED_TARGET_POLICY
+                    : reporterId == null ? SKIPPED_GUEST_LIMIT : SKIPPED_MEMBER_LIMIT;
+            String skipped = !illegal || urgent ? null : reviewed ? SKIPPED_REVIEWED : notBlocked;
             BeforeHide before = null;
             if (urgent) {
                 ReportMeasureContext measure = measure(MeasureGround.REPORT, request.reason(), true, true, null,
@@ -549,6 +634,7 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
             }
             if (before != null) {
                 tellHidden(id, target, request.targetId(), before);
+                recordAutoBlock(now);
             }
             if (formalToken != null && formalUntil != null) {
                 issueFormalToken(id, formalToken, formalUntil);
@@ -570,9 +656,12 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                     .detail("autoBlockSkipped", skipped)
                     .detail("contact", email == null ? null : "email")
                     .build());
-            return Boolean.TRUE;
+            return new Received(true, SKIPPED_TARGET_POLICY.equals(skipped));
         });
-        boolean withToken = illegal && Boolean.TRUE.equals(issued);
+        if (received != null && received.alert()) {
+            alertNotBlocked();
+        }
+        boolean withToken = illegal && received != null && received.issued();
         return new ReportReceipt(now, withToken ? formalToken : null, withToken ? formalUntil : null,
                 reviewProvision());
     }
@@ -615,7 +704,8 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
      * @param formal
      *            정식 신고서를 받아 막는 것인지. 신고인마다의 상한은 간편 신고와 같은 값으로 따로 센다
      */
-    private boolean autoBlockAllowed(boolean formal, @Nullable Long memberId, @Nullable String ipHash) {
+    private boolean autoBlockAllowed(boolean formal, @Nullable Long memberId, @Nullable String ipHash,
+            ReportTarget target, long targetId) {
         AutoBlockLimits limits = autoBlockLimits.get();
         if (memberId != null) {
             RateLimitPolicy member = RateLimitPolicy.of(formal
@@ -635,14 +725,42 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
         String reporterKey = ipHash == null
                 ? UNKNOWN_REPORTER_KEY
                 : ipHash.substring(0, Math.min(REPORTER_KEY_LENGTH, ipHash.length()));
+        String group = autoBlockGroup(target, targetId);
+        RateLimitPolicy perGroup = RateLimitPolicy.of(GUEST_AUTO_BLOCK_GROUP_KIND, limits.guestPerGroupHour(), Duration
+                .ofHours(1));
         return rateLimiter.peek(reporter, reporterKey)
                 .allowed()
+                && (group == null || rateLimiter.peek(perGroup, group)
+                        .allowed())
                 && rateLimiter.peek(site, SITE_KEY)
                         .allowed()
                 && rateLimiter.hit(reporter, reporterKey)
                         .allowed()
+                && (group == null || rateLimiter.hit(perGroup, group)
+                        .allowed())
                 && rateLimiter.hit(site, SITE_KEY)
                         .allowed();
+    }
+
+    /** 상한을 따로 세는 묶음의 키({@code 종류:묶음}). 대상이 묶음을 정하지 않았으면 {@code null}. */
+    private static @Nullable String autoBlockGroup(ReportTarget target, long targetId) {
+        String group = target.autoBlockGroup(targetId);
+        if (group == null) {
+            return null;
+        }
+        if (group.isBlank() || group.length() > MAX_AUTO_BLOCK_GROUP_LENGTH) {
+            throw new IllegalStateException("신고 대상 " + target.type() + "의 autoBlockGroup은 1자에서 "
+                    + MAX_AUTO_BLOCK_GROUP_LENGTH + "자까지여야 합니다");
+        }
+        return target.type() + ":" + group;
+    }
+
+    /** 접수하면서 바로 차단한 것을 운영 알림 대기열에 넣는다. */
+    private void recordAutoBlock(Instant now) {
+        ReportAutoBlockAlerts alerts = autoBlockAlerts;
+        if (alerts != null) {
+            alerts.record(now);
+        }
     }
 
     private void markAutoBlockSkipped(long id, String skipped) {
@@ -806,12 +924,15 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
         FormalTarget seen = formalTarget(FORMAL_TARGET, tokenHash, now);
         // 상한과 메일의 한도는 트랜잭션 밖에서 센다: 세는 일은 따로 커밋하므로(RateLimiter) 안에서 세면 요청 하나가 DB 연결 둘을 겹쳐 잡는다.
         // 세고 나서 접수가 실패하면 몫 하나가 그냥 쓰인다(덜 막는 쪽이다)
-        boolean allowed = blocksOnFormal(seen) && (blockedByOther(seen.targetType(), seen.targetId(), seen.id())
-                || autoBlockAllowed(true, seen.reporterMemberId(), seen.reporterIpHash()));
+        ReportTarget seenTarget = targets().get(seen.targetType());
+        boolean allowed = seenTarget != null && blocksOnFormal(seen) && (blockedByOther(seen.targetType(), seen
+                .targetId(), seen.id())
+                || autoBlockAllowed(true, seen.reporterMemberId(), seen.reporterIpHash(), seenTarget, seen
+                        .targetId()));
         boolean mailed = rateLimiter.hit(FORMAL_MAIL_POLICY, mailLimitHasher.hash(contact.email()
                 .toLowerCase(Locale.ROOT)))
                 .allowed();
-        LocalDate dueOn = transaction.execute(status -> {
+        FormalReceived received = transaction.execute(status -> {
             lockTarget(seen.targetType(), seen.targetId());
             FormalTarget report = formalTarget(FORMAL_TARGET + " FOR UPDATE", tokenHash, now);
             long id = report.id();
@@ -830,6 +951,7 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
             boolean blocked = eligible && allowed;
             if (blocked) {
                 blockSkippedOnFormal(report);
+                recordAutoBlock(now);
             }
             auditLog.record(AuditEntry.builder(ReportAuditAction.FORMAL)
                     .actor(AuditActor.system("report"))
@@ -843,9 +965,13 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
             if (mailed) {
                 mails.formalReceived(contact.email(), locale, due);
             }
-            return due;
+            return new FormalReceived(due, !blocked && report.status() == ReportStatus.OPEN
+                    && SKIPPED_TARGET_POLICY.equals(report.autoBlockSkipped()));
         });
-        return new ReportFormalReceipt(now, dueOn);
+        if (received.alert()) {
+            alertNotBlocked();
+        }
+        return new ReportFormalReceipt(now, received.dueOn());
     }
 
     /**
@@ -868,13 +994,16 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
     }
 
     /**
-     * 자동 차단 상한을 넘어 막지 않았고, 정식 신고서를 받으면 막을 신고인지: 처리 전이고, 글이 있고, 관리자가 이미 판단한 글이 아니다. 상한은 따로 본다.
+     * 정식 신고서를 받으면 막을 신고인지: 자동 차단 상한을 넘어 막지 않았고, 처리 전이고, 글이 있고, 관리자가 이미 판단한 글이 아니다. 상한은 따로 본다. 차단하지 않고 알리기로 한 종류는 정식
+     * 신고서를 받아도 막지 않는다. 접수한 뒤 알릴 사람이 없어졌으면 막는다.
      */
     private boolean blocksOnFormal(FormalTarget report) {
         ReportTarget target = targets().get(report.targetType());
         return report.status() == ReportStatus.OPEN && report.autoBlockSkipped() != null
-                && SKIPPED_OVER_LIMIT.contains(report.autoBlockSkipped())
-                && target != null && target.exists(report.targetId()) && !reviewedBefore(report.targetType(), report
+                && (SKIPPED_OVER_LIMIT.contains(report.autoBlockSkipped())
+                        || SKIPPED_TARGET_POLICY.equals(report.autoBlockSkipped()))
+                && target != null && !alertsOnly(target) && target.exists(report.targetId())
+                && !reviewedBefore(report.targetType(), report
                         .targetId());
     }
 
@@ -1326,7 +1455,12 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
     public ReportView shown(ReportView view) {
         ReportView titled = titled(view);
         ReportTarget target = targets().get(view.targetType());
-        return titled.withTarget(previewMode(titled), target == null ? null : target.visibleToOthers(view.targetId()))
+        IllegalFilmingIntake intake = target == null ? null : target.illegalFilmingIntake();
+        return titled.withTarget(previewMode(titled), target == null ? null : target.visibleToOthers(view.targetId()),
+                titled.illegalFilming() && intake instanceof IllegalFilmingIntake.AlertOnReceipt alert
+                        ? alert.reason()
+                        : null,
+                mails.confirmNotIllegal(view.targetType(), LocaleContextHolder.getLocale()))
                 .withHistory(history(view.id()));
     }
 
@@ -1525,7 +1659,7 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
 
     /** 대신 등록하는 요청과 직접 조치의 화면이 알아야 하는 것. */
     public ReportRegistrationView registration() {
-        return new ReportRegistrationView(mails.termsInForce(), MAX_MEASURE_DAYS);
+        return new ReportRegistrationView(mails.termsInForce(), MAX_MEASURE_DAYS, alertOnReceiptTypes(), alertable());
     }
 
     // ---- 운영자의 직접 조치 ----
@@ -1941,7 +2075,7 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                 if (!open) {
                     throw new ConflictException();
                 }
-                boolean confirmed = requireConfirmed(illegal, request);
+                boolean confirmed = requireConfirmed(illegal, report.targetType(), request);
                 yield new Outcome(ReportStatus.DISMISSED, null, null, requestedOn, repliedOn, result, null, null,
                         "dismissed", confirmed);
             }
@@ -1950,7 +2084,7 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                 if (!blocked || reviewPending || result == ReviewResult.APPLICABLE) {
                     throw new ConflictException();
                 }
-                boolean confirmed = requireConfirmed(illegal, request);
+                boolean confirmed = requireConfirmed(illegal, report.targetType(), request);
                 // 다른 신고·기관 요청이 아직 막고 있으면 글은 막힌 채 둔다(그 신고·요청의 철회나 해제로 푼다)
                 boolean blockedByOther = blockedByOther(report.targetType(), report.targetId(), report.id());
                 if (!blockedByOther) {
@@ -2077,12 +2211,15 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
     }
 
     /** 불법촬영물 사유의 글을 풀거나 조치하지 않기로 할 때는 "직접 확인했고 불법촬영물이 아니다"를 확인해야 한다. */
-    private static boolean requireConfirmed(boolean illegal, ReportHandleRequest request) {
+    private boolean requireConfirmed(boolean illegal, String targetType, ReportHandleRequest request) {
         if (!illegal) {
             return false;
         }
         if (!Boolean.TRUE.equals(request.confirmedNotIllegal())) {
-            throw InvalidInputException.of("confirmedNotIllegal", "kasl.report.error.confirm-not-illegal");
+            String own = mails.confirmNotIllegalKey(targetType);
+            throw InvalidInputException.of("confirmedNotIllegal", own == null
+                    ? "kasl.report.error.confirm-not-illegal"
+                    : own);
         }
         return true;
     }
@@ -2794,7 +2931,7 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                         result.getString("author_hide_notice")),
                 AuthorMail.of(result.getString(
                         "author_release_notice")),
-                reporter == ReporterKind.PERSONAL && reason == ReportReason.RIGHTS_INFRINGEMENT, applicant,
+                reporter == ReporterKind.PERSONAL && reason == ReportReason.RIGHTS_INFRINGEMENT, applicant, null, null,
                 result.getLong("version"));
     }
 
@@ -3531,8 +3668,55 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
      *            사이트 전체에서 비회원의 신고로 한 시간에 막는 글의 수
      * @param memberPerDay
      *            회원 한 명의 신고로 하루에 막는 글의 수
+     * @param guestPerGroupHour
+     *            신고 대상이 정한 묶음({@link ReportTarget#autoBlockGroup}) 하나에서 비회원의 신고로 한 시간에 막는 글의 수
      */
-    public record AutoBlockLimits(int guestPerReporterDay, int guestPerSiteHour, int memberPerDay) {
+    public record AutoBlockLimits(int guestPerReporterDay, int guestPerSiteHour, int memberPerDay,
+            int guestPerGroupHour) {
+    }
+
+    /**
+     * 신고를 접수한 결과.
+     *
+     * @param issued
+     *            정식 신고를 이어 낼 일회용 값을 저장했는지
+     * @param alert
+     *            차단하지 않고 알리기로 한 종류의 새 신고인지
+     */
+    private record Received(boolean issued, boolean alert) {
+    }
+
+    /**
+     * 정식 신고서를 접수한 결과.
+     *
+     * @param dueOn
+     *            결과를 알릴 기한
+     * @param alert
+     *            차단하지 않고 알리기로 한 종류라 다시 알려야 하는지
+     */
+    private record FormalReceived(LocalDate dueOn, boolean alert) {
+    }
+
+    /**
+     * 신고 화면이 표시할 것.
+     *
+     * @param reasons
+     *            이 종류가 받는 신고 사유(표시하는 순서)
+     */
+    public record ReportOptionsView(List<ReportReason> reasons) {
+    }
+
+    /**
+     * 불법촬영물 등 신고를 접수하면서 차단하지 않고 바로 알리기로 한 종류.
+     *
+     * @param type
+     *            신고 대상의 종류
+     * @param name
+     *            종류의 이름
+     * @param reason
+     *            차단하면 중단되는 범위와 이유(사이트를 만든 사람이 적은 글)
+     */
+    public record AlertOnReceiptType(String type, String name, String reason) {
     }
 
     /**
@@ -3544,13 +3728,16 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
         /** 비회원 신고의 상한을 넘었다. */
         GUEST_LIMIT,
         /** 회원 신고의 상한을 넘었다. */
-        MEMBER_LIMIT;
+        MEMBER_LIMIT,
+        /** 접수하면서 차단하지 않고 바로 알리기로 한 종류다. */
+        TARGET_POLICY;
 
         static @Nullable AutoBlockSkip of(@Nullable String stored) {
             return stored == null ? null : switch (stored) {
                 case SKIPPED_REVIEWED -> REVIEWED_BEFORE;
                 case SKIPPED_GUEST_LIMIT -> GUEST_LIMIT;
                 case SKIPPED_MEMBER_LIMIT -> MEMBER_LIMIT;
+                case SKIPPED_TARGET_POLICY -> TARGET_POLICY;
                 default -> throw new IllegalStateException("모르는 값입니다(kasl.report.auto_block_skipped): " + stored);
             };
         }
@@ -3803,8 +3990,13 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
      *            시행 중인 이용약관이 있는지. 임시조치의 내용과 절차는 약관에 미리 밝혀야 한다(정보통신망법 제44조의2 ⑤)
      * @param maxMeasureDays
      *            임시조치 기간의 상한(일)
+     * @param alertOnReceiptTypes
+     *            불법촬영물 등 신고를 접수하면서 차단하지 않고 바로 알리기로 한 종류. 차단하면 그 종류의 서비스 단위 전체가 표시되지 않으므로 관리자가 등록하면서 차단할 때 확인을 받는다
+     * @param alertRecipients
+     *            운영 알림 메일을 받는 사람이 있는지. 없으면 {@code alertOnReceiptTypes}도 접수하면서 바로 차단한다
      */
-    public record ReportRegistrationView(boolean termsInForce, int maxMeasureDays) {
+    public record ReportRegistrationView(boolean termsInForce, int maxMeasureDays,
+            List<AlertOnReceiptType> alertOnReceiptTypes, boolean alertRecipients) {
     }
 
     /**
@@ -4006,6 +4198,10 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
      *            임시조치를 적용하거나 처리를 마칠 때 요청한 사람에게 결과를 알린 기록을 받는 신고인지(관리자가 대신 등록한 개인의 권리침해 요청)
      * @param applicantNotice
      *            요청한 사람에게 결과를 알린 기록. 없으면 {@code null}
+     * @param alertOnReceiptReason
+     *            불법촬영물 등 신고를 접수하면서 차단하지 않고 바로 알리기로 한 종류면 그 이유. 아니거나 목록이면 {@code null}
+     * @param confirmNotIllegal
+     *            해제하거나 조치하지 않을 때 확인하는 문구를 종류마다 정했으면 그 문구. 없으면 {@code null}이고 화면의 공통 문구를 쓴다
      * @param version
      *            동시 수정을 막는 값
      */
@@ -4023,7 +4219,8 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
             @Nullable TitleHidden targetTitleHidden, @Nullable Long legalRequestId, boolean blockedByOther,
             @Nullable Boolean targetVisible, @Nullable TargetPreview targetPreview, List<ReportHandling> history,
             @Nullable AuthorMail authorHideNotice, @Nullable AuthorMail authorReleaseNotice,
-            boolean applicantNoticeRequired, @Nullable ApplicantNotice applicantNotice, long version)
+            boolean applicantNoticeRequired, @Nullable ApplicantNotice applicantNotice,
+            @Nullable String alertOnReceiptReason, @Nullable String confirmNotIllegal, long version)
             implements
                 PersonalDataView {
 
@@ -4047,13 +4244,14 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                     formalWithoutReview, reporterContact, review,
                     notice, deletion, investigatorReport, targetTypeName, title, hidden, legalRequestId,
                     blockedByOther, targetVisible, targetPreview, history, authorHideNotice, authorReleaseNotice,
-                    applicantNoticeRequired, applicantNotice, version);
+                    applicantNoticeRequired, applicantNotice, alertOnReceiptReason, confirmNotIllegal, version);
         }
 
         /**
          * 상세에만 싣는 글의 상태(미리보기, 다른 사람이 볼 수 있는지)를 채운 사본.
          */
-        ReportView withTarget(@Nullable TargetPreview preview, @Nullable Boolean visible) {
+        ReportView withTarget(@Nullable TargetPreview preview, @Nullable Boolean visible,
+                @Nullable String alertReason, @Nullable String confirmText) {
             return new ReportView(id, targetType, targetId, reason, illegalKinds, illegalFilming, illegalMarkedAt,
                     detail, reporter, agencyName,
                     agencyChannel, location, status, autoBlocked, autoBlockSkipped, measureUntil, measureStartedAt,
@@ -4062,7 +4260,7 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                     formalWithoutReview, reporterContact, review,
                     notice, deletion, investigatorReport, targetTypeName, targetTitle, targetTitleHidden,
                     legalRequestId, blockedByOther, visible, preview, history, authorHideNotice, authorReleaseNotice,
-                    applicantNoticeRequired, applicantNotice, version);
+                    applicantNoticeRequired, applicantNotice, alertReason, confirmText, version);
         }
 
         /**
@@ -4077,7 +4275,8 @@ public class Reports implements ReportLookup, OperatorMeasures, ContentPurgeGuar
                     formalWithoutReview, reporterContact, review,
                     notice, deletion, investigatorReport, targetTypeName, targetTitle, targetTitleHidden,
                     legalRequestId, blockedByOther, targetVisible, targetPreview, handlings, authorHideNotice,
-                    authorReleaseNotice, applicantNoticeRequired, applicantNotice, version);
+                    authorReleaseNotice, applicantNoticeRequired, applicantNotice, alertOnReceiptReason,
+                    confirmNotIllegal, version);
         }
 
         @Override

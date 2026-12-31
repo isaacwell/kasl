@@ -1,6 +1,7 @@
 package dev.isaacwell.kasl.moderation.internal;
 
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.jspecify.annotations.Nullable;
 import org.springframework.scheduling.annotation.Scheduled;
 
 /**
@@ -14,6 +15,8 @@ public class ReportJobs {
 
     private final LegalRequests legalRequests;
 
+    private final @Nullable ReportAutoBlockAlerts autoBlockAlerts;
+
     /**
      * @param reports
      *            신고
@@ -21,11 +24,27 @@ public class ReportJobs {
      *            늦어지는 신고의 알림
      * @param legalRequests
      *            기관 등의 요청과 저작권 게시중단
+     * @param autoBlockAlerts
+     *            접수하면서 바로 차단한 신고의 알림. 운영 알림이 없는 구성이면 {@code null}
      */
-    public ReportJobs(Reports reports, ReportDeadlineAlerts deadlineAlerts, LegalRequests legalRequests) {
+    public ReportJobs(Reports reports, ReportDeadlineAlerts deadlineAlerts, LegalRequests legalRequests,
+            @Nullable ReportAutoBlockAlerts autoBlockAlerts) {
         this.reports = reports;
         this.deadlineAlerts = deadlineAlerts;
         this.legalRequests = legalRequests;
+        this.autoBlockAlerts = autoBlockAlerts;
+    }
+
+    /**
+     * 5분마다: 불법촬영물 등 신고를 접수하면서 바로 차단한 것을 운영 알림 메일 한 통으로 묶어 알린다. 간격은 업로드 차단의 알림과 같고 설정이 아니라 고정이다.
+     */
+    @Scheduled(cron = "40 */5 * * * *", zone = "Asia/Seoul")
+    @SchedulerLock(name = "kasl.report.auto-block-alert", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
+    public void sendAutoBlockAlerts() {
+        ReportAutoBlockAlerts alerts = autoBlockAlerts;
+        if (alerts != null) {
+            alerts.sendPending();
+        }
     }
 
     /**

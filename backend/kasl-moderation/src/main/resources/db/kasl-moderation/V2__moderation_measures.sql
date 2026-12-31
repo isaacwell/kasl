@@ -20,3 +20,10 @@ ALTER TABLE kasl.report ADD CONSTRAINT report_applicant_notice_ck
              OR applicant_notice_channel IN ('INQUIRY', 'EMAIL', 'PHONE', 'POST', 'OTHER'))
         AND (applicant_notice_skip_reason IS NULL
              OR (applicant_notified_on IS NULL AND char_length(applicant_notice_skip_reason) <= 500))) NOT VALID;
+
+-- 불법촬영물 등 신고를 접수하면서 바로 차단한 것의 운영 알림을 묶어 보내려고 잠시 쌓아 두는 곳. 차단한 트랜잭션에서 한 행을 넣고, 5분마다 도는
+-- 예약 작업이 지우면서 읽어 메일 한 통으로 보낸다. 시각만 둔다: 신고와 대상은 신고 기록에 있다. 운영 알림을 받는 사람이 없으면 넣지 않는다.
+CREATE TABLE kasl.report_auto_block_alert (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    blocked_at timestamptz NOT NULL
+);

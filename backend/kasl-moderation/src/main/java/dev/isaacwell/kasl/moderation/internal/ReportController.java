@@ -12,6 +12,7 @@ import dev.isaacwell.kasl.core.PageRequestParams;
 import dev.isaacwell.kasl.core.PageResponse;
 import dev.isaacwell.kasl.moderation.ReportLookup;
 import dev.isaacwell.kasl.moderation.internal.Reports.ReportAgencyRequest;
+import dev.isaacwell.kasl.moderation.internal.Reports.ReportOptionsView;
 import dev.isaacwell.kasl.moderation.internal.Reports.ReportFormalReceipt;
 import dev.isaacwell.kasl.moderation.internal.Reports.ReportFormalRequest;
 import dev.isaacwell.kasl.moderation.internal.Reports.ReportFormalView;
@@ -60,6 +61,9 @@ public class ReportController {
 
     /** 정식 신고·삭제요청서 접수 주소. 신고 접수 응답의 일회용 값으로 낸다. */
     public static final String FORMAL_PATH = "/api/public/reports/formal";
+
+    /** 종류마다 받는 신고 사유의 주소. */
+    public static final String OPTIONS_PATH = "/api/public/reports/options";
 
     /** 연락처를 받는 신고 화면에 보일 국외 이전 안내의 주소. */
     public static final String TRANSFERS_PATH = "/api/public/reports/overseas-transfers";
@@ -115,6 +119,12 @@ public class ReportController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(reports.report(body, reporterId, clientIpResolver.resolve(request)
                         .ip()));
+    }
+
+    /** 신고 화면이 표시할 신고 사유. 글의 번호는 받지 않으므로 글이 있는지 드러나지 않는다. */
+    @GetMapping(OPTIONS_PATH)
+    ReportOptionsView options(@RequestParam String targetType) {
+        return reports.options(targetType);
     }
 
     @PostMapping(FORMAL_PATH)

@@ -1110,6 +1110,21 @@ export function routeMember(
       } satisfies CoreApi['ReportReceipt'],
     };
   }
+  if (key === 'GET /api/public/reports/options') {
+    return {
+      status: 200,
+      body: {
+        reasons: [
+          'RIGHTS_INFRINGEMENT',
+          'ILLEGAL_FILMING',
+          'ILLEGAL_CONTENT',
+          'SPAM',
+          'ABUSE',
+          'OTHER',
+        ],
+      } satisfies CoreApi['ReportOptionsView'],
+    };
+  }
   if (key === 'GET /api/public/reports/overseas-transfers') {
     const english = url.searchParams.get('locale') === 'en';
     return {

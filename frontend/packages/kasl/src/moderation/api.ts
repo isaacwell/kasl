@@ -13,6 +13,9 @@ export const REPORTS_URL = '/api/public/reports';
 /** 정식 신고·삭제요청서 접수 주소 */
 export const REPORT_FORMAL_URL = '/api/public/reports/formal';
 
+/** 종류마다 받는 신고 사유의 주소 */
+export const REPORT_OPTIONS_URL = '/api/public/reports/options';
+
 /** 연락처를 받는 신고 화면의 국외 이전 안내 주소 */
 export const REPORT_TRANSFERS_URL = '/api/public/reports/overseas-transfers';
 
@@ -58,10 +61,15 @@ export type ReportFormalReceipt = Schemas['ReportFormalReceipt'];
  */
 export type ReportTransfers = Schemas['ReportTransfersView'];
 
+/** 신고 화면이 표시할 것: 그 종류가 받는 신고 사유 */
+export type ReportOptions = Schemas['ReportOptionsView'];
+
 /** 신고 공개 API */
 export interface ReportApi {
   report: (request: ReportRequest) => Promise<ReportReceipt>;
   reportFormal: (request: ReportFormalRequest) => Promise<ReportFormalReceipt>;
+  /** 그 종류가 받는 신고 사유를 읽는다 */
+  options: (targetType: string) => Promise<ReportOptions>;
   /** 국외 이전 안내를 그 언어로 읽는다 */
   transfers: (locale: string) => Promise<ReportTransfers>;
 }
@@ -71,6 +79,10 @@ export function createReportApi(client: ApiClient = api): ReportApi {
   return {
     report: (request) => client.post<ReportReceipt>(REPORTS_URL, request),
     reportFormal: (request) => client.post<ReportFormalReceipt>(REPORT_FORMAL_URL, request),
+    options: (targetType) =>
+      client.get<ReportOptions>(
+        `${REPORT_OPTIONS_URL}?targetType=${encodeURIComponent(targetType)}`,
+      ),
     transfers: (locale) =>
       client.get<ReportTransfers>(`${REPORT_TRANSFERS_URL}?locale=${encodeURIComponent(locale)}`),
   };

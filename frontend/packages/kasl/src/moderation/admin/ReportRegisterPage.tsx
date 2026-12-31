@@ -118,7 +118,8 @@ export function ReportAgencyPage() {
     agency: '',
     receipt: '',
   });
-  const [confirmRemove, setConfirmRemove] = useState(false);
+  /** 등록하기 전에 한 번 더 확인하는 것: 삭제, 서비스 단위 전체의 숨김 처리 */
+  const [confirming, setConfirming] = useState<'remove' | 'block' | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const targetTypeRef = useRef<HTMLElement>(null);
   const targetIdRef = useRef<HTMLButtonElement>(null);
@@ -146,6 +147,10 @@ export function ReportAgencyPage() {
     action === 'REMOVE' &&
     kinds.has('CHILD_SEXUAL_EXPLOITATION') &&
     (notices.data?.childProtectionReporter ?? true);
+
+  // 차단하면 게시물 하나가 아니라 그 종류의 서비스 단위 전체가 표시되지 않는 종류
+  const wholeType = registration.data?.alertOnReceiptTypes.find((each) => each.type === targetType);
+  const blocks = operator ? action === 'BLOCK' || action === 'TEMPORARY_BLOCK' : illegal;
 
   const show = (found: Errors) => {
     setErrors(found);
@@ -204,7 +209,8 @@ export function ReportAgencyPage() {
     }
     setErrors({});
     // 삭제는 되돌릴 수 없어 한 번 더 확인한다 (WCAG 3.3.4)
-    if (operator && action === 'REMOVE') setConfirmRemove(true);
+    if (operator && action === 'REMOVE') setConfirming('remove');
+    else if (blocks && wholeType !== undefined) setConfirming('block');
     else save();
   };
 
@@ -234,14 +240,14 @@ export function ReportAgencyPage() {
                 ...(detail.trim() === '' ? {} : { detail: detail.trim() }),
               });
         guard.saved();
-        setConfirmRemove(false);
+        setConfirming(null);
         await queryClient.invalidateQueries({ queryKey: [REPORTS_URL] });
         void navigate(reportPath(created.id));
         if (kind === 'OPERATOR') return t('kasl.reports.agency.done.OPERATOR');
         if (!illegal) return t('kasl.reports.agency.done.OPEN');
         return t(personal ? 'kasl.reports.agency.done.PERSONAL' : 'kasl.reports.agency.done');
       } catch (error) {
-        setConfirmRemove(false);
+        setConfirming(null);
         const fields = fieldErrorsFromApi<Record<Field, string>>(error);
         if (fields !== undefined) {
           show(fields);
@@ -516,14 +522,24 @@ export function ReportAgencyPage() {
         <p role="status">{busy ? t('kasl.content.working') : ''}</p>
       </AdminForm>
       <ConfirmDialog
-        open={confirmRemove}
-        title={t('kasl.reports.handle.remove.title')}
-        description={t('kasl.reports.operator.remove.body')}
-        confirmLabel={t('kasl.reports.handle.remove.title')}
+        open={confirming !== null}
+        title={
+          confirming === 'block'
+            ? t('kasl.reports.agency.wholeType.title')
+            : t('kasl.reports.handle.remove.title')
+        }
+        description={
+          confirming === 'block'
+            ? t('kasl.reports.agency.wholeType.body', { type: typeName(targetType) })
+            : t('kasl.reports.operator.remove.body')
+        }
+        confirmLabel={
+          confirming === 'block' ? submitLabel() : t('kasl.reports.handle.remove.title')
+        }
         danger
         busy={busy}
         onCancel={() => {
-          setConfirmRemove(false);
+          setConfirming(null);
         }}
         onConfirm={save}
       />

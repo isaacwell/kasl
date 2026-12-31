@@ -41,6 +41,9 @@ public enum ReportAuditAction implements AuditActionType {
     /** 자동 차단 상한을 넘어 막지 않은 불법촬영물 등 신고가 있다고 운영 알림 메일로 알렸다. 건수만 남긴다. */
     NOT_BLOCKED_ALERT("report.not-blocked-alert", AuditCategory.CONTENT),
 
+    /** 불법촬영물 등 신고를 접수하면서 바로 차단했다고 운영 알림 메일로 묶어 알렸다. 건수만 남긴다. */
+    AUTO_BLOCKED_ALERT("report.auto-blocked-alert", AuditCategory.CONTENT),
+
     /** 결과 통지 기한이 닥친 정식 신고가 있다고 운영 알림 메일로 알렸다. 건수와 가장 이른 기한만 남긴다. */
     NOTICE_DUE_ALERT("report.notice-due-alert", AuditCategory.CONTENT),
 

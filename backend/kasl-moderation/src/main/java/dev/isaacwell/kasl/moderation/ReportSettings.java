@@ -46,6 +46,13 @@ final class ReportSettings {
     public static final SettingKey<Long> GUEST_AUTO_BLOCK_PER_SITE_HOUR = limit(
             "kasl.report.auto-block.guest-per-site-hour", 10, 1_000);
 
+    /**
+     * 신고 대상이 정한 묶음({@link ReportTarget#autoBlockGroup}) 하나에서 비회원의 신고로 한 시간에 막는 글의 수. 묶음을 정하지 않은 종류에는 적용하지 않는다. 사이트 전체의
+     * 상한보다 작아야 한 묶음에 대한 신고가 전체의 상한을 소진하지 못한다.
+     */
+    public static final SettingKey<Long> GUEST_AUTO_BLOCK_PER_GROUP_HOUR = limit(
+            "kasl.report.auto-block.guest-per-group-hour", 3, 1_000);
+
     private ReportSettings() {
     }
 
@@ -54,7 +61,7 @@ final class ReportSettings {
      */
     public static List<SettingKey<?>> all() {
         return List.of(SHOW_BLOCKED_TITLES, MEMBER_AUTO_BLOCK_PER_DAY, GUEST_AUTO_BLOCK_PER_REPORTER_DAY,
-                GUEST_AUTO_BLOCK_PER_SITE_HOUR);
+                GUEST_AUTO_BLOCK_PER_GROUP_HOUR, GUEST_AUTO_BLOCK_PER_SITE_HOUR);
     }
 
     /**
@@ -65,7 +72,8 @@ final class ReportSettings {
      */
     static AutoBlockLimits autoBlockLimits(@Nullable Settings settings) {
         return new AutoBlockLimits(value(settings, GUEST_AUTO_BLOCK_PER_REPORTER_DAY),
-                value(settings, GUEST_AUTO_BLOCK_PER_SITE_HOUR), value(settings, MEMBER_AUTO_BLOCK_PER_DAY));
+                value(settings, GUEST_AUTO_BLOCK_PER_SITE_HOUR), value(settings, MEMBER_AUTO_BLOCK_PER_DAY),
+                value(settings, GUEST_AUTO_BLOCK_PER_GROUP_HOUR));
     }
 
     private static int value(@Nullable Settings settings, SettingKey<Long> key) {

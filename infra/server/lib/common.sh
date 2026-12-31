@@ -1122,7 +1122,7 @@ kasl_operator_nopasswd_expected() {
 # OTP를 아직 등록하지 않은 운영자에게만 보이는 줄: 본인의 OTP를 등록하는 명령
 KASL_OTP_ENROLL_COMMAND=/opt/kasl/server/server-otp-enroll
 kasl_otp_nopasswd_expected() {
-    [[ "$1" =~ ^[[:space:]]*\(root\)\ NOPASSWD:\ "$KASL_OTP_ENROLL_COMMAND"[[:space:]]*$ ]]
+    [[ "$1" =~ ^[[:space:]]*\(root\)\ NOPASSWD:\ "$KASL_OTP_ENROLL_COMMAND"\ \"\"[[:space:]]*$ ]]
 }
 
 # 예상한 규칙 밖의 NOPASSWD를 한 줄에 하나씩 찍는다(없으면 아무것도 찍지 않는다). root로 부른다.
@@ -1283,6 +1283,7 @@ kasl_sshd_config() {
             # ubuntu에게 셸을 주지 않는다: 셸이 있으면 전달을 차단해도 서버 안의 주소와 컨테이너에 닿는다
             emergency="# 비상 접속(Lightsail 브라우저 SSH): WireGuard 밖에서 클라우드의 기본 계정을 인증서로만 받는다.
 # 셸을 주지 않고 비상 계정으로 전환하는 명령만 실행한다(rescue의 비밀번호가 필요하다). 인증서가 허용하는 전달 기능은 모두 차단한다
+# SHLVL은 위의 등록 화면과 같은 이유다: ubuntu의 .bashrc를 읽지 않는다
 # 이 CA는 여러 서버가 함께 쓸 수 있고 인증서에 출발지 제한이 없다: 다른 서버용 인증서로 접속해도 rescue의 비밀번호에서 멈춰야 한다
 Match User ubuntu Address *,!$subnet
     AllowGroups ubuntu
@@ -1298,6 +1299,7 @@ Match User ubuntu Address *,!$subnet
     PermitTunnel no
     PermitUserRC no
     PermitTTY yes
+    SetEnv SHLVL=1
     ForceCommand /usr/bin/su - rescue"
         fi
     fi
@@ -1326,6 +1328,26 @@ kasl_sshd_missing() {
     return "$result"
 }
 
+# 클라이언트가 보낸 환경 변수로 sshd가 실행하는 명령(ForceCommand)을 바꿀 수 있는 AcceptEnv를 "acceptenv 패턴" 한 줄씩 낸다. 없으면 0.
+# bash는 BASH_ENV의 파일을 명령보다 먼저 실행하고, SHLVL이 없으면 홈의 .bashrc를 읽는다. LD_로 시작하는 변수는 다른 코드를 함께 실행한다
+#   kasl_sshd_unsafe_env <계정> <접속해 오는 주소>
+kasl_sshd_unsafe_env() {
+    local effective pattern name result=0
+    effective="$(sshd -T -C "user=$1,host=x,addr=$2")" || return 1
+    while IFS= read -r pattern; do
+        for name in BASH_ENV ENV SHLVL LD_PRELOAD LD_AUDIT LD_LIBRARY_PATH; do
+            # 오른쪽은 sshd의 패턴이다(* ?). 따옴표를 붙이지 않는다
+            # shellcheck disable=SC2053
+            if [[ "$name" == $pattern ]]; then
+                printf 'acceptenv %s\n' "$pattern"
+                result=1
+                break
+            fi
+        done
+    done < <(sed -n 's/^acceptenv //p' <<<"$effective")
+    return "$result"
+}
+
 # 그 운영자가 자기 접속 방식으로만 들어오는 설정인가. 다른 것을 한 줄씩 낸다(server-setup은 되돌리고 server-check는 문제로 알린다).
 #   kasl_sshd_operator_problems <계정> <WireGuard 대역의 주소> <서버 도구 폴더>
 kasl_sshd_operator_problems() {
@@ -1342,6 +1364,11 @@ kasl_sshd_operator_problems() {
     else
         required+=("authenticationmethods publickey" "kbdinteractiveauthentication no")
     fi
+    # OTP를 등록하기 전에는 등록 화면만 실행한다. 이 셋이 다르면 셸을 얻거나, 본인이 바꾼 .bashrc와 ~/.ssh/rc로 등록 화면을 건너뛸 수 있다
+    if kasl_in_group "$account" "$KASL_OTP_PENDING_GROUP"; then
+        required+=("forcecommand /usr/bin/sudo -n $KASL_OTP_ENROLL_COMMAND" "permituserrc no" "setenv SHLVL=1" "permituserenvironment no")
+    fi
+    kasl_sshd_unsafe_env "$account" "$address" || result=1
     kasl_sshd_missing "$account" "$address" "${required[@]}" || result=1
     # WireGuard 밖에서는 받지 않는다
     kasl_sshd_missing "$account" 203.0.113.1 "allowgroups $KASL_NO_LOGIN_GROUP" || result=1
@@ -1355,7 +1382,8 @@ kasl_sshd_emergency_problems() {
     kasl_sshd_missing ubuntu 203.0.113.1 "allowgroups ubuntu" "pubkeyacceptedalgorithms $KASL_LIGHTSAIL_CERT_ALGORITHMS" \
         "trustedusercakeys $KASL_LIGHTSAIL_CA" "authorizedkeysfile none" "authenticationmethods publickey" "passwordauthentication no" \
         "kbdinteractiveauthentication no" "forcecommand /usr/bin/su - rescue" "allowtcpforwarding no" "allowstreamlocalforwarding no" \
-        "allowagentforwarding no" "x11forwarding no" "permittunnel no" "permituserrc no" || result=1
+        "allowagentforwarding no" "x11forwarding no" "permittunnel no" "permituserrc no" "setenv SHLVL=1" "permituserenvironment no" || result=1
+    kasl_sshd_unsafe_env ubuntu 203.0.113.1 || result=1
     # 운영자가 들어오는 WireGuard 대역에서는 이 CA를 신뢰하지 않는다
     kasl_sshd_missing ubuntu "$1" "trustedusercakeys none" "allowgroups $KASL_OPERATOR_GROUP" || result=1
     return "$result"

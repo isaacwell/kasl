@@ -20,8 +20,8 @@
 # 비밀번호가 없는 서비스 작업 운영자는 쓰지 못한다
 
 # kasl-otp-pending 그룹(OTP를 아직 등록하지 않은 운영자): sshd가 접속마다 이 명령만 실행한다(sshd-kasl.conf.in). 인자를 받지 않고
-# 실행한 본인의 OTP만 등록한다. root 작업 운영자에게도 비밀번호를 묻지 않도록 위의 일반 규칙보다 뒤에 둔다
-%kasl-otp-pending ALL=(root) NOPASSWD: /opt/kasl/server/server-otp-enroll
+# 실행한 본인의 OTP만 등록한다(끝의 ""는 인자가 없을 때만 허용한다는 뜻이다). root 작업 운영자에게도 비밀번호를 묻지 않도록 위의 일반 규칙보다 뒤에 둔다
+%kasl-otp-pending ALL=(root) NOPASSWD: /opt/kasl/server/server-otp-enroll ""
 
 # rescue: 비상 접속 계정. Lightsail은 브라우저 SSH로 ubuntu에 접속하면 su - rescue가 실행되고, EC2는 SSM 세션에서 su - rescue를 실행한다.
 # sudo에는 비밀번호가 필요하다

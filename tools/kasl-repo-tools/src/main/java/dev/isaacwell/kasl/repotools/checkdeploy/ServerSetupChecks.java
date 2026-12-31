@@ -120,6 +120,8 @@ final class ServerSetupChecks {
             grep -cF kasl-idle-timeout.sh /etc/bash.bashrc >/lab/out/setup.idle
             echo 'AuthorizedKeysFile .ssh/authorized_keys' >/etc/ssh/sshd_config.d/05-other.conf
             step overridden setup --provider lightsail --wg-address 10.88.5.1
+            echo 'AcceptEnv *_ENV' >/etc/ssh/sshd_config.d/05-other.conf
+            step accept-env setup --provider lightsail --wg-address 10.88.5.1
             rm /etc/ssh/sshd_config.d/05-other.conf
             echo 1 >/lab/sshd-exit
             step again-bad-sshd setup --provider lightsail --wg-address 10.88.4.1
@@ -426,6 +428,12 @@ final class ServerSetupChecks {
             c.say("server-setup: 다른 파일이 KASL의 sshd 설정을 이기면 이전 파일로 되돌리고 멈춥니다");
         } else {
             problem("overridden", "운영자가 들어올 수 없는 sshd 설정을 남겼습니다");
+        }
+        if (code("accept-env").equals("1") && c.sameContent(conf, out("accept-env", "sshd"))
+                && c.contains(log("accept-env"), "acceptenv *_ENV")) {
+            c.say("server-setup: 클라이언트가 BASH_ENV를 보낼 수 있는 sshd 설정이면 되돌리고 멈춥니다");
+        } else {
+            problem("accept-env", "클라이언트의 환경 변수로 등록 화면을 건너뛸 수 있는 설정을 남겼습니다");
         }
     }
 

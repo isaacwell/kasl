@@ -45,8 +45,9 @@ finish() {
 trap finish EXIT
 trap 'exit 1' HUP INT TERM
 
-# 파일의 지문. 등록하는 동안 다른 사람이 다시 발급하거나 제외했으면 그 결정이 우선한다
-file_print() { { cat "$KASL_OTP_DIR/$account" 2>/dev/null || true; } | sha256sum; }
+# 비밀 값과 등록 번호의 지문. 등록하는 동안 다른 사람이 다시 발급하거나 제외했으면 그 결정이 우선한다. 나머지 줄은 보지 않는다: 접속을 시도할
+# 때마다 PAM 모듈이 바꾼다(RATE_LIMIT의 시각)
+file_print() { { sed -n -E '1p; /^[0-9]{8}$/p' "$KASL_OTP_DIR/$account" 2>/dev/null || true; } | sha256sum; }
 before="$(file_print)"
 secret="$(kasl_otp_secret)"
 name="$(hostname)"

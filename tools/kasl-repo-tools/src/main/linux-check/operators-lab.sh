@@ -602,6 +602,10 @@ same "OTP: 등록 번호 8자리가 한 번 나오고, 등록 전 그룹에 들�
     "8 seo kasl-operator kasl-otp kasl-otp-pending root 600 root 700 otp"
 as kim list-otp list
 check "OTP: 목록에 등록 전이라고 나온다" grep -q '접속 방식   OTP (등록 전' "$OUT/list-otp.log"
+same "OTP: 등록 명령의 sudo 규칙은 예상한 것이고, 인자를 주면 실행되지 않는다" \
+    "$(bash -c 'source /opt/kasl/lib/common.sh; kasl_nopasswd_findings /opt/kasl/host/etc/sudoers-kasl' 2>&1 | grep -c server-otp-enroll) $(
+        su seo -c 'sudo -n /opt/kasl/server/server-otp-enroll' 2>&1 | grep -c 'OTP를 아직 등록하지 않았습니다') $(
+        su seo -c 'sudo -n /opt/kasl/server/server-otp-enroll x' >"$OUT/enroll-args.log" 2>&1; echo $?; grep -c 'OTP\|사용법' "$OUT/enroll-args.log")" $'0 1 1\n0'
 plain="$SSH_LAB -n -i /root/keys/seo.plain -o BatchMode=yes seo@10.88.3.1"
 # 물음에는 답하지 못하지만 유예면 들어간다(BatchMode는 유예여도 OTP 단계를 시도하지 않는다)
 graced="$SSH_LAB -n -i /root/keys/seo.plain seo@10.88.3.1"
@@ -647,6 +651,34 @@ otp_forget seo
 same "OTP: WireGuard 밖에서는 키와 번호가 맞아도 거부한다" "$(try seo "$(otp_code seo)" -b 203.0.113.5)" out
 otp_forget seo
 same "OTP: 90초 전의 번호는 거부한다" "$(try seo "$(otp_code seo -90)")" out
+otp_forget seo
+same "OTP: 30초 안에 세 번 틀리면 맞는 번호도 거부한다" \
+    "$(try seo 000000) $(try seo 000000) $(try seo 000000) $(try seo "$(otp_code seo)")" "out out out out"
+otp_forget seo
+drive "$OUT/tries.log" "ssh -o NumberOfPasswordPrompts=9 ${SSH_LAB#ssh} -b $(next_source) -i /root/keys/seo.plain seo@10.88.3.1 true" \
+    'OTP code' 000000 'OTP code' 000000 'OTP code' 000000 'OTP code' 000000 >/dev/null
+same "OTP: 한 접속에서 세 번 틀리면 연결을 닫는다" "$(grep -c 'OTP code' "$OUT/tries.log") $(grep -c 'Too many authentication failures' "$OUT/tries.log")" "3 1"
+otp_forget seo
+try seo "$(otp_code seo)" >/dev/null
+known="10.88.3.$(</root/source)"
+$graced -b "$known" -L 127.0.0.1:2224:127.0.0.1:22 sleep 20 >"$OUT/forward-otp.log" 2>&1 &
+forward=$!
+for _ in {1..20}; do ss -Hltn 'sport = :2224' | grep -q . && break || sleep 0.5; done
+same "OTP: 접속한 뒤의 포트 전달을 거부한다(-L)" \
+    "$(ss -Hltn 'sport = :2224' | wc -l) $(timeout 3 bash -c 'exec 3<>/dev/tcp/127.0.0.1/2224 && head -c 3 <&3' 2>/dev/null)" "1 "
+kill "$forward" 2>/dev/null
+wait "$forward" 2>/dev/null
+# agent에 키가 많으면 파일로 지정한 키를 마지막에 보내 MaxAuthTries에 걸린다. 안내하는 설정(IdentitiesOnly)이면 그 키만 보낸다
+eval "$(ssh-agent -a /run/lab-many.sock)" >/dev/null
+for number in 1 2 3 4; do
+    ssh-keygen -q -t ed25519 -N '' -f "/root/keys/many-$number.key"
+    ssh-add -q "/root/keys/many-$number.key"
+done
+many="ssh -n -b $known -o IdentityAgent=/run/lab-many.sock -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i /root/keys/seo.plain"
+same "OTP: agent에 키가 많아도 IdentitiesOnly면 접속된다" \
+    "$($many seo@10.88.3.1 id -un 2>&1 | grep -c 'Too many authentication failures') $($many -o IdentitiesOnly=yes seo@10.88.3.1 id -un 2>/dev/null)" "1 seo"
+ssh-agent -k >/dev/null
+unset SSH_AUTH_SOCK SSH_AGENT_PID
 
 # 다른 운영자의 번호, 보안 키 운영자
 as kim add-yun add yun --person 윤오티 --access service --login otp --ssh-key "$(plain_key yun)" --wg-key "$(wg_key)" --reason "OTP 운영자"
@@ -662,7 +694,29 @@ as kim reset-yun2 otp reset yun --reason "다시 발급"
 number="$(registration_of reset-yun2)"
 enroll wrong-yun yun "$number" 'k\): ' 000000 'k\): ' 000000 'k\): ' 000000 'k\): ' 000000 'k\): ' 000000
 same "OTP: 앱의 번호가 다섯 번 틀리면 등록하지 않는다" "$(grep -c 'OTP를 등록하지 못했습니다' "$OUT/wrong-yun.log") $(id -nG yun | grep -c kasl-otp-pending) $(find "$OTP" -name '.*' -type f | wc -l)" "1 1 0"
-drive "$OUT/again-yun.log" "$SSH_LAB -tt -b 10.88.3.$(</root/source) -i /root/keys/yun.plain yun@10.88.3.1" 'Enter를' '' 'k\): ' k '키 .*(\n|.)*k\): ' "$APP" >/dev/null
+known="10.88.3.$(</root/source)"
+pending="$SSH_LAB -b $known -i /root/keys/yun.plain"
+# sshd는 하위 시스템의 오류 출력을 보내지 않는다: 등록 명령의 종료 코드(3)로 본다
+$pending -n -s yun@10.88.3.1 sftp >"$OUT/sftp-yun.log" 2>/dev/null
+same "OTP: 등록 전에는 sftp를 요청해도 등록 명령만 실행된다" "$? $(stat -c %s "$OUT/sftp-yun.log")" "3 0"
+$pending -tt -L 127.0.0.1:2225:127.0.0.1:22 yun@10.88.3.1 >"$OUT/forward-yun.log" 2>&1 </dev/ptmx &
+forward=$!
+for _ in {1..20}; do grep -q '준비했으면' "$OUT/forward-yun.log" && break || sleep 0.5; done
+same "OTP: 등록 전에도 포트 전달을 거부한다(-L)" \
+    "$(ss -Hltn 'sport = :2225' | wc -l) $(timeout 3 bash -c 'exec 3<>/dev/tcp/127.0.0.1/2225 && head -c 3 <&3' 2>/dev/null)" "1 "
+kill "$forward" 2>/dev/null
+wait "$forward" 2>/dev/null
+# 등록 화면을 건너뛰게 하는 설정을 다른 파일이 먼저 정한 서버
+sshd_section() { timeout 120 /opt/kasl/server/server-check "$SITE" 2>&1 | sed -n '/^== sshd/,/^== 운영자 계정/p' | grep '^\[문제\]' >"$OUT/$1.log"; }
+printf 'AcceptEnv LANG BASH_*\nMatch User yun\n    PermitUserRC yes\n    SetEnv LAB=1\n    ForceCommand /bin/true\n' >/etc/ssh/sshd_config.d/05-lab.conf
+sshd_section check-pending
+rm /etc/ssh/sshd_config.d/05-lab.conf
+same "점검: 등록 화면을 건너뛸 수 있는 sshd 설정" \
+    "$(grep -c 'yun.*forcecommand /usr/bin/sudo -n /opt/kasl/server/server-otp-enroll, permituserrc no, setenv SHLVL=1, acceptenv BASH_\*\|yun.*acceptenv BASH_\*, forcecommand /usr/bin/sudo -n /opt/kasl/server/server-otp-enroll, permituserrc no, setenv SHLVL=1' "$OUT/check-pending.log")" 1
+sshd_section check-pending-clean
+same "점검: 등록 전 운영자가 있어도 기준대로면 sshd에 문제가 없다" "$(cat "$OUT/check-pending-clean.log")" ""
+# 등록하는 동안 다른 접속 시도가 RATE_LIMIT 줄을 바꿔도 등록한다
+drive "$OUT/again-yun.log" "$SSH_LAB -tt -b 10.88.3.$(</root/source) -i /root/keys/yun.plain yun@10.88.3.1" 'Enter를' '' 'k\): ' k '키 .*(\n|.)*k\): ' "!sed -i 's/RATE_LIMIT 3 30.*/RATE_LIMIT 3 30 1/' $OTP/yun; ${APP#!}" >/dev/null
 check "OTP: 5분 안에 같은 PC에서 다시 접속하면 이어서 등록한다" grep -q 'OTP를 등록했습니다: yun' "$OUT/again-yun.log"
 otp_forget seo
 same "OTP: 다른 운영자의 번호를 거부한다" "$(try seo "$(otp_code yun)")" out
@@ -702,11 +756,27 @@ same "점검: 두 접속 방식의 sshd 설정을 확인한다" "$(grep -c '^\[�
 otp_forget seo
 same "OTP: 재발급하기 전에는 유예로 접속된다" "$(try seo "$(otp_code seo)") $($graced -b "10.88.3.$(</root/source)" id -un 2>/dev/null)" "in seo"
 known="10.88.3.$(</root/source)"
+# 발급이 중간에 실패한 재발급. 번호는 앞에서 사용하지 않은 다음 시간 단계의 것이다(앞뒤 한 단계까지 받는다)
+printf '#!/bin/sh\nexit 1\n' >/usr/local/sbin/shuf
+chmod 755 /usr/local/sbin/shuf
+as kim refuse otp reset seo --reason "휴대폰 분실"
+rm -f /usr/local/sbin/shuf
+$graced -b "$known" true >/dev/null 2>&1
+same "OTP: 재발급이 중간에 실패해도 유예와 예전 휴대폰의 번호로 등록 화면에 들어갈 수 없다" \
+    "$code $? $(try seo "$(printf '%s\n' "$seo_secret" | oathtool --totp --base32 --now "$(date -u -d '30 seconds' '+%F %T UTC')" -)") $(grep -c '준비했으면\|아직 등록하지' "$OUT/try.log")" "1 255 out 0"
+printf '#!/bin/sh\nexit 1\n' >/usr/local/sbin/sync
+chmod 755 /usr/local/sbin/sync
+as kim refuse otp reset seo --reason "휴대폰 분실"
+rm -f /usr/local/sbin/sync
+same "OTP: 기록하지 못하면 등록 번호를 표시하지 않는다" "$code $(registration_of refuse)" "1 "
 as kim reset-seo otp reset seo --reason "휴대폰 분실"
 expect_code "OTP: 재발급" 0 reset-seo
 same "OTP: 재발급하면 예전 휴대폰의 번호를 거부한다" "$(try seo "$(printf '%s\n' "$seo_secret" | oathtool --totp --base32 -)")" out
 $graced -b "$known" true >/dev/null 2>&1
 same "OTP: 재발급하면 유예도 없어진다" "$?" 255
+enroll again-seo seo "$(registration_of reset-seo)"
+otp_forget seo
+same "OTP: 실패한 재발급을 다시 실행하면 새로 등록해 접속된다" "$(grep -c 'OTP를 등록했습니다: seo' "$OUT/again-seo.log") $(try seo "$(otp_code seo)")" "1 in"
 as kim to-key change seo --login security-key --ssh-key "$(sk_key seo)" --reason "보안 키 구매"
 same "접속 방식: 보안 키로 변경하면 OTP 파일과 그룹이 없어지고 새 키로만 접속된다" \
     "$code $(id -nG seo) $(ls "$OTP/seo" 2>/dev/null)$(wc -l </etc/ssh/kasl-keys/seo) $(login seo id -un 2>&1) $($plain true >/dev/null 2>&1; echo $?)" \

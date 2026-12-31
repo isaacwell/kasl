@@ -635,7 +635,8 @@ clean_unfinished() {
 
 # 새 운영자가 자기 PC에서 할 일. 그대로 복사해 보낼 수 있게 낸다(비밀 값은 없다)
 show_onboarding() {
-    local account="$1" access="$2" address server alias="" site="" fingerprint
+    local account="$1" access="$2" address server alias="" site="" fingerprint key_file=id_ed25519_sk
+    [[ "$(kasl_operator_login "$account")" != otp ]] || key_file=id_ed25519
     local -A setup=()
     if [[ -r "$KASL_SETUP_CONF" ]]; then
         kasl_read_conf setup "$KASL_SETUP_CONF"
@@ -664,6 +665,10 @@ show_onboarding() {
     say ""
     say "    ssh $account@$server"
     say ""
+    say "    이 PC에 SSH 키가 여러 개면 서버가 연결을 닫을 수 있습니다(Too many authentication failures). 이때는 ~/.ssh/config에 추가합니다."
+    say "      Host $server"
+    say "          IdentityFile ~/.ssh/$key_file"
+    say "          IdentitiesOnly yes"
     say "    호스트 키 지문을 물으면 아래와 같을 때만 yes를 입력합니다."
     say "    ${fingerprint:-<서버의 SSH 호스트 키 지문>}"
     if [[ -n "$registration" ]]; then
@@ -769,7 +774,9 @@ restore_login() {
     if [[ -z "$2" ]]; then
         set_login_groups "$1" security-key && rm -f "${KASL_OTP_DIR:?}/$1"
     else
-        usermod --append --groups "$2" "$1" && printf '%s\n' "$3" | kasl_otp_replace "$1"
+        usermod --append --groups "$2" "$1" || return 1
+        # 파일이 없던 계정에 빈 파일을 만들지 않는다(등록한 것으로 보인다)
+        if [[ -n "$3" ]]; then printf '%s\n' "$3" | kasl_otp_replace "$1"; else rm -f "${KASL_OTP_DIR:?}/$1"; fi
     fi
 }
 
@@ -785,10 +792,12 @@ run_otp_reset() {
     ask_reason "휴대폰 분실"
     person="$(kasl_operator_recorded_value "$account" person)"
     uninterrupted
-    record otp-reset "$account" "$(access_of "$account")" || kasl_die "기록하지 못해 변경하지 않았습니다"
-    # 등록 전 그룹에 먼저 넣는다: 중간에 멈춰도 예전 휴대폰으로는 등록 화면까지만 들어온다
-    if ! usermod --append --groups "$KASL_OTP_PENDING_GROUP" "$account" || ! issue_registration "$account"; then
-        kasl_die "등록 번호를 발급하지 못했습니다. 다시 실행하세요: $account"
+    # 예전 비밀 값부터 지운다(유예의 기록도 이 파일에 있다): 등록 전 그룹에 예전 값이 남으면 예전 휴대폰의 번호로 등록 화면에 들어와 새로 등록할
+    # 수 있다. 파일이 없으면 PAM이 거부하므로, 어디에서 멈춰도 아무도 들어올 수 없고 다시 실행하면 이어서 끝낸다
+    rm -f "${KASL_OTP_DIR:?}/$account" || kasl_die "예전 OTP를 삭제하지 못해 변경하지 않았습니다: $account"
+    if ! usermod --append --groups "$KASL_OTP_PENDING_GROUP" "$account" || ! issue_registration "$account" ||
+        ! record otp-reset "$account" "$(access_of "$account")"; then
+        kasl_die "예전 OTP는 삭제했지만 등록 번호를 발급하지 못했습니다. 그때까지 $account 은(는) 새로 접속할 수 없습니다. 원인을 해결하고 이 창에서 다시 실행하세요"
     fi
     say_english "OTP reset: $account"
     say "OTP를 초기화했습니다: $account. 예전 휴대폰의 번호로는 접속할 수 없습니다. 이미 열린 연결은 남아 있을 수 있습니다: loginctl terminate-user $account"

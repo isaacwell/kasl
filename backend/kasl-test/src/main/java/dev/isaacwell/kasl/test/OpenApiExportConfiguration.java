@@ -2,6 +2,8 @@ package dev.isaacwell.kasl.test;
 
 import dev.isaacwell.kasl.auth.CurrentAdmin;
 import dev.isaacwell.kasl.core.PageRequestParams;
+import dev.isaacwell.kasl.inbound.InboundMessage;
+import dev.isaacwell.kasl.security.RequestPaths;
 import dev.isaacwell.kasl.html.RenderedHtml;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
@@ -57,6 +59,7 @@ import tools.jackson.databind.JavaType;
  * {@code PageRequestParams}는 쿼리 {@code page}·{@code size} 둘로 풀어 적는다. 그대로 두면 springdoc이 이들을 "쿼리로 받는 객체"나 요청 본문으로 적는다.
  * <li><b>멀티파트 요청</b>({@code multipart/form-data})의 {@code @RequestParam}·{@code @RequestPart} 인자는 쿼리가 아니라 요청 본문의 항목으로
  * 적는다(파일은 {@code binary}). 프론트가 생성된 타입으로 {@code FormData}를 만들 수 있다.
+ * <li><b>외부 서버가 호출하는 주소</b>({@code /api/inbound/})는 제외한다.
  * </ul>
  */
 @TestConfiguration(proxyBeanMethods = false)
@@ -71,7 +74,7 @@ public class OpenApiExportConfiguration {
         // springdoc의 전역 설정이라 한 번만 한다.
         SpringDocUtils.getConfig()
                 .addAnnotationsToIgnore(CurrentAdmin.class)
-                .addRequestWrapperToIgnore(PageRequestParams.class);
+                .addRequestWrapperToIgnore(PageRequestParams.class, InboundMessage.class);
     }
 
     /**
@@ -173,6 +176,20 @@ public class OpenApiExportConfiguration {
         operation.setParameters(parameters.isEmpty() ? null : parameters);
         operation.setRequestBody(new RequestBody().required(true)
                 .content(new Content().addMediaType(MULTIPART, new MediaType().schema(body))));
+    }
+
+    /**
+     * 외부 서버가 호출하는 주소는 명세에서 제외한다: 화면이 호출하지 않으므로 프론트의 타입이 필요하지 않다.
+     */
+    @Bean
+    OpenApiCustomizer kaslInboundPathsCustomizer() {
+        return openApi -> {
+            if (openApi.getPaths() != null) {
+                openApi.getPaths()
+                        .keySet()
+                        .removeIf(path -> path.startsWith(RequestPaths.INBOUND_API + "/"));
+            }
+        };
     }
 
     /**

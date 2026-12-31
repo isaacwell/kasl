@@ -21,10 +21,11 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
  * ({@link HoldSnapshotContractTest}, {@link ReportEditContractTest})의 하위 클래스가 있는지도 본다({@link KaslContractCoverage}). 거래
  * 기록({@code TradeRecordSource})마다 {@link TradeRecordContractTest}의, 개인정보 노출 점검에 글을 내주는 종류({@code ExposureSource})마다
  * {@link ExposureHiddenContractTest}의, 정보주체의 종류({@code DataSubjectKind})마다 {@link DataSubjectKindContractTest}의 하위 클래스가
- * 있는지도 같은 곳에서 본다. 처리방침에 적히는 사실({@code PolicyFactProvider})마다 이름표가 있는지도 본다: 없으면 관리자 화면에 내부 이름이 보인다. 사이트의 테이블이 외래 키로 가리키는
- * KASL의 테이블이 {@code kasl.member (id)}뿐인지, 모든 외래 키에 인덱스가 있는지도 본다: 없으면 가리키는 행을 지울 때마다 그 테이블 전체를 읽는다. 일부러 두지 않은 곳은
- * {@code COMMENT ON CONSTRAINT <외래 키> ON <테이블> IS 'kasl:no-index <이유>'}로 이유를 적는다. 웹 서버 없이 도는 서버 명령 모드로도 앱이 시작하는지
- * 본다({@link KaslOpsModeStartup}): 웹에서만 있는 빈을 받는 컨트롤러가 있으면 실패한다.
+ * 있는지도 같은 곳에서 본다. 외부 서버가 호출하는 주소({@code @InboundCall})마다 {@link InboundCallContractTest}나
+ * {@link InboundLookupContractTest}의 하위 클래스가 있는지도 본다. 처리방침에 적히는 사실({@code PolicyFactProvider})마다 이름표가 있는지도 본다: 없으면 관리자
+ * 화면에 내부 이름이 보인다. 사이트의 테이블이 외래 키로 가리키는 KASL의 테이블이 {@code kasl.member (id)}뿐인지, 모든 외래 키에 인덱스가 있는지도 본다: 없으면 가리키는 행을 지울
+ * 때마다 그 테이블 전체를 읽는다. 일부러 두지 않은 곳은 {@code COMMENT ON CONSTRAINT <외래 키> ON <테이블> IS 'kasl:no-index <이유>'}로 이유를 적는다. 웹 서버
+ * 없이 도는 서버 명령 모드로도 앱이 시작하는지 본다({@link KaslOpsModeStartup}): 웹에서만 있는 빈을 받는 컨트롤러가 있으면 실패한다.
  *
  * <p>
  * 사이트 플러그인({@code dev.isaacwell.kasl})의 {@code generateKaslSiteTests}가 이 클래스를 상속한 테스트를 만들어 넣는다. 사이트가 같은 계약을 상속한 테스트를 직접
@@ -87,7 +88,7 @@ public abstract class SiteStartupTest {
     }
 
     @Test
-    @DisplayName("사이트가 등록한 보류 종류마다 사본 계약 테스트가, 고치는 경로가 있는 신고 대상마다 신고 중 수정 계약 테스트가, 노출 점검의 대상마다 숨긴 글의 자리 계약 테스트가 있다")
+    @DisplayName("사이트가 등록한 보류 종류마다 사본 계약 테스트가, 고치는 경로가 있는 신고 대상마다 신고 중 수정 계약 테스트가, 노출 점검의 대상마다 숨긴 글의 자리 계약 테스트가, 외부 서버가 호출하는 주소마다 수신 계약 테스트가 있다")
     void main_siteExtensions_haveContractTests() {
         // Given
         ApplicationContext context = applicationContext;

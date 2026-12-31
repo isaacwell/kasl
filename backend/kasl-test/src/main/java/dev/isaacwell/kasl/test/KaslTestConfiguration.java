@@ -8,10 +8,13 @@ import dev.isaacwell.kasl.files.FileUploads;
 import dev.isaacwell.kasl.files.StoredFiles;
 import dev.isaacwell.kasl.policy.PolicyDocuments;
 import dev.isaacwell.kasl.settings.Settings;
+import org.springframework.aop.Advisor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.config.BeanDefinition;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Lazy;
+import org.springframework.context.annotation.Role;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
@@ -58,6 +61,20 @@ public class KaslTestConfiguration {
     @Bean
     RecordingCachePurger recordingCachePurger() {
         return new RecordingCachePurger();
+    }
+
+    /**
+     * 외부 서버의 이벤트를 처리한 직후에 실패하게 만드는 도우미. 계약 테스트가 사용한다.
+     */
+    @Bean
+    InboundFailures inboundFailures() {
+        return new InboundFailures();
+    }
+
+    @Bean
+    @Role(BeanDefinition.ROLE_INFRASTRUCTURE)
+    static Advisor inboundFailuresAdvisor(InboundFailures failures) {
+        return InboundFailures.advisor(failures);
     }
 
     /**

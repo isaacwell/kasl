@@ -44,6 +44,8 @@ import org.springframework.util.ClassUtils;
  * {@link ExposureHiddenContractTest}의 하위 클래스가 확인한다. 하위 클래스가 없으면 실패한다.
  * <li>정보주체의 종류({@link DataSubjectKind} 빈): 기록을 맞게 찾고 세고 파기를 알리는지는 {@link DataSubjectKindContractTest}의 하위 클래스가 확인한다. 하위
  * 클래스가 없으면 실패한다. 하위 클래스의 {@code kindType()}으로 맞춘다.
+ * <li>외부 서버가 호출하는 주소({@code @InboundCall}): 변조, 재전송, 중복, 실패한 뒤의 재처리를 {@link InboundCallContractTest}의 하위 클래스가 확인한다. 업체의
+ * 조회 API로 확인하는 방식이면 {@link InboundLookupContractTest}의 하위 클래스다. 하위 클래스가 없으면 실패한다. 하위 클래스의 {@code caller()}로 맞춘다.
  * </ul>
  *
  * <p>
@@ -74,7 +76,10 @@ public final class KaslContractCoverage {
         Map<String, String> memberBodies = siteMemberBodies(context);
         Map<String, String> exposures = siteExposureSources(context);
         Map<String, String> subjects = siteDataSubjectKinds(context);
-        if (holdTypes.isEmpty() && reportTypes.isEmpty() && tradeRecords.isEmpty() && memberBodies.isEmpty()
+        Map<String, String> signedCalls = siteInboundCalls(context, false);
+        Map<String, String> lookupCalls = siteInboundCalls(context, true);
+        if (signedCalls.isEmpty() && lookupCalls.isEmpty() && holdTypes.isEmpty() && reportTypes.isEmpty()
+                && tradeRecords.isEmpty() && memberBodies.isEmpty()
                 && exposures.isEmpty() && subjects.isEmpty()) {
             return List.of();
         }
@@ -101,6 +106,14 @@ public final class KaslContractCoverage {
         for (String owner : subjects.values()) {
             packages.add(ClassUtils.getPackageName(owner));
         }
+        for (String owner : signedCalls.values()) {
+            packages.add(ClassUtils.getPackageName(owner));
+        }
+        for (String owner : lookupCalls.values()) {
+            packages.add(ClassUtils.getPackageName(owner));
+        }
+        Set<String> signedContracts = new LinkedHashSet<>();
+        Set<String> lookupContracts = new LinkedHashSet<>();
         Set<String> subjectContracts = new LinkedHashSet<>();
         Set<String> exposureContracts = new LinkedHashSet<>();
         Set<String> bodyContracts = new LinkedHashSet<>();
@@ -124,6 +137,12 @@ public final class KaslContractCoverage {
             if (instance instanceof DataSubjectKindContractTest subject) {
                 subjectContracts.add(subject.kindType());
             }
+            if (instance instanceof InboundCallContractTest call) {
+                signedContracts.add(call.caller());
+            }
+            if (instance instanceof InboundLookupContractTest call) {
+                lookupContracts.add(call.caller());
+            }
             if (instance instanceof ReportEditContractTest report) {
                 reportContracts.add(report.targetType());
             }
@@ -133,7 +152,45 @@ public final class KaslContractCoverage {
         problems.addAll(memberBodyProblems(memberBodies, bodyContracts));
         problems.addAll(exposureProblems(exposures, exposureContracts));
         problems.addAll(subjectProblems(subjects, subjectContracts));
+        problems.addAll(inboundProblems(signedCalls, signedContracts, InboundCallContractTest.class));
+        problems.addAll(inboundProblems(lookupCalls, lookupContracts, InboundLookupContractTest.class));
         return problems;
+    }
+
+    /**
+     * 계약 테스트가 빠진 외부 서버의 주소를 설명하는 문장들.
+     *
+     * @param calls
+     *            계약 테스트가 있어야 할 호출자: 이름 → 처리기의 클래스
+     * @param contracts
+     *            찾은 하위 클래스의 호출자 이름
+     * @param contract
+     *            상속할 계약 테스트. 확인하는 방식마다 다르다
+     */
+    static List<String> inboundProblems(Map<String, String> calls, Set<String> contracts, Class<?> contract) {
+        List<String> problems = new ArrayList<>();
+        new TreeMap<>(calls).forEach((caller, owner) -> {
+            if (!contracts.contains(caller)) {
+                problems.add("외부 서버가 호출하는 주소 '" + caller + "'(" + owner + ")의 계약 테스트가 없습니다: " + contract
+                        .getSimpleName() + "를 상속하고 caller()가 '" + caller + "'을 돌려주는 테스트를 사이트 패키지 아래에 두세요");
+            }
+        });
+        return problems;
+    }
+
+    /** 사이트가 선언한 외부 서버의 주소: 호출자 → 처리기의 클래스. 코어·모듈의 것은 제외한다. */
+    private static Map<String, String> siteInboundCalls(ApplicationContext context, boolean lookup) {
+        Map<String, String> found = new TreeMap<>();
+        for (InboundContract.Declaration declaration : InboundContract.declarations(context)) {
+            String owner = declaration.controller()
+                    .getName();
+            if (!owner.startsWith(FRAMEWORK_PACKAGE) && InboundContract.isLookup(context, declaration.call()
+                    .verifier()) == lookup) {
+                found.put(declaration.call()
+                        .caller(), owner);
+            }
+        }
+        return found;
     }
 
     /**
@@ -356,6 +413,8 @@ public final class KaslContractCoverage {
         scanner.addIncludeFilter(new AssignableTypeFilter(MemberBodyContractTest.class));
         scanner.addIncludeFilter(new AssignableTypeFilter(ExposureHiddenContractTest.class));
         scanner.addIncludeFilter(new AssignableTypeFilter(DataSubjectKindContractTest.class));
+        scanner.addIncludeFilter(new AssignableTypeFilter(InboundCallContractTest.class));
+        scanner.addIncludeFilter(new AssignableTypeFilter(InboundLookupContractTest.class));
         Set<String> names = new LinkedHashSet<>();
         for (String base : packages) {
             for (BeanDefinition candidate : scanner.findCandidateComponents(base)) {

@@ -147,7 +147,7 @@ Quadlet 유닛은 `~kasl/.config/containers/systemd/`, 타이머는 `~kasl/.conf
 | `<사이트>-proxy` | Caddy, 앱 | 없음 |
 | `<사이트>-edge` | Caddy, cloudflared | 없음 |
 | `<사이트>-outbound` | 아웃바운드 프록시, 앱(이메일, 캐시 퍼지, AI 서비스 업체), 백업·업로드·알림 작업 | 없음. 바깥으로는 아웃바운드 프록시를 지나서만 |
-| `<사이트>-ext` | Caddy, 사이트가 운영하는 추가 컨테이너. `EXTRA_HOSTS`를 지정한 사이트만([proxy.md](../../environment/roles/proxy.md#추가-호스트)) | 없음 |
+| `<사이트>-ext` | Caddy, 사이트가 운영하는 추가 컨테이너. `EXTRA_HOSTS`를 지정한 사이트만(안내: `docs/environment/roles/proxy.md`의 "추가 호스트") | 없음 |
 | `<사이트>-egress` | 아웃바운드 프록시, cloudflared | 있음 |
 
 앱과 작업 컨테이너는 아웃바운드 프록시(`<사이트>-outbound`, HAProxy)가 허용한 곳에만 닿습니다. 허용 목록은 `kasl-render`가 `site.conf`와 `server.conf`에서 만들고(AI 서비스 업체, Cloudflare API, R2, 이메일 서버, 외부 DB), 사이트가 더 호출하는 바깥 API는 `site.conf`의 `OUTBOUND_EXTRA`에 추가합니다. 목록에 없는 곳을 호출하면 앱 로그에 `UnknownHostException`이 남습니다. 서버 방화벽도 서비스 사용자의 바깥 연결을 443과 정해진 포트로만 열어 둡니다([서버 준비의 "바깥 연결 포트와 터널 주소"](02-server-setup.md#바깥-연결-포트와-터널-주소)).

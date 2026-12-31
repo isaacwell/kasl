@@ -1373,6 +1373,7 @@ kasl-core dev.isaacwell.kasl.db.DbRoles#prefix():java.lang.String
 kasl-core dev.isaacwell.kasl.db.DbRoles#prefix:java.lang.String component
 kasl-core dev.isaacwell.kasl.db.KaslMigrator class final
 kasl-core dev.isaacwell.kasl.db.KaslMigrator#<init>(javax.sql.DataSource,java.util.List<dev.isaacwell.kasl.db.ModuleMigration>,dev.isaacwell.kasl.db.MigrationSettings)
+kasl-core dev.isaacwell.kasl.db.KaslMigrator#COMPATIBLE_MARKER:java.lang.String static final
 kasl-core dev.isaacwell.kasl.db.KaslMigrator#MAINTENANCE_MARKER:java.lang.String static final
 kasl-core dev.isaacwell.kasl.db.KaslMigrator#discoverModules():java.util.List<dev.isaacwell.kasl.db.ModuleMigration> static
 kasl-core dev.isaacwell.kasl.db.KaslMigrator#migrate():dev.isaacwell.kasl.db.MigrationReport
@@ -1397,7 +1398,9 @@ kasl-core dev.isaacwell.kasl.db.KaslSchema#SITE_HISTORY_TABLE:java.lang.String s
 kasl-core dev.isaacwell.kasl.db.KaslSchema#SITE_LOCATION:java.lang.String static final
 kasl-core dev.isaacwell.kasl.db.MaintenanceRequiredException class extends:java.lang.RuntimeException
 kasl-core dev.isaacwell.kasl.db.MaintenanceRequiredException#<init>(java.util.List<java.lang.String>)
+kasl-core dev.isaacwell.kasl.db.MaintenanceRequiredException#<init>(java.util.List<java.lang.String>,java.util.List<java.lang.String>)
 kasl-core dev.isaacwell.kasl.db.MaintenanceRequiredException#scripts():java.util.List<java.lang.String>
+kasl-core dev.isaacwell.kasl.db.MaintenanceRequiredException#undeclaredScripts():java.util.List<java.lang.String>
 kasl-core dev.isaacwell.kasl.db.MigrationRepairPlan record
 kasl-core dev.isaacwell.kasl.db.MigrationRepairPlan#<init>(java.util.List<dev.isaacwell.kasl.db.MigrationRepairPlan.Failure>,java.util.List<java.lang.String>)
 kasl-core dev.isaacwell.kasl.db.MigrationRepairPlan#failures():java.util.List<dev.isaacwell.kasl.db.MigrationRepairPlan.Failure>
@@ -1442,6 +1445,7 @@ kasl-core dev.isaacwell.kasl.db.MigrationSettings record
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#<init>(java.time.Duration,java.time.Duration,boolean,java.lang.String)
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#<init>(java.time.Duration,java.time.Duration,java.time.Duration,boolean,java.lang.String)
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#<init>(java.time.Duration,java.time.Duration,java.time.Duration,boolean,java.lang.String,dev.isaacwell.kasl.db.DbRoles)
+kasl-core dev.isaacwell.kasl.db.MigrationSettings#<init>(java.time.Duration,java.time.Duration,java.time.Duration,boolean,java.lang.String,dev.isaacwell.kasl.db.DbRoles,boolean)
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#DEFAULT_CONCURRENT_STATEMENT_TIMEOUT:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#DEFAULT_LOCK_TIMEOUT:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#DEFAULT_STATEMENT_TIMEOUT:java.time.Duration static final
@@ -1454,6 +1458,8 @@ kasl-core dev.isaacwell.kasl.db.MigrationSettings#expectedDatabase():java.lang.S
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#expectedDatabase:java.lang.String component
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#lockTimeout():java.time.Duration
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#lockTimeout:java.time.Duration component
+kasl-core dev.isaacwell.kasl.db.MigrationSettings#requireCompatibilityMark():boolean
+kasl-core dev.isaacwell.kasl.db.MigrationSettings#requireCompatibilityMark:boolean component
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#roles():dev.isaacwell.kasl.db.DbRoles
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#roles:dev.isaacwell.kasl.db.DbRoles component
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#statementTimeout():java.time.Duration

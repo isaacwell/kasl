@@ -153,6 +153,7 @@ kasl-core kasl.migrate.allow-maintenance java.lang.Boolean
 kasl-core kasl.migrate.concurrent-statement-timeout java.time.Duration
 kasl-core kasl.migrate.lock-timeout java.time.Duration
 kasl-core kasl.migrate.password java.lang.String
+kasl-core kasl.migrate.require-compatibility-mark java.lang.Boolean
 kasl-core kasl.migrate.statement-timeout java.time.Duration
 kasl-core kasl.migrate.username java.lang.String
 kasl-core kasl.mode KaslMode

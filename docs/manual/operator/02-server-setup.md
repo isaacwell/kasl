@@ -10,7 +10,7 @@ title: 서버 준비
 
 1. 준비물 갖추기
 2. 시작 스크립트 만들기(`ops prepare server`)와 서버 만들기
-3. 서버 공개 키 확인과 첫 운영자의 sudo 비밀번호 정하기. 24.04로 만든 서버(Lightsail)는 여기에서 [Ubuntu 26.04로 업그레이드하기](#ubuntu-2604로-업그레이드하기)
+3. 서버 공개 키 확인과 첫 운영자의 sudo 비밀번호 정하기. 24.04로 만든 서버(Lightsail)는 여기에서 이 장의 "Ubuntu 26.04로 업그레이드하기"를 먼저 진행합니다
 4. 서버 파일 만들기(`ops add server`)와 본 설정(`server-setup`)
 5. Cloudflare Tunnel과 R2 버킷 만들기
 6. [비밀 값 넣기](03-secrets.md#처음-넣기)
@@ -282,7 +282,7 @@ AWS 방화벽(Lightsail 방화벽 또는 EC2 보안 그룹)은 WireGuard UDP 포
    | `Do you want to start the upgrade?` | 삭제되는 패키지에 `openssh-server`, `wireguard-tools`, `nftables`, `sudo`가 없는지 확인하고 `y`. `d`를 입력하면 목록이 표시됩니다 |
    | `Configuration file '…'`와 `What would you like to do about it?` | **모두 `N`(현재 파일 유지, 기본값)**. 시작 스크립트가 변경한 `/etc/login.defs`는 반드시 표시됩니다. `/etc/nftables.conf`나 `/etc/ssh/sshd_config`가 표시되어도 같습니다. 새 파일로 교체하면 방화벽 규칙이나 접속 설정이 없어질 수 있습니다 |
    | 파란 화면의 설정 질문(`sshd_config`) | `keep the local version currently installed` |
-   | 파란 화면의 설정 질문(키보드, 콘솔 글꼴 등) | 기본값 그대로 엔터 |
+   | 파란 화면의 설정 질문(키보드, `console-setup` 등) | 기본값 그대로 엔터 |
    | `Remove obsolete packages?` | `y` |
    | `System upgrade is complete`와 `Restart required` | `y`(재부팅). 재부팅해야 업그레이드가 끝납니다 |
 

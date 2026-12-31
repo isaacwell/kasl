@@ -57,6 +57,8 @@ export const koAuditChecks = {
     '관리자가 한 일이 아니라서 소명을 요청할 수 없습니다.',
   'kasl.auditCheck.request.unavailable.self':
     '내가 한 일에는 소명을 요청할 수 없습니다. 다른 최고관리자가 확인해야 합니다.',
+  'kasl.auditCheck.request.unavailable.selfAlone':
+    '내가 한 일에는 소명을 요청할 수 없습니다. 확인할 다른 최고관리자가 없으므로, 직접 확인한 내용과 본인이 확인한 사유(예: 최고관리자가 한 명)를 확인 결과에 입력해 주세요.',
   'kasl.auditCheck.request.unavailable.accountMissing':
     '해당 작업을 한 관리자의 계정이 없어 소명을 요청할 수 없습니다. 직접 확인한 내용을 확인 결과에 입력해 주세요.',
   'kasl.auditCheck.request.unavailable.accountInactive':

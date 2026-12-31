@@ -497,30 +497,33 @@ export function ReportAgencyPage() {
       return;
     }
     setErrors({});
-    run(async () => {
-      try {
-        const created = await api.registerAgencyReport({
-          requestKind: kind,
-          targetType,
-          targetId: id,
-          ...(personal ? {} : { agencyName: agencyName.trim() }),
-          channel,
-          illegalKinds: ILLEGAL_FILMING_KINDS.filter((kind) => kinds.has(kind)),
-          ...(detail.trim() === '' ? {} : { detail: detail.trim() }),
-        });
-        guard.saved();
-        await queryClient.invalidateQueries({ queryKey: [REPORTS_URL] });
-        void navigate(reportPath(created.id));
-        return t(personal ? 'kasl.reports.agency.done.PERSONAL' : 'kasl.reports.agency.done');
-      } catch (error) {
-        const fields = fieldErrorsFromApi<Record<AgencyField, string>>(error);
-        if (fields !== undefined) {
-          show(fields);
-          return null;
+    run(
+      async () => {
+        try {
+          const created = await api.registerAgencyReport({
+            requestKind: kind,
+            targetType,
+            targetId: id,
+            ...(personal ? {} : { agencyName: agencyName.trim() }),
+            channel,
+            illegalKinds: ILLEGAL_FILMING_KINDS.filter((kind) => kinds.has(kind)),
+            ...(detail.trim() === '' ? {} : { detail: detail.trim() }),
+          });
+          guard.saved();
+          await queryClient.invalidateQueries({ queryKey: [REPORTS_URL] });
+          void navigate(reportPath(created.id));
+          return t(personal ? 'kasl.reports.agency.done.PERSONAL' : 'kasl.reports.agency.done');
+        } catch (error) {
+          const fields = fieldErrorsFromApi<Record<AgencyField, string>>(error);
+          if (fields !== undefined) {
+            show(fields);
+            return null;
+          }
+          throw error;
         }
-        throw error;
-      }
-    }, true);
+      },
+      { keepOnNavigate: true },
+    );
   };
 
   if (!named) return <LoadingState />;

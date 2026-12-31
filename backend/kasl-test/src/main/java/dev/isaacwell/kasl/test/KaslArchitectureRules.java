@@ -1,6 +1,7 @@
 package dev.isaacwell.kasl.test;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noMethods;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
@@ -17,6 +18,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.tngtech.archunit.library.dependencies.SliceRule;
 import dev.isaacwell.kasl.core.ModuleApi;
 import dev.isaacwell.kasl.files.BodyRequest;
 import dev.isaacwell.kasl.files.MalwareScanner;
@@ -33,8 +35,10 @@ import jakarta.servlet.http.Part;
 import java.sql.DriverManager;
 import java.util.Set;
 import java.util.stream.Stream;
+import javax.lang.model.SourceVersion;
 import javax.sql.DataSource;
 import org.hibernate.annotations.SQLRestriction;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -81,6 +85,9 @@ public final class KaslArchitectureRules {
     /** 올린 파일의 내용을 읽는 멀티파트 메소드 ({@code MultipartFile}, 서블릿 {@code Part}). */
     private static final Set<String> MULTIPART_CONTENT_METHODS = Set.of("getInputStream", "getBytes", "transferTo",
             "getResource", "write");
+
+    /** 예약 작업의 잠금(ShedLock). 테스트 지원 모듈은 ShedLock에 의존하지 않으므로 이름으로 지정한다. */
+    private static final String SCHEDULER_LOCK = "net.javacrumbs.shedlock.spring.annotation.SchedulerLock";
 
     /** 받은 업로드를 다루는 영역: 코어의 파일 영역(내부 포함). */
     private static final String FILES_AREA = "dev.isaacwell.kasl.files..";
@@ -402,13 +409,69 @@ public final class KaslArchitectureRules {
     }
 
     /**
-     * 기능 패키지끼리 서로 참조하지 않는다(기능 하나 = 패키지 하나). 기능을 없앨 때 패키지 하나만 지우면 되게 한다. 여러 기능이 함께 쓰는 것은 사이트의 공용 패키지가 아니라 코어에 있어야 한다.
+     * 기능 패키지끼리 서로 참조하지 않는다. {@link #featuresDoNotDependOnEachOther(String, String)}에서 공용 패키지를 정하지 않은 것과 같다.
      */
     public static ArchRule featuresDoNotDependOnEachOther(String sitePackage) {
-        return slices().matching(sitePackage + ".(*)..")
+        return featuresDoNotDependOnEachOther(sitePackage, null);
+    }
+
+    /**
+     * 기능 패키지(사이트 최상위 패키지의 바로 아래 패키지)끼리 서로 참조하지 않는다. 기능을 제거할 때 패키지 하나만 삭제하면 되게 한다.
+     *
+     * <p>
+     * 여러 기능이 함께 사용하는 코드를 둘 곳은 둘이다. 사이트 최상위 패키지에 직접 둔 클래스는 이 규칙의 대상이 아니고, 클래스가 많으면 하위 패키지 하나를 공용 패키지로 정한다. 공용 패키지도 기능을
+     * 참조할 수는 없다. 허용하면 공용 패키지를 거쳐 기능끼리 다시 연결되기 때문이다.
+     *
+     * @param sitePackage
+     *            사이트의 최상위 패키지
+     * @param sharedPackage
+     *            모든 기능이 참조할 수 있는 공용 패키지. 최상위 패키지 바로 아래의 이름 하나({@code "shared"}). 없으면 {@code null}
+     * @throws IllegalArgumentException
+     *             공용 패키지의 이름이 비었거나 패키지 이름 하나가 아닐 때
+     */
+    public static ArchRule featuresDoNotDependOnEachOther(String sitePackage, @Nullable String sharedPackage) {
+        SliceRule rule = slices().matching(sitePackage + ".(*)..")
                 .should()
-                .notDependOnEachOther()
-                .as("기능 패키지끼리 서로 참조할 수 없습니다. 함께 쓰는 코드는 공통 패키지로 옮기세요")
+                .notDependOnEachOther();
+        String shared = "최상위 패키지(" + sitePackage + ")에 직접 두거나, SiteArchitectureTest의 sharedPackage()로 정한 공용 패키지";
+        if (sharedPackage != null) {
+            if (!SourceVersion.isIdentifier(sharedPackage)) {
+                throw new IllegalArgumentException(
+                        "공용 패키지는 사이트 최상위 패키지 바로 아래의 패키지 이름 하나로 지정합니다(예: shared): " + sharedPackage);
+            }
+            String sharedRoot = sitePackage + "." + sharedPackage;
+            rule = rule.ignoreDependency(JavaClass.Predicates.resideInAPackage(sitePackage + ".."),
+                    JavaClass.Predicates.resideInAPackage(sharedRoot + ".."));
+            shared = "최상위 패키지(" + sitePackage + ")나 공용 패키지(" + sharedRoot + ")";
+        }
+        return rule.as("기능 패키지끼리 서로 참조할 수 없습니다. 함께 사용하는 코드는 사이트의 " + shared
+                + "에 두세요. 공용 패키지도 기능 패키지를 참조할 수 없습니다")
+                .allowEmptyShould(true);
+    }
+
+    /**
+     * {@code @SchedulerLock}을 붙인 메소드는 기본형({@code int}, {@code boolean} 등)을 반환하지 않는다. ShedLock은 잠금을 얻지 못했을 때 반환할 값이 없어
+     * 기본형을 반환하는 메소드를 호출하면 예외를 던지고, 작업은 한 번도 실행되지 않는다. 통합 테스트는 스케줄러와 잠금을 비활성화하므로 메소드를 직접 호출하는 테스트로는 드러나지 않는다. 객체를 반환하는
+     * 메소드는 실행된다(잠금을 얻지 못하면 {@code null}이나 빈 {@code Optional}).
+     */
+    public static ArchRule lockedJobsDoNotReturnPrimitives(String rootPackage) {
+        return methods().that()
+                .areDeclaredInClassesThat()
+                .resideInAPackage(rootPackage + "..")
+                .and()
+                .areAnnotatedWith(SCHEDULER_LOCK)
+                .should(new ArchCondition<>("기본형을 반환하지 않는다") {
+
+                    @Override
+                    public void check(JavaMethod method, ConditionEvents events) {
+                        JavaClass returned = method.getRawReturnType();
+                        if (returned.isPrimitive() && !returned.isEquivalentTo(void.class)) {
+                            events.add(SimpleConditionEvent.violated(method, method.getFullName() + "이(가) "
+                                    + returned.getName() + "을(를) 반환합니다"));
+                        }
+                    }
+                })
+                .as("@SchedulerLock을 붙인 예약 작업은 void로 선언하세요. int, boolean 같은 기본형을 반환하면 ShedLock이 예외를 던져 작업이 한 번도 실행되지 않습니다")
                 .allowEmptyShould(true);
     }
 

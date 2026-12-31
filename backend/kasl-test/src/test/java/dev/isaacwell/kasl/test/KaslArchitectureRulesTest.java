@@ -1,16 +1,27 @@
 package dev.isaacwell.kasl.test;
 
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import dev.isaacwell.kasl.test.archfixture.alpha.DelegatingScanner;
 import dev.isaacwell.kasl.test.archfixture.alpha.UsesInjectedDataSource;
 import dev.isaacwell.kasl.test.archfixture.alpha.UsesModuleApi;
 import dev.isaacwell.kasl.test.archfixture.alpha.UsesServiceImplementations;
+import dev.isaacwell.kasl.test.sharedfixture.SiteDates;
+import dev.isaacwell.kasl.test.sharedfixture.event.Event;
+import dev.isaacwell.kasl.test.sharedfixture.jobs.LockedJobs;
+import dev.isaacwell.kasl.test.sharedfixture.leaky.ReferencesFeature;
+import dev.isaacwell.kasl.test.sharedfixture.notice.Notice;
+import dev.isaacwell.kasl.test.sharedfixture.shared.PhoneNumbers;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * 경계 규칙({@link KaslArchitectureRules})이 위반을 실제로 잡는지 본다. 규칙을 어긴 견본 패키지({@code archfixture})에 규칙을 건다.
@@ -18,6 +29,8 @@ import org.junit.jupiter.api.Test;
 class KaslArchitectureRulesTest {
 
     private static final String FIXTURE = "dev.isaacwell.kasl.test.archfixture";
+
+    private static final String SHARED_FIXTURE = "dev.isaacwell.kasl.test.sharedfixture";
 
     private static JavaClasses importFixture() {
         return new ClassFileImporter().importPackages(FIXTURE);
@@ -303,6 +316,82 @@ class KaslArchitectureRulesTest {
             // When, Then
             assertThatThrownBy(() -> KaslArchitectureRules.featuresDoNotDependOnEachOther(FIXTURE)
                     .check(classes)).isInstanceOf(AssertionError.class);
+        }
+
+        @Test
+        @DisplayName("사이트 최상위 패키지에 직접 둔 클래스는 모든 기능이 참조할 수 있다")
+        void check_featureReferencingRootPackage_passes() {
+            // Given
+            JavaClasses classes = new ClassFileImporter().importClasses(SiteDates.class, Event.class);
+
+            // When, Then
+            assertThatCode(() -> KaslArchitectureRules.featuresDoNotDependOnEachOther(SHARED_FIXTURE)
+                    .check(classes)).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("공용 패키지를 정하지 않으면 하위 패키지의 참조를 잡고, 둘 곳을 알린다")
+        void check_sharedPackageNotDeclared_failsWithGuide() {
+            // Given
+            JavaClasses classes = new ClassFileImporter().importPackagesOf(PhoneNumbers.class, Notice.class)
+                    .that(DescribedPredicate.not(JavaClass.Predicates.resideInAPackage(SHARED_FIXTURE + ".leaky..")));
+
+            // When, Then
+            assertThatThrownBy(() -> KaslArchitectureRules.featuresDoNotDependOnEachOther(SHARED_FIXTURE)
+                    .check(classes)).isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("최상위 패키지(" + SHARED_FIXTURE + ")에 직접 두거나")
+                    .hasMessageContaining("sharedPackage()");
+        }
+
+        @Test
+        @DisplayName("공용 패키지로 정한 하위 패키지는 모든 기능이 참조할 수 있다")
+        void check_sharedPackageDeclared_passes() {
+            // Given
+            JavaClasses classes = new ClassFileImporter().importPackagesOf(PhoneNumbers.class, Notice.class)
+                    .that(DescribedPredicate.not(JavaClass.Predicates.resideInAPackage(SHARED_FIXTURE + ".leaky..")));
+
+            // When, Then
+            assertThatCode(() -> KaslArchitectureRules.featuresDoNotDependOnEachOther(SHARED_FIXTURE, "shared")
+                    .check(classes)).doesNotThrowAnyException();
+        }
+
+        @Test
+        @DisplayName("공용 패키지가 기능을 참조하는 것은 공용 패키지로 정해도 잡는다")
+        void check_sharedPackageReferencingFeature_fails() {
+            // Given
+            JavaClasses classes = new ClassFileImporter().importPackagesOf(ReferencesFeature.class, Notice.class);
+
+            // When, Then
+            assertThatThrownBy(() -> KaslArchitectureRules.featuresDoNotDependOnEachOther(SHARED_FIXTURE, "leaky")
+                    .check(classes)).isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("ReferencesFeature");
+        }
+
+        @ParameterizedTest
+        @DisplayName("공용 패키지는 최상위 패키지 바로 아래의 이름 하나만 받는다")
+        @ValueSource(strings = {"", "..", "shared.dates", "dev.isaacwell.kasl.test.sharedfixture.shared"})
+        void rule_sharedPackageNotSingleName_isRejected(String sharedPackage) {
+            // Given & When & Then
+            assertThatThrownBy(() -> KaslArchitectureRules.featuresDoNotDependOnEachOther(SHARED_FIXTURE,
+                    sharedPackage)).isInstanceOf(IllegalArgumentException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("lockedJobsDoNotReturnPrimitives 테스트")
+    class LockedJobsDoNotReturnPrimitivesTest {
+
+        @Test
+        @DisplayName("잠금을 붙이고 기본형을 반환하는 메소드만 잡는다")
+        void check_lockedJobReturningInt_reportsOnlyThatMethod() {
+            // Given
+            JavaClasses classes = new ClassFileImporter().importPackagesOf(LockedJobs.class);
+
+            // When, Then
+            assertThatThrownBy(() -> KaslArchitectureRules.lockedJobsDoNotReturnPrimitives(SHARED_FIXTURE)
+                    .check(classes)).isInstanceOf(AssertionError.class)
+                    .hasMessageContaining("(1 times)")
+                    .hasMessageContaining("runCount");
         }
     }
 

@@ -14,7 +14,7 @@ import type { components } from '../src/moderation/generated/schema.ts';
 /** 응답의 모양은 백엔드 명세에서 만든 타입으로 검사한다: 가짜가 실제와 벌어지면 컴파일되지 않는다 */
 type Api = components['schemas'];
 type LegalRequest = Api['LegalRequestView'];
-type LegalFile = Api['FileView'];
+type LegalFile = Api['LegalRequestFileView'];
 type FileKind = LegalFile['kind'];
 
 /*

@@ -184,7 +184,7 @@ public class CommentAdmin {
      * @throws ConflictException
      *             버전이 다르거나 그 상태에서 할 수 없는 동작
      */
-    public CommentAdminView act(AdminPrincipal admin, long id, ActionRequest request) {
+    public CommentAdminView act(AdminPrincipal admin, long id, CommentActionRequest request) {
         visible(admin, id);
         requireReason(request.action(), request.reason());
         transaction.executeWithoutResult(tx -> {
@@ -641,7 +641,7 @@ public class CommentAdmin {
      * @param holdReason
      *            삭제할 때, 근거가 "기타"인 자동 삭제 보류가 덮는 댓글이면 꼭 적는 까닭. 감사 로그에 남는다
      */
-    public record ActionRequest(@NotNull Action action, @Nullable Reason reason, @Nullable Long version,
+    public record CommentActionRequest(@NotNull Action action, @Nullable Reason reason, @Nullable Long version,
             @Nullable @Size(max = 500) String holdReason) {
     }
 

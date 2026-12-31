@@ -573,7 +573,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["ActionRequest"];
+                    "application/json": components["schemas"]["CommentActionRequest"];
                 };
             };
             responses: {
@@ -1672,15 +1672,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        ActionRequest: {
-            /** @enum {string} */
-            action: "APPROVE" | "HIDE" | "UNHIDE" | "DELETE";
-            holdReason?: null | string;
-            /** @enum {null|string} */
-            reason?: "SPAM" | "ABUSE" | "PERSONAL_DATA" | "RIGHTS" | "OFF_TOPIC" | "OTHER" | null;
-            /** Format: int64 */
-            version?: number | null;
-        };
         BannedWordRequest: {
             word: string;
         };
@@ -1754,6 +1745,15 @@ export interface components {
             /** @enum {string} */
             mode: "OPEN" | "NEW_ONLY" | "HIDE_ALL";
             reason?: null | string;
+        };
+        CommentActionRequest: {
+            /** @enum {string} */
+            action: "APPROVE" | "HIDE" | "UNHIDE" | "DELETE";
+            holdReason?: null | string;
+            /** @enum {null|string} */
+            reason?: "SPAM" | "ABUSE" | "PERSONAL_DATA" | "RIGHTS" | "OFF_TOPIC" | "OTHER" | null;
+            /** Format: int64 */
+            version?: number | null;
         };
         CommentAdminView: {
             authorKind: string;

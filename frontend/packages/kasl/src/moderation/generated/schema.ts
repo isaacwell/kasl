@@ -1444,19 +1444,6 @@ export interface components {
             /** Format: int64 */
             requestId: number;
         };
-        FileView: {
-            contentType: string;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName: string;
-            /** Format: int64 */
-            id: number;
-            /** @enum {string} */
-            kind: "REQUEST" | "RESUME_REQUEST" | "ATTACHMENT";
-            name: string;
-            /** Format: int64 */
-            size: number;
-        };
         HeldContext: {
             body: null | string;
             /** Format: int64 */
@@ -1530,6 +1517,19 @@ export interface components {
             intakeNo: number;
             requests: components["schemas"]["LegalRequestView"][];
         };
+        LegalRequestFileView: {
+            contentType: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "REQUEST" | "RESUME_REQUEST" | "ATTACHMENT";
+            name: string;
+            /** Format: int64 */
+            size: number;
+        };
         LegalRequestView: {
             actions: ("NOTE" | "AUTHOR_NOTIFIED" | "SITE_OBJECTION" | "AUTHOR_OBJECTION" | "OBJECTION_RESULT" | "WITHDRAWN" | "RELEASE_ORDER" | "CONFIRMED" | "REMOVE" | "RESTORE" | "RESULT_REPORTED" | "WARNING_DELIVERED" | "BOARD_NOTICE_POSTED" | "CLAIMANT_NOTIFIED" | "COPY_SENT" | "NOTICE_DONE" | "RESUME_REQUESTED" | "RESUME_DECISION" | "SUIT_FILED" | "KEEP" | "NOT_SUSPENDED" | "CLOSE")[];
             /** @enum {string} */
@@ -1550,7 +1550,7 @@ export interface components {
             /** Format: date */
             dueOn: null | string;
             events: components["schemas"]["EventView"][];
-            files: components["schemas"]["FileView"][];
+            files: components["schemas"]["LegalRequestFileView"][];
             /** Format: int64 */
             id: number;
             /** Format: int64 */

@@ -20,7 +20,7 @@ import dev.isaacwell.kasl.moderation.ReportTarget;
 import dev.isaacwell.kasl.moderation.internal.LegalDeadlines.Deadline;
 import dev.isaacwell.kasl.moderation.internal.LegalRequestBasis.AuthorNotice;
 import dev.isaacwell.kasl.moderation.internal.LegalRequestBasis.LegalMeasure;
-import dev.isaacwell.kasl.moderation.internal.LegalRequestFiles.FileView;
+import dev.isaacwell.kasl.moderation.internal.LegalRequestFiles.LegalRequestFileView;
 import dev.isaacwell.kasl.moderation.internal.LegalRequestFiles.Kind;
 import dev.isaacwell.kasl.moderation.internal.LegalRequestFiles.Upload;
 import dev.isaacwell.kasl.retention.RestoredHoldGrace;
@@ -3409,7 +3409,8 @@ public class LegalRequests {
             String createdByName, Instant createdAt, @Nullable Instant closedAt, boolean blocked, boolean claimant,
             boolean resumeRequester, boolean candidate, @Nullable String retentionHoldReason,
             @Nullable LocalDate retentionHoldReviewOn,
-            List<FileView> files, List<TargetView> targets, List<SiblingView> siblings, List<EventView> events,
+            List<LegalRequestFileView> files, List<TargetView> targets, List<SiblingView> siblings,
+            List<EventView> events,
             List<DeadlineView> deadlines,
             List<LegalAction> actions, List<ObjectionResult> objectionResults, boolean splittable, long version)
             implements

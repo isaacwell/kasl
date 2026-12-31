@@ -640,7 +640,7 @@ ContentType.of("notice", Notice.class, "notice", "site.notice.label", Notice::ge
 
 | 이름(`exclude`에 지정하는 것) | 상속하는 계약 | 만드는 클래스 | 확인하는 것 |
 | --- | --- | --- | --- |
-| `startup` | `SiteStartupTest` | `KaslStartupTest` | 앱이 실제 PostgreSQL 위에서 실행되는지, 웹 서버 없이 실행되는 서버 명령(`--kasl.ops`)으로도 시작하는지, 테이블의 보관 성격 선언, `backup`의 읽기 범위, 외래 키의 인덱스, 사이트가 등록한 보류 종류와 수정하는 경로가 있는 신고 대상, 개인정보 노출 점검의 대상, 정보주체의 종류마다 계약 테스트(`HoldSnapshotContractTest`·`ReportEditContractTest`·`ExposureHiddenContractTest`·`DataSubjectKindContractTest`의 하위 클래스)가 있는지 |
+| `startup` | `SiteStartupTest` | `KaslStartupTest` | 앱이 실제 PostgreSQL 위에서 실행되는지, 웹 서버 없이 실행되는 서버 명령(`--kasl.ops`)으로도 시작하는지, 테이블의 보관 성격 선언, `backup`의 읽기 범위, 외래 키의 인덱스, 사이트가 등록한 보류 종류와 수정하는 경로가 있는 신고 대상, 개인정보 노출 점검의 대상, 정보주체의 종류, 비회원에게 공개하는 회원 글마다 계약 테스트(`HoldSnapshotContractTest`·`ReportEditContractTest`·`ExposureHiddenContractTest`·`DataSubjectKindContractTest`·`MemberPublicContentContractTest`의 하위 클래스)가 있는지 |
 | `architecture` | `SiteArchitectureTest` | `KaslArchitectureRulesTest` | 코어의 내부 패키지와 자동 구성 패키지, KASL 모듈끼리만 사용하는 타입(`@ModuleApi`) 사용, 기능끼리의 참조, 휴지통 엔티티의 조회 제한, 잠금을 붙인 예약 작업의 반환형, 계약 테스트 상속 여부 |
 | `openapi` | `SiteOpenApiExportTest` | `KaslOpenApiExportTest` | API 명세를 `build/openapi/site.json`으로 내보냅니다(프론트 타입 생성의 입력) |
 | `permissions` | `AdminPermissionTableTest` | `KaslPermissionTableTest` | 모든 관리자 API가 로그인 없이 401, 권한 없이 403인지 |

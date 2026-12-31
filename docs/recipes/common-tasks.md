@@ -59,6 +59,7 @@
 | 회원만 열람하는 글의 댓글 | `CommentTarget`, `ContentVisibility.membersOnly` | `memberpost` | [회원만 보는 글의 댓글](post.md#회원만-보는-글의-댓글) |
 | 목록에 댓글 수 보이기 | `CommentCounts` | 없음 | [목록에 댓글 수 보이기](post.md#목록에-댓글-수-보이기) |
 | 글을 신고 대상으로 등록 | `ReportTarget`, `ReportDialog` | `memberpost` | [신고](modules.md#신고) |
+| 작성자에게 조치를 표시하고 의견 받기 | `ReportLookup.authorMeasures`, `AuthorMeasureNotice` | `openpost`, `features/open-post` | [조치에 대한 게시자의 의견 받기](modules.md#조치에-대한-게시자의-의견-받기) |
 | 신고된 글의 수정과 삭제 제한 | `ReportEditPolicy`, `ReportEdits`, `ContentPurges` | `memberpost` | [신고 처리 중의 수정](modules.md#신고-처리-중의-수정), [신고 처리 중의 삭제](modules.md#신고-처리-중의-삭제) |
 
 ## 회원과 가입
@@ -68,6 +69,7 @@
 | 회원만 열람하는 화면 | `MemberOnlyPages`, `/api/member/…`, `useMemberLoginRedirect` | `memberpost` | [회원만 보는 콘텐츠](modules.md#회원만-보는-콘텐츠) |
 | 회원의 이메일, 닉네임, 가입일 조회 | `MemberLookup` | `memberpost` | [회원에게 알림 메일 보내기](member-mail.md) |
 | 회원이 글을 작성하는 기능 | `MemberBodies`, `MemberBodyField`, `MemberUploads` | `memberpost` | [회원이 글을 쓰는 기능의 본문](member-writing.md) |
+| 회원의 글을 비회원에게 공개하기(숨길 때 이미지까지 차단) | `StoredFiles.setOwnerVisibility`, `PublicPageProvider`, `MemberPublicContentContractTest` | `openpost`, `features/open-post` | [비회원에게 공개하는 회원 글](member-writing.md#비회원에게-공개하는-회원-글) |
 | 탈퇴할 때 회원의 글 정리 | `MemberContentHandler` | `memberpost` | [탈퇴](modules.md#탈퇴) |
 | 가입 방식 정하기(바로, 승인, 초대, 닫기) | 설정 `kasl.member.signup-mode` | `application.yaml` | [회원](modules.md#회원-kasl-member) |
 | 선택 동의 항목 추가 | `MemberConsentItem`, `MemberConsentCheck` | `member` | [회원](modules.md#회원-kasl-member) |

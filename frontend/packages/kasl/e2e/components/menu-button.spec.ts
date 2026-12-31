@@ -111,13 +111,17 @@ for (const tokens of TOKEN_SETS) {
       await expect(section.getByRole('menu')).toBeHidden();
     });
 
-    test('열린 메뉴: axe 위반이 없고, 메뉴는 버튼 아래에 놓여 초점 받은 항목이 가려지지 않는다 (WCAG 2.4.11)', async ({
+    test('열린 메뉴: axe 위반이 없고, 아래에 자리가 있으면 메뉴는 버튼 아래에 놓여 초점 받은 항목이 가려지지 않는다 (WCAG 2.4.11)', async ({
       page,
     }) => {
       await openCatalogue(page, tokens);
       const section = pattern(page, 'menu-button');
       const button = section.getByRole('button', { name: '글 동작' });
 
+      // 메뉴가 들어갈 자리를 아래에 남긴다: 고정한 머리글이 있는 화면에서는 가운데로 스크롤하면 아래 자리가 모자라 위로 열린다
+      await button.evaluate((element) => {
+        element.scrollIntoView({ block: 'start' });
+      });
       await button.focus();
       // WebKit은 초점을 받은 요소로의 스크롤을 다음 작업으로 미루고, 그 전에 초점이 다른 곳(고정 위치의 메뉴 항목)으로 가면
       // 스크롤하지 않는다. 버튼이 화면에 들어온 것(사람이 초점을 보고 키를 누르는 상태)을 본 뒤에 연다. 바로 누르면 화면 밖의

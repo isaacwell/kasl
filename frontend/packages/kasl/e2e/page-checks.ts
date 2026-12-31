@@ -117,23 +117,35 @@ export async function focusProblem(page: Page): Promise<string | null> {
       Number.parseFloat(value.outlineWidth) >= 2 &&
       value.outlineColor !== 'transparent' &&
       !/^rgba\(.*,\s*0\)$|\/\s*0\)$/.test(value.outlineColor);
-    /** 초점 선을 그림자로 그린 것: 안쪽 그림자가 2px 이상(입력란의 네 변 선), 또는 퍼짐이 2px 이상(알약 손잡이의 둘레) */
-    const ringShadow = (shadow: string) =>
-      shadow !== 'none' &&
-      shadow.split(/,(?![^(]*\))/).some((one) => {
-        const lengths = [...one.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map((match) =>
+    /**
+     * 초점 선을 그림자로 그린 것: 퍼짐이 2px 이상(입력란의 네 변 선, 알약 손잡이의 둘레), 또는 2px 이상의 안쪽 선이 둘 이상(표의 행의
+     * 위아래 선). 안쪽 선 하나는 세지 않는다: 입력란이 초점이 없을 때도 그리는 아래 선이다
+     */
+    const ringShadow = (shadow: string) => {
+      if (shadow === 'none') return false;
+      const shadows = shadow.split(/,(?![^(]*\))/).map((one) => ({
+        inset: one.includes('inset'),
+        lengths: [...one.matchAll(/(-?\d+(?:\.\d+)?)px/g)].map((match) =>
           Math.abs(Number(match[1])),
-        );
-        return one.includes('inset')
-          ? lengths.some((length) => length >= 2)
-          : (lengths[3] ?? 0) >= 2;
-      });
+        ),
+      }));
+      return (
+        shadows.some(({ lengths }) => (lengths[3] ?? 0) >= 2) ||
+        shadows.filter(({ inset, lengths }) => inset && lengths.some((length) => length >= 2))
+          .length >= 2
+      );
+    };
     /*
      * 초점 표시가 그 요소의 outline이 아닌 부품: 입력란은 네 변 선(안쪽 그림자), 스핀 버튼·태그 칩은 감싼 상자,
      * 범위 슬라이더는 알약(::before), 편집기는 틀의 네 변(::after). 슬라이더 손잡이(::-webkit-slider-thumb 등)는
      * 계산 스타일로 읽을 수 없어 그 초점 규칙(`kasl-range`)이 걸렸는지만 본다(`slider.spec.ts`가 규칙을 따로 본다)
      */
     const drawnElsewhere = (): boolean => {
+      // Chromium의 날짜 입력은 마지막 Tab에서 초점이 달력 아이콘으로 간다. 입력란은 `:focus`가 아니게 되고 아이콘의 테두리를 브라우저가
+      // 그린다. 그 테두리는 계산 스타일로 읽을 수 없다
+      if (element.matches('input[type="date"]:focus-within') && !element.matches(':focus')) {
+        return true;
+      }
       if (ringShadow(style.boxShadow)) return true;
       if (ringShadow(getComputedStyle(element, '::before').boxShadow)) return true;
       if (element.matches('input.kasl-range:focus-visible')) return true;

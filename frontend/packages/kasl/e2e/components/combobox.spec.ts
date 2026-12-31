@@ -119,7 +119,7 @@ for (const tokens of TOKEN_SETS) {
       const section = pattern(page, 'combobox');
       const region = section.getByRole('combobox', { name: '지역' });
 
-      await scrollFieldTo(region, 'center');
+      await scrollFieldTo(region, 'start');
       await region.focus();
       await page.keyboard.press('ArrowDown');
       const listbox = section.getByRole('listbox', { name: '지역' });
@@ -190,7 +190,7 @@ for (const tokens of TOKEN_SETS) {
 }
 
 /** 입력란을 화면 가운데(`center`) 또는 아래 끝(`end`)으로 스크롤하고, 그 화면이 그려질 때까지 기다린다 */
-async function scrollFieldTo(field: Locator, block: 'center' | 'end'): Promise<void> {
+async function scrollFieldTo(field: Locator, block: 'start' | 'end'): Promise<void> {
   await field.evaluate(async (element, where) => {
     element.scrollIntoView({ block: where });
     await new Promise<void>((resolve) => {

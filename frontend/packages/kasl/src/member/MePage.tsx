@@ -102,6 +102,12 @@ import type {
   MemberMe,
   MemberSignupOptions,
 } from './types.ts';
+import {
+  WithdrawalNoticeList,
+  chosenKey,
+  deleteChoiceKey,
+  useWithdrawalNotices,
+} from './withdrawal-notices.tsx';
 
 interface SectionProps {
   title: string;
@@ -918,6 +924,7 @@ function WithdrawalForm({
   left,
 }: PageContext & { me: MemberMe; left: (message: string) => void }) {
   const t = useMemberT();
+  const notices = useWithdrawalNotices(api.withdrawalNotices);
   // 2단계 로그인을 켠 회원은 되돌릴 수 없는 탈퇴 전에 지금 이메일의 코드나 등록한 패스키로 한 번 더 확인한다
   const secondCheck = me.twoStep.enabled;
   const passkey = useSecondCheckPasskey(api, secondCheck);
@@ -1008,11 +1015,7 @@ function WithdrawalForm({
     });
   };
   const chosen = (contentChoice: MemberContentChoice | undefined) =>
-    t(
-      contentChoice === 'DELETE'
-        ? 'kasl.member.me.withdraw.confirm.delete'
-        : 'kasl.member.me.withdraw.confirm.keep',
-    );
+    t(chosenKey(notices, contentChoice));
   if (checking !== null) {
     const { contentChoice } = checking;
     return (
@@ -1020,6 +1023,7 @@ function WithdrawalForm({
         <p>
           {t('kasl.member.me.withdraw.confirm.body')} {chosen(contentChoice)}
         </p>
+        <WithdrawalNoticeList loaded={notices} classNames={classNames} confirming />
         <SecondCheckCode
           api={api}
           action="WITHDRAW"
@@ -1057,11 +1061,12 @@ function WithdrawalForm({
             // 남긴 글은 나와 이어지는 기록이 남지 않는다: 고르는 순간에 알린다
             description: t('kasl.member.me.withdraw.content.keepNotice'),
           },
-          { value: 'DELETE', label: t('kasl.member.me.withdraw.content.delete') },
+          { value: 'DELETE', label: t(deleteChoiceKey(notices)) },
         ]}
         {...form.field('contentChoice')}
         classNames={classNames}
       />
+      <WithdrawalNoticeList loaded={notices} classNames={classNames} />
       <PasswordRow
         label={t('kasl.member.field.currentPassword')}
         autoComplete="current-password"
@@ -1103,6 +1108,7 @@ function WithdrawalForm({
             {review?.byCode === true && (
               <> {t('kasl.member.me.withdraw.confirm.code', { email: me.email })}</>
             )}
+            <WithdrawalNoticeList loaded={notices} classNames={classNames} confirming />
           </>
         }
         confirmLabel={t(

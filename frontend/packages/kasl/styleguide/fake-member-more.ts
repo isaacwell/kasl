@@ -470,6 +470,8 @@ export function suspendedReply(
       } satisfies Api['MemberSuspendedContent'],
     };
   }
+  // 선택과 관계없이 남는 것을 선언한 기능이 없는 사이트를 흉내 낸다
+  if (method === 'GET' && rest === 'withdrawal-notices') return { status: 200, body: [] };
   const target = /^content\/member-post\/(\d+)$/.exec(rest);
   if (method === 'DELETE' && target !== null) {
     if (!own.some((post) => post.id === Number(target[1]))) throw notFound();

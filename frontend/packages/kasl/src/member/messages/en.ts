@@ -305,6 +305,13 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.withdraw.content.keepNotice':
     'Posts and comments you keep no longer show who wrote them, so if you later ask us to delete one, we cannot confirm that you wrote it. If there is anything you want removed, delete it before you leave or choose "Delete all of it". If you want a kept post or comment deleted after you leave, ask through the contact in the privacy policy. Staff will review it and tell you their decision.',
   'kasl.member.me.withdraw.content.delete': 'Delete all of it',
+  'kasl.member.me.withdraw.content.deleteExcept': 'Delete all of it except what is listed below',
+  'kasl.member.me.withdraw.kept.title':
+    'The following stays whichever option you choose. Your author information is removed.',
+  'kasl.member.me.withdraw.kept.item': '{name} ({count}): {text}',
+  'kasl.member.me.withdraw.notices.failed':
+    'We could not check whether anything stays after you leave. Check again, or delete your account a little later.',
+  'kasl.member.me.withdraw.notices.retry': 'Check again what stays',
   'kasl.member.me.withdraw.submit': 'Delete my account',
   'kasl.member.me.withdraw.confirm.title': 'Delete your account?',
   'kasl.member.me.withdraw.confirm.body':
@@ -312,6 +319,8 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.withdraw.confirm.keep':
     'Your posts and comments will stay, without your author information.',
   'kasl.member.me.withdraw.confirm.delete': 'All your posts and comments will be deleted too.',
+  'kasl.member.me.withdraw.confirm.deleteExcept':
+    'All your posts and comments will be deleted too, except what is listed below.',
   'kasl.member.me.withdraw.confirm.code':
     'In the next step, your account is deleted when you enter the code sent to {email}.',
   'kasl.member.me.withdraw.checkStep': 'Enter the code to delete your account',

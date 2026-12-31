@@ -25,6 +25,7 @@ import dev.isaacwell.kasl.member.MemberOnlyPages;
 import dev.isaacwell.kasl.member.SocialIdentity;
 import dev.isaacwell.kasl.member.SocialLoginProvider;
 import dev.isaacwell.kasl.member.VerifiedIdentity;
+import dev.isaacwell.kasl.member.WithdrawalNotice;
 import dev.isaacwell.kasl.moderation.ReportTarget;
 import dev.isaacwell.kasl.retention.RetentionTables;
 import dev.isaacwell.kasl.web.PublicPageProvider;
@@ -33,6 +34,7 @@ import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.time.Period;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -386,6 +388,9 @@ public class MemberTestApplication {
      */
     public static class NoteHandler implements MemberContentHandler {
 
+        /** 단체의 이름으로 게시한 글의 앞부분. 회원이 "모두 삭제"를 선택해도 남는다. */
+        public static final String GROUP_PREFIX = "[단체] ";
+
         private final JdbcClient jdbcClient;
 
         private final AuditLog auditLog;
@@ -414,12 +419,29 @@ public class MemberTestApplication {
             boolean delete = choice == MemberContentChoice.DELETE;
             jdbcClient.sql("""
                     UPDATE site.member_note
-                       SET member_id = NULL, hidden = :delete, purge_pending = :delete
+                       SET member_id = NULL, hidden = :delete AND NOT starts_with(body, :group),
+                           purge_pending = :delete AND NOT starts_with(body, :group)
                      WHERE member_id = :memberId
                     """)
                     .param("memberId", memberId)
+                    .param("group", GROUP_PREFIX)
                     .param("delete", delete)
                     .update();
+        }
+
+        @Override
+        public Set<String> withdrawalNoticeKeys() {
+            return Set.of("site.member-note.withdrawal.kept");
+        }
+
+        @Override
+        public List<WithdrawalNotice> withdrawalNotices(long memberId) {
+            return List.of(WithdrawalNotice.keptRegardless("site.member-note.withdrawal.kept", jdbcClient.sql(
+                    "SELECT count(*) FROM site.member_note WHERE member_id = :memberId AND starts_with(body, :group)")
+                    .param("memberId", memberId)
+                    .param("group", GROUP_PREFIX)
+                    .query(Long.class)
+                    .single()));
         }
 
         @Override

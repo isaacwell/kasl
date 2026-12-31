@@ -94,6 +94,9 @@ export type MemberSuspendedContent = Schemas['MemberSuspendedContent'];
 export type MemberSuspendedContentGroup = Schemas['MemberSuspendedContentGroup'];
 export type MemberSuspendedContentItem = Schemas['MemberSuspendedContentItem'];
 
+/** 탈퇴 화면에 표시할 기능의 안내 (`GET /api/member/me/withdrawal-notices`). `kept`면 선택과 관계없이 남는 것이고 `count`가 그 수다 */
+export type MemberWithdrawalNotice = Schemas['MemberWithdrawalNotice'];
+
 export type MemberContentChoice = Schemas['MemberWithdrawRequest']['contentChoice'];
 
 /** 등록한 패스키 하나 (`GET /api/member/me/passkeys`). `synced`는 여러 기기에 동기화된 패스키인지 */

@@ -100,6 +100,7 @@ import dev.isaacwell.kasl.member.internal.MemberUsageNoticeController;
 import dev.isaacwell.kasl.member.internal.MemberUsageNoticeLinkController;
 import dev.isaacwell.kasl.member.internal.MemberUsageNoticeMeController;
 import dev.isaacwell.kasl.member.internal.MemberUsageNotices;
+import dev.isaacwell.kasl.member.internal.MemberWithdrawalNotices;
 import dev.isaacwell.kasl.member.internal.MemberWithdrawals;
 import dev.isaacwell.kasl.member.internal.PasswordHasher;
 import dev.isaacwell.kasl.member.internal.PasswordPolicy;
@@ -740,6 +741,14 @@ class KaslMemberAutoConfiguration {
         };
     }
 
+    /** 탈퇴 화면에 표시하는 기능의 안내. */
+    @Bean
+    MemberWithdrawalNotices memberWithdrawalNotices(ObjectProvider<MemberContentHandler> handlers,
+            MessageSource messages, KaslLocales locales) {
+        return new MemberWithdrawalNotices(handlers.orderedStream()
+                .toList(), messages, locales.locales());
+    }
+
     @Bean
     MemberWithdrawals memberWithdrawals(MemberRepository members, ObjectProvider<MemberContentHandler> handlers,
             MemberExtensions extensions, ReplayLog replayLog, AuditLog auditLog, JdbcClient jdbcClient,
@@ -778,7 +787,8 @@ class KaslMemberAutoConfiguration {
     MemberAccounts memberAccounts(MemberRepository members, MemberTokens tokens, MemberEmailCodes codes,
             MemberSessions sessions, MemberKeepLogins keepLogins,
             PasswordHasher hasher, PasswordPolicy passwordPolicy, MemberMails mails, MemberConsents consents,
-            MemberExtensions extensions, MemberWithdrawals withdrawals, MemberLoginIps loginIps,
+            MemberExtensions extensions, MemberWithdrawals withdrawals, MemberWithdrawalNotices withdrawalNotices,
+            MemberLoginIps loginIps,
             MemberPolicyVersions policyVersions, MemberTermsAgreements termsAgreements, MemberGuardians guardians,
             MemberSuspendedAccess suspendedAccess, MemberTwoStepAccess twoStepAccess, AuditLog auditLog,
             ReplayLog replayLog, RateLimiter rateLimiter,
@@ -788,7 +798,8 @@ class KaslMemberAutoConfiguration {
             Clock clock) {
         return new MemberAccounts(members, tokens, codes, sessions, keepLogins, hasher, passwordPolicy, mails, consents,
                 extensions,
-                withdrawals, loginIps, policyVersions, termsAgreements, guardians, suspendedAccess, twoStepAccess,
+                withdrawals, withdrawalNotices, loginIps, policyVersions, termsAgreements, guardians, suspendedAccess,
+                twoStepAccess,
                 auditLog,
                 replayLog,
                 rateLimiter,
@@ -1171,6 +1182,7 @@ class KaslMemberAutoConfiguration {
                     PublicEndpoint.get(MemberAuthController.SUSPENDED_CONTENT_PATH, AUTH_POLICY),
                     PublicEndpoint.of(HttpMethod.DELETE, MemberAuthController.SUSPENDED_CONTENT_ITEM_PATH, AUTH_POLICY),
                     PublicEndpoint.of(HttpMethod.POST, MemberAuthController.SUSPENDED_WITHDRAWAL_PATH, AUTH_POLICY),
+                    PublicEndpoint.get(MemberAuthController.SUSPENDED_WITHDRAWAL_NOTICES_PATH, AUTH_POLICY),
                     PublicEndpoint.get(MemberAuthController.SOCIAL_PROVIDERS_PATH, AUTH_POLICY),
                     PublicEndpoint.of(HttpMethod.POST, MemberAuthController.SOCIAL_START_PATH, LOGIN_POLICY),
                     PublicEndpoint.of(HttpMethod.POST, MemberAuthController.SOCIAL_CALLBACK_PATH, LOGIN_POLICY),
@@ -1296,9 +1308,9 @@ class KaslMemberAutoConfiguration {
         MemberAuthController memberAuthController(MemberAccounts accounts, MemberPasskeys passkeys,
                 MemberSocials socials, MemberGuardians guardians, ClientIpResolver clientIpResolver,
                 CsrfTokenIssuer csrfTokenIssuer, KaslLocales locales, MemberSuspendedAccess suspendedAccess,
-                MemberOwnContents ownContents, MemberTwoSteps twoSteps) {
+                MemberOwnContents ownContents, MemberWithdrawalNotices withdrawalNotices, MemberTwoSteps twoSteps) {
             return new MemberAuthController(accounts, passkeys, socials, guardians, suspendedAccess, ownContents,
-                    twoSteps, clientIpResolver,
+                    withdrawalNotices, twoSteps, clientIpResolver,
                     csrfTokenIssuer, locales);
         }
 
@@ -1306,9 +1318,9 @@ class KaslMemberAutoConfiguration {
         MemberMeController memberMeController(MemberAccounts accounts, MemberEmailChanges emailChanges,
                 MemberPasskeys passkeys, MemberIdentities identities, MemberSocials socials,
                 MemberGuardians guardians, MemberTwoSteps twoSteps, MemberSecondChecks secondChecks,
-                ClientIpResolver clientIpResolver) {
+                ClientIpResolver clientIpResolver, MemberWithdrawalNotices withdrawalNotices, KaslLocales locales) {
             return new MemberMeController(accounts, emailChanges, passkeys, identities, socials, guardians, twoSteps,
-                    secondChecks, clientIpResolver);
+                    secondChecks, clientIpResolver, withdrawalNotices, locales);
         }
 
         /** 내 정보의 열람 안내: 제3자 제공 현황과 열람 요구에 답변할 때 넣는 안내 문구. */

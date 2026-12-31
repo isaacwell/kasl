@@ -296,6 +296,30 @@ KASL에는 본인인증 업체의 구현이 없습니다. 사이트가 업체와
 
 회원을 가리키는 열을 `kasl.member (id)` 외래 키로 두고 `MemberContentHandler` 빈을 등록합니다. 사이트의 테스트가 탈퇴 뒤에 `MemberPurgeInspector.remainingRows`가 비었는지 확인합니다.
 
+회원이 "모두 삭제"를 선택해도 남는 내용이 있으면 `MemberContentHandler`에 안내를 선언합니다. 탈퇴 화면과 마지막 확인 대화상자가 건수와 이유를 표시하고, "모두 삭제합니다"라는 문구를 안내한 내용을 제외한다는 문구로 변경합니다. 탈퇴의 감사 기록에도 기능 이름과 건수가 남습니다.
+
+```java
+@Override
+public Set<String> withdrawalNoticeKeys() {
+    return Set.of("site.club-notice.withdrawal.kept");
+}
+
+@Override
+public List<WithdrawalNotice> withdrawalNotices(long memberId) {
+    return List.of(WithdrawalNotice.keptRegardless("site.club-notice.withdrawal.kept",
+            repository.countClubNoticesBy(memberId)));
+}
+```
+
+```properties
+site.club-notice.withdrawal.kept=동호회 이름으로 게시한 공지이므로 작성자 정보만 삭제하고 내용은 남깁니다. 삭제하려면 탈퇴하기 전에 동호회 관리자에게 요청해 주세요.
+```
+
+- **회원 자신의 글에는 사용하지 않습니다.** 회원은 자기 개인정보의 삭제를 요구할 수 있습니다(개인정보 보호법 제36조). 단체의 이름으로 게시한 글처럼 회원 개인의 글이 아닌 것에만 사용하고, `detach`가 작성자와의 연결을 끊습니다.
+- 문구에 남는 이유와, 삭제하려면 탈퇴 전에 누구에게 요청해야 하는지를 적습니다. `{0}`에는 건수가 들어갑니다.
+- 0건이면 표시하지 않습니다. 남는 것이 없고 알릴 내용만 있으면 `WithdrawalNotice.info("문구 키")`를 사용합니다.
+- 선언한 키의 문구가 활성화한 언어 가운데 하나라도 없으면 앱이 시작하지 않습니다.
+
 #### 이용이 정지된 회원의 글
 
 정지된 회원은 로그인 화면에서 본인 확인을 마친 뒤 자기 글 삭제와 탈퇴만 할 수 있습니다. 그 화면에 기능의 글이 나오도록 `MemberContentHandler`의 세 메소드를 **반드시** 구현합니다(기본 구현이 없습니다).

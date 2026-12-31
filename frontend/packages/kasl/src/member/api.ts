@@ -14,6 +14,7 @@ import type {
   MemberAccessInfo,
   MemberUsageNoticeLinkState,
   MemberUsageNoticeState,
+  MemberWithdrawalNotice,
   MemberPasskey,
   MemberSocialState,
   MemberUploadUsage,
@@ -273,6 +274,11 @@ export function createMemberApi(client: ApiClient = api) {
         `${MEMBER_SUSPENDED_URL}/content/${encodeURIComponent(handler)}/${String(id)}`,
         { notifyUnauthorized: false },
       ),
+    /** 이용이 정지된 회원의 탈퇴 화면에 표시할 기능의 안내 */
+    suspendedWithdrawalNotices: () =>
+      client.get<MemberWithdrawalNotice[]>(`${MEMBER_SUSPENDED_URL}/withdrawal-notices`, {
+        notifyUnauthorized: false,
+      }),
     /** `contentChoice`에는 기본값이 없다: 화면이 고르게 한다 */
     withdrawSuspended: (contentChoice: MemberContentChoice) =>
       client.post<undefined>(
@@ -399,6 +405,8 @@ export function createMemberApi(client: ApiClient = api) {
         me(`/extensions/${encodeURIComponent(key)}?version=${String(version)}`),
         value,
       ),
+    /** 탈퇴 화면에 표시할 기능의 안내: 선택과 관계없이 남는 것과 그 이유 등 */
+    withdrawalNotices: () => client.get<MemberWithdrawalNotice[]>(me('/withdrawal-notices')),
     /**
      * `contentChoice`에는 기본값이 없다: 화면이 고르게 한다. 2단계 로그인을 켠 회원이 비밀번호만 보내면 403
      * `second-check-required`

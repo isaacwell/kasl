@@ -3947,6 +3947,63 @@ describe('서버의 칸 오류는 그 칸이나 폼 끝에 보인다', () => {
     });
   });
 
+  it('탈퇴: 선택과 관계없이 남는 것이 있으면 선택 항목과 확인 창에 이유를 알리고, 모두 삭제한다고 하지 않는다', async () => {
+    const stub = stubClient({
+      'GET /api/member/me': () => ME,
+      'GET /api/member/auth/signup-options': () => SIGNUP_OPTIONS,
+      'GET /api/member/me/withdrawal-notices': () => [
+        {
+          handler: 'club-notice',
+          name: '동호회 공지',
+          text: '동호회 이름으로 게시한 공지입니다.',
+          kept: true,
+          count: 3,
+        },
+      ],
+    });
+    const context = contextOf(stub);
+    renderPage(() => <MePage {...context} />, '/?tab=withdraw');
+
+    const section = within(await screen.findByRole('region', { name: '회원 탈퇴' }));
+    const kept = await section.findByRole('listitem');
+    expect(kept.textContent).toContain('동호회 공지');
+    expect(kept.textContent).toContain('3');
+    expect(kept.textContent).toContain('동호회 이름으로 게시한 공지입니다.');
+    fireEvent.click(section.getByRole('radio', { name: /제외하고 모두 삭제/ }));
+    fireEvent.change(section.getByLabelText(/^현재 비밀번호/), {
+      target: { value: 'Correct-Horse-Battery-1' },
+    });
+    fireEvent.click(section.getByRole('button', { name: '탈퇴하기' }));
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain('동호회 이름으로 게시한 공지입니다.');
+    expect(dialog.textContent).toMatch(/제외하고/);
+  });
+
+  it('탈퇴: 남는 것을 확인하지 못해도 탈퇴할 수 있고, 확인하지 못했다고 알리며 다시 확인할 수 있다', async () => {
+    let failing = true;
+    const stub = stubClient({
+      'GET /api/member/me': () => ME,
+      'GET /api/member/auth/signup-options': () => SIGNUP_OPTIONS,
+      'GET /api/member/me/withdrawal-notices': () => {
+        if (failing) throw new ApiError('server', 500, {});
+        return [];
+      },
+    });
+    const context = contextOf(stub);
+    renderPage(() => <MePage {...context} />, '/?tab=withdraw');
+
+    const section = within(await screen.findByRole('region', { name: '회원 탈퇴' }));
+    const retry = await section.findByRole('button', { name: '남는 내용 다시 확인' });
+    expect(section.getByRole('button', { name: '탈퇴하기' })).toBeDefined();
+    failing = false;
+    fireEvent.click(retry);
+
+    await waitFor(() => {
+      expect(section.queryByRole('button', { name: '남는 내용 다시 확인' })).toBeNull();
+    });
+  });
+
   it('2단계 로그인을 켠 회원의 탈퇴: 확인 창 뒤에 이메일로 받은 코드를 입력해야 탈퇴되고, 비밀번호는 다시 보내지 않는다', async () => {
     const stub = stubClient({
       'GET /api/member/me': () => ({

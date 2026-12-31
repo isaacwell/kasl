@@ -1913,6 +1913,7 @@ export function routeMember(
     me.version += 1;
     return view();
   }
+  if (key === 'GET /api/member/me/withdrawal-notices') return { status: 200, body: [] };
   if (key === 'POST /api/member/me/withdrawal') {
     if (body['contentChoice'] !== 'KEEP' && body['contentChoice'] !== 'DELETE') {
       throw fieldError('contentChoice', '내가 쓴 글을 남길지 삭제할지 선택해 주세요.');

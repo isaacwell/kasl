@@ -2424,6 +2424,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/member/auth/suspended/withdrawal-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberWithdrawalNotice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/member/auth/two-step": {
         parameters: {
             query?: never;
@@ -4185,6 +4220,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/member/me/withdrawal-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    member: components["schemas"]["MemberPrincipal"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberWithdrawalNotice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/member/uploads/images": {
         parameters: {
             query?: never;
@@ -5486,6 +5558,14 @@ export interface components {
             contentChoice: "KEEP" | "DELETE";
             credential?: components["schemas"]["JsonNode"] | null;
             currentPassword?: null | string;
+        };
+        MemberWithdrawalNotice: {
+            /** Format: int64 */
+            count: number;
+            handler: string;
+            kept: boolean;
+            name: string;
+            text: string;
         };
         Notice: {
             audience: null | string;

@@ -308,6 +308,13 @@ export const koMember = {
   'kasl.member.me.withdraw.content.keepNotice':
     '남긴 글과 댓글은 작성자 정보가 삭제되어, 나중에 삭제를 요청하셔도 본인이 작성한 것인지 확인할 수 없습니다. 삭제하고 싶은 것이 있으면 탈퇴하기 전에 직접 삭제하거나 "모두 삭제합니다"를 선택해 주세요. 탈퇴한 뒤에 남긴 글이나 댓글의 삭제를 원하시면 개인정보 처리방침의 연락처로 요청해 주세요. 담당자가 내용을 보고 판단해 알려 드립니다.',
   'kasl.member.me.withdraw.content.delete': '모두 삭제합니다',
+  'kasl.member.me.withdraw.content.deleteExcept': '아래에 안내한 것을 제외하고 모두 삭제합니다',
+  'kasl.member.me.withdraw.kept.title':
+    '아래의 내용은 위의 선택과 관계없이 남습니다. 작성자 정보는 삭제됩니다.',
+  'kasl.member.me.withdraw.kept.item': '{name} {count}건: {text}',
+  'kasl.member.me.withdraw.notices.failed':
+    '탈퇴한 뒤에도 남는 내용이 있는지 확인하지 못했습니다. 다시 확인하거나 잠시 뒤에 탈퇴해 주세요.',
+  'kasl.member.me.withdraw.notices.retry': '남는 내용 다시 확인',
   'kasl.member.me.withdraw.submit': '탈퇴하기',
   // 보류 중의 탈퇴도 같은 문구다
   'kasl.member.me.withdraw.confirm.title': '정말 탈퇴할까요?',
@@ -315,6 +322,8 @@ export const koMember = {
   'kasl.member.me.withdraw.confirm.keep':
     '내가 작성한 글과 댓글은 남기고 작성자 정보만 삭제합니다.',
   'kasl.member.me.withdraw.confirm.delete': '내가 작성한 글과 댓글도 모두 삭제합니다.',
+  'kasl.member.me.withdraw.confirm.deleteExcept':
+    '내가 작성한 글과 댓글도 아래에 안내한 것을 제외하고 모두 삭제합니다.',
   'kasl.member.me.withdraw.confirm.code':
     '다음 단계에서 {email} 주소로 받은 인증 코드를 입력하면 탈퇴됩니다.',
   'kasl.member.me.withdraw.checkStep': '인증 코드를 입력하면 탈퇴됩니다',

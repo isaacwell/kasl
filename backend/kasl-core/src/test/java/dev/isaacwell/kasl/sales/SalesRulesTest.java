@@ -35,7 +35,7 @@ class SalesRulesTest {
             RecurringPayment.NONE);
 
     private static TradeRecordSource createSource(String key, TradeRecordKind... kinds) {
-        return createSource(key, List.of(new TradeRecordItem("site.order.item.name", true)), kinds);
+        return createSource(key, List.of(TradeRecordItem.required("site.order.item.name")), kinds);
     }
 
     private static TradeRecordSource createSource(String key, List<TradeRecordItem> items, TradeRecordKind... kinds) {
@@ -88,7 +88,7 @@ class SalesRulesTest {
         }
 
         @Test
-        @DisplayName("파는데 거래 기록을 잇지 않았으면 빠진 종류와 등록할 빈, 안내서를 알린다")
+        @DisplayName("파는데 거래 기록을 잇지 않았으면 빠진 종류와 추가할 모듈, 등록할 빈, 안내서를 알린다")
         void problems_sellingWithoutSource_namesMissingKinds() {
             // When
             List<String> none = SalesStartupCheck.problems(MEMBERS_ONLY, List.of(), true);
@@ -98,7 +98,8 @@ class SalesRulesTest {
             // Then
             assertThat(none).singleElement()
                     .asString()
-                    .contains("CONTRACT", "PAYMENT_AND_SUPPLY", "TradeRecordSource", "docs/site-guide/selling.md");
+                    .contains("CONTRACT", "PAYMENT_AND_SUPPLY", "kasl-commerce", "TradeRecordSource",
+                            "docs/site-guide/selling.md");
             assertThat(half).singleElement()
                     .asString()
                     .contains("[PAYMENT_AND_SUPPLY]");
@@ -184,8 +185,7 @@ class SalesRulesTest {
             // When / Then
             for (Set<TradeRecordKind> kinds : List.of(Set.of(TradeRecordKind.CONTRACT, TradeRecordKind.COMPLAINT), Set
                     .<TradeRecordKind>of())) {
-                assertThatThrownBy(() -> new SeparatedTradeRecord(1, kinds, "1", Instant.EPOCH, "김구매", null, null, null,
-                        List.of()))
+                assertThatThrownBy(() -> SeparatedTradeRecord.builder(1, kinds, "1", Instant.EPOCH))
                         .isInstanceOf(IllegalArgumentException.class)
                         .hasMessageContaining("보존 기간이 같은 종류");
             }
@@ -195,8 +195,11 @@ class SalesRulesTest {
         @DisplayName("이름을 받지 않은 구매자의 기록도 만들 수 있고, 빈 이름은 받지 않은 것으로 본다")
         void separated_withoutName_isAllowed() {
             // When
-            SeparatedTradeRecord record = new SeparatedTradeRecord(1, Set.of(TradeRecordKind.CONTRACT), "1",
-                    Instant.EPOCH, " ", "buyer@example.org", null, null, List.of());
+            SeparatedTradeRecord record = SeparatedTradeRecord.builder(1, Set.of(TradeRecordKind.CONTRACT), "1",
+                    Instant.EPOCH)
+                    .name(" ")
+                    .email("buyer@example.org")
+                    .build();
 
             // Then
             assertThat(record.name()).isNull();

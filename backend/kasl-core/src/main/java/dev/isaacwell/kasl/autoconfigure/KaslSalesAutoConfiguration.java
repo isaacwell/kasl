@@ -2,6 +2,7 @@ package dev.isaacwell.kasl.autoconfigure;
 
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.autoconfigure.internal.OnSellingSiteCondition;
+import dev.isaacwell.kasl.compliance.BusinessDays;
 import dev.isaacwell.kasl.forms.PublicFormContacts;
 import dev.isaacwell.kasl.legal.LegalProperties;
 import dev.isaacwell.kasl.legal.SiteLegalProfiles;
@@ -13,6 +14,7 @@ import dev.isaacwell.kasl.review.LaunchStepDuty;
 import dev.isaacwell.kasl.review.LaunchStepProvider;
 import dev.isaacwell.kasl.review.LaunchStepStatus;
 import dev.isaacwell.kasl.review.ReviewAlertProvider;
+import dev.isaacwell.kasl.sales.SalesBusinessDays;
 import dev.isaacwell.kasl.sales.TradeRecordKind;
 import dev.isaacwell.kasl.sales.TradeRecordSource;
 import dev.isaacwell.kasl.sales.TradeRecords;
@@ -20,14 +22,18 @@ import dev.isaacwell.kasl.sales.internal.BusinessInfo;
 import dev.isaacwell.kasl.sales.internal.BusinessInfoController;
 import dev.isaacwell.kasl.sales.internal.BusinessInfoLayoutData;
 import dev.isaacwell.kasl.sales.internal.BusinessInfoPublicController;
+import dev.isaacwell.kasl.sales.internal.ConfiguredSalesBusinessDays;
 import dev.isaacwell.kasl.sales.internal.SalesPolicyFacts;
 import dev.isaacwell.kasl.sales.internal.SalesReviewAlertType;
 import dev.isaacwell.kasl.sales.internal.SeparatedTradeRecordHolds;
 import dev.isaacwell.kasl.sales.internal.TradeRecordController;
 import dev.isaacwell.kasl.sales.internal.TradeRecordRepository;
+import dev.isaacwell.kasl.security.RateLimiter;
 import dev.isaacwell.kasl.settings.SettingDefinitions;
+import dev.isaacwell.kasl.settings.SettingKey;
 import dev.isaacwell.kasl.settings.Settings;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -85,10 +91,18 @@ class KaslSalesAutoConfiguration {
         return info::formContact;
     }
 
-    /** {@link BusinessInfo}의 설정 키. 사이트 설정 API로는 볼 수만 있다. */
+    /** 판매의 설정 키: 사이트 설정 API로는 볼 수만 있는 {@link BusinessInfo}의 값과, 사이트 설정 화면에서 선택하는 토요일의 처리. */
     @Bean
     SettingDefinitions kaslSalesSettingDefinitions() {
-        return BusinessInfo::settingKeys;
+        List<SettingKey<?>> keys = new ArrayList<>(BusinessInfo.settingKeys());
+        keys.add(ConfiguredSalesBusinessDays.SATURDAY);
+        return () -> List.copyOf(keys);
+    }
+
+    /** 운영 주체가 선택한 토요일의 처리를 적용한 영업일 계산. */
+    @Bean
+    SalesBusinessDays salesBusinessDays(Settings settings, BusinessDays businessDays) {
+        return new ConfiguredSalesBusinessDays(settings, businessDays);
     }
 
     /** 점검 알림: 비어 있는 사업자 정보와 통신판매업 신고. */
@@ -137,9 +151,10 @@ class KaslSalesAutoConfiguration {
     @Bean
     TradeRecords tradeRecords(ObjectProvider<TradeRecordSource> sources, TradeRecordRepository repository,
             RetentionHoldOperations holds, AuditLog auditLog, PlatformTransactionManager transactionManager,
-            Clock clock) {
+            RateLimiter rateLimiter, Clock clock) {
         return new TradeRecords(sources.orderedStream()
-                .toList(), repository, holds, auditLog, new TransactionTemplate(transactionManager), clock);
+                .toList(), repository, holds, auditLog, new TransactionTemplate(transactionManager), rateLimiter,
+                clock);
     }
 
     /** 분리 보관한 거래 기록을 법적 보류의 대상으로 등록한다. */

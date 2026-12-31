@@ -44,10 +44,13 @@ class TradeRecordApiTest {
     }
 
     private void createRecord(long sourceId, @Nullable String name, String reference) {
-        repository.insert("test-order", new SeparatedTradeRecord(sourceId, Set.of(TradeRecordKind.CONTRACT,
-                TradeRecordKind.PAYMENT_AND_SUPPLY), reference, Instant.parse("2025-12-30T15:30:00Z"), name,
-                "buyer@example.org", "010-0000-0000", null, List.of(new RetainedField("kasl.sales.record.field.address",
-                        "달력 2부"))),
+        repository.insert("test-order", SeparatedTradeRecord.builder(sourceId, Set.of(TradeRecordKind.CONTRACT,
+                TradeRecordKind.PAYMENT_AND_SUPPLY), reference, Instant.parse("2025-12-30T15:30:00Z"))
+                .name(name)
+                .email("buyer@example.org")
+                .phone("010-0000-0000")
+                .fields(List.of(new RetainedField("kasl.sales.record.field.address", "달력 2부")))
+                .build(),
                 LocalDate.parse("2031-01-01"), Instant.parse("2026-01-01T00:00:00Z"));
     }
 
@@ -275,8 +278,10 @@ class TradeRecordApiTest {
             // Given
             createRecord(1, "김구매", "T-1");
             createRecord(2, "이구매", "T-2");
-            repository.insert("test-withdrawal", new SeparatedTradeRecord(9, Set.of(TradeRecordKind.CONTRACT), "T-1",
-                    Instant.parse("2026-03-01T03:00:00Z"), "김구매", null, null, null, List.of()),
+            repository.insert("test-withdrawal", SeparatedTradeRecord.builder(9, Set.of(TradeRecordKind.CONTRACT),
+                    "T-1", Instant.parse("2026-03-01T03:00:00Z"))
+                    .name("김구매")
+                    .build(),
                     LocalDate.parse(
                             "2031-03-02"),
                     Instant.parse("2026-03-02T00:00:00Z"));

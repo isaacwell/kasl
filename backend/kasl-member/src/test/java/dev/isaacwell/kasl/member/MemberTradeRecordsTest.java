@@ -201,7 +201,7 @@ class MemberTradeRecordsTest {
 
         @Override
         public List<TradeRecordItem> items() {
-            return List.of(new TradeRecordItem("kasl.sales.record.field.name", true));
+            return List.of(TradeRecordItem.required("kasl.sales.record.field.name"));
         }
 
         @Override
@@ -211,9 +211,10 @@ class MemberTradeRecordsTest {
                     .query((result, rowNumber) -> String.valueOf(result.getString(1)))
                     .list()
                     .stream()
-                    .map(nickname -> new SeparatedTradeRecord(memberId, kinds(), "T-" + memberId, clock.instant(),
-                            nickname, null, null, null, List.of(new RetainedField("kasl.sales.record.field.name",
-                                    "견본 상품"))))
+                    .map(nickname -> SeparatedTradeRecord.builder(memberId, kinds(), "T-" + memberId, clock.instant())
+                            .name(nickname)
+                            .fields(List.of(new RetainedField("kasl.sales.record.field.name", "견본 상품")))
+                            .build())
                     .toList();
         }
 

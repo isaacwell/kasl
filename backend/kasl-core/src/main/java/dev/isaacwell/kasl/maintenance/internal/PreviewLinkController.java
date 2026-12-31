@@ -2,7 +2,7 @@ package dev.isaacwell.kasl.maintenance.internal;
 
 import dev.isaacwell.kasl.core.NotFoundException;
 import dev.isaacwell.kasl.i18n.KaslLocales;
-import dev.isaacwell.kasl.security.internal.SecurityHeaderWriter;
+import dev.isaacwell.kasl.security.ResponseContentSecurityPolicy;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -128,7 +128,7 @@ public class PreviewLinkController {
      */
     @GetMapping(path = PreviewLinks.PAGE_PATH, produces = MediaType.TEXT_HTML_VALUE)
     ResponseEntity<String> page(HttpServletRequest request) {
-        request.setAttribute(SecurityHeaderWriter.CSP_OVERRIDE_ATTRIBUTE, POLICY);
+        ResponseContentSecurityPolicy.apply(request, POLICY);
         Locale locale = locales.defaultLocale();
         String html = "<!doctype html><html lang=\"" + locale.toLanguageTag() + "\"><head><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"

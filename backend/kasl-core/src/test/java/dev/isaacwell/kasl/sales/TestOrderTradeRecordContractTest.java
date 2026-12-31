@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.isaacwell.kasl.i18n.KstTime;
 import dev.isaacwell.kasl.replay.ReplayOptions;
 import dev.isaacwell.kasl.replay.ReplayRunner;
+import dev.isaacwell.kasl.security.ClientAddress;
+import dev.isaacwell.kasl.security.RateLimitExceededException;
 import dev.isaacwell.kasl.test.KaslIntegrationTest;
 import dev.isaacwell.kasl.test.MutableClock;
 import dev.isaacwell.kasl.test.TradeRecordContractTest;
@@ -12,6 +14,7 @@ import dev.isaacwell.kasl.testapp.TestApplication;
 import dev.isaacwell.kasl.testapp.TestArticles;
 import dev.isaacwell.kasl.testapp.TestOrders;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.nio.file.Path;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -19,6 +22,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -33,6 +38,8 @@ import org.springframework.util.FileSystemUtils;
         SellingSite.RECURRING, SellingSite.HOSTING,
         "kasl.replay.dir=build/tmp/trade-record-replay/${random.uuid}"})
 class TestOrderTradeRecordContractTest extends TradeRecordContractTest {
+
+    private static final ClientAddress BUYER = clientAddress(1);
 
     @Autowired
     private TradeRecords records;
@@ -100,6 +107,42 @@ class TestOrderTradeRecordContractTest extends TradeRecordContractTest {
         transaction.executeWithoutResult(status -> records.separate(memberId));
     }
 
+    private static ClientAddress clientAddress(int last) {
+        return new ClientAddress(InetAddress.ofLiteral("192.0.2." + last));
+    }
+
+    private String lookUp(String contact, ClientAddress client) {
+        try {
+            return "찾음 " + records.findForBuyer(sourceKey(), "G-1", contact, client)
+                    .isPresent();
+        } catch (RateLimitExceededException e) {
+            return "거부 " + e.status()
+                    .value();
+        }
+    }
+
+    @Test
+    @DisplayName("같은 방문자가 조회를 되풀이하면 연락처가 맞아도 429로 거부하고, 다른 방문자와 시간이 지난 뒤의 조회는 허용한다")
+    void findForBuyer_repeatedGuesses_areLimitedPerVisitor() {
+        // Given: 연락처를 변경하며 20번 맞혀 보았다
+        completeTrade(createGuestTrade("비회원구매자"));
+        clock.advance(Duration.ofDays(8));
+        records.purgeExpired();
+        Set<String> guesses = IntStream.range(0, 20)
+                .mapToObj(index -> lookUp("guess-" + index + "@example.org", BUYER))
+                .collect(Collectors.toSet());
+
+        // When
+        String limited = lookUp("guest-buyer@example.org", BUYER);
+        String other = lookUp("guest-buyer@example.org", clientAddress(2));
+        clock.advance(Duration.ofMinutes(11));
+        String later = lookUp("guest-buyer@example.org", BUYER);
+
+        // Then
+        assertThat(guesses).containsExactly("찾음 false");
+        assertThat(List.of(limited, other, later)).containsExactly("거부 429", "찾음 true", "찾음 true");
+    }
+
     @ParameterizedTest(name = "{0} {1}: {2}")
     @CsvSource({"G-1, guest-buyer@example.org, true", "G-1, Guest-Buyer@Example.org, true", "G-1, 01000000000, true",
             "G-1, 010-0000-0001, false", "G-1, 0000, false", "G-1, ' ', false", "G-2, guest-buyer@example.org, false"})
@@ -112,7 +155,7 @@ class TestOrderTradeRecordContractTest extends TradeRecordContractTest {
         records.purgeExpired();
 
         // When
-        boolean found = records.findForBuyer(sourceKey(), reference, contact)
+        boolean found = records.findForBuyer(sourceKey(), reference, contact, BUYER)
                 .isPresent();
 
         // Then
@@ -134,7 +177,7 @@ class TestOrderTradeRecordContractTest extends TradeRecordContractTest {
         LocalDate withdrawn = KstTime.today(clock);
         clock.advance(Duration.ofDays(8));
         records.purgeExpired();
-        List<StoredTradeRecord> found = records.findAllForBuyer(sourceKey(), "G-1", "guest-buyer@example.org");
+        List<StoredTradeRecord> found = records.findAllForBuyer(sourceKey(), "G-1", "guest-buyer@example.org", BUYER);
         clock.set(KstTime.startOfDay(ordered.plusYears(5)
                 .plusDays(1)));
         records.purgeExpired();
@@ -145,7 +188,7 @@ class TestOrderTradeRecordContractTest extends TradeRecordContractTest {
                         .plusDays(1),
                         withdrawn.plusYears(5)
                                 .plusDays(1));
-        assertThat(records.findAllForBuyer(sourceKey(), "G-1", "guest-buyer@example.org"))
+        assertThat(records.findAllForBuyer(sourceKey(), "G-1", "guest-buyer@example.org", BUYER))
                 .extracting(StoredTradeRecord::id)
                 .containsExactly(found.getLast()
                         .id());

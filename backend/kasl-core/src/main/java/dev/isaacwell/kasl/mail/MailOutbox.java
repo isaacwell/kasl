@@ -215,6 +215,19 @@ public class MailOutbox implements DisposableBean {
     }
 
     /**
+     * 발송 대기에 넣은 메일 한 통의 결과. 법정 문서처럼 구매자에게 갔는지를 기능의 기록에 남겨야 하는 모듈이 {@link #enqueue}가 돌려준 번호로 읽는다. 행을 지우는
+     * 기간({@link #RETENTION}) 안에 읽어 자기 기록에 옮긴다.
+     *
+     * @param id
+     *            {@link #enqueue}가 돌려준 번호
+     * @return 없거나 이미 지운 행이면 비어 있다
+     */
+    @ModuleApi
+    public Optional<MailDelivery> delivery(long id) {
+        return repository.findDelivery(id);
+    }
+
+    /**
      * 한 번에 여러 사람에게 보낼 메일의 묶음을 연다. 받는 사람이 여럿인 메일은 {@link #enqueue}를 되풀이하지 않고 묶음으로 넣는다: 묶음은 한 사람에게 가는 메일을 밀지 않고, 기한이
      * {@link #BATCH_RETRY_LIMIT}이며, 여러 묶음이 있으면 번갈아 나간다. 메일을 넣는 트랜잭션 안에서 연다.
      *

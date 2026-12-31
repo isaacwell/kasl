@@ -57,10 +57,10 @@ final class SampleOrderTradeRecords implements TradeRecordSource {
 
     @Override
     public List<TradeRecordItem> items() {
-        return List.of(new TradeRecordItem("kasl.sales.record.field.name", true),
-                new TradeRecordItem("kasl.sales.record.field.email", true),
-                new TradeRecordItem("kasl.sales.record.field.phone", true),
-                new TradeRecordItem("kasl.sales.record.field.address", true));
+        return List.of(TradeRecordItem.required("kasl.sales.record.field.name"),
+                TradeRecordItem.required("kasl.sales.record.field.email"),
+                TradeRecordItem.required("kasl.sales.record.field.phone"),
+                TradeRecordItem.required("kasl.sales.record.field.address"));
     }
 
     @Override
@@ -92,14 +92,17 @@ final class SampleOrderTradeRecords implements TradeRecordSource {
                         .atZone(KstTime.ZONE)
                         .minus(GUEST_WAIT)
                         .toInstant()))
-                .query((result, rowNumber) -> new SeparatedTradeRecord(result.getLong("id"), kinds(), result.getString(
-                        "order_number"),
-                        result.getTimestamp("completed_at")
-                                .toInstant(),
-                        result.getString("buyer_name"), result.getString("buyer_email"), result.getString(
-                                "buyer_phone"),
-                        result.getString("buyer_address"), List.of(new RetainedField("site.sample-order.product", result
-                                .getString("product")))))
+                .query((result, rowNumber) -> SeparatedTradeRecord
+                        .builder(result.getLong("id"), kinds(), result.getString(
+                                "order_number"),
+                                result.getTimestamp("completed_at")
+                                        .toInstant())
+                        .name(result.getString("buyer_name"))
+                        .email(result.getString("buyer_email"))
+                        .phone(result.getString("buyer_phone"))
+                        .address(result.getString("buyer_address"))
+                        .fields(List.of(new RetainedField("site.sample-order.product", result.getString("product"))))
+                        .build())
                 .list();
         // 돌려준 기록만 비운다: 비운 기록은 다음 매일 작업이 다시 돌려주지 않는다
         for (SeparatedTradeRecord separated : records) {

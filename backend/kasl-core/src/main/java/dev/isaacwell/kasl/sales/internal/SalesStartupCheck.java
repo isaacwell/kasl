@@ -39,7 +39,7 @@ public final class SalesStartupCheck {
         if (!sales.sells()) {
             if (!sources.isEmpty()) {
                 problems.add("kasl.legal.sales.kinds가 [none](팔지 않음)인데 거래 기록(TradeRecordSource)이 등록되어 있습니다: " + keys
-                        + ". 물건이나 유료 서비스를 팔면 kinds에 파는 것을 지정하고, 팔지 않으면 그 빈을 삭제하세요");
+                        + ". 물건이나 유료 서비스를 팔면 kinds에 파는 것을 지정하고, 팔지 않으면 그 빈을 삭제하세요. 주문·결제 모듈(kasl-commerce)이 등록한 기록이면 그 의존성을 삭제하세요");
             }
             return problems;
         }
@@ -72,7 +72,8 @@ public final class SalesStartupCheck {
         missing.removeAll(covered);
         if (!missing.isEmpty()) {
             problems.add("물건이나 유료 서비스를 파는 사이트에 보존해야 하는 거래 기록이 연결되지 않았습니다: " + missing
-                    + ". 주문·결제 기능의 표를 TradeRecordSource 빈으로 등록하세요(전자상거래법 제6조)." + GUIDE);
+                    + ". 주문·결제 모듈(kasl-commerce)을 의존성에 추가하거나, 직접 만든 주문·결제 기능의 표를 TradeRecordSource 빈으로 등록하세요(전자상거래법 제6조)."
+                    + GUIDE);
         }
         return problems;
     }

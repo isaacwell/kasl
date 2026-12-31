@@ -31,7 +31,8 @@ public final class SecurityHeaderWriter implements HeaderWriter {
             + "publickey-credentials-create=(self), publickey-credentials-get=(self)";
 
     /**
-     * 요청 속성: 값(글자)이 있으면 그 응답의 CSP로 쓴다. 코어가 직접 내는 작은 화면(점검 중 확인 링크 화면)이 자기 스크립트 해시만 허락하는 정책을 쓸 때 둔다. 사이트 코드는 쓰지 않는다.
+     * 요청 속성: 값(글자)이 있으면 그 응답의 CSP로 쓴다. 값은 {@link dev.isaacwell.kasl.security.ResponseContentSecurityPolicy}가 정한다. 사이트
+     * 코드는 쓰지 않는다.
      */
     public static final String CSP_OVERRIDE_ATTRIBUTE = SecurityHeaderWriter.class.getName() + ".csp";
 

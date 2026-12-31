@@ -145,6 +145,7 @@ kasl-core kasl.mail.outage-threshold java.lang.Integer
 kasl-core kasl.maintenance.marker java.nio.file.Path
 kasl-core kasl.maintenance.notice-lead-time java.time.Duration
 kasl-core kasl.media.base-url java.net.URI
+kasl-core kasl.media.browser-max-age java.time.Duration
 kasl-core kasl.media.signing-key java.lang.String
 kasl-core kasl.migrate.allow-maintenance java.lang.Boolean
 kasl-core kasl.migrate.concurrent-statement-timeout java.time.Duration
@@ -172,6 +173,8 @@ kasl-core kasl.review.anomaly.work-end-hour java.lang.Integer
 kasl-core kasl.review.anomaly.work-start-hour java.lang.Integer
 kasl-core kasl.scheduling.enabled java.lang.Boolean
 kasl-core kasl.secrets.dir java.nio.file.Path
+kasl-core kasl.security.cors.allowed-origins java.util.List<java.lang.String>
+kasl-core kasl.security.cors.paths java.util.List<java.lang.String>
 kasl-core kasl.security.csp.connect-src java.util.List<java.lang.String>
 kasl-core kasl.security.csp.font-src java.util.List<java.lang.String>
 kasl-core kasl.security.csp.frame-src java.util.List<java.lang.String>
@@ -183,6 +186,7 @@ kasl-core kasl.security.lost-master-key-ids java.util.List<java.lang.String>
 kasl-core kasl.security.master-key java.lang.String
 kasl-core kasl.security.password-hash-concurrency java.lang.Integer
 kasl-core kasl.security.previous-master-keys java.util.Map<java.lang.String,java.lang.String>
+kasl-core kasl.security.rate-limit.callers java.util.Map<java.lang.String,KaslProperties.ApiCaller>
 kasl-core kasl.security.rate-limit.enabled java.lang.Boolean
 kasl-core kasl.security.rate-limit.public-api-limit java.lang.Integer
 kasl-core kasl.security.rate-limit.public-api-window java.time.Duration

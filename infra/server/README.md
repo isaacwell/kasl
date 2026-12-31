@@ -79,6 +79,7 @@ Ubuntu LTS x86_64, 4GB 서버에서 순서대로 확인합니다(서버 도구�
 32. 운영자의 DB 접속(개발 환경에서는 `./kasl-repo check deploy` ⑭가 개발 PC의 루트 없는 Podman으로 실행한 DB와 가짜 운영자 계정으로만 봤습니다): Quadlet이 실행한 DB가 `rendered/db`의 접속 허용표로 시작하는지, 운영자가 자기 계정에서 `kasl-db <사이트> --reason …`을 실행하면 sudo 비밀번호만 묻고 `ops_<계정>`으로 접속되는지(`kasl`의 subuid 범위가 컨테이너의 `nobody` 65534를 담아야 합니다: `grep kasl /etc/subuid`), SSH가 끊기면 DB의 세션도 없어지는지, 다음 날 접속기록의 `access-<날짜>.jsonl`에 `kasl-db` 줄이, `pgaudit-<날짜>.jsonl`에 여러 줄로 작성한 문장과 8KB를 넘는 문장이 끝까지 들어가는지, `server-operators remove`가 열린 DB 세션을 끊고 역할을 없애는지
 33. 시작 스크립트(개발 환경에서는 Ubuntu 24.04·26.04 컨테이너에서 systemctl·nft·wg의 일부를 가짜로 두고 봤습니다): 실제 Lightsail과 EC2가 스크립트를 어느 셸로 실행하고 앞에 무엇을 추가하는지(`/var/lib/cloud/instance/user-data.txt`, `/var/log/cloud-init-output.log`), 끝까지 실행되어 서버 공개 키 파일이 생기는지, 실패하게 했을 때 `/root/kasl-user-data-error.txt`가 남는지
 34. `server-check`의 첫날과 비상 접속(개발 환경에서는 가짜 systemctl로만 봤습니다): 설치한 날 밤 작업이 `[알림]`과 예정 시각으로 표시되고 이튿날 결과로 바뀌는지, EC2에서 SSM 에이전트의 유닛 이름(`snap.amazon-ssm-agent.amazon-ssm-agent.service`)이 맞는지, 인스턴스 역할을 연결했을 때와 제거했을 때 결과가 달라지는지, 메타데이터 조회(169.254.169.254)가 서버 방화벽을 통과하는지
+35. 이전 저장소에서 복구(`restore recover --repo-prefix … --ask-restic-password`, 개발 환경에서는 가짜 podman과 restic 이미지로만 봤습니다): sudo 비밀번호 뒤에 암호 입력이 이어지고, 실제 R2의 이전 접두어에서 꺼내지며, 암호가 접속기록에 남지 않는지
 
 ## 여기에 없는 것
 

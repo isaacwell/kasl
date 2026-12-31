@@ -1141,10 +1141,12 @@ final class ServerCommandChecks {
         c.mkdirs(rest.resolve("bin"), rest.resolve("srv/" + SITE));
         c.writeScript(rest.resolve("bin/podman"), """
                 #!/bin/sh
-                # 가짜 podman: secret은 있다고 답하고, restic 복원은 덤프를 꺼내다가 실패한 것처럼 합니다
+                # 가짜 podman: secret은 있다고 답하고(물어본 이름을 남긴다), restic 복원은 덤프를 꺼내다가 실패한 것처럼 합니다
                 case "$1" in
-                    secret) exit 0 ;;
+                    secret) printf '%s\\n' "$*" >>"$KASL_FAKE_CALLS" ;;
                     run)
+                        printf '%s\\n' "$*" >>"$KASL_FAKE_CALLS"
+                        case "$*" in *' --interactive '*) cat >"$KASL_FAKE_CALLS.stdin" ;; esac
                         mkdir -p "$KASL_FAKE_RESTORE_DATA/data/db"
                         printf 'personal data\\n' >"$KASL_FAKE_RESTORE_DATA/data/db/partial.dump"
                         exit 1
@@ -1152,23 +1154,58 @@ final class ServerCommandChecks {
                 esac
                 exit 0
                 """);
+        // 아웃바운드 프록시는 떠 있다고 답한다: 없으면 백업을 꺼내기 전에 멈춘다
+        c.writeScript(rest.resolve("bin/systemctl"), "#!/bin/sh\nexit 0\n");
         BoxPath data = rest.resolve("srv/" + SITE + "/backup/restore/data");
         BoxPath out = rest.resolve("out");
-        int code = c.proc(c.src("infra/server/restore").toString(), "recover", SITE, "--reason", "검사")
-                .env(c.pathWith(rest.resolve("bin")))
-                .env("KASL_SERVICE_USER", userName())
-                .env("KASL_SRV_ROOT", rest.resolve("srv")
-                        .toString())
-                .env("KASL_FAKE_RESTORE_DATA", data.toString())
-                .via(c.io(BoxIo.NONE.bothTo(out)))
-                .run()
-                .exitCode();
+        BoxPath calls = rest.resolve("calls");
+        int code = recover(rest, data, "", out, calls);
         if (code != 0 && !c.exists(data) && c.contains(out, "단계에서 실패했습니다")) {
             c.say("restore recover: 실패 뒤 중간 산출물을 지우고 상태를 알림");
         } else {
             c.cat(out);
             c.fail("restore recover: 실패 뒤 중간 산출물이 남았거나 안내가 없습니다(종료 코드 " + code + ")");
         }
+        oldRepository(rest, data);
         c.delete(rest);
+    }
+
+    /** 이전 저장소에서 꺼낼 때: 접두어와 암호를 그 실행에만 쓰고, 암호는 인자·출력·기록에 나오지 않는다. */
+    private void oldRepository(BoxPath rest, BoxPath data) {
+        BoxPath out = rest.resolve("old-out");
+        BoxPath calls = rest.resolve("old-calls");
+        BoxPath empty = rest.resolve("empty-out");
+        String password = "old-repository-password";
+        recover(rest, data, password + "\n", out, calls, "--repo-prefix", "repo-old", "--ask-restic-password");
+        boolean used = c.contains(calls, "/repo-old ") && c.contains(calls, "RESTIC_PASSWORD_FILE=/tmp/restic-password")
+                && c.lines(rest.resolve("old-calls.stdin"))
+                        .equals(List.of(password));
+        boolean hidden = !c.contains(calls, password) && !c.contains(out, password)
+                && !c.contains(calls, SITE + ".backup.restic-password");
+        int withoutPassword = recover(rest, data, "", empty, rest.resolve("empty-calls"), "--ask-restic-password");
+        if (used && hidden && withoutPassword != 0 && c.contains(empty, "restic 암호를 받지 못했습니다")) {
+            c.say("restore recover: 이전 저장소의 접두어와 암호를 그 실행에만 쓰고, 암호를 인자와 출력에 남기지 않습니다");
+        } else {
+            c.cat(out);
+            c.cat(empty);
+            c.fail("restore recover: 이전 저장소의 접두어·암호를 쓰지 않았거나 암호가 인자·출력에 나왔습니다");
+        }
+    }
+
+    private int recover(BoxPath rest, BoxPath data, String input, BoxPath out, BoxPath calls, String... options) {
+        List<String> command = new ArrayList<>(
+                List.of(c.src("infra/server/restore").toString(), "recover", SITE, "--reason", "검사"));
+        command.addAll(List.of(options));
+        return c.proc(command.toArray(String[]::new))
+                .env(c.pathWith(rest.resolve("bin")))
+                .env("KASL_SERVICE_USER", userName())
+                .env("KASL_SRV_ROOT", rest.resolve("srv")
+                        .toString())
+                .env("KASL_FAKE_RESTORE_DATA", data.toString())
+                .env("KASL_FAKE_CALLS", calls.toString())
+                .stdin(input)
+                .via(c.io(BoxIo.NONE.bothTo(out)))
+                .run()
+                .exitCode();
     }
 }

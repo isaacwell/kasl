@@ -1281,7 +1281,7 @@ kasl_sshd_config() {
             # 다른 계정은 이 종류의 인증서로 접속할 수 없다
             algorithms+=",$KASL_LIGHTSAIL_CERT_ALGORITHMS"
             # ubuntu에게 셸을 주지 않는다: 셸이 있으면 전달을 차단해도 서버 안의 주소와 컨테이너에 닿는다
-            emergency="# 비상 접속(Lightsail 브라우저 SSH): WireGuard 밖에서 클라우드의 기본 계정을 인증서로만 받는다.
+            emergency="# 비상 접속(Lightsail 브라우저 SSH): WireGuard 밖에서 클라우드의 기본 계정은 인증서로만 접속할 수 있습니다.
 # 셸을 주지 않고 비상 계정으로 전환하는 명령만 실행한다(rescue의 비밀번호가 필요하다). 인증서가 허용하는 전달 기능은 모두 차단한다
 # SHLVL은 위의 등록 화면과 같은 이유다: ubuntu의 .bashrc를 읽지 않는다
 # 이 CA는 여러 서버가 함께 쓸 수 있고 인증서에 출발지 제한이 없다: 다른 서버용 인증서로 접속해도 rescue의 비밀번호에서 멈춰야 한다

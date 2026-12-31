@@ -21,7 +21,7 @@ import dev.isaacwell.kasl.repotools.linuxcheck.BoxPath;
  * <li>{@code server-setup}: 끝의 안내에 서버 별칭이 나오는지, sshd 설정이 검사에서 떨어지면 처음 설치면 지우고 다시 설치면 이전 파일로 되돌리는지
  * <li>{@code server-setup}: 들어올 수 있는 root 작업 운영자가 없으면 무엇도 바꾸기 전에 멈추는지, 그 운영자가 자기 계정으로 실행했을 때만 SSH를 좁히고 클라우드의 기본 계정을
  * 정리하는지, 다른 설정 파일이 KASL의 sshd 설정을 이기면 되돌리는지
- * <li>{@code server-setup}: 비상 접속(Lightsail)은 CA 파일이 있을 때만 넣고, 0.1.1의 설정에서 올려도 보안 키 운영자의 접속이 유지되는지, OTP를 확인하는 PAM 설정이
+ * <li>{@code server-setup}: 비상 접속(Lightsail)은 CA 파일이 있을 때만 넣고, 0.1.1에서 업그레이드해도 보안 키 운영자의 접속이 유지되는지, OTP를 확인하는 PAM 설정이
  * 다르면 되돌리는지, 첫 운영자가 OTP 방식이면 접속을 좁히기 전에 등록하는지
  * <li>{@code server-check}: 배포 설정이 있을 때, 없을 때, {@code /etc/kasl/setup.conf}에 틀린 줄이 있을 때 모두 마지막 절까지 가서 건수를 찍는지(중간에 멈추면 그
  * 뒤의 문제가 보이지 않는다)
@@ -456,9 +456,9 @@ final class ServerSetupChecks {
                         "pubkeyacceptedalgorithms sk-ssh-ed25519@openssh.com", "trustedusercakeys none"))
                 && c.lines(out("upgrade", "ubuntu"))
                         .equals(List.of("ubuntu"))) {
-            c.say("server-setup: 0.1.1의 설정에서 올려도 보안 키 운영자의 접속이 유지됩니다");
+            c.say("server-setup: 0.1.1에서 업그레이드해도 보안 키 운영자의 접속이 유지됩니다");
         } else {
-            problem("upgrade", "0.1.1의 설정에서 올린 뒤 보안 키 운영자의 유효 설정이 다릅니다");
+            problem("upgrade", "0.1.1에서 업그레이드한 뒤 보안 키 운영자의 유효 설정이 다릅니다");
         }
         if (code("otp-no-terminal").equals("1") && c.exists(out("otp-no-terminal", "same"))
                 && c.contains(log("otp-no-terminal"), "OTP를 등록하지 않아 서버 설정을 시작하지 않았습니다")

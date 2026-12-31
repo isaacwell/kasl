@@ -274,7 +274,7 @@ OTP 방식의 운영자에게만 해당합니다.
 
 > **주의**: Windows의 OpenSSH로 OTP를 입력하는 것은 확인하지 않았습니다. `ops push secrets`에서 OTP를 입력할 수 없으면 `ssh <계정>@10.88.<번호>.1`로 먼저 접속해 OTP를 입력하고, 5분 안에 명령을 실행합니다.
 
-<!-- 확인 필요: Windows의 OpenSSH가 표준 입력으로 값을 보내는 명령(ops push secrets)의 첫 접속에서도 콘솔로 OTP를 받는지 확인하지 않았다 -->
+<!-- 확인 필요: Windows의 OpenSSH가 표준 입력으로 값을 보내는 명령(ops push secrets)의 첫 접속에서도 터미널에서 OTP를 입력받는지 확인하지 않았다 -->
 
 ### 점검이 필요한 스키마 변경
 

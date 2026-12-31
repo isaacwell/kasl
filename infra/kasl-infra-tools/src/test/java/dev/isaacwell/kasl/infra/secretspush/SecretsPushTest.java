@@ -162,7 +162,7 @@ class SecretsPushTest {
             assertThat(SecretsPushCommand.setCommand("demo", "tunnel.token")).isEqualTo(
                     "sudo -u kasl -H /opt/kasl/tools/kasl-secret set demo tunnel.token");
             assertThat(SecretsPushCommand.listCommand("demo")).isEqualTo(
-                    "sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo");
+                    "sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo --site-conf");
             assertThat(args.group("demo")).isEqualTo("demo/prod");
         }
     }
@@ -202,7 +202,7 @@ class SecretsPushTest {
         void queryCommand_listOrNot_joinsInfoAndList() {
             // When, Then
             assertThat(SecretsPushCommand.queryCommand("demo", true)).isEqualTo(
-                    "echo SHELL=ran; sudo -u kasl -H /opt/kasl/tools/kasl-deploy info demo && sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo");
+                    "echo SHELL=ran; sudo -u kasl -H /opt/kasl/tools/kasl-deploy info demo </dev/null && sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo --site-conf");
             assertThat(SecretsPushCommand.queryCommand("demo", false)).isEqualTo(
                     "echo SHELL=ran; sudo -u kasl -H /opt/kasl/tools/kasl-deploy info demo");
         }
@@ -337,6 +337,7 @@ class SecretsPushTest {
 
             final List<String> calls = new ArrayList<>();
             final List<String> sent = new ArrayList<>();
+            final List<String> queried = new ArrayList<>();
             private final String listed;
             private final int listCode;
             private final String csv;
@@ -353,6 +354,13 @@ class SecretsPushTest {
                 if (command.contains("--version")) {
                     return new ProcResult("v", 0, "2.7.4\n", "", false);
                 }
+                return new ProcResult("q", listCode, INFO + listed, "", false);
+            }
+
+            @Override
+            public ProcResult query(List<String> command, String input) {
+                calls.add("query " + String.join(" ", command));
+                queried.add(input);
                 return new ProcResult("q", listCode, INFO + listed, "", false);
             }
 
@@ -404,10 +412,12 @@ class SecretsPushTest {
             // Then
             assertThat(code).isZero();
             assertThat(io.calls).containsExactly(
-                    "capture ssh -p 22 -l kim 10.88.3.1 echo SHELL=ran; sudo -u kasl -H /opt/kasl/tools/kasl-deploy info demo"
-                            + " && sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo",
+                    "query ssh -p 22 -l kim 10.88.3.1 echo SHELL=ran; sudo -u kasl -H /opt/kasl/tools/kasl-deploy info demo"
+                            + " </dev/null && sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo --site-conf",
                     "guard", "capture keepassxc-cli --version", "export keepassxc-cli export --format csv " + DEMO_KDBX,
                     "send ssh -p 22 -l kim 10.88.3.1 sudo -u kasl -H /opt/kasl/tools/kasl-secret set-batch demo");
+            // 목록은 서버의 site.conf가 아니라 이 PC의 것으로 정한다(처음에는 서버에 없다)
+            assertThat(io.queried).containsExactly("SITE=demo\nSITE_DOMAIN=d\n");
             assertThat(io.sent).containsExactly("a.one djE=\na.three djM=\n");
             assertThat(out.toString(StandardCharsets.UTF_8)).contains("그룹 demo/prod 밖의 항목이 1개",
                     "그 가운데 1개는 사이트 demo의 그룹 밖");

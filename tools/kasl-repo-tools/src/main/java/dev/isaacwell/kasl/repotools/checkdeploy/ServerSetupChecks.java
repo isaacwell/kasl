@@ -78,6 +78,11 @@ final class ServerSetupChecks {
             echo '{"at":"2026-12-01T00:00:00Z","action":"add","account":"kim","person":"","access":"root"}' \
                 >/var/lib/kasl-operators/history.jsonl
             echo 0 >/lab/sshd-exit
+            before="$(files)"
+            echo 51999 >/lab/wg-port
+            step other-port setup --provider lightsail --wg-address 10.88.3.1
+            if [ "$before" = "$(files)" ]; then echo same >/lab/out/other-port.same; fi
+            rm /lab/wg-port
             export SUDO_USER=ubuntu SUDO_UID="$(id -u ubuntu)"
             step by-ubuntu setup --provider lightsail --wg-address 10.88.3.1
             if [ -s /home/ubuntu/.ssh/authorized_keys ]; then echo kept >/lab/out/by-ubuntu.key; fi
@@ -154,6 +159,9 @@ final class ServerSetupChecks {
         for (String name : SILENT) {
             c.writeScript(bin.resolve(name), "#!/bin/sh\nexit 0\n");
         }
+        // WireGuard가 듣는 포트는 파일로 정한다(없으면 답하지 않는다)
+        c.writeScript(bin.resolve("wg"),
+                "#!/bin/sh\n[ \"$3\" != listen-port ] || [ ! -e /lab/wg-port ] || cat /lab/wg-port\nexit 0\n");
         // 로그인 세션의 계정과 접속해 온 주소는 파일로 정한다
         c.writeScript(bin.resolve("loginctl"), """
                 #!/bin/sh
@@ -233,6 +241,12 @@ final class ServerSetupChecks {
             c.say("server-setup: 들어올 수 있는 root 작업 운영자가 없으면 무엇도 바꾸기 전에 멈춥니다");
         } else {
             problem("no-admin", "운영자가 없는데 멈추지 않았거나 파일을 바꿨습니다");
+        }
+        if (code("other-port").equals("1") && c.exists(out("other-port", "same"))
+                && c.contains(log("other-port"), "WG_PORT=51999 을 입력하고")) {
+            c.say("server-setup: WireGuard가 듣는 포트와 --wg-port가 다르면 무엇도 바꾸기 전에 멈춥니다");
+        } else {
+            problem("other-port", "WireGuard의 포트가 다른데 멈추지 않았거나 파일을 바꿨습니다");
         }
         if (code("by-ubuntu").equals("0") && !c.exists(out("by-ubuntu", "sshd")) && c.exists(out("by-ubuntu", "key"))
                 && c.contains(log("by-ubuntu"), "SSH 접속을 좁히지 않았습니다")) {

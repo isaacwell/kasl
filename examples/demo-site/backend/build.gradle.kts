@@ -23,4 +23,8 @@ dependencies {
     implementation("dev.isaacwell.kasl:kasl-comment")
     // 선택 모듈: AI 연계. 의존성에 넣어도 kasl.ai.enabled를 켜기 전에는 공급자를 부르지 않는다.
     implementation("dev.isaacwell.kasl:kasl-ai")
+    // 선택 모듈: 주문·결제. 데모는 판매하는 사이트로 실행할 때(프로필 selling)만 활성화한다(application.yaml의 spring.autoconfigure.exclude).
+    implementation("dev.isaacwell.kasl:kasl-commerce")
+    // 모의 결제. 개발용 실행 jar(bootDevJar)와 테스트에만 포함되고 배포하는 실행 jar(bootJar)에는 포함되지 않는다
+    testAndDevelopmentOnly("dev.isaacwell.kasl:kasl-commerce-mock")
 }

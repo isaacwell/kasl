@@ -77,20 +77,42 @@ class KaslSitePluginTest {
     /** 코어 모듈을 흉내 낸 폴더 저장소. */
     private fun createRepository() {
         val group = File(dir, "repo/dev/isaacwell/kasl")
-        val modules = listOf("kasl-core", "kasl-test", "kasl-board", "kasl-member", "kasl-devtools", "kasl-infra-tools")
+        val modules =
+            listOf(
+                "kasl-core",
+                "kasl-test",
+                "kasl-board",
+                "kasl-member",
+                "kasl-commerce",
+                "kasl-commerce-mock",
+                "kasl-devtools",
+                "kasl-infra-tools",
+            )
         val managed =
             modules.joinToString("") {
                 "<dependency><groupId>dev.isaacwell.kasl</groupId><artifactId>$it</artifactId><version>$version</version></dependency>"
             }
         writePom(group, "kasl-bom", "pom", "<dependencyManagement><dependencies>$managed</dependencies></dependencyManagement>")
         for (module in modules) {
-            writePom(group, module, "jar", "")
+            val body =
+                if (module == "kasl-commerce-mock") {
+                    "<dependencies><dependency><groupId>dev.isaacwell.kasl</groupId><artifactId>kasl-commerce</artifactId>" +
+                        "<version>$version</version></dependency></dependencies>"
+                } else {
+                    ""
+                }
+            writePom(group, module, "jar", body)
             val jar = File(group, "$module/$version/$module-$version.jar")
             JarOutputStream(jar.outputStream()).use { output ->
                 if (module == "kasl-core") {
                     val name = "dev/isaacwell/kasl/autoconfigure/BuildSettingsExport.class"
                     output.putNextEntry(ZipEntry(name))
                     output.write(File(compileExportStub(), name).readBytes())
+                    output.closeEntry()
+                }
+                if (module.startsWith("kasl-commerce")) {
+                    // 내용이 없는 jar는 Spring Boot 플러그인이 라이브러리로 보지 않아 실행 jar에 넣지 않는다
+                    output.putNextEntry(ZipEntry("META-INF/kasl/$module.txt"))
                     output.closeEntry()
                 }
                 if (module == "kasl-devtools") {
@@ -754,6 +776,21 @@ class KaslSitePluginTest {
         }
 
         @Test
+        @DisplayName("모의 결제를 implementation으로 선언하면 jar를 만들기 전에 실패하고 선언하는 방법을 알린다")
+        fun bootJar_commerceMockInImplementation_fails() {
+            // Given
+            createSite(buildScript = "dependencies {\n    implementation(\"dev.isaacwell.kasl:kasl-commerce-mock\")\n}")
+
+            // When
+            val result = runner(":backend:bootJar").buildAndFail()
+
+            // Then
+            assertThat(result.output)
+                .contains("모의 결제가 들어 있습니다")
+                .contains("testAndDevelopmentOnly(\"dev.isaacwell.kasl:kasl-commerce-mock\")")
+        }
+
+        @Test
         @DisplayName("테스트 전용 라이브러리(springdoc)를 운영 의존성에 넣으면 실패한다")
         fun checkProductionClasspath_springdocInImplementation_fails() {
             // Given
@@ -805,8 +842,11 @@ class KaslSitePluginTest {
     @Nested
     @DisplayName("bootJar 테스트")
     inner class BootJarTest {
-        private fun entries(backend: File): List<String> =
-            ZipFile(File(backend, "build/libs/backend.jar")).use { jar -> jar.entries().toList().map { it.name } }
+        private fun entries(
+            backend: File,
+            path: String = "build/libs/backend.jar",
+        ): List<String> =
+            ZipFile(File(backend, path)).use { jar -> jar.entries().toList().map { it.name } }
 
         private fun createDist() {
             val dist = File(dir, "frontend/dist")
@@ -817,6 +857,36 @@ class KaslSitePluginTest {
             File(dist, "client/assets/app.js").writeText("")
             File(dist, "prerendered/ko/index.html").writeText("<html></html>")
             File(dist, "stats.html").writeText("")
+        }
+
+        @Test
+        @DisplayName("개발 전용으로 선언한 모의 결제는 개발용 jar(build/dev-libs)에만 들어가고 배포하는 jar와 그 SBOM에는 들어가지 않는다")
+        fun bootJar_commerceMockDevelopmentOnly_onlyInDevJar() {
+            // Given
+            val backend =
+                createSite(
+                    buildScript =
+                        "kasl {\n    frontendBuild = false\n}\ndependencies {\n" +
+                            "    implementation(\"dev.isaacwell.kasl:kasl-commerce\")\n" +
+                            "    testAndDevelopmentOnly(\"dev.isaacwell.kasl:kasl-commerce-mock\")\n}",
+                )
+            createDist()
+            val mock = "BOOT-INF/lib/kasl-commerce-mock-$version.jar"
+            val commerce = "BOOT-INF/lib/kasl-commerce-$version.jar"
+
+            // When
+            runner(":backend:bootJar", ":backend:bootDevJar").build()
+
+            // Then
+            val production = File(backend, "build/libs/backend.jar")
+            val development = entries(backend, "build/dev-libs/backend.jar")
+            assertThat(entries(backend)).contains(commerce).doesNotContain(mock)
+            assertThat(development).contains(commerce, mock, "BOOT-INF/classes/kasl-frontend/kasl-manifest.json")
+            val sbom =
+                ZipFile(production).use { jar ->
+                    jar.getInputStream(jar.getEntry("META-INF/sbom/application.cdx.json")).reader().readText()
+                }
+            assertThat(sbom).contains("kasl-commerce").doesNotContain("kasl-commerce-mock")
         }
 
         @Test
@@ -1165,6 +1235,27 @@ class KaslSitePluginTest {
 
             // Then
             assertThat(outcome(result, ":backend:checkKaslModules")).isEqualTo(TaskOutcome.SUCCESS)
+        }
+
+        @Test
+        @DisplayName("주문·결제 모듈을 백엔드에만 추가하면 실패하고, 모의 결제는 프론트에 적을 모듈로 보지 않는다")
+        fun checkKaslModules_commerceBackendOnly_fails() {
+            // Given
+            createSite(
+                buildScript =
+                    "dependencies {\n    implementation(\"dev.isaacwell.kasl:kasl-commerce\")\n" +
+                        "    testAndDevelopmentOnly(\"dev.isaacwell.kasl:kasl-commerce-mock\")\n}",
+            )
+            createSiteTs("")
+
+            // When
+            val missing = runner(":backend:checkKaslModules").buildAndFail()
+            createSiteTs("commerce()")
+            val same = runner(":backend:checkKaslModules").build()
+
+            // Then
+            assertThat(missing.output).contains("commerce: backend/build.gradle.kts에 kasl-commerce 의존성이 있는데 site.ts의 modules에 commerce()가 없습니다")
+            assertThat(outcome(same, ":backend:checkKaslModules")).isEqualTo(TaskOutcome.SUCCESS)
         }
 
         @Test

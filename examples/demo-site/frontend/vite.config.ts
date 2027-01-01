@@ -65,16 +65,60 @@ function sampleImages(): Plugin {
   };
 }
 
-export default defineConfig({
+/**
+ * 데모를 판매하는 사이트로 빌드할지. `npm run build:selling`(`./kasl-repo demo start --selling`)이나 백엔드와 같은 환경 변수
+ * `SPRING_PROFILES_ACTIVE=selling`(`./kasl-repo demo dev`)으로 정한다. `src/site.ts`가 이 값으로 주문·결제 모듈과 상점을 넣는다
+ */
+const isSelling = (mode: string) =>
+  mode === 'selling' ||
+  (process.env['SPRING_PROFILES_ACTIVE'] ?? '').split(',').includes('selling');
+
+/** 판매하지 않는 사이트로 빌드할 때 빈 모듈로 대체할 코드와, 가져오는 쪽이 요구하는 이름 */
+const SELLING_ONLY: readonly { id: RegExp; code: string }[] = [
+  {
+    id: /^@isaacwell\/kasl\/commerce\/(?:site|admin)$/,
+    code: 'export const commerce = undefined; export const createCommerceAdmin = undefined;',
+  },
+  {
+    id: /\/features\/shop\/(?:admin\/)?index\.ts$/,
+    code: 'export default undefined; export const SHOP_PATH = undefined; export const shopTitles = undefined;',
+  },
+];
+
+/**
+ * 판매하지 않는 사이트의 빌드에서 주문·결제 모듈과 상점의 코드를 제외한다. `src/site.ts`의 조건만으로는 사용하지 않는 화면의 묶음과
+ * 관리자 화면이 남는다: KASL은 `src/site.ts`의 import와 `src/features/<기능>/admin`의 파일로 관리자 묶음을 만든다. 실제 사이트는 한 가지로만
+ * 빌드하므로 필요하지 않다.
+ */
+function withoutSelling(): Plugin {
+  const prefix = '\0demo-not-selling:';
+  return {
+    name: 'demo-site-without-selling',
+    enforce: 'pre',
+    resolveId: (id) => {
+      const index = SELLING_ONLY.findIndex((entry) => entry.id.test(id));
+      return index < 0 ? null : `${prefix}${String(index)}`;
+    },
+    load: (id) =>
+      id.startsWith(prefix) ? SELLING_ONLY[Number(id.slice(prefix.length))]?.code : null,
+  };
+}
+
+export default defineConfig(({ mode }) => ({
+  define: {
+    'import.meta.env.VITE_DEMO_SELLING': JSON.stringify(String(isSelling(mode))),
+  },
   ...(cacheDir === undefined || cacheDir === '' ? {} : { cacheDir }),
   plugins: [
+    ...(isSelling(mode) ? [] : [withoutSelling()]),
     // `sells`: 데모는 판매하지 않는 설정이 기본이고, 같은 빌드를 판매하는 설정(백엔드의 프로필 `selling`)으로도 실행한다.
     // 사이트는 주지 않는다: `application.yaml`의 `kasl.legal.sales`에서 온다
     // `firstLoadLimit`: 모듈을 모두 쓰는 이 사이트에서 방문자가 처음 받는 스크립트의 상한(gzip KB). 2026년 12월에 200KB이고 그 가운데
     // 약 130KB가 React와 라우터다. 화면이나 사전을 정적으로 가져오는 한 줄로 수십 KB가 다시 늘 수 있어 여기서 막는다
     kasl({
       sells: true,
-      firstLoadLimit: 215,
+      // 판매하는 사이트에는 주문·결제의 화면 제목과 상점의 메뉴가 더 들어간다
+      firstLoadLimit: isSelling(mode) ? 220 : 215,
       dev: { port, backend, adminBase: ADMIN_BASE },
     }),
     ...(backend === false
@@ -101,4 +145,4 @@ export default defineConfig({
     fs: { allow: ['.', '../../../frontend'] },
     ...(e2e ? { hmr: false } : {}),
   },
-});
+}));

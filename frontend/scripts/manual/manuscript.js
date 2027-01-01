@@ -20,7 +20,7 @@ export const VOLUMES = {
 
 /** 조건에 쓰는 이름과 값 */
 export const CONDITIONS = {
-  module: ['board', 'moderation', 'member', 'comment', 'ai'],
+  module: ['board', 'moderation', 'member', 'comment', 'ai', 'commerce'],
   signup: ['open', 'approval', 'invite', 'closed'],
   under14: ['block', 'guardian-consent'],
 };

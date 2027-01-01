@@ -40,7 +40,7 @@ class PolicyFactLabelsTest {
             "legal.site-name", "legal.ciso", "overseas.answers", "retention.audit-log", "retention.backup-max",
             "review.access-log-interval", "review.internal-plan-interval", "access.admin-domestic-only",
             "access.admin-allow-only", "review.work-hours", "review.training-interval", "review.training-start",
-            "review.training-methods");
+            "review.training-methods", "commerce.payment.buyer-fields");
 
     /** 소스들이 내는 사실의 이름. 상수의 값은 모든 소스에서 찾는다. */
     static Set<String> facts(List<String> sources) {

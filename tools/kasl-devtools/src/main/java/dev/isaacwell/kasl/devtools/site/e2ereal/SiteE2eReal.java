@@ -66,7 +66,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  *
  * <p>
  * 하는 일: ① 개발용 컨테이너({@code start --no-app}의 코드, 사이트 코드 {@code <사이트 코드 앞 13자>e2e}, 빈 포트) ② 실행
- * jar({@code ./gradlew bootJar}: 프론트 빌드를 포함한다) ③ {@code --kasl.mode=migrate} ④ 앱 기동(개발 환경,
+ * jar({@code ./gradlew bootDevJar}: 프론트 빌드를 포함한다) ③ {@code --kasl.mode=migrate} ④ 앱 기동(개발 환경,
  * {@code http://localhost:<빈 포트>}) ⑤ 서버 명령 {@code issue-reset-link}로 첫 관리자의 설정 링크 발급(파일로만 넘긴다) ⑥
  * Playwright({@code frontend/playwright.real.config.ts}) ⑦ 로그 누출 검사(앱 기록에 E2E가 알린 값이나 개인정보·비밀 값의 모양이 나오면 실패,
  * {@link LogLeaks}) ⑧ 정리.
@@ -89,6 +89,12 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
 public final class SiteE2eReal {
 
     static final String USAGE = E2eRealCommand.TEST_USAGE;
+
+    /**
+     * 개발용 실행 jar({@code ./gradlew bootDevJar})가 있는 폴더. 배포하는 실행 jar({@code backend/build/libs})에 개발 전용 의존성(모의 결제 등)을 더한
+     * 것이라, 이미지를 만드는 명령이 잘못 사용하지 않게 폴더가 다르다.
+     */
+    public static final String DEV_LIBS = "backend/build/dev-libs";
 
     /** 작업 트리마다 하나인 잠금의 이름 앞부분(뒤는 작업 트리 id). */
     static final String LOCK_PREFIX = "test-e2e-";
@@ -482,17 +488,17 @@ public final class SiteE2eReal {
     private void build() {
         if (context.flag("KASL_E2E_SKIP_BUILD")) {
             if (jarPath() == null) {
-                throw DevToolException.fail("실행 jar가 없습니다(./gradlew bootJar)");
+                throw DevToolException.fail("실행 jar가 없습니다(./gradlew bootDevJar)");
             }
             return;
         }
         out.println("실행 jar 만들기(프론트 빌드 포함)…");
         Path log = stateDir.resolve("bootjar.log");
-        if (!gradle("bootJar").stdout(Sink.file(log))
+        if (!gradle("bootDevJar").stdout(Sink.file(log))
                 .mergeStderr()
                 .run()
                 .ok()) {
-            throw DevToolException.fail("bootJar 실패: " + log);
+            throw DevToolException.fail("bootDevJar 실패: " + log);
         }
     }
 
@@ -544,7 +550,7 @@ public final class SiteE2eReal {
     private Proc runJar(List<String> args) {
         Path jar = jarPath();
         if (jar == null) {
-            throw DevToolException.fail("실행 jar가 없습니다(./gradlew bootJar)");
+            throw DevToolException.fail("실행 jar가 없습니다(./gradlew bootDevJar)");
         }
         return Proc.javaJar(jar, args)
                 .env(appEnv(readLines(servicesState()), site, stateDir));
@@ -569,10 +575,10 @@ public final class SiteE2eReal {
         return env;
     }
 
-    /** {@code backend/build/libs}의 실행 jar({@code -plain.jar}가 아닌 것). 여럿이면 이름 순으로 첫째. */
+    /** {@link #DEV_LIBS}의 실행 jar({@code -plain.jar}가 아닌 것). 여럿이면 이름 순으로 첫째. */
     @Nullable
     Path jarPath() {
-        return jarIn(root.resolve("backend/build/libs"));
+        return jarIn(root.resolve(DEV_LIBS));
     }
 
     public static @Nullable Path jarIn(Path libs) {

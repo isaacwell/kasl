@@ -57,6 +57,8 @@ interface ShellContext {
   bodyRevealed: () => void;
   /** 이 문서를 연 주소의 경로. 서버가 이미 답한 주소다 */
   documentPath: string;
+  /** 서버가 이 문서를 404로 응답했는지 */
+  documentNotFound: boolean;
   locale: string;
   prefix: string;
   locales: readonly ShellLocale[];
@@ -200,6 +202,7 @@ export function RouterShell({
   const navigationType = useNavigationType();
 
   const [documentPath] = useState(location.pathname);
+  const [documentNotFound] = useState(servedNotFound);
 
   const handle = matches.findLast((match) => isKaslHandle(match.handle))?.handle;
   if (!isKaslHandle(handle)) throw new Error(`제목 선언이 없는 라우트: ${location.pathname}`);
@@ -436,6 +439,7 @@ export function RouterShell({
       headingReady,
       bodyRevealed,
       documentPath,
+      documentNotFound,
       locale,
       prefix,
       locales,
@@ -449,6 +453,7 @@ export function RouterShell({
       headingReady,
       bodyRevealed,
       documentPath,
+      documentNotFound,
       locale,
       prefix,
       locales,
@@ -563,6 +568,20 @@ export function useBodyRevealed(): () => void {
 /** 이 문서를 연 주소의 경로. 화면 안에서 옮겨 다녀도 그대로다 */
 export function useDocumentPath(): string {
   return useShell().documentPath;
+}
+
+/** 서버의 404 첫 HTML에만 메타가 있다(백엔드 `FirstHtml.NOT_FOUND_META`) */
+const servedNotFound = () =>
+  typeof document !== 'undefined' && document.querySelector('meta[name="kasl-not-found"]') !== null;
+
+/**
+ * 지금 주소를 서버가 404로 응답했는지. 라우트에는 있지만 이 사이트가 제공하지 않는 화면이 확인한다: 회원의 API가 로그인을 요구하기 전에 없는
+ * 페이지로 표시한다. 그 문서에서 다른 주소로 이동하면 false이고, 뒤로 이동해 그 주소로 돌아오면 다시 true다.
+ */
+export function useServedNotFound(): boolean {
+  const { documentPath, documentNotFound } = useShell();
+  const { pathname } = useLocation();
+  return documentNotFound && pathname === documentPath;
 }
 
 /**

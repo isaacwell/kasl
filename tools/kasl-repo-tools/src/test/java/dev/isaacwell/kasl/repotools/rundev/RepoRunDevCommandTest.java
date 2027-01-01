@@ -52,7 +52,7 @@ class RepoRunDevCommandTest {
             assertThat(commands(settings)).containsExactly("npm ci --ignore-scripts",
                     "node " + root.resolve("frontend/scripts/link-demo-site.js"),
                     "npm --prefix " + root.resolve("frontend") + " run build -w @isaacwell/kasl",
-                    root.resolve("gradlew") + " --quiet :demo-site:bootJar");
+                    root.resolve("gradlew") + " --quiet :demo-site:bootDevJar");
         }
 
         @Test

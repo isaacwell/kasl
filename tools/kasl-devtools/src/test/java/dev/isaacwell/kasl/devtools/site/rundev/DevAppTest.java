@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -287,12 +288,41 @@ class DevAppTest {
         }
     }
 
-    private static DevApp createApp(Path root) {
-        RunDevSettings dev = new RunDevSettings(root, root.resolve("build/run-dev"), "run-dev-test",
+    private static RunDevSettings createDev(Path root) {
+        return new RunDevSettings(root, root.resolve("build/run-dev"), "run-dev-test",
                 ServicesSettings::forSite, List.of(), () -> null, root, root, "P", "B", 5173, "dev-owner",
                 List.of("--kasl.media.base-url="), COMMANDS);
-        return new DevApp(SiteFixture.createContext(root, new ByteArrayOutputStream()), new DevAppSettings(dev,
-                List.of(), Map.of(DevApp.DEFAULT_CONFIG, List.of()), ""));
+    }
+
+    private static DevApp createApp(Path root) {
+        return new DevApp(SiteFixture.createContext(root, new ByteArrayOutputStream()), new DevAppSettings(createDev(
+                root), List.of(), Map.of(DevApp.DEFAULT_CONFIG, List.of()), ""));
+    }
+
+    @Nested
+    @DisplayName("builtConfig 테스트")
+    class BuiltConfigTest {
+
+        @Test
+        @DisplayName("빌드한 구성을 기록하고, 그 뒤에 다른 명령이 jar를 다시 만들었으면 기본 구성으로 판단한다")
+        void builtConfig_rebuiltByOtherCommand_isDefault(@TempDir Path root) throws IOException {
+            // Given
+            RunDevSettings dev = createDev(root);
+            DevApp app = new DevApp(SiteFixture.createContext(root, new ByteArrayOutputStream()), new DevAppSettings(
+                    dev, List.of(), Map.of(DevApp.DEFAULT_CONFIG, List.of(), "selling", List.of()), ""));
+            Path jar = Files.writeString(root.resolve("app.jar"), "jar");
+            Files.createDirectories(dev.stateDir());
+
+            // When
+            String before = app.builtConfig(jar);
+            app.recordBuild(jar, "selling");
+            String recorded = app.builtConfig(jar);
+            Files.setLastModifiedTime(jar, FileTime.fromMillis(1_000));
+            String rebuilt = app.builtConfig(jar);
+
+            // Then
+            assertThat(List.of(before, recorded, rebuilt)).containsExactly("default", "selling", "default");
+        }
     }
 
     @Nested

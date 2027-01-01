@@ -107,7 +107,7 @@ KASL이 관리하는 파일(실행 스크립트, CI 워크플로, KASL 스킬과
 ## 무엇이 쓰이는지 보기 (조건 보고)
 
 ```
-./kasl site conditions              # 실행 jar를 만들고(./gradlew bootJar) 백엔드와 프론트의 보고를 함께 보인다
+./kasl site conditions              # 개발용 실행 jar를 만들고(./gradlew bootDevJar) 백엔드와 프론트의 보고를 함께 보인다
 ./kasl site conditions --no-build   # 이미 만든 jar를 쓴다
 ```
 

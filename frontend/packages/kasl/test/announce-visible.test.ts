@@ -56,6 +56,10 @@ const VISIBLE_CHANGE: Readonly<Record<string, string>> = {
     '파일이 목록에서 사라진다. 저장해야 하는 것은 다른 칸을 고칠 때와 같다',
   'admin/upload/FileDropzone.tsx kasl.dropzone.start':
     '올리는 파일 줄의 상태가 "업로드 중"으로 보인다',
+  'commerce/withdrawal-parts.tsx kasl.commerce.withdrawal.cancelled':
+    '그 신청의 상태가 "구매자가 신청을 취소했습니다"로 바뀌고 [신청 취소]가 사라진다',
+  'commerce/admin/AmountField.tsx kasl.commerceAdmin.amount.filled':
+    '환급할 금액의 입력란이 채워진다',
   'ui/ReorderList.tsx kasl.reorder.moved': '항목이 목록의 새 자리로 옮겨 보이고 초점이 따라간다',
   'ui/SearchPicker.tsx kasl.searchPicker.removed': '제거한 것이 선택 목록에서 사라진다',
   'editor/upload/ImageUploadField.tsx kasl.imageField.canceled':

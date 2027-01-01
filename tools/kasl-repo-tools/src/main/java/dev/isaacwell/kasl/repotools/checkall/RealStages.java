@@ -14,6 +14,7 @@ import dev.isaacwell.kasl.devtools.core.Os;
 import dev.isaacwell.kasl.devtools.core.Tools;
 import dev.isaacwell.kasl.repotools.e2econtainer.EngineScope;
 import dev.isaacwell.kasl.repotools.e2econtainer.FailedRerun;
+import dev.isaacwell.kasl.repotools.e2ereal.E2eReal;
 
 /**
  * 실제 검사의 단계. 검사 명령은 저장소 루트의 실행 스크립트({@code kasl-repo}, Windows는 {@code kasl-repo.cmd})로 경로를 주어 부른다. 실행 스크립트가 준
@@ -186,6 +187,17 @@ final class RealStages implements StageTable {
                     return 1;
                 }
             }
+            if (parts.sellingJar()) {
+                // 같은 dist/에 기록하므로 다른 작업이 읽는 기본 구성보다 먼저 만든다
+                io.log()
+                        .println("== 판매하는 데모 사이트의 프론트 빌드와 실행 jar");
+                if (all(() -> io.exec(List.of("node", "frontend/scripts/link-demo-site.js")),
+                        () -> io.exec(npm("--prefix", "examples/demo-site/frontend", "run", "build:selling")),
+                        () -> io.exec(demoBootJar())) != 0) {
+                    return 1;
+                }
+                E2eReal.keepSellingJar(root);
+            }
             if (parts.demo()) {
                 io.log()
                         .println("== 데모 사이트 프론트 빌드");
@@ -203,14 +215,18 @@ final class RealStages implements StageTable {
             }
             if (parts.jar()) {
                 io.log()
-                        .println("== 데모 사이트 실행 jar (:demo-site:bootJar)");
-                if (io.exec(List.of(Tools.gradlew(root)
-                        .toString(), "--no-daemon", "--quiet", ":demo-site:bootJar")) != 0) {
+                        .println("== 데모 사이트 실행 jar (:demo-site:bootDevJar)");
+                if (io.exec(demoBootJar()) != 0) {
                     return 1;
                 }
             }
             return 0;
         };
+    }
+
+    private List<String> demoBootJar() {
+        return List.of(Tools.gradlew(root)
+                .toString(), "--no-daemon", "--quiet", ":demo-site:bootDevJar");
     }
 
     @Override

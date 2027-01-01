@@ -3,6 +3,7 @@ import { setFirstLoadsDeadlineForTests } from '../src/api/first-loads.ts';
 import { createAiAdmin } from '../src/ai/admin/index.ts';
 import { createBoardAdmin } from '../src/board/admin/index.ts';
 import { createCommentAdmin } from '../src/comment/admin/index.ts';
+import { createCommerceAdmin } from '../src/commerce/admin/index.ts';
 import { createMemberAdmin } from '../src/member/admin/index.ts';
 import { createModerationAdmin } from '../src/moderation/admin/index.ts';
 import { PageHeading } from '../src/routing/RouterShell.tsx';
@@ -34,6 +35,8 @@ const member = createMemberAdmin({ locales: ['ko', 'en'] });
 const moderation = createModerationAdmin();
 // 댓글 모듈(선택 모듈)의 관리자 화면: 댓글 관리, 댓글 설정
 const comment = createCommentAdmin();
+// 주문·결제 모듈(선택 모듈)의 관리자 화면. 가짜 서버의 메뉴에는 없고, 화면 E2E(`commerce-admin.spec.ts`)가 메뉴와 응답을 정한다
+const commerce = createCommerceAdmin();
 // AI 모듈(선택 모듈)의 관리자 화면과 코어 화면에 끼우는 부품. 가짜 서버의 처음 상태는 AI가 꺼져 있어 아무것도 보이지 않는다
 const ai = createAiAdmin();
 
@@ -65,6 +68,7 @@ createAdminApp({
     ...member.nav,
     ...moderation.nav,
     ...comment.nav,
+    ...commerce.nav,
     ...ai.nav,
   ],
   routes: [
@@ -80,11 +84,17 @@ createAdminApp({
     ...member.routes,
     ...moderation.routes,
     ...comment.routes,
+    ...commerce.routes,
     ...ai.routes,
   ],
   // 사이트 앱(`createSiteAdminApp`)처럼 모듈의 부품을 합친다: AI, 게시판 편집의 댓글 요약, 사이트 설정의 저작권 수령인
   extensions: {
-    ...mergeExtensions([ai.extensions, comment.extensions, moderation.extensions]),
+    ...mergeExtensions([
+      ai.extensions,
+      comment.extensions,
+      commerce.extensions,
+      moderation.extensions,
+    ]),
     // 사이트의 기능이 회원 상세에 더하는 구역의 자리
     memberDetailSections: [memberSectionSample],
   },

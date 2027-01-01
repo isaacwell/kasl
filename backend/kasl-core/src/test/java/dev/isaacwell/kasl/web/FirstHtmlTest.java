@@ -1158,6 +1158,26 @@ class FirstHtmlTest {
     }
 
     @Nested
+    @DisplayName("없는 주소의 표시 테스트")
+    class NotFoundMetaTest {
+
+        @Test
+        @DisplayName("404로 응답하는 첫 HTML에만 없는 주소라는 메타가 있다")
+        void page_notFound_hasMeta() throws Exception {
+            // Given
+            String meta = "<meta name=\"kasl-not-found\" content=\"true\" />";
+
+            // When
+            String missing = html("/none");
+            String page = html("/about");
+
+            // Then
+            assertThat(missing).contains(meta);
+            assertThat(page).doesNotContain("kasl-not-found");
+        }
+    }
+
+    @Nested
     @DisplayName("이용약관 링크 테스트")
     class TermsLinkTest {
 

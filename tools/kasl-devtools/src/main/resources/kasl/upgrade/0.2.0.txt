@@ -83,6 +83,9 @@ src/ui/site.css나 사이트의 부품이 머리글을 직접 고정하거나, �
 라우트에 없는 주소로 옮겨 가면 404 화면을 바로 그리지 않고 그 주소의 문서를 새로 엽니다. 서버의 리다이렉트가 있으면 새 주소로, 없으면 404 화면으로 갑니다.
 화면 안에서 없는 주소로 옮겨 404 화면을 기다리는 사이트의 단위 테스트가 있으면, 처음부터 그 주소로 여는 테스트로 고칩니다.
 
+== advice 404의 첫 HTML에 표시가 추가됩니다
+서버가 404로 응답하는 첫 HTML의 <head>에 <meta name="kasl-not-found" content="true">가 추가됩니다. 404 화면의 HTML 전체를 저장된 파일과 비교하는 사이트의 테스트가 있으면 비교할 파일을 다시 만듭니다. 해당하지 않으면 할 일이 없습니다.
+
 == advice 방문자가 처음 받는 파일이 작아지고, 모듈의 화면은 열 때 받습니다
 빌드가 켜지 않은 언어의 KASL 문구를 빼고, 회원·댓글·게시판·신고 모듈과 처리방침·약관·개인정보 요구·문의 답변 화면의 코드를 그 화면을 열 때 받게 합니다. 첫 HTML과 주소, 가져오는 이름은 그대로입니다.
 - 모듈의 라우트를 그려 바로 내용을 찾는 사이트의 단위 테스트가 있으면 findByRole처럼 기다리는 조회로 고칩니다. 실제 화면의 테스트(E2E)는 그대로입니다.
@@ -220,6 +223,10 @@ int, boolean 같은 기본형을 돌려주는 메소드는 스케줄러가 실�
 == advice start --no-app이 작성하는 환경 변수 파일은 build/run-dev/ide.env입니다
 - IDE의 실행 설정이 build/dev-services/<사이트 코드>.env를 읽고 나머지 값을 직접 지정했으면 build/run-dev/ide.env 하나로 변경할 수 있습니다. 전의 파일도 그대로 작성되므로 변경하지 않아도 동작합니다.
 
+== advice 이 PC에서 사이트를 실행하는 명령은 backend/build/dev-libs의 jar를 사용합니다
+./kasl start, dev, test e2e, site conditions가 실행 jar를 bootJar가 아니라 bootDevJar로 만듭니다. 내용은 같고, 개발 전용 의존성(developmentOnly, testAndDevelopmentOnly)이 더 들어 있습니다. 배포하는 jar와 이미지는 지금처럼 backend/build/libs의 jar로 만듭니다.
+./kasl build만 실행한 뒤에 start --skip-build, dev --skip-build, site conditions --no-build, KASL_E2E_SKIP_BUILD=1의 test e2e를 실행하면 실행 jar가 없다고 알립니다. 스크립트에서 이렇게 사용하면 먼저 ./gradlew bootDevJar를 실행합니다. 해당하지 않으면 할 일이 없습니다.
+
 == advice kaslSuites의 sitePatterns를 삭제합니다
 frontend/test/kasl.test.ts의 sitePatterns 옵션이 없어졌습니다. 남아 있으면 타입 검사가 실패합니다. 공개 주소는 백엔드에서 자동으로 가져옵니다.
 - kaslSuites({ sitePatterns: [...] });를 kaslSuites();로 수정합니다. root를 지정했다면 root만 남깁니다.
@@ -309,3 +316,7 @@ SeparatedTradeRecord와 TradeRecordItem이 record에서 클래스로 변경되�
 - new SeparatedTradeRecord(…)를 SeparatedTradeRecord.builder(sourceId, kinds, reference, completedAt)로 수정하고 name, email, phone, address, fields를 지정한 뒤 build()를 호출합니다. 받지 않은 항목은 생략합니다.
 - new TradeRecordItem(키, true)는 TradeRecordItem.required(키)로, false는 TradeRecordItem.optional(키)로 수정합니다.
 - TradeRecords.findForBuyer와 findAllForBuyer의 마지막 인자에 ClientIpResolver가 판정한 ClientAddress를 추가합니다. 같은 주소의 조회가 10분에 20번을 넘으면 429로 응답합니다. 사이트에 직접 구현한 횟수 제한은 제거해도 됩니다.
+
+== advice 주문과 결제를 처리하는 선택 모듈을 사용할 수 있습니다
+회원의 주문, 결제, 청약철회, 환급, 정기 결제를 처리하는 kasl-commerce가 추가되었습니다. 의존성을 추가하지 않은 사이트는 달라지는 것이 없습니다. 주문과 결제를 직접 구현한 사이트도 그대로 사용할 수 있습니다.
+새로 판매를 시작하거나 직접 구현한 것을 교체하려면 KASL 문서 docs/site-guide/selling.md의 "주문·결제 모듈로 만들기"를 확인합니다. 결제대행 업체마다 PaymentProvider를 구현해야 하고, 회원의 주문만 받습니다. 운영 환경에서는 사업자 정보를 모두 입력하고 토요일의 처리를 선택하고 이용약관을 시행해야 주문을 받습니다. 이미 받은 주문을 모듈의 기록으로 옮기는 기능은 없습니다.

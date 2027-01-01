@@ -165,7 +165,16 @@ describe('공개 기본 부품의 원천', () => {
 
 const SRC = path.resolve(import.meta.dirname, '../src');
 /** 공개 화면 모듈의 코드(관리자 쪽 제외) */
-const PUBLIC_DIRS = ['ai', 'board', 'comment', 'member', 'moderation', 'site', 'site-ui'];
+const PUBLIC_DIRS = [
+  'ai',
+  'board',
+  'comment',
+  'commerce',
+  'member',
+  'moderation',
+  'site',
+  'site-ui',
+];
 
 function publicSources(): { file: string; text: string }[] {
   const out: { file: string; text: string }[] = [];

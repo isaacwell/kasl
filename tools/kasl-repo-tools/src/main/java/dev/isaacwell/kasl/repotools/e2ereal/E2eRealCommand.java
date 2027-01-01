@@ -37,8 +37,9 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  *
  * <p>
  * 하는 일: ① 개발용 컨테이너({@code dev-services}, 사이트 코드 demoe2e, 빈 포트) ② 프론트 빌드(코어 패키지 → 데모 사이트) ③ 프론트 산출물을 넣은 실행
- * jar({@code :demo-site:bootJar}. 버전은 {@code gradle.properties}의 {@code version}) ④ {@code --kasl.mode=migrate} ⑤ 앱
- * 기동(개발 환경, {@code http://localhost:<빈 포트>}) ⑥ 서버 명령 issue-reset-link로 첫 관리자의 설정 링크 발급(파일로만 넘긴다) ⑦ Playwright
+ * jar({@code :demo-site:bootDevJar}. 넷째 구성은 {@code build:selling}으로 만든 것을 따로 넣는다. 버전은 {@code gradle.properties}의
+ * {@code version}) ④ {@code --kasl.mode=migrate} ⑤ 앱 기동(개발 환경, {@code http://localhost:<빈 포트>}) ⑥ 서버 명령
+ * issue-reset-link로 첫 관리자의 설정 링크 발급(파일로만 넘긴다) ⑦ Playwright
  * ({@code examples/demo-site/frontend/playwright.real.config.ts}) ⑧ 정리.
  *
  * <ul>
@@ -64,7 +65,8 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * <li>셋째 구성(guarded, {@code e2e/real/guarded/*.spec.ts}): 가입 승인(approval), IP 접근 제어(전달 헤더의 방문자 IP, 국내 IP 목록), 부가통신사업자의
  * 심의 요청. 가입 방식은 한 번에 하나라 둘째 구성에 넣을 수 없다.
  * <li>넷째 구성(selling, {@code e2e/real/selling/*.spec.ts}): 물건과 디지털 콘텐츠를 판매하는 사이트(프로필 {@code selling}). 푸터의 사업자 정보, 공개 준비
- * 단계, 이용약관·처리방침·내부 관리계획의 판매 문장을 시행까지 본다. 다른 구성의 문서와 화면은 판매하지 않는 사이트의 것이라 따로 띄운다.
+ * 단계, 이용약관·처리방침·내부 관리계획의 판매 문장을 시행까지 보고, 상점의 주문부터 결제(모의 결제), 청약철회, 환급, 정기 결제까지 확인한다. 다른 구성의 문서와 화면은 판매하지 않는 사이트의 것이라 따로
+ * 띄운다.
  * </ul>
  * <li>엔진은 셋이고 기본은 Chromium 하나다({@code --all-engines}면 셋). 세 엔진 모두 Playwright 컨테이너의 브라우저다({@link BrowserContainer}):
  * Playwright 테스트 러너는 이 PC에서 돌고 브라우저의 localhost 연결을 이 PC로 넘겨 받으므로 주소가 그대로 {@code http://localhost:<포트>}다(패스키의 origin.

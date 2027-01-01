@@ -1,4 +1,11 @@
 # 데모 사이트의 설정. 접속 정보와 비밀 값은 여기 두지 않는다(환경 변수, /run/kasl/secrets).
+# 주문·결제 모듈과 모의 결제는 판매하는 사이트로 실행할 때(프로필 selling, application-selling.yaml)만 활성화한다: 이 모듈은 판매를 선언하지 않은
+# 사이트에서 시작하지 않는다. 데모는 실행 jar 하나로 두 사이트를 모두 보여 주므로 여기서 제외한다. 실제 사이트는 판매하지 않으면 의존성에서 제외한다.
+spring:
+  autoconfigure:
+    exclude:
+      - dev.isaacwell.kasl.commerce.KaslCommerceAutoConfiguration
+      - dev.isaacwell.kasl.commerce.mock.KaslCommerceMockAutoConfiguration
 kasl:
   # 운영 주체의 법적 성격. 새 사이트 생성기가 일곱 질문으로 쓴다. 답은 이 설정에만 있다(관리자 화면은 보기만 한다).
   # yes·no는 따옴표로 감싼다(YAML 1.1이 참·거짓으로 읽는다).

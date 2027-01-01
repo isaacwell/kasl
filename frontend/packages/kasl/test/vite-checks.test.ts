@@ -32,6 +32,10 @@ import { koMemberAdmin } from '../src/member/admin/messages/ko.ts';
 import { koMember } from '../src/member/messages/ko.ts';
 import { koCommentAdmin } from '../src/comment/admin/messages/ko.ts';
 import { koComment } from '../src/comment/messages/ko.ts';
+import { koCommerceAdmin } from '../src/commerce/admin/messages/ko.ts';
+import { koCommerce } from '../src/commerce/messages/ko.ts';
+import { koSubscriptionAdmin } from '../src/commerce/subscription/admin/messages/ko.ts';
+import { koSubscription } from '../src/commerce/subscription/messages/ko.ts';
 import { koReportsAdmin } from '../src/moderation/admin/messages/ko.ts';
 import { koLegalRequests } from '../src/moderation/admin/messages/legal-ko.ts';
 import { koReport } from '../src/moderation/messages/ko.ts';
@@ -471,7 +475,11 @@ const DICTIONARIES: Record<string, Readonly<Record<string, unknown>>> = {
   koReportsAdmin,
   koLegalRequests,
   koComment,
+  koCommerce,
   koCommentAdmin,
+  koCommerceAdmin,
+  koSubscription,
+  koSubscriptionAdmin,
   koAi,
   koAiAdmin,
 };
@@ -541,6 +549,10 @@ describe('선택 모듈의 사전', () => {
     expect(areas(koComment)).toEqual(['comment']);
     expect(areas(koCommentAdmin)).toEqual(['commentIncident', 'commentSettings', 'comments']);
     expect(areas(koAi)).toEqual(['ai']);
+    expect(areas(koCommerce)).toEqual(['commerce']);
+    expect(areas(koCommerceAdmin)).toEqual(['commerceAdmin']);
+    expect(areas(koSubscription)).toEqual(['subscription']);
+    expect(areas(koSubscriptionAdmin)).toEqual(['subscriptionAdmin']);
     expect(areas(koAiAdmin)).toEqual(['ai']);
   });
 

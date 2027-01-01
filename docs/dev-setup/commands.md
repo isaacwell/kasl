@@ -28,7 +28,7 @@ KASL 저장소의 개발용 명령을 한 페이지에 모았습니다. 명령�
 
 | 명령 | 하는 일 | 시간 |
 | --- | --- | --- |
-| `./kasl-repo demo start` | 데모 사이트를 빌드하고 실행해 둡니다. 끝에 주소를 알립니다. `--no-app`이면 개발용 컨테이너만 실행하고 앱에 필요한 값을 모두 `build/run-dev/ide.env`에 작성합니다(앱은 IDE에서 실행할 때) | 몇 분 |
+| `./kasl-repo demo start` | 데모 사이트를 빌드하고 실행해 둡니다. 끝에 주소를 알립니다. `--no-app`이면 개발용 컨테이너만 실행하고 앱에 필요한 값을 모두 `build/run-dev/ide.env`에 작성합니다(앱은 IDE에서 실행할 때). `--selling`이면 상점과 주문·결제가 있는 판매하는 사이트로 실행합니다(모의 결제) | 몇 분 |
 | `./kasl-repo demo status` | 실행해 둔 데모와 주소를 표시합니다 | 몇 초 |
 | `./kasl-repo demo restart` | 다시 빌드하고 앱만 다시 실행합니다. `--config <구성>`으로 구성을 변경합니다 | — |
 | `./kasl-repo demo stop` | 앱과 개발용 컨테이너를 중지합니다. 데이터는 남습니다 | 몇 초 |
@@ -44,7 +44,7 @@ KASL 저장소의 개발용 명령을 한 페이지에 모았습니다. 명령�
 | --- | --- | --- |
 | `./kasl-repo test ui core` | 코어 화면의 E2E(가짜 API) | 엔진마다 13~20분 |
 | `./kasl-repo test ui demo` | 데모 사이트 화면의 E2E(가짜 API). 공개 화면 프로젝트는 `--project=public-chromium` 등 | 엔진마다 4~7분 |
-| `./kasl-repo test e2e demo` | 데모를 실제로(PostgreSQL 18, imgproxy와 함께) 실행하고 E2E를 실행한 뒤 중지합니다. 매번 빈 DB입니다. `-- <Playwright 인자>`를 넘길 수 있습니다 | 엔진 하나에 약 10~19분(PC의 부하에 따라) |
+| `./kasl-repo test e2e demo` | 데모를 실제로(PostgreSQL 18, imgproxy와 함께) 실행하고 E2E를 실행한 뒤 중지합니다. 매번 빈 DB입니다. `-- <Playwright 인자>`를 넘길 수 있습니다 | 엔진 하나에 약 10~24분(PC의 부하에 따라) |
 | `./kasl-repo pull images` | 개발용 컨테이너 이미지(브라우저, 검사 도구, 개발용 서비스)를 미리 받습니다. `./kasl-repo pull images browsers`처럼 묶음 하나만 받을 수도 있습니다: `browsers`는 화면 E2E의 브라우저, `checks`는 검사 도구의 고정 이미지(gitleaks, shellcheck·Caddy·HAProxy, semgrep·hadolint·actionlint. squawk·zizmor는 이미지가 아니라 uv로 받으므로 제외됩니다), `services`는 개발용 컨테이너의 이미지입니다. 이미 있는 것은 받지 않고, 하나라도 받지 못하면 1로 끝납니다. 이 PC에서 빌드하는 리눅스 검사·설명서 브라우저 이미지는 받지 않습니다(사용하는 명령이 처음 실행될 때 빌드합니다) | 받는 크기에 따라(브라우저 약 3GB) |
 
 ## 검사

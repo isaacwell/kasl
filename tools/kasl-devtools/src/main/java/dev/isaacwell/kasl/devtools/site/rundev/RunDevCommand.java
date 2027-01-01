@@ -29,9 +29,10 @@ import dev.isaacwell.kasl.devtools.site.services.ServicesSettings;
  * 사이트 저장소의 {@code dev}. 하는 일은 {@link RunDev}.
  *
  * <ul>
- * <li>준비: {@code ./gradlew --quiet frontendInstall generateBuildSettings extractBootstrapSql bootJar -x frontendBuild}.
- * 화면은 Vite가 내주므로 jar에 프론트를 빌드해 넣지 않는다. 빌드 설정 파일({@code frontend/src/generated/build-settings.ts})과 개발용 DB의 부트스트랩 SQL은
- * 함께 만든다.
+ * <li>준비:
+ * {@code ./gradlew --quiet frontendInstall generateBuildSettings extractBootstrapSql bootDevJar -x frontendBuild}. 화면은
+ * Vite가 내주므로 jar에 프론트를 빌드해 넣지 않는다. 빌드 설정 파일({@code frontend/src/generated/build-settings.ts})과 개발용 DB의 부트스트랩 SQL은 함께
+ * 만든다.
  * <li>Vite: {@code frontend/}에서 {@code node node_modules/vite/bin/vite.js --strictPort}, 환경 {@code KASL_DEV_PORT}·
  * {@code KASL_DEV_BACKEND}(Vite 플러그인 {@code kasl()}이 읽는다). 화면 포트는 5173부터 빈 포트다.
  * <li>첫 관리자의 아이디는 {@code application.yaml}의 {@code kasl.admin.bootstrap-username}(없으면 {@value #DEFAULT_USERNAME}).
@@ -89,8 +90,8 @@ public final class RunDevCommand implements Command {
         return new RunDevSettings(root, root.resolve("build/run-dev"), "run-dev-" + WorkTreeId.of(root),
                 ServicesSettings::forSite,
                 List.of(new RunDevSettings.Step(List.of(gradlew.toString(), "--quiet", "frontendInstall",
-                        "generateBuildSettings", "extractBootstrapSql", "bootJar", "-x", "frontendBuild"), root)),
-                () -> SiteE2eReal.jarIn(root.resolve("backend/build/libs")), frontend,
+                        "generateBuildSettings", "extractBootstrapSql", "bootDevJar", "-x", "frontendBuild"), root)),
+                () -> SiteE2eReal.jarIn(root.resolve(SiteE2eReal.DEV_LIBS)), frontend,
                 frontend.resolve("node_modules/vite/bin/vite.js"), "KASL_DEV_PORT", "KASL_DEV_BACKEND", 5173,
                 bootstrapUsername(root), List.of(NO_MEDIA_DOMAIN), program());
     }
@@ -102,13 +103,13 @@ public final class RunDevCommand implements Command {
 
     /**
      * 사이트 저장소의 {@code start}·{@code restart} 설정: {@code dev}와 같은 컨테이너·데이터를 쓰고, 빌드는 화면까지 jar에 넣는다
-     * ({@code ./gradlew --quiet frontendInstall generateBuildSettings extractBootstrapSql bootJar}). 구성은 기본 하나다.
+     * ({@code ./gradlew --quiet frontendInstall generateBuildSettings extractBootstrapSql bootDevJar}). 구성은 기본 하나다.
      */
     public static DevAppSettings startSettings(Path root, Path gradlew, String usage) {
         Map<String, List<String>> configs = new LinkedHashMap<>();
         configs.put(DevApp.DEFAULT_CONFIG, List.of());
         return new DevAppSettings(settings(root, gradlew), List.of(new RunDevSettings.Step(List.of(gradlew.toString(),
-                "--quiet", "frontendInstall", "generateBuildSettings", "extractBootstrapSql", "bootJar"), root)),
+                "--quiet", "frontendInstall", "generateBuildSettings", "extractBootstrapSql", "bootDevJar"), root)),
                 configs,
                 usage);
     }

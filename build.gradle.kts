@@ -78,7 +78,7 @@ val apiTypesInstall =
         doFirst { InstalledModules.beforeInstall(frontend) }
         doLast { InstalledModules.afterInstall(frontend) }
     }
-val coreTests = listOf("kasl-core", "kasl-board", "kasl-moderation", "kasl-member", "kasl-comment", "kasl-ai").map { ":$it:test" }
+val coreTests = listOf("kasl-core", "kasl-board", "kasl-moderation", "kasl-member", "kasl-comment", "kasl-commerce", "kasl-ai").map { ":$it:test" }
 val generateCoreApiTypes =
     tasks.register<Exec>("generateCoreApiTypes") {
         description = "코어 프론트의 API 타입(src/*/generated/schema.ts)을 코어·선택 모듈의 명세로 다시 만듭니다 (scripts/gen-api.js)"

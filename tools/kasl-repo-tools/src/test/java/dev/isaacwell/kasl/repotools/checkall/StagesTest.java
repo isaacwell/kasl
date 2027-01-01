@@ -299,7 +299,7 @@ class StagesTest {
             Stages.PrepareParts parts = Stages.prepareParts(steps, false);
 
             // Then
-            assertThat(parts.describe()).isEqualTo("코어 프론트 빌드, 데모 프론트 빌드, 데모 실행 jar");
+            assertThat(parts.describe()).isEqualTo("코어 프론트 빌드, 데모 프론트 빌드, 데모 실행 jar, 판매하는 데모의 실행 jar");
         }
 
         @Test

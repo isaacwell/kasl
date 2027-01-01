@@ -55,7 +55,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * <li>설정 링크는 데이터마다 하나({@code <상태 폴더>/setup-link})다: 파일이 없거나, DB를 새로 만들었거나, {@code --setup-link}일 때만 발급한다.
  * <li>경계: {@code start}·{@code restart}·{@code stop}·{@code reset}은 도는 동안 {@code dev}와 같은 작업 트리 잠금을 쥔다. 잡지 못하면(dev나 다른
  * 터미널의 같은 명령) 거부한다. 앱이나 컨테이너가 실행 중이면 {@code reset}을 거부한다. 앱은 pid 파일과 jar 복사본의 경로·시작 시각이 맞을 때만 자기 것으로 본다.
- * <li>앱은 {@code build/libs}의 jar가 아니라 상태 폴더의 복사본({@value #APP_JAR})으로 실행한다.
+ * <li>앱은 {@code build/dev-libs}의 jar가 아니라 상태 폴더의 복사본({@value #APP_JAR})으로 실행한다.
  * <li>IDE에서 띄운 앱은 추적하지 않는다.
  * </ul>
  */
@@ -115,6 +115,7 @@ public final class DevApp {
     private final Path appPidFile;
     private final Path appLog;
     private final Path appState;
+    private final Path builtJar;
     private final Path linkFile;
     private final Path migrateLog;
     private final Path buildLog;
@@ -130,6 +131,7 @@ public final class DevApp {
         this.appPidFile = stateDir.resolve("start-app.pid");
         this.appLog = stateDir.resolve("start-app.log");
         this.appState = stateDir.resolve("start-app.env");
+        this.builtJar = stateDir.resolve("built-jar.env");
         this.linkFile = stateDir.resolve("setup-link");
         this.migrateLog = stateDir.resolve("start-migrate.log");
         this.buildLog = stateDir.resolve("start-build.log");
@@ -503,7 +505,7 @@ public final class DevApp {
             out.println("빌드합니다(화면 포함)…");
             out.flush();
             deleteQuietly(buildLog);
-            FailedStep failed = runSteps(settings.startPrepare(), step -> {
+            FailedStep failed = runSteps(settings.prepare(config), step -> {
                 if (step.notice() != null) {
                     out.println(step.notice());
                     out.flush();
@@ -539,7 +541,17 @@ public final class DevApp {
                     .toString());
         }
 
-        // 실행하는 동안 빌드(build, test e2e, dev)가 build/libs의 jar를 다시 써도 앱이 흔들리지 않게 복사본으로 실행한다(Windows는 실행 중인 jar를 잠근다)
+        if (!options.skipBuild()) {
+            recordBuild(jar, config);
+        } else {
+            String built = builtConfig(jar);
+            if (!settings.prepare(built)
+                    .equals(settings.prepare(config))) {
+                throw DevToolException.fail(otherBuild(built, config));
+            }
+        }
+
+        // 실행하는 동안 빌드(build, test e2e, dev)가 build/dev-libs의 jar를 다시 써도 앱이 흔들리지 않게 복사본으로 실행한다(Windows는 실행 중인 jar를 잠근다)
         Path source = jar;
         jar = stateDir.resolve(APP_JAR);
         copy(source, jar);
@@ -564,7 +576,10 @@ public final class DevApp {
 
         int port = reservedPort;
         if (port == 0) {
-            port = options.appPort() == null ? Ports.freeFrom(RunDev.APP_PORT_BASE) : claim(options.appPort());
+            // 중지한 뒤 바로 다시 실행해도 같은 주소를 사용한다. 끝난 연결이 남은 포트도 Tomcat은 열 수 있다
+            port = options.appPort() == null
+                    ? Ports.listenableFrom(RunDev.APP_PORT_BASE)
+                    : claim(options.appPort());
         }
         String url = "http://localhost:" + port;
         List<String> args = appArgs(port, url, config);
@@ -649,6 +664,38 @@ public final class DevApp {
                 .text("IDE에서 실행한 앱을 먼저 중지한 뒤 아래 명령을 실행합니다.")
                 .text("IDE의 앱은 이 명령이 중지하지 않습니다.")
                 .command(settings.commands() + " stop")
+                .toString();
+    }
+
+    /** 이 jar를 빌드한 구성을 기록한다. 화면이 다른 구성의 jar를 {@code --skip-build}로 실행하지 않게 한다. */
+    void recordBuild(Path jar, String config) {
+        EnvFile.writePrivate(builtJar, List.of("CONFIG=" + config, "MODIFIED=" + modified(jar)));
+    }
+
+    /** 이 jar를 빌드한 구성. 기록한 뒤에 다른 명령(build, test e2e)이 다시 만든 jar는 기본 구성이다. */
+    String builtConfig(Path jar) {
+        EnvFile built = EnvFile.readIfExists(builtJar);
+        String config = built.get("CONFIG");
+        return config != null && settings.configs()
+                .containsKey(config) && modified(jar).equals(built.get("MODIFIED")) ? config : DEFAULT_CONFIG;
+    }
+
+    private static String modified(Path jar) {
+        try {
+            return Files.getLastModifiedTime(jar)
+                    .toString();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static String otherBuild(String built, String config) {
+        return new GuideText().line("실행 jar를 다른 구성으로 빌드했습니다.")
+                .blank()
+                .item("빌드한 구성", built)
+                .item("실행할 구성", config)
+                .blank()
+                .text("구성마다 화면이 다릅니다. --skip-build를 제외하고 다시 실행하세요.")
                 .toString();
     }
 

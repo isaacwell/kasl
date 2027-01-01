@@ -1,5 +1,7 @@
 package dev.isaacwell.kasl.member;
 
+import dev.isaacwell.kasl.core.ModuleApi;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -17,10 +19,13 @@ public final class WithdrawalNotice {
 
     private final long count;
 
-    private WithdrawalNotice(String messageKey, boolean kept, long count) {
+    private final List<Object> arguments;
+
+    private WithdrawalNotice(String messageKey, boolean kept, long count, List<Object> arguments) {
         this.messageKey = Objects.requireNonNull(messageKey, "messageKey");
         this.kept = kept;
         this.count = count;
+        this.arguments = arguments;
     }
 
     /**
@@ -30,7 +35,20 @@ public final class WithdrawalNotice {
      *            안내 문구의 메시지 키. {@link MemberContentHandler#withdrawalNoticeKeys}에도 있어야 한다
      */
     public static WithdrawalNotice info(String messageKey) {
-        return new WithdrawalNotice(messageKey, false, 0);
+        return new WithdrawalNotice(messageKey, false, 0, List.of());
+    }
+
+    /**
+     * 회원마다 다른 값(건수, 금액)을 넣어 안내만 한다.
+     *
+     * @param messageKey
+     *            안내 문구의 메시지 키. {@link MemberContentHandler#withdrawalNoticeKeys}에도 있어야 한다
+     * @param arguments
+     *            문구의 {@code {0}}부터 순서대로 들어가는 값
+     */
+    @ModuleApi
+    public static WithdrawalNotice info(String messageKey, Object... arguments) {
+        return new WithdrawalNotice(messageKey, false, 0, List.of(arguments));
     }
 
     /**
@@ -50,7 +68,7 @@ public final class WithdrawalNotice {
         if (count < 0) {
             throw new IllegalArgumentException("남는 것의 수는 0 이상이어야 합니다: " + count);
         }
-        return new WithdrawalNotice(messageKey, true, count);
+        return new WithdrawalNotice(messageKey, true, count, List.of(count));
     }
 
     /** 안내 문구의 메시지 키. */
@@ -61,6 +79,12 @@ public final class WithdrawalNotice {
     /** 회원의 선택과 관계없이 남는 것의 안내인지. */
     public boolean kept() {
         return kept;
+    }
+
+    /** 문구에 넣는 값. */
+    @ModuleApi
+    public List<Object> arguments() {
+        return arguments;
     }
 
     /** 남는 것의 수. {@link #kept}가 거짓이면 0. */

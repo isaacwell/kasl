@@ -13,9 +13,11 @@
     "lint": "eslint . --max-warnings 0 && prettier --check . && stylelint \"src/**/*.css\" --max-warnings 0 --allow-empty-input",
     "format": "prettier --write .",
     "build": "vite build",
+    "build:selling": "vite build --mode selling",
     "test:only": "vitest run",
+    "test:selling": "vitest run --config vitest.selling.config.ts",
     "gen:api": "kasl-gen-api",
-    "check": "npm run typecheck && npm run lint && npm run test:only",
+    "check": "npm run typecheck && npm run lint && npm run test:only && npm run test:selling",
     "dev": "vite",
     "preview": "vite preview",
     "e2e": "npm run build && playwright test --project=chromium --project=firefox --project=public-chromium --project=public-firefox"

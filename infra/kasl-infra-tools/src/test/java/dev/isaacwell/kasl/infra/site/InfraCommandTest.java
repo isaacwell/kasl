@@ -697,6 +697,7 @@ class InfraCommandTest {
             assertThat(problemsWith(Map.of("SERVER_SIZE", "standard"))).anyMatch(
                     p -> p.startsWith("알 수 없는 이름: SERVER_SIZE") && p.contains("deploy/servers/<별칭>.conf의 SIZE"));
             assertThat(problemsWith(Map.of("MODULES", "membre"))).anyMatch(p -> p.contains("알 수 없는 모듈"));
+            assertThat(problemsWith(Map.of("MODULES", "member commerce"))).noneMatch(p -> p.contains("알 수 없는 모듈"));
             assertThat(problemsWith(Map.of("MEDIA_DOMAIN", "church.example.org"))).anyMatch(
                     p -> p.contains("다른 호스트"));
             assertThat(problemsWith(Map.of("SITE", "other"))).anyMatch(p -> p.contains("kasl.site.code"));

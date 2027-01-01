@@ -42,7 +42,8 @@ public final class SiteConf {
     /** DB 역할 이름의 접두어. 앱의 {@code DbRoles}와 서버의 {@code common.sh}({@code kasl_db_settings})와 같은 규칙이다. */
     private static final Pattern ROLE_PREFIX = Pattern.compile("^([a-z][a-z0-9_]{0,38}_)?$");
     /** 선택 모듈의 이름(백엔드 의존성 {@code kasl-<이름>}). */
-    public static final Set<String> MODULES = Set.of("board", "moderation", "member", "comment", "ai");
+    public static final Set<String> MODULES = Set.of("board", "moderation", "member", "comment", "ai",
+            "commerce");
     private static final Set<String> AI_KEYS = Set.of("admin", "visitor", "member");
 
     /** 배포 방식의 이름. */
@@ -274,7 +275,8 @@ public final class SiteConf {
         for (String module : words(get(values, "MODULES"))) {
             if (!MODULES.contains(module)) {
                 problems.add(
-                        "MODULES에 알 수 없는 모듈이 있습니다: " + module + " (사용할 수 있는 것: board moderation member comment ai)");
+                        "MODULES에 알 수 없는 모듈이 있습니다: " + module
+                                + " (사용할 수 있는 것: board moderation member comment ai commerce)");
             }
         }
         requireKeyLabels(values, "MEMBER_PREVIOUS_PEPPERS", problems);

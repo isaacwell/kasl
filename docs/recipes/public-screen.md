@@ -269,7 +269,7 @@ void reserve(PublicFormSubmission submission) {
 | 답변으로 파일을 만들어 주고 담당자도 연락처를 받기 | 화면을 둘로 나눕니다: 파일은 `NOT_STORED`로 바로 주고, 연락을 원하는 사람만 이어서 공개 폼을 보냅니다 |
 | 회원이 쓰기 | `/api/member/**`([modules.md](modules.md) "회원만 보는 콘텐츠") |
 | 다른 회사의 서버가 호출하는 주소(웹훅) | `@InboundCall`([inbound-calls.md](inbound-calls.md)) |
-| 결제 창이 POST로 돌아오는 주소 | 이 버전에서는 만들 수 없습니다. 결제 창이 GET으로 돌아오게 설정합니다 |
+| 결제 창이 POST로 돌아오는 주소 | 주문·결제 모듈(`kasl-commerce`)의 결제창은 GET과 POST를 모두 받습니다. 결제를 직접 구현하는 사이트는 만들 수 없으므로 결제 창이 GET으로 돌아오게 설정합니다 |
 
 백엔드는 컨트롤러 메소드 하나입니다. 예시: 데모의 `estimatesheet`(파일을 만들어 돌려주기).
 

@@ -1,6 +1,7 @@
 package dev.isaacwell.kasl.repotools.demo;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -47,7 +48,7 @@ class DemoCommandsTest {
                     "node " + root.resolve("frontend/scripts/link-demo-site.js"),
                     "npm --prefix " + root.resolve("frontend") + " run build -w @isaacwell/kasl",
                     "npm --prefix " + root.resolve("examples/demo-site/frontend") + " run build",
-                    root.resolve("gradlew") + " --quiet :demo-site:bootJar");
+                    root.resolve("gradlew") + " --quiet :demo-site:bootDevJar");
         }
 
         @Test
@@ -62,14 +63,17 @@ class DemoCommandsTest {
         }
 
         @Test
-        @DisplayName("구성은 default(인자 없음)와 ai-invite(E2E의 둘째 구성과 같은 인자) 둘이고, dev와 같은 상태 폴더를 쓴다")
+        @DisplayName("구성은 default(인자 없음), ai-invite, selling(E2E의 구성과 같은 인자)이고, dev와 같은 상태 폴더를 쓴다")
         void settings_configsAndState() {
             // When
             DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm",
                     InstalledModules.State.CURRENT);
 
             // Then
-            assertThat(settings.configs()).containsOnlyKeys(DevApp.DEFAULT_CONFIG, DemoCommands.AI_INVITE);
+            assertThat(settings.configs()).containsOnlyKeys(DevApp.DEFAULT_CONFIG, DemoCommands.AI_INVITE,
+                    DemoCommands.SELLING);
+            assertThat(settings.configs()
+                    .get(DemoCommands.SELLING)).isEqualTo(E2eReal.SELLING_ARGS);
             assertThat(settings.configs()
                     .get(DevApp.DEFAULT_CONFIG)).isEmpty();
             assertThat(settings.configs()
@@ -77,6 +81,38 @@ class DemoCommandsTest {
                     .doesNotContain(E2eReal.TEST_IDENTITY_ARG);
             assertThat(settings.dev()
                     .stateDir()).isEqualTo(root.resolve("build/run-dev"));
+        }
+    }
+
+    @Nested
+    @DisplayName("selling 테스트")
+    class SellingTest {
+
+        @Test
+        @DisplayName("selling 구성은 데모 프론트를 판매하는 사이트로 빌드하고, 나머지 구성은 기본 빌드를 사용한다")
+        void prepare_selling_buildsSellingFrontend() {
+            // When
+            DevAppSettings settings = DemoCommands.settings(root, root.resolve("gradlew"), "npm",
+                    InstalledModules.State.CURRENT);
+
+            // Then
+            String frontend = "npm --prefix " + root.resolve("examples/demo-site/frontend") + " run ";
+            assertThat(settings.prepare(DemoCommands.SELLING)).extracting(step -> String.join(" ", step.command()))
+                    .contains(frontend + "build:selling")
+                    .doesNotContain(frontend + "build");
+            assertThat(settings.prepare(DemoCommands.AI_INVITE)).isEqualTo(settings.startPrepare());
+        }
+
+        @Test
+        @DisplayName("--selling은 --config selling과 같고, --config와 함께 사용하면 거부한다")
+        void expand_selling_isConfig() {
+            // When
+            List<String> expanded = DemoCommands.expand(List.of("--skip-build", "--selling"));
+
+            // Then
+            assertThat(expanded).containsExactly("--skip-build", "--config", "selling");
+            assertThatThrownBy(() -> DemoCommands.expand(List.of("--selling", "--config=default")))
+                    .hasMessageContaining("함께 사용할 수 없습니다");
         }
     }
 
@@ -112,7 +148,7 @@ class DemoCommandsTest {
                     "$ node " + root.resolve("frontend/scripts/link-demo-site.js"),
                     "$ npm --prefix " + root.resolve("frontend") + " run build -w @isaacwell/kasl",
                     "$ npm --prefix " + root.resolve("examples/demo-site/frontend") + " run build",
-                    "$ " + root.resolve("gradlew") + " --quiet :demo-site:bootJar");
+                    "$ " + root.resolve("gradlew") + " --quiet :demo-site:bootDevJar");
         }
 
         @Test
@@ -133,7 +169,7 @@ class DemoCommandsTest {
             assertThat(ran).containsExactly("$ node " + root.resolve("frontend/scripts/link-demo-site.js"),
                     "$ npm --prefix " + root.resolve("frontend") + " run build -w @isaacwell/kasl",
                     "$ npm --prefix " + root.resolve("examples/demo-site/frontend") + " run build",
-                    "$ " + root.resolve("gradlew") + " --quiet :demo-site:bootJar");
+                    "$ " + root.resolve("gradlew") + " --quiet :demo-site:bootDevJar");
         }
 
         @Test
@@ -157,7 +193,7 @@ class DemoCommandsTest {
                     .resolve("examples/demo-site/frontend")
                     .toString(), "run", "build"), root), 1));
             assertThat(ran).hasSize(3)
-                    .noneMatch(line -> line.contains(":demo-site:bootJar"));
+                    .noneMatch(line -> line.contains(":demo-site:bootDevJar"));
         }
     }
 }

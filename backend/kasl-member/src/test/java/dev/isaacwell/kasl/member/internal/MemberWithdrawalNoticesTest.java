@@ -1,5 +1,6 @@
 package dev.isaacwell.kasl.member.internal;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -8,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import dev.isaacwell.kasl.member.MemberContentHandler;
 import dev.isaacwell.kasl.member.WithdrawalNotice;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberWithdrawalNotice;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -70,6 +72,29 @@ class MemberWithdrawalNoticesTest {
             // When, Then
             assertThatIllegalStateException().isThrownBy(() -> notices.list(1, Locale.KOREAN))
                     .withMessageContaining("withdrawalNoticeKeys()");
+        }
+
+        @Test
+        @DisplayName("값을 넣은 안내는 문구에 값을 표시하고, 값이 없는 안내는 문구를 그대로 표시한다")
+        void list_arguments_fillsTextOnlyWhenGiven() {
+            // Given
+            String amount = "site.club.fee";
+            StaticMessageSource messages = createMessages();
+            messages.addMessage(KEY, Locale.ENGLISH, "You won't be refunded");
+            messages.addMessage(amount, Locale.ENGLISH, "{0} fees, {1} won");
+            messages.addMessage("site.club.name", Locale.ENGLISH, "Club");
+            MemberContentHandler handler = mock(MemberContentHandler.class);
+            when(handler.key()).thenReturn("club");
+            when(handler.ownContentNameKey()).thenReturn("site.club.name");
+            when(handler.withdrawalNoticeKeys()).thenReturn(Set.of(KEY, amount));
+            when(handler.withdrawalNotices(anyLong())).thenReturn(List.of(WithdrawalNotice.info(KEY), WithdrawalNotice
+                    .info(amount, 2, 14_900)));
+            MemberWithdrawalNotices notices = new MemberWithdrawalNotices(List.of(handler), messages, List.of(
+                    Locale.ENGLISH));
+
+            // When & Then
+            assertThat(notices.list(1, Locale.ENGLISH)).extracting(MemberWithdrawalNotice::text)
+                    .containsExactly("You won't be refunded", "2 fees, 14,900 won");
         }
     }
 }

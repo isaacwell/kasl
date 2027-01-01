@@ -113,6 +113,8 @@ class AuditCodeValueNamesTest {
             IncidentNoticeDrafts|outboxKind||-
             MasterKeyRekeying|kind|ops.|source:_KIND = "(master-key-[a-z-]+)"
             KrIpListAlerts|kind|ops.|source:, "(kr-ip-[a-z-]+)"
+            SubscriptionMails|"commerce.subscription." + kind|commerce.subscription.|source:return send\\("([a-z-]+)"
+            WithdrawalMails|kind|commerce.|source:(?<![\\w.])send\\("commerce\\.([a-z-]+)"
             AllowOnlyAlerts|kind|ops.|source:_KIND = "(ip-allow-only-[a-z-]+)"
             HostJobAlerts|kind|ops.host-job-|source:(?:new Watched\\(|public static final String [A-Z_]+ = )"([a-z-]+)"
             """;

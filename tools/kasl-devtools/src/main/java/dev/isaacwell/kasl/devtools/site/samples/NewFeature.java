@@ -148,7 +148,7 @@ public final class NewFeature {
      */
     public static final List<String> MODULE_PUBLIC_PATHS = List.of("boards", "copyright", "comment-delete",
             "comment-email-remove", "comment-notice-off", "comment-post-notice-off", "member",
-            "terms");
+            "orders", "terms");
 
     private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_$][\\w$]*");
 

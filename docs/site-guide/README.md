@@ -15,7 +15,7 @@ KASL로 사이트를 만들고, 개발하고, 업그레이드하고, 배포하�
 | 문서 | 내용 |
 | --- | --- |
 | [opening-checklist.md](opening-checklist.md) | 사이트를 열기 전에 사이트 프로젝트에서 확인할 것(규모·대상 기준부터, 운영 방식별 운영 환경) |
-| [selling.md](selling.md) | 물건이나 유료 서비스를 판매하는 사이트: 설정, 연결할 것, 지원하지 않는 판매, 화면을 만들 때 볼 법령 |
+| [selling.md](selling.md) | 물건이나 유료 서비스를 판매하는 사이트: 설정, 주문·결제 모듈, 결제대행 업체 연결, 거래 기록, 지원하지 않는 판매, 화면을 만들 때 확인할 법령 |
 | [upgrade.md](upgrade.md) | KASL 버전 올리기(`./kasl upgrade`, 운영 방식별로 운영 환경 맞추기, 배포)와 KASL이 지키는 약속 |
 | [external-postgresql.md](external-postgresql.md) | 자체 DBA가 운영하는 PostgreSQL에 붙기(`DB_MODE=external`): DBA가 갖출 것과 실행할 SQL, 운영자가 할 일, 책임 나누기, 스키마 변경, 백업과 복구, 한계 |
 | [운영 환경 조건](../environment/README.md) | 앱이 운영 환경에서 기대는 조건, 권장 인프라(`kaslInfra=recommended\|none`)와 역할별로 변경할 때 지킬 약속, 권장 인프라 없이 배포할 때의 법적 의무 |

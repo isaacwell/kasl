@@ -2,8 +2,8 @@ package dev.isaacwell.kasl.replay;
 
 import dev.isaacwell.kasl.replay.ReplayReport.FinisherOutcome;
 import dev.isaacwell.kasl.replay.ReplayReport.Outcome;
-import dev.isaacwell.kasl.replay.internal.ReplayFiles.Batch;
 import dev.isaacwell.kasl.replay.internal.ReplayFiles;
+import dev.isaacwell.kasl.replay.internal.ReplayFiles.Batch;
 import dev.isaacwell.kasl.replay.internal.ReplayRuns;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -155,7 +155,8 @@ public class ReplayRunner {
             return new Outcome(record, ReplayStatus.PLANNED, null);
         }
         try {
-            ReplayResult result = transaction.execute(status -> applyIn(status, handler, record));
+            ReplayResult result = ReplayContext.during(record,
+                    () -> transaction.execute(status -> applyIn(status, handler, record)));
             if (result == null) {
                 throw new IllegalStateException("처리기가 결과를 반환하지 않았습니다: " + record.kind());
             }

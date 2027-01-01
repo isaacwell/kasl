@@ -1,0 +1,21 @@
+# 주문·결제 모듈 테스트용 앱의 설정. 상품의 모든 종류와 정기 결제를 판매하고 회원만 주문하는 사이트다.
+kasl:
+  # 운영 주체의 법적 성격. 다른 답은 그 답을 주는 테스트가 확인한다.
+  legal:
+    organization-type: commercial
+    child-protection-facilities: [none]
+    sensitive-membership: "no"
+    telecom-business: "no"
+    damage-guarantee: below
+    ciso: not-provider
+    sales:
+      kinds: [goods, digital, service]
+      buyers: members
+      recurring: period-end-or-refund
+    request-documents-retention-months: 6
+  i18n:
+    default-locale: ko
+    locales: [ko, en]
+  commerce:
+    payment:
+      provider: test

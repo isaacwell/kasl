@@ -154,4 +154,12 @@ public final class SampleMigrations {
             super("open-post", FIRST_ORDER + 110);
         }
     }
+
+    /** 상점 견본. {@code kasl.member}를 참조하므로 회원 모듈 뒤에 실행한다. */
+    public static final class Shop extends Sample {
+
+        public Shop() {
+            super("shop", FIRST_ORDER + 120);
+        }
+    }
 }

@@ -734,4 +734,37 @@ class ReplayRunnerTest {
             assertThatThrownBy(() -> createRunner(first, second)).isInstanceOf(IllegalStateException.class);
         }
     }
+
+    @Nested
+    @DisplayName("지금 적용하는 기록 테스트")
+    class CurrentRecordTest {
+
+        @Test
+        @DisplayName("처리기는 지금 적용하는 기록을 확인할 수 있고, 적용이 실패해도 끝나면 비어 있다")
+        void run_handlers_seeCurrentRecordOnlyWhileApplying() {
+            // Given
+            ReplayLog log = createLog("a");
+            write(log, "note.hide", "1");
+            write(log, "note.fail", "2");
+            List<String> seen = new ArrayList<>();
+            Function<ReplayRecord, ReplayResult> body = record -> {
+                seen.add(ReplayContext.current()
+                        .orElseThrow()
+                        .kind());
+                if (record.kind()
+                        .equals("note.fail")) {
+                    throw new IllegalStateException("적용하지 못했습니다");
+                }
+                return ReplayResult.applied();
+            };
+
+            // When
+            createRunner(createHandler("note.hide", body), createHandler("note.fail", body))
+                    .run(createOptions(EPOCH, false));
+
+            // Then
+            assertThat(seen).containsExactlyInAnyOrder("note.hide", "note.fail");
+            assertThat(ReplayContext.current()).isEmpty();
+        }
+    }
 }

@@ -148,16 +148,18 @@ public class TradeRecordRepository {
                 .list();
     }
 
-    /** 파기하는 날이 된 기록. */
-    public List<Expired> expired(LocalDate today) {
+    /** 파기하는 날이 된 기록과, 그 기록과 같은 거래의 다른 기록. */
+    public List<Candidate> expiredAndRelated(LocalDate today) {
         return jdbcClient.sql("""
-                SELECT id, source_key, source_id
-                  FROM kasl_retained.trade_record
-                 WHERE expires_on <= :today
+                SELECT t.id, t.source_key, t.source_id, t.reference, t.expires_on <= :today AS expired
+                  FROM kasl_retained.trade_record t
+                 WHERE (t.source_key, t.reference) IN (SELECT e.source_key, e.reference
+                                                         FROM kasl_retained.trade_record e
+                                                        WHERE e.expires_on <= :today)
                 """)
                 .param("today", Date.valueOf(today))
-                .query((result, rowNumber) -> new Expired(result.getLong("id"), result.getString("source_key"),
-                        result.getLong("source_id")))
+                .query((result, rowNumber) -> new Candidate(result.getLong("id"), result.getString("source_key"),
+                        result.getLong("source_id"), result.getString("reference"), result.getBoolean("expired")))
                 .list();
     }
 
@@ -198,7 +200,7 @@ public class TradeRecordRepository {
     }
 
     /**
-     * 파기하는 날이 된 기록의 번호.
+     * 파기할지 판단하는 기록.
      *
      * @param id
      *            번호
@@ -206,7 +208,11 @@ public class TradeRecordRepository {
      *            넘긴 쪽의 이름
      * @param sourceId
      *            원래 표의 번호
+     * @param reference
+     *            거래 번호
+     * @param expired
+     *            파기하는 날이 되었는지
      */
-    public record Expired(long id, String sourceKey, long sourceId) {
+    public record Candidate(long id, String sourceKey, long sourceId, String reference, boolean expired) {
     }
 }

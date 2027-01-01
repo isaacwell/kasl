@@ -1,6 +1,6 @@
 # 선택 모듈 켜기
 
-선택 모듈(기본 게시판 `kasl-board`, 회원 `kasl-member`, 댓글 `kasl-comment`, 신고 `kasl-moderation`, AI `kasl-ai`)을 추가하고 사용하는 방법입니다. 어떤 모듈이 필요한지는 [new-site.md](../site-guide/new-site.md#선택-모듈-켜기) "선택 모듈 켜기"를 참고해 정합니다. 새로 만든 사이트에는 선택 모듈이 없습니다. 추가하려면 백엔드 의존성, 프론트의 사이트 선언(`src/site.ts`의 `modules`), 운영 설정 세 가지를 함께 변경합니다. 참고할 예는 선택 모듈을 모두 추가한 데모 사이트입니다.
+선택 모듈(기본 게시판 `kasl-board`, 회원 `kasl-member`, 댓글 `kasl-comment`, 신고 `kasl-moderation`, 주문·결제 `kasl-commerce`, AI `kasl-ai`)을 추가하고 사용하는 방법입니다. 어떤 모듈이 필요한지는 [new-site.md](../site-guide/new-site.md#선택-모듈-켜기) "선택 모듈 켜기"를 참고해 정합니다. 새로 만든 사이트에는 선택 모듈이 없습니다. 추가하려면 백엔드 의존성, 프론트의 사이트 선언(`src/site.ts`의 `modules`), 운영 설정 세 가지를 함께 변경합니다. 참고할 예는 선택 모듈을 모두 추가한 데모 사이트입니다.
 
 | 자리 | 예시 |
 | --- | --- |
@@ -12,7 +12,7 @@
 ## 공통 순서
 
 1. `backend/build.gradle.kts`의 `dependencies`에 모듈을 추가합니다(템플릿에 주석으로 둔 줄을 풉니다. 버전은 `kasl-bom`이 정합니다). 추가하면 그 모듈의 메뉴, API, 스키마 변경(`db/kasl-<모듈>`)이 함께 활성화됩니다.
-2. `frontend/src/site.ts`의 `modules`에 그 모듈의 사이트 묶음을 추가합니다: `board()`(`@isaacwell/kasl/board/site`), `moderation()`(`@isaacwell/kasl/moderation/site`), `member()`(`@isaacwell/kasl/member/site`), `comment()`(`@isaacwell/kasl/comment/site`), `ai()`(`@isaacwell/kasl/ai/site`). 회원·댓글 모듈은 신고 모듈(`kasl-moderation`)을 데려오므로 빌드 파일에 작성하지 않아도 `moderation()`을 함께 추가합니다. 백엔드 의존성과 `modules`가 다르면 빌드의 `checkKaslModules`가 실패합니다.
+2. `frontend/src/site.ts`의 `modules`에 그 모듈의 사이트 묶음을 추가합니다: `board()`(`@isaacwell/kasl/board/site`), `moderation()`(`@isaacwell/kasl/moderation/site`), `member()`(`@isaacwell/kasl/member/site`), `comment()`(`@isaacwell/kasl/comment/site`), `commerce()`(`@isaacwell/kasl/commerce/site`), `ai()`(`@isaacwell/kasl/ai/site`). 회원·댓글 모듈은 신고 모듈(`kasl-moderation`)을 데려오므로 빌드 파일에 작성하지 않아도 `moderation()`을 함께 추가합니다. 백엔드 의존성과 `modules`가 다르면 빌드의 `checkKaslModules`가 실패합니다.
 3. `application.yaml`에 그 모듈의 설정을 작성합니다. 비밀 값은 작성하지 않습니다. 회원·댓글·신고 모듈을 추가하면 `kasl.legal.request-documents-retention-months`와 `request-documents-retention-reason`(기관 요청의 연락처와 받은 서류를 보관하는 기간과 이유)도 있어야 합니다. 사이트를 만들 때 `later`로 답했으면 주석으로만 있으므로, 고객과 정해 값을 입력합니다. 없으면 앱이 시작하지 않고 테스트도 모두 실패합니다.
 4. `./kasl update dependency-locks backend`(`./gradlew backend:dependencies --write-locks`)로 잠금 파일(`backend/gradle.lockfile`)을 갱신해 함께 커밋합니다. `./gradlew build --write-locks`는 사용하지 않습니다([checks.md](checks.md) "검사 순서"). 잠금 파일을 갱신하기 전에는 `./kasl build`도 "not part of the dependency lock state"로 실패합니다.
 5. `./kasl build`가 `src/generated/site-api.ts`를 다시 만듭니다(모듈의 API가 명세에 추가됩니다). 변경된 파일을 함께 커밋합니다. 모듈의 공개 주소(게시판 `/boards/:slug`, `/boards/:slug/:id` 등)도 이 파일에 함께 기록되고, KASL 기본 테스트가 프론트의 라우트와 비교합니다.
@@ -27,6 +27,7 @@
 | 신고 | (회원·댓글 모듈이 데려옵니다. 혼자 사용하려면 `dev.isaacwell.kasl:kasl-moderation`) | `moderation()` | 이용약관(`/terms`)과 저작권 보호 안내(`/copyright`), 두 화면의 푸터 링크. 신고 대화상자 `ReportDialog`는 글을 표시하는 화면이 둡니다(접수하면 글이 가려질 수 있으므로 `onReported`에서 글을 다시 읽습니다). 관리자 메뉴 `reports`(신고 처리)와 이용약관. 회원 모듈이 없고 `ReportTarget`을 하나도 등록하지 않았으면(판매하는 사이트 제외) 이용약관을 만들 수 없고 푸터와 사이트맵에도 "이용약관" 링크가 표시되지 않습니다. 신고 대상을 등록하면 표시됩니다 | `moderation`. 비밀 값 없음(키는 서버 키에서 파생) |
 | 회원 | `dev.isaacwell.kasl:kasl-member` | `member()` | 회원 화면(`/member/…`), 머리글의 로그인·내 정보 링크(`headerEnd`), 머리글 아래의 변경된 이용약관 안내(`notices`), 배치 끝의 세션 만료 예고(`end`) | `member`. `kasl.member.password-pepper`(32자 이상) |
 | 댓글 | `dev.isaacwell.kasl:kasl-comment` | `comment()` | 글 상세의 본문 뒤 자리(`ContentEnd`)에 댓글, 메일 링크 화면(`/comment-delete`, `/comment-email-remove`, `/comment-notice-off`, `/comment-post-notice-off`), 회원 모듈이 있으면 내 정보의 "문의와 기록" 탭에 "내가 작성한 댓글"과 "댓글 알림"(`memberSections`). 관리자 메뉴 `comments`·`comment-settings` | `comment`. 비밀 값 없음 |
+| 주문·결제 | `dev.isaacwell.kasl:kasl-commerce`. 개발과 테스트에는 `testAndDevelopmentOnly`로 `kasl-commerce-mock`도 | `commerce()` | 구매자 화면(`/orders/…`), 내 정보의 "문의와 기록" 탭에 "주문 내역" 링크. 관리자 메뉴 `commerce-orders`·`commerce-refunds`, 정기 결제를 판매하면 `commerce-subscriptions` | `commerce`. 모듈의 비밀 값은 없고, 결제대행 업체의 키는 `SITE_SECRETS`에 작성합니다 |
 | AI | `dev.isaacwell.kasl:kasl-ai`와 공급자 모듈 하나(`kasl-ai-anthropic` 또는 `kasl-ai-openai`) | `ai()` | 본문 뒤, 푸터 앞의 방문자 AI(`afterMain`). 관리자 화면에서는 챗봇을 여는 버튼이 상단 막대에, 번역 용어집과 사용량이 메뉴의 "설정" 묶음에 놓입니다 | `ai`, `AI_PROVIDER`(`anthropic`·`openai`), `AI_KEYS`(관리자 키 밖에 추가할 키: `visitor`·`member`). `kasl.ai.<공급자>.api-key.admin`(늘), `.visitor`(방문자 AI를 활성화하면), `.member` |
 
 ```ts
@@ -34,12 +35,13 @@
 import { ai } from '@isaacwell/kasl/ai/site';
 import { board } from '@isaacwell/kasl/board/site';
 import { comment } from '@isaacwell/kasl/comment/site';
+import { commerce } from '@isaacwell/kasl/commerce/site';
 import { member } from '@isaacwell/kasl/member/site';
 import { moderation } from '@isaacwell/kasl/moderation/site';
 
 export default defineSite({
   …,
-  modules: [board(), moderation(), member(), comment(), ai()],
+  modules: [board(), moderation(), member(), comment(), commerce(), ai()],
 });
 ```
 
@@ -608,6 +610,15 @@ site.club-notice.withdrawal.kept=동호회 이름으로 게시한 공지이므�
 - 설정은 `kasl.comment.*`입니다: 작성자 IP 해시 보관 `ip-hash-retention`(기본 `7d`, 1~30일), 본문 길이 `body-max-length`(1000, 상한 3000), 링크 수 `link-limit`(2), 최소 작성 시간 `min-write-time`(3초), 삭제 확인 링크 요청 한도 `delete-link-per-address-hour`(3)·`delete-link-per-address-day`(10)·`delete-link-per-comment-hour`(3), 관리자 답글 이름 `admin-display-name`(운영자), 사용할 수 없는 닉네임 `reserved-nicknames`(회원의 닉네임에도 적용됩니다. 한글 단어는 닉네임이 담고 있으면 차단하고, 영문자로만 된 단어는 단어 단위로 차단합니다: `admin2`와 `Admin_Kim`은 차단하고 `badminton`은 받습니다. `siteadmin`처럼 이어 붙인 것까지 차단하려면 그 단어를 추가합니다), 불법촬영물 사전 안내 `illegal-filming-notice`(기본 켬. **사전조치의무사업자에 해당하는 사이트는 비활성화하지 않습니다**: 유통방지 고시 제8조).
 - 비회원 댓글을 활성화하면 처리방침 초안에 "비회원 댓글" 행이 생깁니다. 비회원 댓글도 신고·임시조치 대상이라 그 내용과 절차를 미리 이용약관에 밝혀야 합니다(정보통신망법 제44조의2 ⑤). 그래서 회원 모듈이 없어도 관리자 화면에 "이용약관"이 있고, 처리방침과 이용약관을 모두 시행해야 비회원 댓글을 받습니다. 비회원 댓글을 비활성화한 채 처리방침을 시행했거나, 회원 모듈이 있는 사이트에서 비활성화한 채 이용약관을 시행했으면, 비회원 댓글을 활성화한 뒤 그 문서의 새 버전을 시행해야 받습니다. 관리자 화면(대시보드, 댓글 관리, 댓글 설정, 문서 목록)이 무엇 때문에 받지 않는지 알립니다. 그 전에는 비회원의 댓글 양식 자리에 준비 중이라는 안내가 보이고, 서버는 409(`privacy-policy-required`, `terms-required`)로 거부합니다. 초안 작성 도우미의 초안에는 비회원 댓글의 조치 절차가 포함되어 있습니다.
 - 화면의 모양은 `comment({ classNames })`로 변경합니다. 본문은 글자로만 그리고 링크는 `rel="nofollow ugc"`입니다(사이트가 HTML로 그리지 않습니다).
+
+## 주문·결제 (`kasl-commerce`)
+
+- 백엔드 의존성은 `kasl-commerce`와 `kasl-member`입니다. 회원의 주문만 받습니다. 사이트는 `Orders.place`로 주문을 만들고 `OrderTransactionHandler`로 주문의 처리를 연결합니다. 처음부터 따라 하는 순서와 결제대행 업체를 연결하는 방법은 [물건이나 유료 서비스를 판매하는 사이트](../site-guide/selling.md#주문결제-모듈로-만들기-kasl-commerce)에 있습니다.
+- 필수 설정은 `kasl.commerce.payment.provider`와 판매 선언(`kasl.legal.sales.*`)입니다. `kinds`가 `[none]`이거나 `buyers`가 `anyone`이면 앱이 시작하지 않습니다. 정기 결제를 선언하면 `provider`에 지정한 구현이 `RecurringPaymentProvider`여야 합니다.
+- KASL에는 실제 결제대행 업체의 구현이 없습니다. 개발하는 동안에는 `testAndDevelopmentOnly("dev.isaacwell.kasl:kasl-commerce-mock")`을 선언하고 `provider: mock`을 지정합니다. 이렇게 선언한 모듈은 개발용 실행과 테스트에만 포함되고 배포하는 실행 jar에는 포함되지 않습니다. `implementation`으로 선언하면 빌드가 실패합니다.
+- 계약 기록과 대금결제·공급 기록의 보관은 모듈이 등록합니다. 불만·분쟁 기록과 표시·광고 기록의 `TradeRecordSource`는 사이트가 등록합니다.
+- 사이트의 코드가 환급의 결과를 처리하면 [실패한 환급의 금액 정정](../site-guide/selling.md#실패한-환급의-금액-정정)을 함께 확인합니다. 더 환급할 금액이 없게 정정하면 `refunded`가 호출되지 않습니다.
+- 구매자 화면의 주소(`/orders`)는 변경할 수 없으므로 사이트의 라우트와 겹치지 않게 합니다.
 
 ## AI (`kasl-ai`)
 

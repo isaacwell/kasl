@@ -2006,9 +2006,9 @@ public final class CheckTemplateCommand implements Command {
 
         private void stepStart() throws IOException, InterruptedException {
             step("⑩ 빈 사이트 기동 (./kasl start → 첫 HTML → stop → start → stop → reset. 사이트 고유 관리자 주소)");
-            // ⑦의 빌드가 화면까지 넣은 jar를 쓴다(--skip-build는 jar에 화면이 있는지도 본다)
+            // ⑦은 배포하는 jar만 만든다. 여기서 개발용 jar(bootDevJar)를 만들고, 다음 start와 ⑩-2의 E2E가 그것을 쓴다
             Path startLog = work.resolve("start.log");
-            if (!toLog(siteKaslDev("start", "--skip-build"), startLog).ok()) {
+            if (!toLog(siteKaslDev("start"), startLog).ok()) {
                 tail(startLog, 30);
                 fail("./kasl start (기록: " + startLog + ")");
                 throw finishNow();
@@ -2108,7 +2108,7 @@ public final class CheckTemplateCommand implements Command {
         private void stepSiteE2e() throws IOException {
             step("⑩-2 사이트의 실제 서버 E2E 템플릿 (./kasl test e2e: 첫 관리자, 첫 화면, 관리자 로그인, 팝업존, axe)과 공개 준비를 끝까지");
             // 타입 검사와 린트는 ⑦의 npm run check가 이미 했다(tsconfig·eslint에 e2e/가 들어 있다). 여기서는 만든 사이트의 스크립트로
-            // 실제로 띄워 Chromium·Firefox로 돌린다(jar는 ⑦이 만든 것을 쓴다). 브라우저는 사이트의 test e2e가 실행하는 브라우저 컨테이너다:
+            // 실제로 띄워 Chromium·Firefox로 돌린다(jar는 ⑩이 만든 것을 쓴다). 브라우저는 사이트의 test e2e가 실행하는 브라우저 컨테이너다:
             // 만든 사이트의 Playwright 버전이 그 이미지와 다르면 test e2e가 멈춘다(여기서도 실패로 본다)
             Path playwright = site.resolve("frontend/node_modules/@playwright/test/package.json");
             Path log = work.resolve("site-e2e.log");

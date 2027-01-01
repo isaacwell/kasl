@@ -135,6 +135,7 @@
 | 위탁사 같은 사실을 처리방침에 넣기 | `PolicyFactProvider` | 없음 | [처리방침에 적히는 사실](README.md#처리방침에-적히는-사실) |
 | 값을 암호화해 저장하기 | `Sealer`, `SealedColumn`, `RekeyTargetProvider` | `clubroom` | [암호화해 저장하는 열](README.md#암호화해-저장하는-열) |
 | 직접 삭제한 행이 복원 뒤 되살아나지 않게 하기 | `ReplayLog`, `ReplayHandler` | `memberpost` | [다시 적용 기록](README.md#다시-적용-기록-직접-지우거나-숨기는-기능) |
+| 회원의 주문과 결제 받기 | `Orders`, `OrderTransactionHandler`, `PaymentProvider` | `shop` | [주문·결제 모듈로 만들기](../site-guide/selling.md#주문결제-모듈로-만들기-kasl-commerce) |
 | 주문의 거래 기록 보관하기 | `TradeRecordSource` | `sampleorder` | [거래 기록 연결](../site-guide/selling.md#거래-기록-연결) |
 | 사업자 정보와 판매 선언 조회하기 | `BusinessInfoLookup`, `SalesLookup` | 없음 | [사이트의 코드에서 조회하기](../site-guide/selling.md#사이트의-코드에서-조회하기) |
 | 영업일로 정한 기한 계산하기 | `BusinessDays` | 없음 | [영업일로 정한 기한 계산하기](../site-guide/selling.md#영업일로-정한-기한-계산하기) |
@@ -155,7 +156,7 @@
 
 | 하려는 일 | 대신할 수 있는 것 |
 | --- | --- |
-| 결제 창이 POST로 돌아오는 주소 | 없습니다. 결제 창이 GET으로 돌아오게 설정합니다 |
+| 결제 창이 POST로 돌아오는 주소 | 주문·결제 모듈의 결제창은 GET과 POST를 모두 받습니다. 결제를 직접 구현하는 사이트에는 없으므로 결제 창이 GET으로 돌아오게 설정합니다 |
 | 기능이 만든 API에서 2MB보다 큰 요청 본문 받기(앞단에 경로 추가하기) | 큰 본문은 악성 코드 검사, 형식 확인, 용량 제한을 갖춘 코어와 회원 모듈의 업로드 주소만 받습니다. 파일은 그 주소로 먼저 올리고 기능의 API에는 파일 id만 보냅니다. 위 "파일" 표를 참고합니다 |
 | 이메일 주소로 회원 찾기 | 없습니다. 주소만 입력해 회원인지 알아낼 수 있게 됩니다. 초대는 [이메일 주소로 초대하기](member-mail.md#이메일-주소로-초대하기)로 만듭니다 |
 | 비회원이 폼에 파일 첨부하기 | 폼에는 글만 받고, 파일은 담당자의 이메일로 받도록 안내합니다 |

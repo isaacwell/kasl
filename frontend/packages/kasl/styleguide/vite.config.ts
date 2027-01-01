@@ -20,13 +20,14 @@ export default defineConfig({
   server: { host: '127.0.0.1', port },
   preview: { host: '127.0.0.1', port },
   // 빌드는 E2E용 개발 모드 번들에만 쓴다(`scripts/e2e-styleguide.js`가 개발 모드·최소화 끔·소스맵과 출력 폴더를 정한다).
-  // 입구는 관리자 견본(`index.html`)과 공개 토큰 견본(`public.html`) 둘이다. 출력은 저장소 루트의 `build/styleguide-e2e` 아래다:
+  // 입구는 관리자 견본(`index.html`), 공개 토큰 견본(`public.html`), 구매자의 주문 화면 견본(`orders.html`)이다. 출력은 저장소 루트의 `build/styleguide-e2e` 아래다:
   // 패키지 안에 두면 Tailwind가 이 폴더를 소스로 훑고(`styleguide.css`의 `@source './'`), 린트·용어 검사가 번들을 읽는다
   build: {
     rolldownOptions: {
       input: {
         index: path.join(import.meta.dirname, 'index.html'),
         public: path.join(import.meta.dirname, 'public.html'),
+        orders: path.join(import.meta.dirname, 'orders.html'),
       },
     },
   },

@@ -45,6 +45,7 @@ import {
 import { expectCloseGuarded, formLeaveQuestion } from './close-guard.ts';
 import { chooseOption, optionsOf } from './select-helpers.ts';
 import { FIRST_LOADS_DEADLINE_MS } from '../src/api/first-loads.ts';
+import { alertPath } from '../src/admin/review/ReviewAlerts.tsx';
 import { unmountAll } from './mounted.ts';
 import { isoDate } from '../src/i18n/format.ts';
 import { planGroups } from '../styleguide/fake-plan-review.ts';
@@ -451,6 +452,22 @@ describe('대시보드의 점검 알림', () => {
     ).toMatch(/\/reports$/);
     expect(backend.count(ALERTS)).toBe(0);
     expect(backend.count(MENU_ALERTS)).toBe(1);
+  });
+
+  it('주문·결제의 할 일은 그 화면으로 연결하고, 발송하지 못한 동의 요청은 그 정기 결제만 있는 목록으로 연결한다', () => {
+    const path = (kind: string, link: string) => alertPath({ kind, link, menu: link });
+
+    expect(path('commerce-order-followup', 'commerce-orders')).toBe('/commerce-orders');
+    // 백업에서 복원한 뒤의 환급 안내도 이 목록의 위쪽에 있다
+    expect(path('commerce-payment', 'commerce-refunds')).toBe('/commerce-refunds');
+    expect(path('commerce-subscription-followup', 'commerce-subscriptions')).toBe(
+      '/commerce-subscriptions',
+    );
+    expect(path('commerce-subscription-consent-request', 'commerce-subscriptions')).toBe(
+      '/commerce-subscriptions?filter=CONSENT_REQUEST_FAILED',
+    );
+    // 보류의 이유와 확인할 것의 수는 목록의 위쪽에 있다
+    expect(path('commerce-restore-hold', 'commerce-subscriptions')).toBe('/commerce-subscriptions');
   });
 
   it('꺼진 언어의 글 알림은 그 알림의 메뉴를 가진 메뉴 항목(그 종류의 목록)으로 잇는다', async () => {

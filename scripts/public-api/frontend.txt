@@ -817,6 +817,42 @@
 @isaacwell/kasl ./comment/site type CommentSiteOptions
 @isaacwell/kasl ./comment/site value comment
 @isaacwell/kasl ./comment/site value commentClassNames
+@isaacwell/kasl ./commerce entry
+@isaacwell/kasl ./commerce type CommerceRoutesOptions
+@isaacwell/kasl ./commerce type OrderPageName
+@isaacwell/kasl ./commerce value ORDERS_PATH
+@isaacwell/kasl ./commerce value createCommerceRoutes
+@isaacwell/kasl ./commerce value orderPath
+@isaacwell/kasl ./commerce/admin entry
+@isaacwell/kasl ./commerce/admin type AdminOrderDetail
+@isaacwell/kasl ./commerce/admin type AdminOrderSummary
+@isaacwell/kasl ./commerce/admin type AdminRefund
+@isaacwell/kasl ./commerce/admin type AdminWithdrawalDetail
+@isaacwell/kasl ./commerce/admin type AdminWithdrawalSummary
+@isaacwell/kasl ./commerce/admin type CommerceAdminApi
+@isaacwell/kasl ./commerce/admin type CommerceAdminModule
+@isaacwell/kasl ./commerce/admin value COMMERCE_ORDERS_MENU
+@isaacwell/kasl ./commerce/admin value COMMERCE_ORDERS_PATH
+@isaacwell/kasl ./commerce/admin value COMMERCE_REFUNDS_MENU
+@isaacwell/kasl ./commerce/admin value COMMERCE_REFUNDS_PATH
+@isaacwell/kasl ./commerce/admin value COMMERCE_WITHDRAWALS_PATH
+@isaacwell/kasl ./commerce/admin value CommerceOrderDetailPage
+@isaacwell/kasl ./commerce/admin value CommerceOrderListPage
+@isaacwell/kasl ./commerce/admin value CommerceRefundCorrectionPage
+@isaacwell/kasl ./commerce/admin value CommerceRefundListPage
+@isaacwell/kasl ./commerce/admin value CommerceWithdrawalDetailPage
+@isaacwell/kasl ./commerce/admin value CommerceWithdrawalListPage
+@isaacwell/kasl ./commerce/admin value CommerceWithdrawalProcessPage
+@isaacwell/kasl ./commerce/admin value CommerceWithdrawalRegisterPage
+@isaacwell/kasl ./commerce/admin value commerceAdminI18n
+@isaacwell/kasl ./commerce/admin value commerceOrderPath
+@isaacwell/kasl ./commerce/admin value commerceWithdrawalPath
+@isaacwell/kasl ./commerce/admin value createCommerceAdmin
+@isaacwell/kasl ./commerce/admin value createCommerceAdminApi
+@isaacwell/kasl ./commerce/admin value useCommerceAdminApi
+@isaacwell/kasl ./commerce/admin value useCommerceAdminT
+@isaacwell/kasl ./commerce/site entry
+@isaacwell/kasl ./commerce/site value commerce
 @isaacwell/kasl ./headless entry
 @isaacwell/kasl ./headless type AccordionClassNames
 @isaacwell/kasl ./headless type AccordionItem

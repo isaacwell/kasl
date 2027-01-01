@@ -1,0 +1,2 @@
+dev.isaacwell.kasl.db.ModuleMigration=dev.isaacwell.kasl.commerce.internal.CommerceMigrations$Commerce,\
+dev.isaacwell.kasl.commerce.internal.CommerceMigrations$CommerceMember

@@ -24,6 +24,8 @@ dependencies {
     compileOnly(project(":kasl-moderation"))
     // 비회원에게 공개하는 회원 글의 계약 테스트(MemberPublicContentContractTest)가 탈퇴와 보호자 동의의 처리를 호출한다. 회원 모듈이 없는 사이트는 읽지 않는다.
     compileOnly(project(":kasl-member"))
+    // 결제대행 업체 구현의 계약 테스트(PaymentProviderContractTest). 주문·결제 모듈이 없는 사이트는 읽지 않는다.
+    compileOnly(project(":kasl-commerce"))
 }
 
 // 테스트 때만 쓰는 모듈이라 의존성이 사이트의 실행 jar에 들어가지 않는다: 고지에 실을 원문이 필요 없다

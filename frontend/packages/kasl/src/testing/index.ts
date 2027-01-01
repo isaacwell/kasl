@@ -414,6 +414,8 @@ export function kaslSuites(options: KaslSuitesOptions = {}): void {
         { id: 'comment', admin: true, areas: 'comments' },
         { id: 'ai', admin: false, areas: 'ai\\.(?:chat|error|visitor)' },
         { id: 'ai', admin: true, areas: 'ai\\.(?:alt|assistant|glossary|usage|writing)' },
+        { id: 'commerce', admin: false, areas: 'commerce' },
+        { id: 'commerce', admin: true, areas: 'commerceAdmin' },
       ] as const;
       for (const { id, admin, areas } of modules) {
         const used = moduleIds().includes(id);

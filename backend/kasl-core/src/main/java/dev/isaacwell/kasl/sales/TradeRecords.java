@@ -13,7 +13,7 @@ import dev.isaacwell.kasl.retention.RetentionHoldOperations;
 import dev.isaacwell.kasl.retention.RetentionHoldType;
 import dev.isaacwell.kasl.retention.RetentionHolds;
 import dev.isaacwell.kasl.sales.internal.TradeRecordRepository;
-import dev.isaacwell.kasl.sales.internal.TradeRecordRepository.Expired;
+import dev.isaacwell.kasl.sales.internal.TradeRecordRepository.Candidate;
 import dev.isaacwell.kasl.security.ClientAddress;
 import dev.isaacwell.kasl.security.RateLimitExceededException;
 import dev.isaacwell.kasl.security.RateLimitPolicy;
@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -237,12 +238,19 @@ public class TradeRecords {
         return phone == null ? "" : phone.replaceAll("[^0-9]", "");
     }
 
-    /** 법적 보류가 걸려 기간이 지나도 지우지 않는 기록인지. */
+    /** 법적 보류가 걸려 기간이 지나도 지우지 않는 기록인지. 넘긴 쪽과 거래 번호가 같은 다른 기록에 보류가 걸려 있어도 그렇다. */
     public boolean held(StoredTradeRecord record) {
-        return holds.heldIds(HOLD_TYPE)
-                .contains(record.id())
-                || heldSources().getOrDefault(record.sourceKey(), Set.of())
-                        .contains(record.sourceId());
+        Set<Long> held = holds.heldIds(HOLD_TYPE);
+        Map<String, Set<Long>> heldSources = heldSources();
+        return repository.findByReference(record.sourceKey(), record.reference())
+                .stream()
+                .anyMatch(related -> held(related.id(), related.sourceKey(), related.sourceId(), held, heldSources));
+    }
+
+    private static boolean held(long id, String sourceKey, long sourceId, Set<Long> held,
+            Map<String, Set<Long>> heldSources) {
+        return held.contains(id) || heldSources.getOrDefault(sourceKey, Set.of())
+                .contains(sourceId);
     }
 
     private static String checked(String query) {
@@ -268,6 +276,14 @@ public class TradeRecords {
         });
     }
 
+    /** 넘긴 쪽과 거래 번호가 같은 기록은 한 거래의 것이다. */
+    private record Trade(String sourceKey, String reference) {
+
+        static Trade of(Candidate record) {
+            return new Trade(record.sourceKey(), record.reference());
+        }
+    }
+
     private void purgeSeparated() {
         transaction.executeWithoutResult(status -> {
             if (holds.autoDeletionPaused()) {
@@ -275,12 +291,16 @@ public class TradeRecords {
             }
             Set<Long> held = holds.heldIds(HOLD_TYPE);
             Map<String, Set<Long>> heldSources = heldSources();
-            List<Long> ids = repository.expired(KstTime.today(clock))
-                    .stream()
-                    .filter(record -> !held.contains(record.id()))
-                    .filter(record -> !heldSources.getOrDefault(record.sourceKey(), Set.of())
-                            .contains(record.sourceId()))
-                    .map(Expired::id)
+            List<Candidate> candidates = repository.expiredAndRelated(KstTime.today(clock));
+            // 보류가 걸린 거래에서 뒤에 생긴 일의 기록은 번호가 다르므로 거래 번호로 함께 남긴다
+            Set<Trade> heldTrades = candidates.stream()
+                    .filter(record -> held(record.id(), record.sourceKey(), record.sourceId(), held, heldSources))
+                    .map(Trade::of)
+                    .collect(Collectors.toSet());
+            List<Long> ids = candidates.stream()
+                    .filter(Candidate::expired)
+                    .filter(record -> !heldTrades.contains(Trade.of(record)))
+                    .map(Candidate::id)
                     .toList();
             recordPurge(HOLD_TYPE, repository.delete(ids));
         });

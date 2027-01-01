@@ -53,9 +53,8 @@ public class MemberWithdrawalNotices {
         List<MemberWithdrawalNotice> notices = new ArrayList<>();
         for (MemberContentHandler handler : handlers) {
             for (WithdrawalNotice notice : notices(handler, memberId)) {
-                Object @Nullable [] arguments = notice.kept() ? new Object[]{notice.count()} : null;
                 notices.add(new MemberWithdrawalNotice(handler.key(), text(handler.ownContentNameKey(), null, locale),
-                        text(notice.messageKey(), arguments, locale), notice.kept(), notice.count()));
+                        text(notice.messageKey(), arguments(notice), locale), notice.kept(), notice.count()));
             }
         }
         return notices;
@@ -88,6 +87,15 @@ public class MemberWithdrawalNotices {
         return notices.stream()
                 .filter(notice -> !notice.kept() || notice.count() > 0)
                 .toList();
+    }
+
+    /** 값이 없는 문구는 형식을 해석하지 않는다. 작은따옴표를 하나만 넣은 기존 문구가 그대로 표시된다. */
+    private static Object @Nullable [] arguments(WithdrawalNotice notice) {
+        return notice.arguments()
+                .isEmpty()
+                        ? null
+                        : notice.arguments()
+                                .toArray();
     }
 
     private String text(String key, Object @Nullable [] arguments, Locale locale) {

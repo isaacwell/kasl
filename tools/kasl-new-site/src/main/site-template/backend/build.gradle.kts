@@ -19,4 +19,8 @@ dependencies {
     // 권장 인프라를 사용하면 deploy/site.conf의 AI_PROVIDER도 같게 기재한다
     // implementation("dev.isaacwell.kasl:kasl-ai-anthropic")
     // implementation("dev.isaacwell.kasl:kasl-ai-openai")
+    // 주문·결제 모듈. 주문은 회원만 할 수 있으므로 회원 모듈도 추가한다(.claude/kasl/docs/site-guide/selling.md)
+    // implementation("dev.isaacwell.kasl:kasl-commerce")
+    // 모의 결제. 개발용 실행과 테스트에만 포함되고 배포하는 실행 jar에는 포함되지 않는다. implementation으로 선언하면 빌드가 실패한다
+    // testAndDevelopmentOnly("dev.isaacwell.kasl:kasl-commerce-mock")
 }

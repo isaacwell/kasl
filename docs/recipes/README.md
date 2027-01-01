@@ -12,7 +12,7 @@ KASL 사이트에 기능을 추가하는 방법입니다. 목표는 어떤 사�
 | [admin-screen.md](admin-screen.md) | 관리자 화면: 목록, 편집, 공개 상태, 미리보기, 첨부, 이미지 자리, 휴지통 연결, 저장 실패와 409, 이탈 경고 |
 | [public-screen.md](public-screen.md) | 공개 화면: 라우트 선언과 `PublicPageProvider`, 초기 데이터의 주소 규칙, 목록의 쪽·검색, 404, 제목, 고정 페이지, 팝업존 자리, 공개 폼, 비회원이 저장 요청을 보내는 주소(`@PublicWrite`), 처리방침 링크 |
 | [components.md](components.md) | 화면 부품 목록: WAI-ARIA APG 패턴마다 사용할 부품(기본 UI `/ui`, 동작 부품 `/headless`), 토큰 계약, 모양 클래스 |
-| [modules.md](modules.md) | 선택 모듈(게시판, 회원, 댓글, 신고, AI) 활성화, 회원만 열람하는 콘텐츠, 법적 보류와 테이블의 보관 성격 |
+| [modules.md](modules.md) | 선택 모듈(게시판, 회원, 댓글, 신고, 주문·결제, AI) 활성화, 회원만 열람하는 콘텐츠, 법적 보류와 테이블의 보관 성격 |
 | [member-writing.md](member-writing.md) | 회원이 글을 작성하는 화면: 관리자와 같은 본문 편집기, 회원의 본문을 정화해 저장하기, 본문 밖의 이미지와 문서 첨부, 관리자 화면에서 회원의 글 보기 |
 | [member-mail.md](member-mail.md) | 회원에게 알림 메일 보내기: 회원의 메일 주소와 언어, 알림을 비활성화하는 설정, 이메일 주소로 초대하기, 처리방침, 가입 직후의 글쓰기 제한 |
 | [external-services.md](external-services.md) | 외부 업체의 API를 호출하는 기능: 외부 주소의 연결 확인, 운영에 꼭 있어야 하는 비밀 값, 업체에 넘기는 개인정보 |
@@ -617,9 +617,9 @@ ContentType.of("notice", Notice.class, "notice", "site.notice.label", Notice::ge
 
 | 할 일 | 방법 |
 | --- | --- |
-| 기록 | 삭제하거나 숨기는 트랜잭션에서 `ReplayLog.record("<기능>.<동작>", ReplayTarget.of("<종류>", id), 값)`. 값에는 다시 적용에 꼭 필요한 것만 포함합니다 |
+| 기록 | 삭제하거나 숨기는 트랜잭션에서 `ReplayLog.record("<기능>.<동작>", ReplayTarget.of("<종류>", id), 값)`. 값에는 다시 적용에 꼭 필요한 것만 포함합니다. 커밋 직전에 정해지는 값은 `Supplier`로 전달합니다. 다른 커밋 직전 작업이 끝난 뒤 파일에 기록하기 직전에 계산하며, 예외가 발생하면 트랜잭션도 롤백됩니다 |
 | 포함하지 않는 값 | **정보주체를 식별하는 값(이메일, 이름, 닉네임)과 사람이 작성한 글(사유, 메모, 본문, 제목).** 대상은 id로 가리킵니다. 기록은 서버 밖 버킷에 오래 잠겨 삭제할 수 없습니다 |
-| 처리기 | 그 종류의 `ReplayHandler` 빈을 `<기능>Feature`에 등록합니다. 대상이 이미 그 상태이거나 없으면 `ReplayResult.skipped(…)`로 건너뜁니다. 건너뛴 처리기는 저장한 것이 없어야 합니다(되돌려질 수 있습니다). 저장한 것이 하나라도 있으면 `ReplayResult.applied()`를 돌려줍니다 |
+| 처리기 | 그 종류의 `ReplayHandler` 빈을 `<기능>Feature`에 등록합니다. 대상이 이미 그 상태이거나 없으면 `ReplayResult.skipped(…)`로 건너뜁니다. 건너뛴 처리기는 저장한 것이 없어야 합니다(되돌려질 수 있습니다). 저장한 것이 하나라도 있으면 `ReplayResult.applied()`를 돌려줍니다. 처리기가 호출하는 코드에서 다시 적용 중인지 구분해야 하면 `ReplayContext.current()`로 확인합니다(예: 이미 보낸 알림을 다시 보내지 않기) |
 | 넓히는 변경 | 되돌리기(가린 것을 다시 보이기)는 기록하지 않습니다. 복원 뒤에는 더 닫힌 상태가 안전합니다 |
 | 테스트 | 실제 API로 삭제합니다 → 복원을 흉내 내 행을 되살립니다 → `ReplayRunner.run`을 실행합니다 → 다시 삭제되었는지 확인합니다(테스트에는 `kasl.replay.dir`을 지정합니다) |
 

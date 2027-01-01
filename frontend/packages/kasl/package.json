@@ -136,6 +136,18 @@
       "types": "./dist/ai/admin/index.d.ts",
       "default": "./dist/ai/admin/index.js"
     },
+    "./commerce": {
+      "types": "./dist/commerce/index.d.ts",
+      "default": "./dist/commerce/index.js"
+    },
+    "./commerce/site": {
+      "types": "./dist/commerce/site.d.ts",
+      "default": "./dist/commerce/site.js"
+    },
+    "./commerce/admin": {
+      "types": "./dist/commerce/admin/index.d.ts",
+      "default": "./dist/commerce/admin/index.js"
+    },
     "./styles/*.css": "./styles/*.css",
     "./assets/*": "./assets/*",
     "./swizzle.json": "./swizzle.json",

@@ -8,10 +8,10 @@ import dev.isaacwell.kasl.policy.PolicyKind;
 import dev.isaacwell.kasl.policy.PolicyNotice;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.Period;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -47,8 +47,10 @@ final class RequiredDocumentsFixture {
      *            관리자 로그인 도구
      * @param clock
      *            앱이 쓰는 시계(시행일을 앱의 오늘로 맞춘다)
+     * @param documents
+     *            시행일이 된 버전을 시행한다(예약 작업이 부르는 것과 같다)
      */
-    static void enforce(AdminTestClient admins, Clock clock) {
+    static void enforce(AdminTestClient admins, Clock clock, Supplier<PolicyDocuments> documents) {
         AdminBrowser visitor = admins.newBrowser();
         boolean privacy = visitor.get("/api/public/privacy-policy")
                 .getStatus() != 200;
@@ -63,33 +65,40 @@ final class RequiredDocumentsFixture {
         AdminBrowser browser = admins.loginAsSuperAdmin()
                 .reauthenticate();
         if (privacy) {
-            enforce(browser, PolicyKind.PRIVACY_POLICY, clock);
+            enforce(browser, PolicyKind.PRIVACY_POLICY, clock, documents);
         }
         if (terms) {
-            enforce(browser, PolicyKind.TERMS, clock);
+            enforce(browser, PolicyKind.TERMS, clock, documents);
         }
     }
 
     /**
-     * 그 종류의 새 버전을 만들어 오늘 시행한다. 이용약관을 바꾸는 버전이면 회원에게 불리한 변경이 없다고 답한다.
-     *
-     * @param browser
-     *            최고관리자로 로그인하고 재인증한 브라우저
-     */
-    static void enforce(AdminBrowser browser, PolicyKind kind, Clock clock) {
-        enforce(browser, kind, clock, false);
-    }
-
-    /**
-     * 회원에게 불리한 변경이 있는 이용약관의 새 버전을 30일 뒤로 예약하고, 예약한 시행일을 지금으로 옮겨 시행한다.
+     * 그 종류의 새 버전을 만들어 지금 시행한다. 이용약관을 변경하는 버전이면 이용자에게 불리한 변경이 없다고 답한다. 판매하는 사이트의 이용약관처럼 예고 기간보다 이르게 시행할 수 없는 변경이면 가장 이른
+     * 시행일로 예약하고, 예약한 시행일을 지금으로 변경해 시행한다.
      *
      * @param browser
      *            최고관리자로 로그인하고 재인증한 브라우저
      * @param documents
      *            시행일이 된 버전을 시행한다(예약 작업이 부르는 것과 같다)
      */
-    static void enforceAdverseTerms(AdminBrowser browser, Clock clock, PolicyDocuments documents) {
-        long id = enforce(browser, PolicyKind.TERMS, clock, true);
+    static void enforce(AdminBrowser browser, PolicyKind kind, Clock clock, Supplier<PolicyDocuments> documents) {
+        enforce(browser, kind, clock, documents, false);
+    }
+
+    /**
+     * 이용자에게 불리한 변경이 있는 이용약관의 새 버전을 30일 뒤로 예약하고, 예약한 시행일을 지금으로 변경해 시행한다.
+     *
+     * @param browser
+     *            최고관리자로 로그인하고 재인증한 브라우저
+     * @param documents
+     *            시행일이 된 버전을 시행한다(예약 작업이 부르는 것과 같다)
+     */
+    static void enforceAdverseTerms(AdminBrowser browser, Clock clock, Supplier<PolicyDocuments> documents) {
+        enforce(browser, PolicyKind.TERMS, clock, documents, true);
+    }
+
+    /** 예약한 버전의 시행일을 지금으로 변경하고, 예약 작업과 같은 방법으로 시행한다. */
+    private static void enforceScheduled(long id, Clock clock, PolicyDocuments documents) {
         int moved = JdbcClient.create(KaslPostgres.shared()
                 .database()
                 .superuserDataSource())
@@ -98,14 +107,14 @@ final class RequiredDocumentsFixture {
                         .atOffset(ZoneOffset.UTC))
                 .param("id", id)
                 .update();
-        assertThat(moved).as("시행 예정인 불리한 약관 변경")
+        assertThat(moved).as("시행 예정인 버전")
                 .isEqualTo(1);
         assertThat(documents.enforceDue()).as("시행일이 되어 시행한 버전 수")
                 .isEqualTo(1);
     }
 
-    /** 새 버전을 만들어 시행하고 그 id를 돌려준다. 불리한 약관 변경은 가장 이른 시행일(30일 뒤)로 예약한다. */
-    private static long enforce(AdminBrowser browser, PolicyKind kind, Clock clock, boolean adverse) {
+    private static void enforce(AdminBrowser browser, PolicyKind kind, Clock clock, Supplier<PolicyDocuments> documents,
+            boolean adverse) {
         if (kind == PolicyKind.PRIVACY_POLICY) {
             answerNoOverseas(browser);
         }
@@ -128,19 +137,27 @@ final class RequiredDocumentsFixture {
                 .isEqualTo(200);
         JsonNode view = browser.json(review);
         Map<String, @Nullable Object> enforce = new LinkedHashMap<>();
-        enforce.put("effectiveDate", KstTime.today(clock)
-                .plus(adverse ? PolicyNotice.TERMS_ADVERSE_CHANGE_NOTICE : Period.ZERO)
-                .toString());
+        LocalDate today = KstTime.today(clock);
+        LocalDate recommended = LocalDate.parse(view.get("recommendedEffectiveDate")
+                .asString());
+        // 판매하는 사이트의 이용약관을 변경하는 버전: 예고 기간보다 이르게 시행할 수 없고, 변경하는 이유를 알린다
+        boolean noticeRequired = view.get("noticeRequired")
+                .asBoolean();
+        LocalDate effectiveDate = adverse
+                ? today.plus(PolicyNotice.TERMS_ADVERSE_CHANGE_NOTICE)
+                : noticeRequired ? recommended : today;
+        enforce.put("effectiveDate", effectiveDate.toString());
+        if (noticeRequired) {
+            enforce.put("changeReason", "테스트에서 변경");
+        }
         if (!view.get("adverseEarliestEffectiveDate")
                 .isNull()) {
             // 이용약관을 바꾸는 버전: 불리한 변경인지 답하고, 오늘 시행하면 권장 예고 일수보다 이르므로 사유를 적는다
             enforce.put("adverseChange", adverse);
-            if (!adverse) {
+            if (!adverse && !noticeRequired) {
                 enforce.put("earlyReason", "테스트에서 바로 시행");
             }
-        } else if (LocalDate.parse(view.get("recommendedEffectiveDate")
-                .asString())
-                .isAfter(KstTime.today(clock))) {
+        } else if (recommended.isAfter(today)) {
             // 처리방침을 바꾸는 버전: 오늘 시행하면 권장 예고 일수보다 이르다
             enforce.put("earlyReason", "테스트에서 바로 시행");
         }
@@ -163,7 +180,9 @@ final class RequiredDocumentsFixture {
                 enforce));
         assertThat(enforced.getStatus()).as("%s 시행 응답: %s", name, browser.json(enforced))
                 .isEqualTo(200);
-        return id;
+        if (effectiveDate.isAfter(today)) {
+            enforceScheduled(id, clock, documents.get());
+        }
     }
 
     /** 답하지 않은 국외 이전 질문에 "아니요"로 답한다. 이 답이 없으면 처리방침을 시행할 수 없다. */

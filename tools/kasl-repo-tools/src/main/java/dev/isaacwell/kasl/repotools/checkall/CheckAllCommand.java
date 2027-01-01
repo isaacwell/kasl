@@ -126,7 +126,7 @@ import dev.isaacwell.kasl.repotools.CheckoutId;
  * <li>준비: 대기열 작업이 함께 읽는 산출물을 한 번만 만든다. 기록은 build/check-all/prepare.log. 준비가 실패하면 그것이 필요한 작업은 돌지 않고 실패로 적힌다.
  * <ul>
  * <li>코어 프론트 패키지의 dist(frontend가 이번 실행에서 통과했으면 건너뛴다)
- * <li>데모 사이트 프론트의 dist와 그것을 넣은 데모의 실행 jar(:demo-site:bootJar)
+ * <li>데모 사이트 프론트의 dist와 그것을 넣은 데모의 실행 jar(:demo-site:bootDevJar). e2e를 선택했으면 판매하는 사이트의 것도 만든다
  * <li>코어 화면 E2E(ui-core-*)가 보는 스타일 가이드의 개발 모드 번들(npm run e2e:bundle. 작업은 지금 소스로 만든 번들인지만 확인한다)
  * </ul>
  * 대기열 작업은 이것들을 <b>다시 만들지 않는다</b>(KASL_E2E_SKIP_BUILD 등을 작업에만 준다). 코어 dist는 빌드할 때 통째로 지웠다가 다시 쓰므로, 한 작업이 다시 빌드하는 동안 다른

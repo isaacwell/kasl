@@ -184,6 +184,7 @@ describe('목록 화면의 다시 불러오는 중 표시', () => {
   const OTHER_TABLES: Readonly<Record<string, string>> = {
     'admin/exposure/ExposurePage.tsx allowed.data': '쪽이 없는 예외 목록이다',
     'admin/privacy/PrivacyIncidentPages.tsx data.notices': '사고 상세에 든 통지 기록이다',
+    'commerce/admin/parts.tsx lines': '주문 상세에 포함된 상품이다',
     'moderation/admin/LegalRequestPages.tsx request.siblings': '요청 상세에 든 관련 요청이다',
     'moderation/admin/ReportPages.tsx rows': '신고 상세에 든 처리 이력이다',
   };

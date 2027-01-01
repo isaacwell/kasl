@@ -21,7 +21,7 @@ KASL로 만든 사이트의 운영자 설명서 원고입니다(`operator/`). �
 
 - 다른 장은 번호로 가리키지 않고 제목에 링크를 겁니다(예: `[배포의 "DB 이미지 변경하기"](04-deploy.md#db-이미지-변경하기)`). 웹에서 보면 장에 번호가 없습니다. 코드와 명령의 출력에서는 `운영자 설명서 "배포"의 "DB 이미지 변경하기"`처럼 제목을 표기합니다.
 
-- 장 안의 일부만 모듈이나 설정에 따라 다르면 주석 표시로 감쌉니다. 조건은 `module:<이름>`(board, moderation, member, comment, ai. 회원·댓글을 추가한 사이트는 moderation도 지정합니다), `signup:<방식>`(open, approval, invite, closed), `under14:<방식>`(block, guardian-consent)입니다.
+- 장 안의 일부만 모듈이나 설정에 따라 다르면 주석 표시로 감쌉니다. 조건은 `module:<이름>`(board, moderation, member, comment, ai, commerce. 회원·댓글을 추가한 사이트는 moderation도 지정합니다), `signup:<방식>`(open, approval, invite, closed), `under14:<방식>`(block, guardian-consent)입니다.
 
   ```markdown
   <!-- if module:member -->

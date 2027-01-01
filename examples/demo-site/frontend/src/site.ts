@@ -1,6 +1,7 @@
 import { ai } from '@isaacwell/kasl/ai/site';
 import { board } from '@isaacwell/kasl/board/site';
 import { comment } from '@isaacwell/kasl/comment/site';
+import { commerce } from '@isaacwell/kasl/commerce/site';
 import { member } from '@isaacwell/kasl/member/site';
 import { moderation } from '@isaacwell/kasl/moderation/site';
 import { defineSite, lazyPage } from '@isaacwell/kasl/site';
@@ -12,6 +13,7 @@ import exampleOrdered from './features/example-ordered/index.ts';
 import examplePost from './features/example-post/index.ts';
 import memberPost from './features/member-post/index.ts';
 import openPost from './features/open-post/index.ts';
+import shop, { SHOP_PATH, shopTitles } from './features/shop/index.ts';
 import { i18n } from './i18n.ts';
 import { DEV_IDENTITY_PROVIDER, devVerifyIdentity } from './member/dev-identity.tsx';
 import { DemoAboutPage } from './pages/about/DemoAboutPage.tsx';
@@ -29,6 +31,12 @@ const guardianNotice = { siteName: i18n.text('site.name'), contact: 'privacy@exa
 
 /** 본인인증 업체의 화면 이름. 업체 이름(`dev-test`)이 그대로 보이지 않게 한다. */
 const identityLabels = { [DEV_IDENTITY_PROVIDER]: i18n.text('site.devIdentity.provider') };
+
+/**
+ * 판매하는 사이트로 빌드하는지(`vite.config.ts`가 정하고, 백엔드의 프로필 `selling`과 함께 전환한다). 데모는 판매하지 않는 사이트가
+ * 기본이라 주문·결제 모듈과 상점을 이때만 넣는다. 실제 사이트는 전환하지 않고 `commerce()`를 `modules`에 바로 넣는다.
+ */
+const selling = import.meta.env['VITE_DEMO_SELLING'] === 'true';
 
 /**
  * 데모 사이트의 선언. 진입 HTML·진입 파일·배치·기본 페이지(404, 스타일 가이드)는 KASL이 주고, 사이트는 여기에
@@ -61,11 +69,13 @@ export default defineSite({
     // 회원만 보는 글(회원 글)의 댓글은 백엔드의 공개 범위를 받아 회원 영역으로 부른다: 여기 따로 적지 않는다
     comment(),
     ai(),
+    ...(selling ? [commerce()] : []),
   ],
   // 견적 요청서 만들기는 비회원이 보낸 답으로 파일을 만들어 돌려주는 화면의 견본이다(주 메뉴에 없고 사이트 소개에서 연결한다)
   // 회원 글은 회원만 보는 콘텐츠의 견본이다: 서버는 내용 없는 HTML 템플릿만 내주고 화면이 회원 영역의 API로 내용을 받는다
   // 회원 이야기는 비회원에게 공개하는 회원 글의 견본이다(주 메뉴에 없고 사이트 소개에서 연결한다)
   // 동호회 등급은 관리자 회원 상세에 더하는 구역의 견본이다
+  // 상점은 주문·결제 모듈을 사용하는 견본이다
   features: [
     examplePost,
     exampleOrdered,
@@ -74,6 +84,7 @@ export default defineSite({
     openPost,
     estimateSheet,
     clubGrade,
+    ...(selling ? [shop] : []),
   ],
   routes: [
     {
@@ -150,6 +161,9 @@ export default defineSite({
     { id: 'library', board: 'library' },
     // 회원만 보는 글. 로그인하지 않았으면 로그인 화면으로 간다
     { id: 'member-posts', path: '/member-posts', label: i18n.text('site.nav.memberPosts') },
+    ...(selling
+      ? [{ id: 'shop', path: SHOP_PATH, label: shopTitles.text('site.shop.title') }]
+      : []),
     { id: 'contact', path: '/contact', label: i18n.text('site.nav.contact') },
     { id: 'about', path: '/about', label: i18n.text('site.nav.about') },
   ],

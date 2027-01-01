@@ -747,6 +747,674 @@ kasl-comment dev.isaacwell.kasl.comment.CommentableView#scope():java.lang.String
 kasl-comment dev.isaacwell.kasl.comment.CommentableView#scope:java.lang.String component
 kasl-comment dev.isaacwell.kasl.comment.CommentableView#title():java.lang.String
 kasl-comment dev.isaacwell.kasl.comment.CommentableView#title:java.lang.String component
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer class final
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#email():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#member(long,java.lang.String):dev.isaacwell.kasl.commerce.Buyer static
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#memberId():long
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#name():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#phone():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#withName(java.lang.String):dev.isaacwell.kasl.commerce.Buyer
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#withPhone(java.lang.String):dev.isaacwell.kasl.commerce.Buyer
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationChoice enum
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationChoice#IMMEDIATE_REFUND constant
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationChoice#PERIOD_END constant
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote interface
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote#options():java.util.List<? extends dev.isaacwell.kasl.commerce.CancellationQuote.Option> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote#subscriptionId():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation interface
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#cancelDayUsed():boolean abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#paidWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#periodDays():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#refundedWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#roundedUp():boolean abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#usedDays():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Option interface
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Option#calculation():java.util.Optional<? extends dev.isaacwell.kasl.commerce.CancellationQuote.Calculation> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Option#choice():dev.isaacwell.kasl.commerce.CancellationChoice abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Option#endsOn():java.time.LocalDate abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Option#refundWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest class final
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest#byBuyer(dev.isaacwell.kasl.commerce.CancellationChoice):dev.isaacwell.kasl.commerce.CancellationRequest static
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest#bySeller(java.lang.String):dev.isaacwell.kasl.commerce.CancellationRequest static
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest#choice():dev.isaacwell.kasl.commerce.CancellationChoice
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest#reason():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest#requestedBy():dev.isaacwell.kasl.commerce.CancellationRequest.RequestedBy
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest.RequestedBy enum
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest.RequestedBy#BUYER constant
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest.RequestedBy#SELLER constant
+kasl-commerce dev.isaacwell.kasl.commerce.CycleUnit enum
+kasl-commerce dev.isaacwell.kasl.commerce.CycleUnit#MONTH constant
+kasl-commerce dev.isaacwell.kasl.commerce.CycleUnit#YEAR constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason enum
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#BUYER_PERIOD_END constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#BUYER_REFUND constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#MEMBER_LEFT constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#NO_CONSENT constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#PAYMENT_FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#SELLER constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#WITHDRAWAL constant
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund class final
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#amountWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#delayInterestWon():java.lang.Long
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#forOrder(long):dev.isaacwell.kasl.commerce.ManualRefund.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#method():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#orderId():long
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#reason():dev.isaacwell.kasl.commerce.RefundReason
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#reasonText():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#refundedOn():java.time.LocalDate
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#amountWon(long):dev.isaacwell.kasl.commerce.ManualRefund.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#build():dev.isaacwell.kasl.commerce.ManualRefund
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#delayInterestWon(java.lang.Long):dev.isaacwell.kasl.commerce.ManualRefund.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#method(java.lang.String):dev.isaacwell.kasl.commerce.ManualRefund.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#reason(dev.isaacwell.kasl.commerce.RefundReason,java.lang.String):dev.isaacwell.kasl.commerce.ManualRefund.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#refundedOn(java.time.LocalDate):dev.isaacwell.kasl.commerce.ManualRefund.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.NoConsentAction enum
+kasl-commerce dev.isaacwell.kasl.commerce.NoConsentAction#END constant
+kasl-commerce dev.isaacwell.kasl.commerce.NoConsentAction#KEEP_PRICE constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#amountWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#discount(java.lang.String,long):dev.isaacwell.kasl.commerce.OrderCharge static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#extra(java.lang.String,long):dev.isaacwell.kasl.commerce.OrderCharge static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#kind():dev.isaacwell.kasl.commerce.OrderChargeKind
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#labelKey():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#shipping(long):dev.isaacwell.kasl.commerce.OrderCharge static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeKind enum
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeKind#DISCOUNT constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeKind#EXTRA constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeKind#SHIPPING constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeView interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeView#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeView#kind():dev.isaacwell.kasl.commerce.OrderChargeKind abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeView#labelKey():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuard interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuard#check(dev.isaacwell.kasl.commerce.OrderGuardContext):dev.isaacwell.kasl.commerce.OrderGuardResult abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardContext interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardContext#order():dev.isaacwell.kasl.commerce.OrderView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardContext#stage():dev.isaacwell.kasl.commerce.OrderGuardStage abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult#arguments():java.util.List<java.lang.Object>
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult#messageKey():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult#proceed():dev.isaacwell.kasl.commerce.OrderGuardResult static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult#refuse(java.lang.String,java.lang.Object...):dev.isaacwell.kasl.commerce.OrderGuardResult static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult#refused():boolean
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardStage enum
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardStage#CONFIRM constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardStage#PAYMENT_APPROVAL constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#amountWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#builder(dev.isaacwell.kasl.legal.SalesKind,java.lang.String,long,int):dev.isaacwell.kasl.commerce.OrderLine.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#info():java.util.List<dev.isaacwell.kasl.commerce.OrderLineInfo>
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#kind():dev.isaacwell.kasl.legal.SalesKind
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#name():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#option():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#quantity():int
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#siteItemReference():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#supplyTerms():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#unitPriceWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#withdrawal():dev.isaacwell.kasl.commerce.WithdrawalTerms
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#withdrawalDays():int
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#build():dev.isaacwell.kasl.commerce.OrderLine
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#info(java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#option(java.lang.String):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#siteItemReference(java.lang.String):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#supplyTerms(java.lang.String):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#withdrawal(dev.isaacwell.kasl.commerce.WithdrawalTerms):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#withdrawalDays(int):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineInfo class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineInfo#labelKey():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineInfo#value():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#info():java.util.List<dev.isaacwell.kasl.commerce.OrderLineInfo> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#kind():dev.isaacwell.kasl.legal.SalesKind abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#name():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#option():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#quantity():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#seq():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#siteItemReference():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#suppliedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#supplyStartedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#supplyTerms():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#unitPriceWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#withdrawalDays():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#withdrawalTerms():dev.isaacwell.kasl.commerce.WithdrawalTerms abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#withdrawnQuantity():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#builder(dev.isaacwell.kasl.commerce.Buyer):dev.isaacwell.kasl.commerce.OrderRequest.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#buyer():dev.isaacwell.kasl.commerce.Buyer
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#charges():java.util.List<dev.isaacwell.kasl.commerce.OrderCharge>
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#lines():java.util.List<dev.isaacwell.kasl.commerce.OrderLine>
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#locale():java.util.Locale
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#payableUntil():java.time.Instant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#recipient():dev.isaacwell.kasl.commerce.Recipient
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#recurring():dev.isaacwell.kasl.commerce.RecurringTerms
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#returnCost():dev.isaacwell.kasl.commerce.ReturnCost
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#siteReference():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#subject():dev.isaacwell.kasl.commerce.OrderSubject
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#totalWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#build():dev.isaacwell.kasl.commerce.OrderRequest
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#charge(dev.isaacwell.kasl.commerce.OrderCharge):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#line(dev.isaacwell.kasl.commerce.OrderLine):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#locale(java.util.Locale):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#payableUntil(java.time.Instant):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#recipient(dev.isaacwell.kasl.commerce.Recipient):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#recurring(dev.isaacwell.kasl.commerce.RecurringTerms):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#returnCost(dev.isaacwell.kasl.commerce.ReturnCost):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#siteReference(java.lang.String):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#subject(dev.isaacwell.kasl.commerce.OrderSubject):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus enum
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#CANCELLED constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#COMPLETED constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#CONFIRMED constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#PENDING constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#VOID constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#active():boolean
+kasl-commerce dev.isaacwell.kasl.commerce.OrderSubject class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderSubject#of(java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.OrderSubject static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderSubject#reference():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderSubject#type():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#confirmed(dev.isaacwell.kasl.commerce.OrderView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#refunded(dev.isaacwell.kasl.commerce.RefundView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#subscriptionEnded(dev.isaacwell.kasl.commerce.SubscriptionView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#voided(dev.isaacwell.kasl.commerce.OrderView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#withdrawalAccepted(dev.isaacwell.kasl.commerce.WithdrawalView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#withdrawalCancelled(dev.isaacwell.kasl.commerce.WithdrawalView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#withdrawalRejected(dev.isaacwell.kasl.commerce.WithdrawalView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#withdrawalRequested(dev.isaacwell.kasl.commerce.WithdrawalView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#charges():java.util.List<? extends dev.isaacwell.kasl.commerce.OrderChargeView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#completedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#confirmationPath():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#confirmedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#cycleNo():java.util.Optional<java.lang.Integer> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#id():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#lines():java.util.List<? extends dev.isaacwell.kasl.commerce.OrderLineView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#memberId():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#orderNumber():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#paidWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#payableUntil():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#placedAt():java.time.Instant abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#recurring():java.util.Optional<dev.isaacwell.kasl.commerce.RecurringTerms> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#refundedWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#replacedBy():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#replaces():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#returnCost():java.util.Optional<dev.isaacwell.kasl.commerce.ReturnCost> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#siteReference():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#status():dev.isaacwell.kasl.commerce.OrderStatus abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#subject():java.util.Optional<dev.isaacwell.kasl.commerce.OrderSubject> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#subscriptionId():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#totalWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#voidCause():java.util.Optional<dev.isaacwell.kasl.commerce.VoidCause> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#voidReason():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders interface
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#find(long):java.util.Optional<dev.isaacwell.kasl.commerce.OrderView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#findActive(dev.isaacwell.kasl.commerce.OrderSubject):java.util.Optional<dev.isaacwell.kasl.commerce.OrderView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#findByNumber(java.lang.String):java.util.Optional<dev.isaacwell.kasl.commerce.OrderView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#history(dev.isaacwell.kasl.commerce.OrderSubject):java.util.List<? extends dev.isaacwell.kasl.commerce.OrderView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#place(dev.isaacwell.kasl.commerce.OrderRequest):dev.isaacwell.kasl.commerce.OrderView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#replace(long,dev.isaacwell.kasl.commerce.OrderRequest,java.lang.String):dev.isaacwell.kasl.commerce.OrderView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#reportSupply(dev.isaacwell.kasl.commerce.SupplyReport):void abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#voidPending(long,java.lang.String):void abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange class final
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#effectiveOn():java.time.LocalDate
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#forItem(java.lang.String,long,java.time.LocalDate,dev.isaacwell.kasl.commerce.NoConsentAction,java.lang.String):dev.isaacwell.kasl.commerce.PriceChange static
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#forSubscriptions(java.util.List<java.lang.Long>,long,java.time.LocalDate,dev.isaacwell.kasl.commerce.NoConsentAction,java.lang.String):dev.isaacwell.kasl.commerce.PriceChange static
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#newPriceWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#reason():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#siteItemReference():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#subscriptionIds():java.util.List<java.lang.Long>
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#withoutConsent():dev.isaacwell.kasl.commerce.NoConsentAction
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView interface
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#announcedAt():java.time.Instant abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#consentedCount():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#declinedCount():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#effectiveOn():java.time.LocalDate abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#id():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#newPriceWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#targetCount():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#withoutConsent():dev.isaacwell.kasl.commerce.NoConsentAction abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Recipient class final
+kasl-commerce dev.isaacwell.kasl.commerce.Recipient#address():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.Recipient#name():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.Recipient#of(java.lang.String,java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.Recipient static
+kasl-commerce dev.isaacwell.kasl.commerce.Recipient#phone():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms class final
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#builder(dev.isaacwell.kasl.commerce.CycleUnit,int,long):dev.isaacwell.kasl.commerce.RecurringTerms.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#cycleCount():int
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#cycleUnit():dev.isaacwell.kasl.commerce.CycleUnit
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#introCycles():int
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#introEndAction():dev.isaacwell.kasl.commerce.NoConsentAction
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#regularPriceWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms.Builder#build():dev.isaacwell.kasl.commerce.RecurringTerms
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms.Builder#introCycles(int):dev.isaacwell.kasl.commerce.RecurringTerms.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms.Builder#whenIntroEndsWithoutConsent(dev.isaacwell.kasl.commerce.NoConsentAction):dev.isaacwell.kasl.commerce.RecurringTerms.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin enum
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#AUTO_CANCEL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#MANUAL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#MODULE constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#PROVIDER_SIDE constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#code():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#of(java.lang.String):dev.isaacwell.kasl.commerce.RefundOrigin static
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason enum
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#AGREEMENT constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#AUTO_CANCEL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#MINOR_CANCEL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#MISMATCH constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#OTHER constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#PAYMENT_CANCEL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#SUBSCRIPTION_CANCEL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#SUPPLY_IMPOSSIBLE constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#WITHDRAWAL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest class final
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest#amountWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest#forOrder(long):dev.isaacwell.kasl.commerce.RefundRequest.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest#orderId():long
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest#reason():dev.isaacwell.kasl.commerce.RefundReason
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest#reasonText():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest.Builder#amountWon(long):dev.isaacwell.kasl.commerce.RefundRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest.Builder#build():dev.isaacwell.kasl.commerce.RefundRequest
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest.Builder#reason(dev.isaacwell.kasl.commerce.RefundReason,java.lang.String):dev.isaacwell.kasl.commerce.RefundRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.RefundShortfallBasis enum
+kasl-commerce dev.isaacwell.kasl.commerce.RefundShortfallBasis#INITIAL_SHIPPING constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundShortfallBasis#OTHER constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundShortfallBasis#PARTIAL_USE constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundShortfallBasis#RETURN_COST_AGREED constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundStatus enum
+kasl-commerce dev.isaacwell.kasl.commerce.RefundStatus#FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundStatus#REQUESTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundStatus#SUCCEEDED constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundStatus#UNKNOWN constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView interface
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#completedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#dueOn():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#id():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#order():dev.isaacwell.kasl.commerce.OrderView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#origin():dev.isaacwell.kasl.commerce.RefundOrigin abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#reason():dev.isaacwell.kasl.commerce.RefundReason abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#reasonText():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#requestedAt():java.time.Instant abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#status():dev.isaacwell.kasl.commerce.RefundStatus abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#withdrawalId():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Refunds interface
+kasl-commerce dev.isaacwell.kasl.commerce.Refunds#recordManual(dev.isaacwell.kasl.commerce.ManualRefund):dev.isaacwell.kasl.commerce.RefundView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Refunds#refund(dev.isaacwell.kasl.commerce.RefundRequest):dev.isaacwell.kasl.commerce.RefundView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost class final
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#amountWon():java.lang.Long
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#buyerPays(long):dev.isaacwell.kasl.commerce.ReturnCost static
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#buyerPaysBy(java.lang.String):dev.isaacwell.kasl.commerce.ReturnCost static
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#kind():dev.isaacwell.kasl.commerce.ReturnCost.Kind
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#method():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#sellerPays():dev.isaacwell.kasl.commerce.ReturnCost static
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost.Kind enum
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost.Kind#BUYER_AMOUNT constant
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost.Kind#BUYER_METHOD constant
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost.Kind#SELLER constant
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionStatus enum
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionStatus#ACTIVE constant
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionStatus#CANCEL_SCHEDULED constant
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionStatus#ENDED constant
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionStatus#PAYMENT_FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView interface
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#cancelChoice():java.util.Optional<dev.isaacwell.kasl.commerce.CancellationChoice> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#currentCycleNo():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#currentPeriodEnd():java.time.LocalDate abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#currentPeriodStart():java.time.LocalDate abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#cycleCount():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#cycleUnit():dev.isaacwell.kasl.commerce.CycleUnit abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#endReason():java.util.Optional<dev.isaacwell.kasl.commerce.EndReason> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#endedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#firstOrderId():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#id():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#memberId():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#nextChargeOn():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#status():dev.isaacwell.kasl.commerce.SubscriptionStatus abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions interface
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#announcePriceChange(dev.isaacwell.kasl.commerce.PriceChange):dev.isaacwell.kasl.commerce.PriceChangeView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#cancel(long,dev.isaacwell.kasl.commerce.CancellationRequest):dev.isaacwell.kasl.commerce.SubscriptionView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#find(long):java.util.Optional<dev.isaacwell.kasl.commerce.SubscriptionView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#findByFirstOrder(long):java.util.Optional<dev.isaacwell.kasl.commerce.SubscriptionView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#findByMember(long):java.util.List<? extends dev.isaacwell.kasl.commerce.SubscriptionView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#quote(long):dev.isaacwell.kasl.commerce.CancellationQuote abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport class final
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#at():java.time.Instant
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#completed():boolean
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#completed(long,java.time.Instant):dev.isaacwell.kasl.commerce.SupplyReport static
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#line():java.lang.Integer
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#line(int):dev.isaacwell.kasl.commerce.SupplyReport
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#orderId():long
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#started(long,java.time.Instant):dev.isaacwell.kasl.commerce.SupplyReport static
+kasl-commerce dev.isaacwell.kasl.commerce.TrialMethod enum
+kasl-commerce dev.isaacwell.kasl.commerce.TrialMethod#INFORMATION constant
+kasl-commerce dev.isaacwell.kasl.commerce.TrialMethod#LIMITED_PERIOD constant
+kasl-commerce dev.isaacwell.kasl.commerce.TrialMethod#PARTIAL_USE constant
+kasl-commerce dev.isaacwell.kasl.commerce.TrialMethod#TRIAL_VERSION constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause enum
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#BUYER_LEFT constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#BY_SITE constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#EXPIRED constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#PAYMENT_CANCELLED constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#PAYMENT_FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#REPLACED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance class final
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#asChangeOfMind(java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalAcceptance
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#asChangeOfMindReason():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#refundWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#rejecting(int,dev.isaacwell.kasl.commerce.WithdrawalRejection):dev.isaacwell.kasl.commerce.WithdrawalAcceptance
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#rejecting(int,int,dev.isaacwell.kasl.commerce.WithdrawalRejection):dev.isaacwell.kasl.commerce.WithdrawalAcceptance
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#rejections():java.util.SortedMap<java.lang.Integer,dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected>
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#shortfallBasis():dev.isaacwell.kasl.commerce.RefundShortfallBasis
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#shortfallReason():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#whole(long):dev.isaacwell.kasl.commerce.WithdrawalAcceptance static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#withShortfall(dev.isaacwell.kasl.commerce.RefundShortfallBasis,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalAcceptance
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected record
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected#<init>(java.lang.Integer,dev.isaacwell.kasl.commerce.WithdrawalRejection)
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected#quantity():java.lang.Integer
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected#quantity:java.lang.Integer component
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected#rejection():dev.isaacwell.kasl.commerce.WithdrawalRejection
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected#rejection:dev.isaacwell.kasl.commerce.WithdrawalRejection component
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel#EMAIL constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel#OTHER constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel#PHONE constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel#POST constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel#SCREEN constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility interface
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#available():java.util.Map<java.lang.Integer,java.lang.Integer> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#open():boolean abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#pending():java.util.List<? extends dev.isaacwell.kasl.commerce.WithdrawalView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#restrictedLines():java.util.List<? extends dev.isaacwell.kasl.commerce.OrderLineView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#until():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#untilNotAsAgreed():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalGround enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalGround#CHANGE_OF_MIND constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalGround#NOT_AS_AGREED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView interface
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#acceptedQuantity():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#line():dev.isaacwell.kasl.commerce.OrderLineView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#ordinaryRejectionBasis():java.util.Optional<dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#ordinaryRejectionReason():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#quantity():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#rejectedQuantity():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#rejectionBasis():java.util.Optional<dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#rejectionReason():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalLimit enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalLimit#PACKAGE_OPENED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalLimit#TIME_PASSED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalLimit#USED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection class final
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#basis():dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#of(dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalRejection static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#ordinaryBasis():java.util.Optional<dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis>
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#ordinaryReason():java.util.Optional<java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#reason():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#withOrdinaryBasis(dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalRejection
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#AS_AGREED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#DAMAGED_BY_BUYER constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#MADE_TO_ORDER constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#PACKAGE_OPENED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#PERIOD_PASSED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#SUPPLY_STARTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#TIME_PASSED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#USED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest class final
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#builder(long,dev.isaacwell.kasl.commerce.WithdrawalGround,dev.isaacwell.kasl.commerce.WithdrawalChannel):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#channel():dev.isaacwell.kasl.commerce.WithdrawalChannel
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#contactEmail():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#contactName():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#declaredOn():java.time.LocalDate
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#detail():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#ground():dev.isaacwell.kasl.commerce.WithdrawalGround
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#items():java.util.SortedMap<java.lang.Integer,java.lang.Integer>
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#knownOn():java.time.LocalDate
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#orderId():long
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#build():dev.isaacwell.kasl.commerce.WithdrawalRequest
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#contact(java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#declaredOn(java.time.LocalDate):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#detail(java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#item(int,int):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#knownOn(java.time.LocalDate):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalStatus enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalStatus#ACCEPTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalStatus#CANCELLED_BY_BUYER constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalStatus#REJECTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalStatus#REQUESTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms class final
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#conditional(dev.isaacwell.kasl.commerce.WithdrawalLimit,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalTerms static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#digitalOnceStarted(java.lang.String,dev.isaacwell.kasl.commerce.TrialMethod):dev.isaacwell.kasl.commerce.WithdrawalTerms static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#harmReasonKey():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#limit():dev.isaacwell.kasl.commerce.WithdrawalLimit
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#madeToOrder(java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalTerms static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#noticeKey():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#rule():dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#serviceOnceStarted(java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalTerms static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#trial():dev.isaacwell.kasl.commerce.TrialMethod
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#unrestricted():dev.isaacwell.kasl.commerce.WithdrawalTerms static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule#CONDITIONAL constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule#DIGITAL_ONCE_STARTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule#MADE_TO_ORDER constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule#SERVICE_ONCE_STARTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule#UNRESTRICTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView interface
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#acceptedGround():java.util.Optional<dev.isaacwell.kasl.commerce.WithdrawalGround> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#acceptedRefundWon():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#channel():dev.isaacwell.kasl.commerce.WithdrawalChannel abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#closedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#decidedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#declaredOn():java.time.LocalDate abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#ground():dev.isaacwell.kasl.commerce.WithdrawalGround abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#id():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#items():java.util.List<? extends dev.isaacwell.kasl.commerce.WithdrawalItemView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#order():dev.isaacwell.kasl.commerce.OrderView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#partlyRejected():boolean abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#receivedAt():java.time.Instant abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#refundDueOn():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#returnedOn():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#status():dev.isaacwell.kasl.commerce.WithdrawalStatus abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals interface
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#accept(long,dev.isaacwell.kasl.commerce.WithdrawalAcceptance):dev.isaacwell.kasl.commerce.WithdrawalView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#eligibility(long):dev.isaacwell.kasl.commerce.WithdrawalEligibility abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#findOpen(long):java.util.List<? extends dev.isaacwell.kasl.commerce.WithdrawalView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#reject(long,dev.isaacwell.kasl.commerce.WithdrawalRejection):dev.isaacwell.kasl.commerce.WithdrawalView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#reject(long,java.util.Map<java.lang.Integer,dev.isaacwell.kasl.commerce.WithdrawalRejection>):dev.isaacwell.kasl.commerce.WithdrawalView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#request(dev.isaacwell.kasl.commerce.WithdrawalRequest):dev.isaacwell.kasl.commerce.WithdrawalView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.BuyerField enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.BuyerField#EMAIL constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.BuyerField#NAME constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.BuyerField#PHONE constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#buyer():dev.isaacwell.kasl.commerce.payment.PaymentBuyer abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#cancelUrl():java.net.URI abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#cycleCount():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#cycleUnit():dev.isaacwell.kasl.commerce.CycleUnit abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#enrollRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#locale():java.util.Locale abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#methods():java.util.Set<dev.isaacwell.kasl.commerce.payment.PaymentMethodKind> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#returnUrl():java.net.URI abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#title():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#credential():java.util.Optional<dev.isaacwell.kasl.commerce.payment.StoredCredential>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#displayLabel():java.util.Optional<java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#enrollRef():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#enrolled(java.lang.String,dev.isaacwell.kasl.commerce.payment.StoredCredential,java.lang.String):dev.isaacwell.kasl.commerce.payment.EnrollmentReport static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#failed(java.lang.String,dev.isaacwell.kasl.commerce.payment.PaymentFailure):dev.isaacwell.kasl.commerce.payment.EnrollmentReport static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#failure():java.util.Optional<dev.isaacwell.kasl.commerce.payment.PaymentFailure>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#attemptRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#buyer():dev.isaacwell.kasl.commerce.payment.PaymentBuyer abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#cancelUrl():java.net.URI abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#locale():java.util.Locale abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#methods():java.util.Set<dev.isaacwell.kasl.commerce.payment.PaymentMethodKind> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#returnUrl():java.net.URI abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#servicePeriod():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#title():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge#DIRECTIVES:java.util.Set<java.lang.String> static final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge#builder():dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge#localScript():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge#scripts():java.util.List<java.net.URI>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge#sources():java.util.Map<java.lang.String,java.util.List<java.lang.String>>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder#allow(java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder#build():dev.isaacwell.kasl.commerce.payment.PaymentBridge
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder#localScript(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder#script(java.net.URI):dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBuyer interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBuyer#email():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBuyer#name():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBuyer#phone():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentCapability enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentCapability#CAPTURED_BEFORE_RETURN constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentCapability#ENROLLMENT_SHOWS_TERMS constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentCapability#INQUIRE_BY_ATTEMPT_REF constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentCapability#PARTIAL_REFUND constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentChecks interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentChecks#request(java.lang.String,dev.isaacwell.kasl.commerce.payment.PaymentHint):void abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailure class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailure#buyerText():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailure#category():dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailure#of(dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory,java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentFailure static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory#BUYER_CANCELLED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory#OTHER constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory#PROVIDER_ERROR constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory#REJECTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory#WINDOW_EXPIRED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentHint class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentHint#attemptRef():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentHint#attemptRef(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentHint static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentHint#providerPaymentId():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentHint#providerPaymentId(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentHint static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentInquiry interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentInquiry#attemptRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentInquiry#origin():dev.isaacwell.kasl.commerce.payment.PaymentOrigin abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentInquiry#providerPaymentId():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentLaunch class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentLaunch#bridge(java.util.Map<java.lang.String,java.lang.String>):dev.isaacwell.kasl.commerce.payment.PaymentLaunch static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentLaunch#data():java.util.Map<java.lang.String,java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentLaunch#redirect():java.net.URI
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentLaunch#redirect(java.net.URI):dev.isaacwell.kasl.commerce.payment.PaymentLaunch static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentMethodKind enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentMethodKind#CARD constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentOrigin enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentOrigin#CHECKOUT constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentOrigin#RECURRING constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#MAX_CALL_TIMEOUT:java.time.Duration static final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#begin(dev.isaacwell.kasl.commerce.payment.PaymentBegin):dev.isaacwell.kasl.commerce.payment.PaymentLaunch abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#bridge():java.util.Optional<dev.isaacwell.kasl.commerce.payment.PaymentBridge> default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#buyerFields():java.util.Set<dev.isaacwell.kasl.commerce.payment.BuyerField> default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#callTimeout():java.time.Duration abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#capabilities():java.util.Set<dev.isaacwell.kasl.commerce.payment.PaymentCapability> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#complete(dev.isaacwell.kasl.commerce.payment.PaymentReturn):dev.isaacwell.kasl.commerce.payment.PaymentReport abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#inquire(dev.isaacwell.kasl.commerce.payment.PaymentInquiry):dev.isaacwell.kasl.commerce.payment.PaymentReport abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#key():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#minimumAmountWon():long default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#providerPaymentId(dev.isaacwell.kasl.commerce.payment.PaymentReturn):java.util.Optional<java.lang.String> default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#refund(dev.isaacwell.kasl.commerce.payment.RefundOrder):dev.isaacwell.kasl.commerce.payment.RefundReport abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#returnedFailure(dev.isaacwell.kasl.commerce.payment.PaymentReturn):java.util.Optional<dev.isaacwell.kasl.commerce.payment.ReturnedFailure> default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#settlementWindow():java.time.Duration abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException class final extends:java.lang.RuntimeException
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException#<init>(dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind,java.lang.String,java.lang.String,java.lang.String,java.lang.Throwable)
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException#<init>(dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind,java.lang.String,java.lang.Throwable)
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException#buyerText():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException#code():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException#kind():dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind#INVALID_REQUEST constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind#REJECTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind#UNAVAILABLE constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind#UNKNOWN_RESULT constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#approvalNumber():java.util.Optional<java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#approvedAt():java.util.Optional<java.time.Instant>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#attemptRef():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#failed(java.lang.String,dev.isaacwell.kasl.commerce.payment.PaymentFailure):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#failure():java.util.Optional<dev.isaacwell.kasl.commerce.payment.PaymentFailure>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#installmentMonths():java.util.Optional<java.lang.Integer>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#methodKind():java.util.Optional<dev.isaacwell.kasl.commerce.payment.PaymentMethodKind>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#notFound(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentReport static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#paid(java.lang.String,long,long):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#paidWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#partiallyRefundable():java.util.Optional<java.lang.Boolean>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#pending(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#providerPaymentId():java.util.Optional<java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#refundedWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#refunds():java.util.List<dev.isaacwell.kasl.commerce.payment.ProviderRefund>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#state():dev.isaacwell.kasl.commerce.payment.PaymentReport.State
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#approvalNumber(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#approvedAt(java.time.Instant):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#build():dev.isaacwell.kasl.commerce.payment.PaymentReport
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#installmentMonths(java.lang.Integer):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#methodKind(dev.isaacwell.kasl.commerce.payment.PaymentMethodKind):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#partiallyRefundable(java.lang.Boolean):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#providerPaymentId(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#refund(java.lang.String,long,java.time.Instant):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.State enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.State#FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.State#NOT_FOUND constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.State#PAID constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.State#PENDING constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn#attemptRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn#parameter(java.lang.String):java.lang.String default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn#parameters():java.util.Map<java.lang.String,java.util.List<java.lang.String>> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn#requestKey():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ProviderRefund class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ProviderRefund#amountWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ProviderRefund#providerRefundId():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ProviderRefund#refundedAt():java.time.Instant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#attemptRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#buyer():dev.isaacwell.kasl.commerce.payment.PaymentBuyer abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#credential():dev.isaacwell.kasl.commerce.payment.StoredCredential abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#requestKey():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#servicePeriod():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#title():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider interface extends:dev.isaacwell.kasl.commerce.payment.PaymentProvider
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider#beginEnrollment(dev.isaacwell.kasl.commerce.payment.EnrollmentBegin):dev.isaacwell.kasl.commerce.payment.PaymentLaunch abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider#charge(dev.isaacwell.kasl.commerce.payment.RecurringCharge):dev.isaacwell.kasl.commerce.payment.PaymentReport abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider#completeEnrollment(dev.isaacwell.kasl.commerce.payment.PaymentReturn):dev.isaacwell.kasl.commerce.payment.EnrollmentReport abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider#revoke(dev.isaacwell.kasl.commerce.payment.StoredCredential):void abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#attemptRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#origin():dev.isaacwell.kasl.commerce.payment.PaymentOrigin abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#providerPaymentId():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#reason():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#refundableBeforeWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#requestKey():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#whole():boolean abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundReport class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundReport#providerRefundId():java.util.Optional<java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundReport#refunded(java.lang.String,java.time.Instant):dev.isaacwell.kasl.commerce.payment.RefundReport static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundReport#refundedAt():java.util.Optional<java.time.Instant>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure#buyerText():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure#kind():dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure#of(dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind,java.lang.String):dev.isaacwell.kasl.commerce.payment.ReturnedFailure static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind#BUYER_CANCELLED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind#FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind#REJECTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.StoredCredential class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.StoredCredential#of(java.lang.String):dev.isaacwell.kasl.commerce.payment.StoredCredential static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.StoredCredential#value():java.lang.String
 kasl-core dev.isaacwell.kasl.audit.AuditActionType interface
 kasl-core dev.isaacwell.kasl.audit.AuditActionType#category():dev.isaacwell.kasl.audit.AuditCategory abstract
 kasl-core dev.isaacwell.kasl.audit.AuditActionType#code():java.lang.String abstract
@@ -3209,6 +3877,8 @@ kasl-core dev.isaacwell.kasl.publishing.Translations.Original#title():java.lang.
 kasl-core dev.isaacwell.kasl.publishing.Translations.Original#title:java.lang.String component
 kasl-core dev.isaacwell.kasl.publishing.Translations.Original#type():java.lang.String
 kasl-core dev.isaacwell.kasl.publishing.Translations.Original#type:java.lang.String component
+kasl-core dev.isaacwell.kasl.replay.ReplayContext class final
+kasl-core dev.isaacwell.kasl.replay.ReplayContext#current():java.util.Optional<dev.isaacwell.kasl.replay.ReplayRecord> static
 kasl-core dev.isaacwell.kasl.replay.ReplayHandler interface
 kasl-core dev.isaacwell.kasl.replay.ReplayHandler#apply(dev.isaacwell.kasl.replay.ReplayRecord):dev.isaacwell.kasl.replay.ReplayResult abstract
 kasl-core dev.isaacwell.kasl.replay.ReplayHandler#kind():java.lang.String abstract
@@ -3217,7 +3887,9 @@ kasl-core dev.isaacwell.kasl.replay.ReplayLog#<init>(java.time.Clock,java.nio.fi
 kasl-core dev.isaacwell.kasl.replay.ReplayLog#FORMAT_VERSION:int static final
 kasl-core dev.isaacwell.kasl.replay.ReplayLog#destroy():void
 kasl-core dev.isaacwell.kasl.replay.ReplayLog#enabled():boolean
+kasl-core dev.isaacwell.kasl.replay.ReplayLog#readSince(java.time.Instant):java.util.List<dev.isaacwell.kasl.replay.ReplayRecord>
 kasl-core dev.isaacwell.kasl.replay.ReplayLog#record(java.lang.String,dev.isaacwell.kasl.replay.ReplayTarget,java.util.Map<java.lang.String,? extends java.lang.Object>):void
+kasl-core dev.isaacwell.kasl.replay.ReplayLog#record(java.lang.String,dev.isaacwell.kasl.replay.ReplayTarget,java.util.function.Supplier<? extends java.util.Map<java.lang.String,? extends java.lang.Object>>):void
 kasl-core dev.isaacwell.kasl.replay.ReplayLog#writerId():java.lang.String
 kasl-core dev.isaacwell.kasl.replay.ReplayLogWriteException class extends:java.lang.RuntimeException
 kasl-core dev.isaacwell.kasl.replay.ReplayLogWriteException#<init>(java.lang.Throwable)
@@ -5149,6 +5821,16 @@ kasl-test dev.isaacwell.kasl.test.OrderedContractTest#pagePath():java.lang.Strin
 kasl-test dev.isaacwell.kasl.test.OrderedContractTest#publicPath():java.lang.String protected abstract
 kasl-test dev.isaacwell.kasl.test.OrderedContractTest#request(java.lang.String):java.util.Map<java.lang.String,java.lang.Object> protected abstract
 kasl-test dev.isaacwell.kasl.test.OrderedContractTest#usesTrash():boolean protected
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest class abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#<init>()
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#amountParameter():java.util.Optional<java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#approve(dev.isaacwell.kasl.commerce.payment.PaymentBegin,dev.isaacwell.kasl.commerce.payment.PaymentLaunch):java.util.Map<java.lang.String,java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#loseNextResponse(java.lang.String):void protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#provider():dev.isaacwell.kasl.commerce.payment.PaymentProvider protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#providerKey():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#requestCount():long protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#secrets():java.util.List<java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#serverUri():java.util.Optional<java.net.URI> protected abstract
 kasl-test dev.isaacwell.kasl.test.PersonalDataAccessRecordTest class abstract
 kasl-test dev.isaacwell.kasl.test.PersonalDataAccessRecordTest#<init>()
 kasl-test dev.isaacwell.kasl.test.PersonalDataAccessRecordTest#excludedPaths():java.util.Set<java.lang.String> protected
@@ -5174,6 +5856,15 @@ kasl-test dev.isaacwell.kasl.test.RecordingCachePurger#purge(java.util.List<java
 kasl-test dev.isaacwell.kasl.test.RecordingCachePurger#purgeAll():void
 kasl-test dev.isaacwell.kasl.test.RecordingCachePurger#purgeAllCount():int
 kasl-test dev.isaacwell.kasl.test.RecordingCachePurger#urls():java.util.List<java.lang.String>
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest class abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#<init>()
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#approve(dev.isaacwell.kasl.commerce.payment.EnrollmentBegin,dev.isaacwell.kasl.commerce.payment.PaymentLaunch):java.util.Map<java.lang.String,java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#loseNextResponse(java.lang.String):void protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#provider():dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#providerKey():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#requestCount():long protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#secrets():java.util.List<java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#serverUri():java.util.Optional<java.net.URI> protected abstract
 kasl-test dev.isaacwell.kasl.test.ReportEditContractTest class abstract
 kasl-test dev.isaacwell.kasl.test.ReportEditContractTest#<init>()
 kasl-test dev.isaacwell.kasl.test.ReportEditContractTest#adminPath():java.util.Optional<dev.isaacwell.kasl.test.ReportEditContractTest.EditPath> protected abstract

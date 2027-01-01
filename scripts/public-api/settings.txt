@@ -61,6 +61,7 @@ kasl-comment kasl.comment.ip-hash-retention java.time.Duration
 kasl-comment kasl.comment.link-limit java.lang.Integer
 kasl-comment kasl.comment.min-write-time java.time.Duration
 kasl-comment kasl.comment.reserved-nicknames java.util.List<java.lang.String>
+kasl-commerce kasl.commerce.payment.provider java.lang.String
 kasl-core kasl.access.kr-ip-ranges-file java.nio.file.Path
 kasl-core kasl.account-review.dates java.util.List<java.lang.String>
 kasl-core kasl.account-review.max-interval java.time.Period

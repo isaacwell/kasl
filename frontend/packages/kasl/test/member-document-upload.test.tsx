@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ApiClient } from '../src/api/client.ts';
 import { ApiError } from '../src/api/errors.ts';
+import { LiveRegion } from '../src/headless/a11y/live-region.tsx';
 import {
   type MemberDocument,
   MemberDocumentUpload,
@@ -59,11 +60,16 @@ function renderField(
   }
   render(
     <QueryClientProvider client={new QueryClient()}>
+      {/* 사이트의 레이아웃처럼 알림 영역을 미리 만든다. 나중에 만들면 처음 100ms 동안만 알림이 늦어져, 실행이 느릴 때만 결과가 달라진다 */}
+      <LiveRegion />
       <Host />
     </QueryClientProvider>,
   );
   return getSpy;
 }
+
+/** 입력란 안의 글. 같은 오류가 화면 낭독기의 알림 영역(`<body>` 끝)에도 들어가므로 입력란 안에서만 찾는다 */
+const field = () => within(screen.getByRole('group', { name: '첨부 문서' }));
 
 async function choose(name: string, size = 10) {
   await screen.findByRole('button', { name: '첨부 문서 선택' });
@@ -108,9 +114,9 @@ describe('회원의 문서 첨부', () => {
     renderField(() => Promise.resolve(USAGE), post);
 
     await choose('자료.zip');
-    expect(screen.getByText(/자료\.zip.*받지 않는 형식/)).toBeTruthy();
+    expect(field().getByText(/자료\.zip.*받지 않는 형식/)).toBeTruthy();
     await choose('큰 글.txt', 2 * 1024 + 1);
-    expect(screen.getByText(/큰 글\.txt.*2 KB 이하/)).toBeTruthy();
+    expect(field().getByText(/큰 글\.txt.*2 KB 이하/)).toBeTruthy();
 
     expect(post).not.toHaveBeenCalled();
     expect(items()).toHaveLength(1);
@@ -124,7 +130,7 @@ describe('회원의 문서 첨부', () => {
 
     await choose('회의록.txt');
 
-    const text = await screen.findByText(/총 용량을 넘어/);
+    const text = await field().findByText(/총 용량을 넘어/);
     const button = screen.getByRole('button', { name: '첨부 문서 선택' });
     expect(button.getAttribute('aria-describedby')?.split(' ')).toContain(text.id);
   });

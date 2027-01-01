@@ -475,7 +475,7 @@ class SchedulerTest {
     @DisplayName("골든: 엔진 하나로 도는 기본 실행이면 대기열이 e2e의 시간에 끝나고 예산을 넘지 않는다")
     void golden_singleEngine_queueEndsWithE2e() {
         // Given: Firefox·WebKit의 화면 E2E가 없고 e2e는 스택 하나(Stages.E2E_SINGLE_ENGINE_SECONDS와 같은 값)
-        long e2eSeconds = 1140;
+        long e2eSeconds = 1420;
         List<TaskSpec> tasks = new ArrayList<>(queueTasks());
         tasks.removeIf(task -> {
             String name = task.name();

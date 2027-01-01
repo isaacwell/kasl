@@ -202,7 +202,7 @@ KASL의 기본 배포는 사이트 서버에서 PostgreSQL 18을 컨테이너로
 **복구**(침해, 장애):
 
 1. DBA가 DB를 정한 시각 T로 되돌립니다(PITR, 또는 KASL 덤프로). KASL 덤프로 되돌릴 때는 새로 만든 같은 이름의 DB에 위의 2~3을 한 뒤 DBA 역할로 `pg_restore --clean --if-exists --exit-on-error --single-transaction <덤프>`(superuser가 아니어도 됩니다).
-2. 운영자가 `restore recover <사이트> --db-restored-at <T, UTC> --reason "…"`: 점검 모드를 켜고 앱을 중지한 뒤 restic의 업로드 파일을 채우고(덮어쓰지 않습니다), T의 10분 전부터의 다시 적용(`kasl-cmd <사이트> replay`)을 안내합니다. 이어서는 기본 배포의 복구와 같습니다(`docs/manual/operator/06-backup-restore.md`).
+2. 운영자가 `restore recover <사이트> --db-restored-at <T, UTC> --reason "…"`: 점검 모드를 켜고 앱을 중지한 뒤 restic의 업로드 파일을 채우고(덮어쓰지 않습니다), T의 10분 전부터의 다시 적용(`kasl-cmd <사이트> replay`)을 안내합니다. 이어서는 기본 배포의 복구와 같습니다(`docs/manual/operator/06-backup-restore.md`). DB를 되돌린 뒤 이 명령을 실행하지 않고 앱을 실행하면 해지한 정기 결제와 삭제한 개인정보가 되살아납니다. 앱은 DB와 다시 적용 기록이 다른 것을 감지해 정기 결제의 자동 결제를 보류하고 관리자에게 알리지만, 해지와 삭제를 다시 적용하지는 않습니다.
 3. 역할의 비밀번호가 되돌아갔을 수 있으니 `kasl-db-check <사이트>`로 확인합니다.
 
 **다시 적용 기록을 두는 기간**: 앱은 삭제하거나 차단한 것을 DB와 따로 기록해 두었다가 복구 뒤에 다시 삭제하고 차단합니다. DBA의 백업이 남아 있는 동안은 DB를 그 시점으로 되돌릴 수 있으므로 기록도 그만큼 있어야 합니다. 없으면 그 뒤에 삭제한 개인정보가 되살아납니다.

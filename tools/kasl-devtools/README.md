@@ -136,7 +136,7 @@ public final class ExampleCommand implements Command {
 
         // 출력을 기록 파일로 보내고, 실패하면 멈춘다
         Proc.of(Tools.gradlew(context.root())
-                .toString(), "--quiet", ":demo-site:bootJar")
+                .toString(), "--quiet", ":demo-site:bootDevJar")
                 .dir(context.root())
                 .stdout(Sink.file(log))
                 .mergeStderr()

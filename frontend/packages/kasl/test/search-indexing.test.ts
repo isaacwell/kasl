@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ai } from '../src/ai/site.tsx';
 import { board } from '../src/board/site.ts';
 import { comment } from '../src/comment/site.tsx';
+import { commerce } from '../src/commerce/site.tsx';
 import type { SiteConfig } from '../src/config/site-config.ts';
 import { member } from '../src/member/site.tsx';
 import { moderation } from '../src/moderation/site.ts';
@@ -47,6 +48,7 @@ describe('고정 페이지의 검색 노출', () => {
           moderation(),
           member({ guardianNotice: { siteName: '사이트', contact: 'privacy@example.org' } }),
           comment(),
+          commerce(),
           ai(),
         ],
       }),

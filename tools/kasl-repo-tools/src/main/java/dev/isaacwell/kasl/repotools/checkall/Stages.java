@@ -78,10 +78,10 @@ final class Stages {
             Map.entry("schema-sql", 1), Map.entry("public-api", 1), Map.entry("dependency-locks", 444));
 
     /**
-     * Chromium 하나로 도는 e2e의 예상 시간(초). 같은 PC에서 {@code test e2e demo --project=chromium}을 돌린 시간 1,134초(2026-12-26, 테스트
-     * 164개, 앞의 프론트 빌드와 jar 만들기 포함)를 올림했다. 전체 검사의 대기열 안에서 다시 재면 그 값으로 고친다.
+     * Chromium 하나로 도는 e2e의 예상 시간(초). 같은 PC에서 {@code test e2e demo --project=chromium}을 돌린 시간 1,416초(2027-01-01, 통과한 테스트
+     * 190개, 앞의 프론트 빌드와 jar 만들기 포함)를 올림했다. 전체 검사의 대기열 안에서 다시 재면 그 값으로 고친다.
      */
-    static final int E2E_SINGLE_ENGINE_SECONDS = 1140;
+    static final int E2E_SINGLE_ENGINE_SECONDS = 1420;
 
     private static final double GIB = 1024.0 * 1024 * 1024;
 
@@ -161,7 +161,7 @@ final class Stages {
      * 준비가 만들 것. {@code styleguide}는 코어 화면 E2E가 보는 개발 모드 번들이다({@code npm run e2e:bundle}). 단계는
      * {@code KASL_E2E_SKIP_BUILD=1}로 이것을 다시 만들지 않고, 지금 소스로 만든 번들인지만 확인한다.
      */
-    record PrepareParts(boolean core, boolean demo, boolean jar, boolean styleguide) {
+    record PrepareParts(boolean core, boolean demo, boolean jar, boolean sellingJar, boolean styleguide) {
 
         /** {@code == 준비 시작: …}에 찍는 설명. */
         String describe() {
@@ -177,6 +177,9 @@ final class Stages {
             }
             if (jar) {
                 parts.add("데모 실행 jar");
+            }
+            if (sellingJar) {
+                parts.add("판매하는 데모의 실행 jar");
             }
             return parts.isEmpty() ? "frontend가 만든 코어 dist를 씁니다" : String.join(", ", parts);
         }
@@ -202,6 +205,7 @@ final class Stages {
         boolean core = false;
         boolean demo = false;
         boolean jar = false;
+        boolean sellingJar = false;
         boolean styleguide = false;
         for (String step : selectedTasks) {
             if (step.startsWith("ui-core-")) {
@@ -217,6 +221,8 @@ final class Stages {
                         core = true;
                         demo = true;
                         jar = true;
+                        // 판매하는 사이트는 실제 서버 E2E의 넷째 구성만 실행한다
+                        sellingJar |= step.equals("e2e");
                     }
                     default -> {
                         // 준비가 필요 없다
@@ -224,7 +230,7 @@ final class Stages {
                 }
             }
         }
-        return new PrepareParts(core && !frontendPassed, demo, jar, styleguide);
+        return new PrepareParts(core && !frontendPassed, demo, jar, sellingJar, styleguide);
     }
 
     /** 잰 예산과 그것을 알리는 줄. */

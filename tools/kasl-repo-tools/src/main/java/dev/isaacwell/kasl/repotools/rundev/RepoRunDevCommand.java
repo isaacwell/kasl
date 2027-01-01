@@ -31,7 +31,7 @@ import dev.isaacwell.kasl.repotools.e2ereal.E2eReal;
  * ({@code test e2e demo}, 사이트 코드 {@code demoe2e}, {@code build/e2e-real})와는 이름·포트·상태 폴더가 달라 함께 돌 수 있다.
  * <li>준비: {@code frontend/node_modules}가 없거나 잠금 파일과 다르면 {@code npm ci}, 데모 프론트의
  * 링크({@code frontend/scripts/link-demo-site.js}), 코어 프론트 빌드(데모의 Vite가 코어의 {@code dist}를 읽는다),
- * {@code ./gradlew --quiet :demo-site:bootJar}.
+ * {@code ./gradlew --quiet :demo-site:bootDevJar}.
  * <li>Vite: {@code examples/demo-site/frontend}에서 {@code KASL_DEMO_PORT}·{@code KASL_DEMO_BACKEND}로 실행한다. 데모의
  * {@code vite.config.ts}는 {@code KASL_DEMO_BACKEND}가 있으면 가짜 API 대신 그 백엔드로 넘긴다. 화면 포트는 5350부터 빈 포트다.
  * <li>첫 관리자의 아이디는 {@value #BOOTSTRAP_USERNAME}이다.
@@ -92,7 +92,7 @@ public final class RepoRunDevCommand implements Command {
                 .toString()), root));
         prepare.add(new RunDevSettings.Step(List.of(npm, "--prefix", frontend.toString(), "run", "build", "-w",
                 "@isaacwell/kasl"), root));
-        prepare.add(new RunDevSettings.Step(List.of(gradlew.toString(), "--quiet", ":demo-site:bootJar"), root));
+        prepare.add(new RunDevSettings.Step(List.of(gradlew.toString(), "--quiet", ":demo-site:bootDevJar"), root));
         return new RunDevSettings(root, root.resolve("build/run-dev"), "run-dev-" + CheckoutId.of(root),
                 DevServicesCommand::settings, prepare, () -> E2eReal.demoJar(root),
                 root.resolve("examples/demo-site/frontend"),

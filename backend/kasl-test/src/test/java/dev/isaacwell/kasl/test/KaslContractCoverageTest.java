@@ -135,6 +135,29 @@ class KaslContractCoverageTest {
     }
 
     @Nested
+    @DisplayName("paymentProblems 테스트")
+    class PaymentProblemsTest {
+
+        @Test
+        @DisplayName("결제대행 업체의 구현마다 계약 테스트가 있으면 문제가 없고, 없으면 이름과 클래스, 상속할 테스트를 알린다")
+        void paymentProblems_missing_namesKeyAndOwner() {
+            // Given
+            Map<String, String> providers = Map.of("first", "org.example.FirstProvider", "second",
+                    "org.example.SecondProvider");
+
+            // When
+            List<String> problems = KaslContractCoverage.paymentProblems(providers, Set.of("first"), "결제대행 업체의 구현",
+                    "PaymentProviderContractTest");
+
+            // Then
+            assertThat(problems).singleElement()
+                    .asString()
+                    .contains("'second'", "org.example.SecondProvider", "PaymentProviderContractTest",
+                            "providerKey()");
+        }
+    }
+
+    @Nested
     @DisplayName("tradeProblems 테스트")
     class TradeProblemsTest {
 

@@ -19,6 +19,8 @@ dependencies {
         api(project(":kasl-moderation"))
         api(project(":kasl-member"))
         api(project(":kasl-comment"))
+        api(project(":kasl-commerce"))
+        api(project(":kasl-commerce-mock"))
         api(project(":kasl-ai"))
         api(project(":kasl-ai-anthropic"))
         api(project(":kasl-ai-openai"))

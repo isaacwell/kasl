@@ -877,6 +877,14 @@ final class RenderChecks {
         } else {
             c.fail("kasl_module_secrets ai: " + ai);
         }
+        // 주문·결제 모듈은 아는 이름이고 비밀 값이 없다(결제대행 업체의 키는 SITE_SECRETS)
+        c.setConfValue(siteConf, "MODULES", "member commerce");
+        if (renderQuietOut("out-commerce")) {
+            c.say("MODULES=member commerce: 모듈의 비밀 값 없이 만들어짐");
+        } else {
+            c.fail("kasl-render (MODULES=member commerce)");
+        }
+        c.setConfValue(siteConf, "MODULES", "");
     }
 
     /**

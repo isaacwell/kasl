@@ -118,6 +118,10 @@ const LINK_PATH: Readonly<Record<string, string>> = {
   'comments-all': '/comments?status=all',
   // `ai-quota` 알림 (`@isaacwell/kasl/ai/admin`의 사용량 화면)
   'ai-usage': '/ai/usage',
+  // 주문·결제 모듈의 화면
+  'commerce-orders': '/commerce-orders',
+  'commerce-refunds': '/commerce-refunds',
+  'commerce-subscriptions': '/commerce-subscriptions',
 };
 
 /**
@@ -129,6 +133,8 @@ const KIND_PATH: Readonly<Record<string, string>> = {
   'ai-visitor-site-limit': settingsTabPath(SETTING_GROUPS.ai),
   // 저작권 게시중단의 수령인
   'copyright-agent-unset': settingsTabPath('copyright'),
+  // 동의 요청을 발송하지 못한 정기 결제만 있는 목록
+  'commerce-subscription-consent-request': '/commerce-subscriptions?filter=CONSENT_REQUEST_FAILED',
 };
 
 /** 할 일 목록에서 처음에 보이는 줄 수. 나머지는 [모두 보기]로 편다. 법정 기한이 있는 일은 이보다 많아도 모두 보인다 */

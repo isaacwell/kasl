@@ -1565,6 +1565,7 @@ kasl_module_secrets() {
     case "$module" in
         board) ;; # 비밀 값이 없다
         moderation | comment) ;; # 비밀 값이 없다(키는 서버 키에서 파생한다)
+        commerce) ;; # 비밀 값이 없다. 결제대행 업체의 키는 사이트 코드의 구현이 사용하므로 SITE_SECRETS에 적는다
         member)
             printf '%s\n' "kasl.member.password-pepper|앱(회원 모듈): 회원 비밀번호 페퍼(32자 이상)"
             labels="$(kasl_key_labels MEMBER_PREVIOUS_PEPPERS "$labels")" || exit 1
@@ -1598,7 +1599,7 @@ kasl_module_secrets() {
                 *) kasl_die "AI_PROVIDER는 anthropic 또는 openai여야 합니다(AI를 사용하지 않으면 비우세요): $ai_provider" ;;
             esac
             ;;
-        *) kasl_die "site.conf의 MODULES에 알 수 없는 모듈이 있습니다: $module (사용할 수 있는 것: board moderation member comment ai)" ;;
+        *) kasl_die "site.conf의 MODULES에 알 수 없는 모듈이 있습니다: $module (사용할 수 있는 것: board moderation member comment ai commerce)" ;;
     esac
 }
 

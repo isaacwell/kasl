@@ -143,7 +143,8 @@ describe('회원의 본문 칸', () => {
       request = handle().read();
     });
     expect(request).toBeNull();
-    expect(screen.getByText(/수정해야 저장할 수 있는 항목이 1개/)).toBeTruthy();
+    // 같은 글이 낭독 영역에도 들어가므로 입력란 아래의 오류만 본다
+    expect(screen.getByText(/수정해야 저장할 수 있는 항목이 1개/, { selector: 'p' })).toBeTruthy();
   });
 
   it('빈 본문은 필수 안내를 보이고, 서버가 본문을 거부하면 그 이유를 보인다', async () => {

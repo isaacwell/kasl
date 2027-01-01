@@ -23,7 +23,7 @@ KASL은 PostgreSQL 18만 사용합니다. 다른 DBMS(Oracle, Tibero, CUBRID, My
 | 5. JPA·Hibernate | 방언 자동 선택, `GenerationType.IDENTITY`, `@SQLRestriction("deleted_at is null")`, JPQL, 비관적 잠금 | (a) |
 | 6. 스키마 변경 실행기 | `KaslMigrator`(트랜잭션 DDL 전제, `lock_timeout`·`statement_timeout`, `CONCURRENTLY` 처리와 INVALID 색인 복구), `SchemaInspector`(카탈로그 검사), squawk, `flyway-database-postgresql` | (b) |
 | 7. Spring Session·ShedLock | `kasl.spring_session*`(PostgreSQL용 스키마를 옮김), `kasl.shedlock`(`usingDbTime()`) | (a) |
-| 8. 오류 코드 | `getSQLState()` 1곳(`55P03`), Spring 예외 변환(`DuplicateKeyException` 등), PL/pgSQL `ERRCODE '22023'` | (a) |
+| 8. 오류 코드 | `getSQLState()` 1곳(`55P03`), Spring 예외 변환(`DuplicateKeyException` 등), PL/pgSQL `ERRCODE '22023'`, 주문·결제 트리거의 `23001`·`23502`·`23514` | (a) |
 | 9. 시각·정렬·문자 | DB `timezone=UTC`, Hibernate `jdbc.time_zone=UTC`, `--locale-provider=builtin --locale=C.UTF-8`, `LIKE … ESCAPE '\'` | (a), 정렬 결과는 확인 필요 |
 | 10. 테스트 기반 | `KaslPostgres`(`postgres:18` Testcontainers), `KaslTestDatabase`, `RowLockRace`(카탈로그로 잠금 대기 관찰), 직접 SQL을 작성하는 테스트 파일, `CONCURRENTLY` 테스트 모듈 | (b) |
 | 11. 운영 도구 | `pg_dump`·`pg_restore`·`psql`(백업, 복원, 업그레이드 기준선), pgaudit DB 이미지, Quadlet의 DB 유닛(`initdb` 인자, `pg_isready`, `hba_file`·`ident_file`), 개발용 DB 컨테이너 | (c) |
@@ -32,19 +32,19 @@ KASL은 PostgreSQL 18만 사용합니다. 다른 DBMS(Oracle, Tibero, CUBRID, My
 
 ## 1. 스키마 변경 SQL (DDL)
 
-위치: 모듈마다 처음 하나(`backend/kasl-core/src/main/resources/db/kasl/V1__core.sql`, `kasl-moderation`·`kasl-member`·`kasl-board`·`kasl-ai`·`kasl-comment`·`kasl-comment-member`(위치 `db/kasl-comment-member`, 모듈은 `kasl-comment`)의 `V1`). 첫 릴리스 뒤의 변경은 `V2`부터 새 파일로 추가합니다(목록은 부록). 코어 `V1`에는 덤프에서 제외하는 테이블의 목록과 함수 `kasl.backup_exclude`(`MAINTAIN` 권한, plpgsql, `regclass`. 회원 `V1`이 그 함수를 호출합니다)와 감사 스키마의 열 단위 GRANT가 있습니다. 데모 사이트의 샘플마다 하나(`db/example-post`·`db/example-ordered`·`db/example-page`·`db/member-post`·`db/open-post`·`db/sample-order`·`db/club-profile`·`db/club-grade`·`db/partner-visit`의 `V1`부터), 부트스트랩 `db/bootstrap/bootstrap.sql`. 사이트 템플릿(`tools/kasl-new-site/src/main/site-template`)에는 SQL이 없습니다(`db/site/README.md`만). 업그레이드 테스트의 샘플 데이터 `scripts/upgrade/seed.sql`은 11번에 포함했습니다.
+위치: 모듈마다 처음 하나(`backend/kasl-core/src/main/resources/db/kasl/V1__core.sql`, `kasl-moderation`·`kasl-member`·`kasl-board`·`kasl-ai`·`kasl-comment`·`kasl-comment-member`(위치 `db/kasl-comment-member`, 모듈은 `kasl-comment`)·`kasl-commerce`·`kasl-commerce-member`(위치 `db/kasl-commerce-member`, 모듈은 `kasl-commerce`)·`kasl-commerce-mock`의 `V1`). 첫 릴리스 뒤의 변경은 `V2`부터 새 파일로 추가합니다(목록은 부록). 코어 `V1`에는 덤프에서 제외하는 테이블의 목록과 함수 `kasl.backup_exclude`(`MAINTAIN` 권한, plpgsql, `regclass`. 회원 `V1`이 그 함수를 호출합니다)와 감사 스키마의 열 단위 GRANT가 있습니다. 데모 사이트의 샘플마다 하나(`db/example-post`·`db/example-ordered`·`db/example-page`·`db/member-post`·`db/open-post`·`db/sample-order`·`db/club-profile`·`db/club-grade`·`db/partner-visit`의 `V1`부터), 부트스트랩 `db/bootstrap/bootstrap.sql`. 사이트 템플릿(`tools/kasl-new-site/src/main/site-template`)에는 SQL이 없습니다(`db/site/README.md`만). 업그레이드 테스트의 샘플 데이터 `scripts/upgrade/seed.sql`은 11번에 포함했습니다.
 
 | 항목 | 사용하는 곳 | 분류 | 다른 DBMS에서 |
 | --- | --- | --- | --- |
 | `timestamptz` | 모든 파일 | (a) | Oracle·Tibero `TIMESTAMP WITH TIME ZONE`, MySQL은 `DATETIME(6)`에 UTC로 저장(`TIMESTAMP`는 2038년 한계). 모든 시각을 UTC로 다루므로(9번) 의미는 지켜집니다 |
 | `text`, `varchar(n)` | 거의 모든 파일 | (a) | Oracle `VARCHAR2(4000 BYTE/CHAR)`·`CLOB`. **Oracle·Tibero는 빈 문자열이 NULL입니다**: `NOT NULL` 열에 `''`를 저장하는 곳, `<> ''` 같은 CHECK가 깨집니다(전수 확인 필요) |
-| `bigint GENERATED ALWAYS AS IDENTITY` | 모든 파일(51곳) | (a) | Oracle 12c+·MySQL `AUTO_INCREMENT`. `ALWAYS`(앱이 id를 넣지 못함)는 감사 테이블에서 보안 성질입니다: MySQL에는 없어 열 권한으로 대신합니다. Tibero·CUBRID의 IDENTITY 지원은 (미확인) |
+| `bigint GENERATED ALWAYS AS IDENTITY` | 모든 파일(63곳) | (a) | Oracle 12c+·MySQL `AUTO_INCREMENT`. `ALWAYS`(앱이 id를 넣지 못함)는 감사 테이블에서 보안 성질입니다: MySQL에는 없어 열 권한으로 대신합니다. Tibero·CUBRID의 IDENTITY 지원은 (미확인) |
 | `boolean` | 5개 파일 | (a) | Oracle 23ai 전과 Tibero는 없음 → `NUMBER(1)` + CHECK. JPA는 변환기로 |
 | `bytea` | 코어·회원(해시, 비밀 값, 패스키 공개키) | (a) | `BLOB`·`RAW(n)`·`VARBINARY` |
-| `jsonb` | 코어(감사 `detail`, 설정 값, 폼 제출, 처리방침) | (a) | Oracle 21c+ `JSON`, MySQL `JSON`. 연산자(`->>`, `@>`)는 4번 |
+| `jsonb` | 코어(감사 `detail`, 설정 값, 폼 제출, 처리방침), 주문·결제(정기 결제의 환급 계산 내역), 모의 결제(환급 내역) | (a) | Oracle 21c+ `JSON`, MySQL `JSON`. 연산자(`->>`, `@>`)는 4번 |
 | `inet` | 코어(감사 로그 `ip`) | (b) | 대응 타입이 거의 없습니다. 주소를 문자열이나 16바이트로 두고 범위 포함(`<<=`)은 앱이나 시작·끝 값 비교로 변경합니다. 감사 봉인 형식이 `host(ip)/masklen(ip)`를 사용합니다(3번) |
 | `text[]` + `<@` CHECK | `kasl-core`(`report.illegal_kinds`) | (b) | 배열 타입이 없는 곳이 많습니다. 자식 테이블이나 구분자 문자열 |
-| 부분 색인(`CREATE INDEX … WHERE`) | 41개(고유 색인 포함) | (b) | **고유 부분 색인이 "휴지통이 아닌 것 중 slug 고유" 같은 규칙을 만듭니다.** Oracle·Tibero는 `CASE` 식 함수 색인(NULL은 색인에 안 들어감)으로, MySQL은 생성 열 + 고유 색인으로 흉내 냅니다. CUBRID는 (미확인) |
+| 부분 색인(`CREATE INDEX … WHERE`) | 63개(고유 색인 포함) | (b) | **고유 부분 색인이 "휴지통이 아닌 것 중 slug 고유" 같은 규칙을 만듭니다.** Oracle·Tibero는 `CASE` 식 함수 색인(NULL은 색인에 안 들어감)으로, MySQL은 생성 열 + 고유 색인으로 흉내 냅니다. CUBRID는 (미확인) |
 | GIN 식 색인 `string_to_array(subject_ref, ',')` | 코어(`audit_log_subject_refs_ix`. 제공 대장의 `text[]` 열과 GIN 색인은 자식 표 `privacy_provision_subject`와 B-tree 색인으로 변경했습니다) | (b) | 정보주체 참조를 자식 테이블로 나누거나 전문 검색 색인. 조회(`AuditLog.find`)도 함께 변경됩니다 |
 | `CHECK … NOT VALID` 후 `VALIDATE` | 게시판 `V2`·`V3`(`board_post_body_text_ck`). 합친 `V1`에는 없습니다(최종 모양으로 작성합니다). 릴리스 뒤에 이미 있는 테이블에 제약을 걸 때 사용합니다(잠금을 피하는 작성법) | (a) | Oracle `ENABLE NOVALIDATE`. MySQL에는 없음 → 그냥 추가(잠금 규칙은 6번) |
 | `CHECK (col IN (…))` | 약 90개 | (a) | 표준. MySQL 8.0.16 전에는 무시됨 |
@@ -52,6 +52,7 @@ KASL은 PostgreSQL 18만 사용합니다. 다른 DBMS(Oracle, Tibero, CUBRID, My
 | 데이터 형변환 `::` | 2개 파일 | (a) | `CAST(… AS …)` |
 | `IF NOT EXISTS`, `DO $$ … $$` | 부트스트랩 | (a) | PL/SQL 익명 블록 등 |
 | 트리거(`BEFORE INSERT OR UPDATE`, plpgsql) | 게시판(`V2`): 검색용으로 태그를 제외한 본문 `kasl.board_post.body_text`를 채웁니다 | (a) | 행 트리거. 정규식은 Oracle·MySQL `REGEXP_REPLACE`(`BodyText.sql`과 같은 식) |
+| 주문·결제 기록의 변경과 삭제를 거부하는 트리거(plpgsql), 누적 환급액을 계산하는 트리거 | 주문·결제(`V1`): 주문의 상태 전이, 계약 내용과 동의의 불변, 결제·환급 금액의 상한을 DB에서 지킵니다. 파기하는 트랜잭션만 `SET LOCAL kasl.commerce_purge = 'on'`으로 삭제할 수 있고(`current_setting`으로 확인), 누적 환급액의 직접 수정은 `pg_trigger_depth()`로 구분해 거부합니다. 구매자의 동의를 확인할 때와 결제를 확정할 때 `FOR SHARE`로 행을 잠급니다 | (b) | 행 트리거와 `RAISE_APPLICATION_ERROR`(Oracle), `SIGNAL`(MySQL). 사용자 설정값은 Oracle 애플리케이션 컨텍스트, MySQL 사용자 변수로 대신합니다. `pg_trigger_depth()`는 대응 함수가 없어 별도의 표시가 필요합니다. Oracle은 같은 테이블을 조회하는 행 트리거가 오류(mutating table)이므로 확인이 필요합니다 |
 | 행 수준 보안(RLS), `LISTEN/NOTIFY`, 시퀀스 직접 사용, `generate_series`, `DISTINCT ON` | **없음** | — | — |
 | `CREATE INDEX CONCURRENTLY` | 게시판 `V4`(모든 게시판의 공개 목록 색인). 합친 `V1`은 빈 DB에 처음 만드는 테이블이라 일반 색인으로 만듭니다. 규칙상 릴리스 뒤에 이미 있는 테이블에 색인을 추가할 때 사용합니다 | (b) | 6번 |
 
@@ -93,11 +94,11 @@ KASL은 PostgreSQL 18만 사용합니다. 다른 DBMS(Oracle, Tibero, CUBRID, My
 
 | 표현 | 파일 수 | 분류 | 다른 DBMS에서 |
 | --- | --- | --- | --- |
-| `INSERT … RETURNING` | 27 | (a) | 한 행이면 JDBC `getGeneratedKeys`(대부분의 드라이버). Oracle `RETURNING INTO`(여러 행은 PL/SQL), SQL Server `OUTPUT`, MySQL은 없음(MariaDB는 있음) → 다시 SELECT. `UPDATE … RETURNING`으로 "바꾼 행을 받는" 곳은 `SELECT … FOR UPDATE` 후 `UPDATE`로 나눕니다. `DELETE … RETURNING`으로 삭제한 행을 받는 곳(업로드 차단 알림 `UploadBlockAlerts`)도 같은 트랜잭션의 `SELECT … FOR UPDATE` 후 `DELETE`로 나눕니다. `WITH … AS (UPDATE … RETURNING …) UPDATE`로 두 표를 한 문장에서 수정하는 곳(메일 결과를 묶음에 세는 `MailOutboxRepository`)도 같은 트랜잭션의 두 문장으로 나눕니다 |
-| `ON CONFLICT DO NOTHING / DO UPDATE` | 27 | (a) | `MERGE`(Oracle, Tibero, SQL Server, CUBRID (미확인)), MySQL `INSERT … ON DUPLICATE KEY UPDATE`/`INSERT IGNORE`. 부분 고유 색인을 대상으로 한 `ON CONFLICT (…) WHERE …`는 1번의 흉내와 함께 변경됩니다 |
+| `INSERT … RETURNING` | 28 | (a) | 한 행이면 JDBC `getGeneratedKeys`(대부분의 드라이버). Oracle `RETURNING INTO`(여러 행은 PL/SQL), SQL Server `OUTPUT`, MySQL은 없음(MariaDB는 있음) → 다시 SELECT. `UPDATE … RETURNING`으로 "바꾼 행을 받는" 곳은 `SELECT … FOR UPDATE` 후 `UPDATE`로 나눕니다. `DELETE … RETURNING`으로 삭제한 행을 받는 곳(업로드 차단 알림 `UploadBlockAlerts`)도 같은 트랜잭션의 `SELECT … FOR UPDATE` 후 `DELETE`로 나눕니다. `WITH … AS (UPDATE … RETURNING …) UPDATE`로 두 표를 한 문장에서 수정하는 곳(메일 결과를 묶음에 세는 `MailOutboxRepository`)도 같은 트랜잭션의 두 문장으로 나눕니다 |
+| `ON CONFLICT DO NOTHING / DO UPDATE` | 28 | (a) | `MERGE`(Oracle, Tibero, SQL Server, CUBRID (미확인)), MySQL `INSERT … ON DUPLICATE KEY UPDATE`/`INSERT IGNORE`. 부분 고유 색인을 대상으로 한 `ON CONFLICT (…) WHERE …`는 1번의 흉내와 함께 변경됩니다 |
 | `LIMIT`/`OFFSET` | 26 | (a) | Oracle 12c+ `OFFSET … FETCH FIRST n ROWS ONLY`. MySQL·CUBRID는 그대로 |
 | `::` 형변환(`?::jsonb`, `::text`, `::regclass`) | 14 | (a) | `CAST`. `regclass`는 카탈로그 조회라 아래 줄 |
-| `FOR UPDATE` / `FOR SHARE` / `FOR NO KEY UPDATE` | 12 | (a) | `FOR UPDATE`는 표준. `FOR SHARE`·`NO KEY`는 Oracle에 없어 `FOR UPDATE`로 |
+| `FOR UPDATE` / `FOR SHARE` / `FOR NO KEY UPDATE` | 13 | (a) | `FOR UPDATE`는 표준. `FOR SHARE`·`NO KEY`는 Oracle에 없어 `FOR UPDATE`로 |
 | 시스템 카탈로그(`pg_catalog.*`, `to_regclass`, `has_*_privilege`) | 8 (`KaslMigrator`, `SchemaInspector`, `ContentTables`, `MemberPurgeInspector`, `ImagingGate`, `AiUsageRepository` 등) | (b) | `information_schema`(일부 표준)이나 각 DBMS의 사전(`ALL_TABLES`, `ALL_TAB_PRIVS`). 권한 검사는 DBMS마다 새로 작성합니다 |
 | `jsonb` 값과 연산 | 9 | (a) | `JSON` 타입과 `JSON_VALUE`. 읽고 쓰는 곳 대부분은 문자열로 저장하고 조회합니다. 값으로 거르는 곳은 1:1 문의의 링크 다시 받기(`FormSubmissionRepository.findAnsweredByEmail`: `lower(field_values ->> :field) = :email`)와 정보주체 찾기(`FormSubmissionSubjects`: 폼의 항목 종류를 `jsonb_to_recordset`으로 넘겨 항목마다 거릅니다. Oracle·MySQL은 `JSON_TABLE`) 둘입니다 |
 | `inet`과 `<<=`(IP 범위 포함), `host()` | 4 (`IpAccessRuleRepository`, `AccessAnomalyQueries`, `AuditLog`, `AuditExporter`) | (b) | 1번과 함께 표현을 변경합니다. 범위 비교를 앱(`IpAccess`)으로 옮기는 것이 단순합니다 |
@@ -240,6 +241,33 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `backend/kasl-comment/src/main/java/dev/isaacwell/kasl/comment/internal/MemberCommentLinks.java` | internal | ON CONFLICT, LIMIT/OFFSET, timestamptz |
 | `backend/kasl-comment/src/main/resources/db/kasl-comment-member/V1__comment_member.sql` | 스키마 변경 | timestamptz |
 | `backend/kasl-comment/src/main/resources/db/kasl-comment/V1__comment.sql` | 스키마 변경 | 배열, timestamptz, IDENTITY, 부분 색인 |
+| `backend/kasl-commerce-mock/src/main/java/dev/isaacwell/kasl/commerce/mock/internal/MockPaymentStore.java` | internal | ON CONFLICT, 행 잠금, jsonb |
+| `backend/kasl-commerce-mock/src/main/java/dev/isaacwell/kasl/commerce/mock/internal/recurring/MockEnrollmentStore.java` | internal | ON CONFLICT, 행 잠금, timestamptz |
+| `backend/kasl-commerce-mock/src/main/resources/db/kasl-commerce-mock/V1__commerce_mock.sql` | 스키마 변경 | ::형변환, jsonb, timestamptz, IDENTITY |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/OrderListQueries.java` | internal | ILIKE, FILTER, LIMIT/OFFSET |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/OrderMembers.java` | internal | — |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/OrderPayments.java` | internal | — |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/OrderStore.java` | internal | RETURNING, ON CONFLICT, 행 잠금, ::형변환, jsonb, LIMIT/OFFSET, interval |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/RefundCorrectionRecords.java` | internal | — |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/document/ContractDocumentStore.java` | internal | LIMIT/OFFSET |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/record/OrderHoldSnapshots.java` | internal | ILIKE, timestamptz |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/record/OrderRecordFields.java` | internal | timestamptz |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/record/OrderTradeRecords.java` | internal | 행 잠금, ::형변환, 세션 설정 |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/refund/RefundStore.java` | internal | RETURNING, ::형변환, ILIKE, jsonb, LIMIT/OFFSET, interval, timestamptz |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/refund/StoredMemberEmails.java` | internal | — |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/refund/UnappliedRefunds.java` | internal | LIMIT/OFFSET |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/restore/RestoreState.java` | internal | RETURNING, ON CONFLICT, 행 잠금 |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/subscription/CredentialStore.java` | internal | RETURNING, 행 잠금, 배열, LIMIT/OFFSET |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/subscription/CycleOrders.java` | internal | RETURNING, ON CONFLICT |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/subscription/NoticeStore.java` | internal | RETURNING, ON CONFLICT, ::형변환, FILTER, DISTINCT ON, LIMIT/OFFSET |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/subscription/PriceConsentStore.java` | internal | RETURNING, FILTER, LIMIT/OFFSET, 세션 설정 |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/subscription/SubscriptionQueries.java` | internal | ILIKE, LIMIT/OFFSET |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/subscription/SubscriptionStore.java` | internal | RETURNING, SKIP LOCKED, 행 잠금, advisory, pg_카탈로그, ::형변환, jsonb, FILTER, LIMIT/OFFSET |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/internal/withdrawal/WithdrawalStore.java` | internal | RETURNING, 행 잠금, ::형변환, ILIKE, LIMIT/OFFSET, interval |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/payment/internal/AttemptStore.java` | internal | RETURNING, 행 잠금, LIMIT/OFFSET, interval |
+| `backend/kasl-commerce/src/main/java/dev/isaacwell/kasl/commerce/payment/internal/PaymentExecution.java` | internal | — |
+| `backend/kasl-commerce/src/main/resources/db/kasl-commerce-member/V1__commerce_member.sql` | 스키마 변경 | — |
+| `backend/kasl-commerce/src/main/resources/db/kasl-commerce/V1__commerce.sql` | 스키마 변경 | 행 잠금, pg_카탈로그, ::형변환, jsonb, 배열, LIMIT/OFFSET, 세션 설정, plpgsql, TRIGGER, timestamptz, IDENTITY, 부분 색인 |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/access/internal/IpAccessRuleRepository.java` | internal | RETURNING, inet, LIMIT/OFFSET |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/accessibility/internal/AccessibilityMarkRepository.java` | internal | 행 잠금 |
 | `backend/kasl-core/src/main/java/dev/isaacwell/kasl/audit/internal/AuditExportRepository.java` | internal | ::형변환, inet |
@@ -397,6 +425,9 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleOrderHoldSnapshots.java` | 사이트 | ::형변환, ILIKE |
 | `examples/demo-site/backend/src/main/java/org/example/demo/sampleorder/SampleOrderTradeRecords.java` | 사이트 | 행 잠금 |
 | `examples/demo-site/backend/src/main/java/org/example/demo/seminar/SeminarSeats.java` | 사이트 | LOCK TABLE |
+| `examples/demo-site/backend/src/main/java/org/example/demo/shop/ShopEntitlements.java` | 사이트 | ON CONFLICT, 행 잠금, LIMIT/OFFSET |
+| `examples/demo-site/backend/src/main/java/org/example/demo/shop/ShopFeature.java` | 사이트 | pg_카탈로그 |
+| `examples/demo-site/backend/src/main/java/org/example/demo/shop/ShopQuoteService.java` | 사이트 | 행 잠금, LIMIT/OFFSET |
 | `examples/demo-site/backend/src/main/resources/db/club-grade/V1__club_grade.sql` | 스키마 변경 | — |
 | `examples/demo-site/backend/src/main/resources/db/club-profile/V1__club_profile.sql` | 스키마 변경 | — |
 | `examples/demo-site/backend/src/main/resources/db/club-room/V1__club_room.sql` | 스키마 변경 | — |
@@ -412,4 +443,5 @@ DB를 따로 운영하는 곳이라면 백업·복원·DB 유닛·pgaudit은 그
 | `examples/demo-site/backend/src/main/resources/db/sample-order/V1__sample_order.sql` | 스키마 변경 | timestamptz, IDENTITY |
 | `examples/demo-site/backend/src/main/resources/db/sample-order/V2__sample_advertisement.sql` | 스키마 변경 | timestamptz, IDENTITY |
 | `examples/demo-site/backend/src/main/resources/db/seminar/V1__seminar.sql` | 스키마 변경 | — |
+| `examples/demo-site/backend/src/main/resources/db/shop/V1__shop.sql` | 스키마 변경 | timestamptz, IDENTITY |
 <!-- pg-inventory:end -->

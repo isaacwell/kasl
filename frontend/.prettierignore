@@ -10,6 +10,7 @@ packages/kasl/src/moderation/generated/
 packages/kasl/src/member/generated/
 packages/kasl/src/comment/generated/
 packages/kasl/src/ai/generated/
+packages/kasl/src/commerce/generated/
 packages/kasl/test/fixtures/paste/
 packages/kasl/test/fixtures/editor-output/
 packages/kasl/styleguide/public/clipboard-dump.html

@@ -134,7 +134,7 @@ API를 바꿨다면 `./kasl-repo build backend`(또는 `./kasl-repo build`)가 �
 1. 작업 트리마다 하나만 실행됩니다. 같은 작업 트리에서 다시 실행하면 "이 작업 트리에서 다른 개발용 실행 명령이 실행 중입니다 (dev pid N)"로 중단됩니다. 다른 작업 트리와는 겹치지 않습니다(컨테이너 이름과 상태 폴더가 작업 트리마다 다르고, 포트는 빈 것을 선택합니다).
 2. 앞선 실행이 남긴 백엔드·Vite를 종료하고 알립니다. `build/run-dev/app.pid`·`vite.pid`에 기재된 번호가 살아 있고 시작 시각이 기재된 것과 같을 때만 종료합니다(Windows도 같습니다). 명령줄을 아는 리눅스·macOS에서는 명령줄에 이 작업 트리의 경로가 없으면 다른 프로그램으로 보고 종료하지 않으며, 리눅스는 시계가 옮겨져 시작 시각이 달라져도 명령줄에 그 경로가 있으면 종료합니다. 번호는 살아 있는데 시작 시각이 달라 자기 것임을 확인할 수 없으면 종료하지도 기록을 삭제하지도 않고 "기록과 시작 시각이 다른 프로세스가 같은 번호로 살아 있습니다"와 확인 명령(`ps -o pid,lstart,args -p N`, Windows는 `Get-CimInstance Win32_Process`)을 알리며 중단됩니다. 확인해 이 도구가 실행한 것이면 직접 중지하고, 아니면 그 기록 파일만 삭제한 뒤 다시 실행합니다. `demo start`의 `start-app.pid`도 같은 규칙입니다.
 3. 포트: 백엔드는 8080, 화면(Vite)은 5350부터 빈 포트를 선택해 PC 전체에 예약합니다. `--app-port`·`--web-port`로 정한 포트가 사용되고 있으면 다른 포트로 변경하지 않고 "포트 N을(를) 다른 프로그램이 사용하고 있습니다"로 중단됩니다.
-4. 준비(`--skip-build`면 건너뜁니다): `frontend/node_modules`가 없거나 잠금 파일과 다르면 `npm ci`, 데모 프론트의 링크(`node frontend/scripts/link-demo-site.js`), 코어 프론트 빌드(`npm --prefix frontend run build -w @isaacwell/kasl`, 데모의 Vite가 코어의 `dist`를 읽습니다), `./gradlew --quiet :demo-site:bootJar`.
+4. 준비(`--skip-build`면 건너뜁니다): `frontend/node_modules`가 없거나 잠금 파일과 다르면 `npm ci`, 데모 프론트의 링크(`node frontend/scripts/link-demo-site.js`), 코어 프론트 빌드(`npm --prefix frontend run build -w @isaacwell/kasl`, 데모의 Vite가 코어의 `dist`를 읽습니다), `./gradlew --quiet :demo-site:bootDevJar`.
 5. 개발용 컨테이너: `./kasl-repo demo start --no-app`과 같습니다(사이트 코드 `demo`, `demo-<id>-dev-*`, 접속 정보 `build/dev-services/demo.env`). 이미 떠 있으면 그대로 사용합니다.
 6. 스키마 변경(`--kasl.mode=migrate`, 기록 `build/run-dev/migrate.log`).
 7. 백엔드: `java -jar <데모 jar> --server.address=127.0.0.1 --server.port=<B> --kasl.site.base-url=http://localhost:<V> --kasl.auth.additional-origin=http://localhost:<B>`. 환경 변수는 접속 정보 파일에 위 "개발용 컨테이너 위에 데모 앱 띄우기"의 넷(`KASL_SITE_CODE=demo`, `KASL_FILES_DIR=build/dev-uploads`, `KASL_ADMIN_PATH=/admin`, `KASL_ADMIN_BOOTSTRAPUSERNAME=dev-owner`)을 얹습니다. 기록은 `build/run-dev/app.log`이고 `/health`가 답할 때까지 기다립니다.
@@ -215,16 +215,16 @@ API를 바꿨다면 `./kasl-repo build backend`(또는 `./kasl-repo build`)가 �
 node frontend/scripts/link-demo-site.js                     # 데모 프론트가 frontend/node_modules를 쓰게
 npm --prefix frontend run build -w @isaacwell/kasl           # 코어 프론트
 npm --prefix examples/demo-site/frontend run build          # 데모 프론트(examples/demo-site/frontend/dist)
-./gradlew :demo-site:bootJar                                 # dist를 넣은 실행 jar
+./gradlew :demo-site:bootDevJar                              # dist를 넣은 개발용 실행 jar
 set -a; . build/dev-services/demo.env; set +a
 export KASL_SITE_CODE=demo KASL_FILES_DIR="$PWD/build/dev-uploads" KASL_ADMIN_PATH=/kasl-admin KASL_ADMIN_BOOTSTRAPUSERNAME=dev-owner
-JAR=examples/demo-site/backend/build/libs/demo-site-$(sed -n 's/^version=//p' gradle.properties).jar
+JAR=examples/demo-site/backend/build/dev-libs/demo-site-$(sed -n 's/^version=//p' gradle.properties).jar
 java -jar $JAR --kasl.mode=migrate                           # 스키마 만들기(앱은 시작할 때 스키마를 바꾸지 않는다)
 ss -ltn                                                      # 8080이 비어 있는지
 java -jar $JAR --server.port=8080 --server.address=127.0.0.1 --kasl.site.base-url=http://localhost:8080
 ```
 
-- jar 이름의 버전은 저장소의 `version`(루트 `gradle.properties`)입니다. 데모의 `bootJar`는 프론트를 빌드하지 않고 이미 만든 `dist/`를 넣기만 하므로 프론트 빌드가 먼저입니다.
+- jar 이름의 버전은 저장소의 `version`(루트 `gradle.properties`)입니다. 데모의 `bootDevJar`는 프론트를 빌드하지 않고 이미 만든 `dist/`를 넣기만 하므로 프론트 빌드가 먼저입니다.
 - 주소는 `http://localhost:<포트>`로 둡니다(패스키의 RP ID가 `localhost`이고, 개발 환경의 http 예외도 localhost뿐입니다). 포트를 변경하면 `--kasl.site.base-url`도 맞춥니다.
 - 공개 화면은 `http://localhost:8080/`, 관리자 화면은 `http://localhost:8080/kasl-admin`(위 `KASL_ADMIN_PATH`)입니다.
 - 스키마 변경 파일이 늘었으면 앱을 실행하기 전에 `--kasl.mode=migrate`를 다시 실행합니다.
@@ -249,6 +249,7 @@ cat build/dev-services/setup-link
 ```
 ./kasl-repo demo start                      # 실행해 둔다(기본 구성)
 ./kasl-repo demo start --config ai-invite   # 둘째 구성(AI 켜짐, 초대 가입)으로 실행해 둔다
+./kasl-repo demo start --selling            # 판매하는 사이트(상점, 주문·결제, 모의 결제)로 실행해 둔다. --config selling과 같다
 ./kasl-repo demo status                     # 앱 주소, 구성, 컨테이너
 ./kasl-repo demo restart [--config X]       # 다시 빌드하고 앱만 다시 실행한다(--skip-build면 빌드 없이, --config·--app-port가 없으면 지금 구성과 포트)
 ./kasl-repo demo stop                       # 앱과 컨테이너를 멈춘다(데이터는 남는다)
@@ -257,7 +258,7 @@ cat build/dev-services/setup-link
 
 `./kasl-repo demo start`는 다음을 차례로 합니다.
 
-1. 준비(`--skip-build`면 건너뜁니다. 기록 `build/run-dev/start-build.log`): `frontend/node_modules`가 없거나 잠금 파일과 다르면 `npm ci`, 데모 프론트의 링크, 코어 프론트 빌드, 데모 프론트 빌드, `:demo-site:bootJar`. jar에 화면이 포함되어 있지 않으면 중단됩니다
+1. 준비(`--skip-build`면 건너뜁니다. 기록 `build/run-dev/start-build.log`): `frontend/node_modules`가 없거나 잠금 파일과 다르면 `npm ci`, 데모 프론트의 링크, 코어 프론트 빌드, 데모 프론트 빌드, `:demo-site:bootDevJar`. jar에 화면이 포함되어 있지 않으면 중단됩니다
 2. 개발용 컨테이너(`demo start --no-app`과 같습니다)
 3. `--kasl.mode=migrate`로 스키마 만들기(앱은 시작할 때 스키마를 변경하지 않습니다. 기록 `build/run-dev/start-migrate.log`)
 4. 앱 실행(8080부터 빈 포트, `--app-port N`으로 정할 수 있습니다. 관리자 주소 `/admin`, 첫 관리자 `dev-owner`. 기록 `build/run-dev/start-app.log`). `/health`가 답할 때까지 기다립니다. jar는 `build/run-dev/app.jar`로 복사해 실행합니다(실행해 둔 동안 `build`·`test e2e demo`가 `build/libs`의 jar를 다시 만들어도 앱이 흔들리지 않습니다)
@@ -265,7 +266,7 @@ cat build/dev-services/setup-link
 
 - `demo start`·`stop`·`restart`·`reset`은 실행되는 동안 `demo dev`와 같은 작업 트리 잠금을 잡습니다. 잡지 못하면(`demo dev`가 돌거나 다른 터미널에서 같은 명령이 실행되는 중) 1로 거부합니다. 앱은 pid가 살아 있어도 명령줄의 jar 복사본 경로와 시작 시각이 맞을 때만 자기 것으로 보고 종료합니다.
 - 이미 떠 있으면 같은 구성일 때 주소만 알리고 0으로 끝납니다. 다른 구성이면 중단되고 `demo restart --config`를 알립니다. `demo dev`가 실행되는 중이면 거부합니다.
-- 구성: **기본 구성**(`default`)은 데모의 기본값(AI 꺼짐, 누구나 가입)입니다. **둘째 구성**(`ai-invite`)은 같은 DB·같은 주소에서 설정으로만 활성화되는 것을 확인합니다: AI 모듈(개발용 가짜 AI 서비스. 외부로 아무것도 보내지 않습니다)과 회원의 초대 가입. 주소가 같아야 등록해 둔 패스키가 그대로 통합니다.
+- 구성: **기본 구성**(`default`)은 데모의 기본값(AI 꺼짐, 누구나 가입)입니다. **둘째 구성**(`ai-invite`)은 같은 DB·같은 주소에서 설정으로만 활성화되는 것을 확인합니다: AI 모듈(개발용 가짜 AI 서비스. 외부로 아무것도 보내지 않습니다)과 회원의 초대 가입. 주소가 같아야 등록해 둔 패스키가 그대로 통합니다. **판매하는 구성**(`selling`, `--selling`)은 백엔드의 프로필 `selling`과 함께 데모 프론트도 `build:selling`으로 빌드해 상점과 주문·결제 화면을 추가합니다. 결제는 모의 결제라 키가 필요하지 않습니다. 화면이 달라 다른 구성으로 빌드한 jar를 `--skip-build`로 실행하면 거부합니다. 확인하는 순서는 [데모의 README](../../examples/demo-site/README.md#판매하는-사이트로-실행해-보기)에 있습니다.
 - 만 14세 미만 가입의 테스트용 본인인증(`--demo.member.test-identity=true`)은 활성화하지 않습니다. 테스트에서만 활성화합니다(`E2eReal.TEST_IDENTITY_ARG`의 결정).
 - 이메일은 외부로 전송되지 않습니다. 앱이 SMTP로 보낸 이메일을 개발용 컨테이너의 이메일 수신(mailpit)이 모두 받습니다. 실행할 때 "이메일 보기" 줄로 알리는 주소에서 확인합니다(`demo status`도 알립니다).
 - 처음 실행한 데모에는 내용이 없습니다. 주 메뉴의 "인사말"은 관리자 화면에서 저장하면 열리고, 그 전에는 준비 중 안내가 표시됩니다. "공지사항", "보도자료", "자료실"은 글이 없는 목록으로 열립니다.

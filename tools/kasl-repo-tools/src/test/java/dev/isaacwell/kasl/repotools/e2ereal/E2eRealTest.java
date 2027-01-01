@@ -80,7 +80,24 @@ class E2eRealTest {
             Path jar = E2eReal.demoJar(root);
 
             // Then
-            assertThat(jar).isEqualTo(root.resolve("examples/demo-site/backend/build/libs/demo-site-0.2.0.jar"));
+            assertThat(jar).isEqualTo(root.resolve("examples/demo-site/backend/build/dev-libs/demo-site-0.2.0.jar"));
+        }
+
+        @Test
+        @DisplayName("판매하는 구성의 jar는 기본 구성의 jar를 덮어쓰지 않는 곳에 둔다")
+        void keepSellingJar_defaultJarRebuilt_keepsSellingBuild(@TempDir Path root) throws IOException {
+            // Given
+            Files.writeString(root.resolve("gradle.properties"), "version=0.2.0\n");
+            Path jar = E2eReal.demoJar(root);
+            Files.createDirectories(jar.getParent());
+            Files.writeString(jar, "판매하는 사이트");
+
+            // When
+            E2eReal.keepSellingJar(root);
+            Files.writeString(jar, "기본 구성");
+
+            // Then
+            assertThat(Files.readString(E2eReal.sellingJar(root))).isEqualTo("판매하는 사이트");
         }
 
         @Test
@@ -553,7 +570,7 @@ class E2eRealTest {
             JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
             assertThat(compiler.run(null, null, null, "-d", classes.toString(), source.toString())).isZero();
             Path jar = E2eReal.demoJar(root);
-            Files.createDirectories(root.resolve("examples/demo-site/backend/build/libs"));
+            Files.createDirectories(root.resolve("examples/demo-site/backend/build/dev-libs"));
             Manifest manifest = new Manifest();
             manifest.getMainAttributes()
                     .put(Attributes.Name.MANIFEST_VERSION, "1.0");

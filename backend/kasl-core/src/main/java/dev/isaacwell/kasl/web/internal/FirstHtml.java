@@ -63,6 +63,9 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class FirstHtml {
 
+    /** 서버가 404로 응답한 주소임을 화면에 알리는 메타의 이름. 화면의 {@code useServedNotFound}가 읽는다. */
+    private static final String NOT_FOUND_META = "kasl-not-found";
+
     /**
      * 사이트 이름을 화면에 넘기는 메타의 이름. 서버가 채운 모든 첫 HTML(공개 주소, 404 HTML 템플릿, 관리자 화면)에 있고 이름이 비었으면 값이 빈 글자다. 화면은 이 태그가 있으면 그 값으로
      * 제목을 짓고, 없으면(서버가 채우지 않은 HTML) 빌드에 든 이름을 쓴다. {@code og:site_name}은 공유용이라 이름이 있을 때 공개 주소에만 넣는다.
@@ -270,7 +273,7 @@ public final class FirstHtml {
 
     /**
      * 없는 주소(없는 글, 공개가 아닌 글 포함)의 첫 HTML. 응답의 상태 코드는 404다. 색인되지 않게 {@code noindex}를 넣는다. 메뉴에 있는데 아직 내용이 없는 페이지이면 화면의 404와
-     * 같이 "준비 중"이라고 알린다.
+     * 같이 "준비 중"이라고 알린다. 라우트에 있지만 이 사이트가 제공하지 않는 화면이 회원 로그인을 요구하지 않고 없는 페이지로 표시할 수 있게 {@link #NOT_FOUND_META}를 넣는다.
      *
      * @param path
      *            컨텍스트 경로를 뺀 요청 경로(인코딩된 그대로)
@@ -283,6 +286,7 @@ public final class FirstHtml {
         head.title(fullTitle(title, siteName));
         publicMeta(head, locale, siteName);
         head.meta("robots", "noindex");
+        head.meta(NOT_FOUND_META, "true");
         String body = "<div data-kasl-ssr><h1>" + HtmlEscape.html(title) + "</h1><p>"
                 + HtmlEscape.html(message(pending ? "kasl.web.not-found.pending" : "kasl.web.not-found.body", locale))
                 + "</p><p><a href=\""

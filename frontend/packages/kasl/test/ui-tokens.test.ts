@@ -114,7 +114,15 @@ describe('기본 UI 부품 (src/ui)', () => {
 
   it('흰 글자를 얹는 대표 색·위험 색 바탕은 채움 토큰이다', () => {
     // 표시 토큰(primary, danger) 위에 on-primary·on-danger 글자를 얹지 않는다: 어두운 테마에서 흰 글자가 4.5:1이 못 된다
-    const roots = ['src/ui', 'src/admin', 'src/site-ui', 'src/member', 'src/comment', 'src/ai'];
+    const roots = [
+      'src/ui',
+      'src/admin',
+      'src/site-ui',
+      'src/member',
+      'src/comment',
+      'src/ai',
+      'src/commerce',
+    ];
     const found: string[] = [];
     for (const root of roots) {
       const dir = path.join(PACKAGE, root);

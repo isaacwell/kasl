@@ -130,7 +130,7 @@ abstract class CheckKaslModules : DefaultTask() {
     }
 
     companion object {
-        /** 프론트가 있는 선택 모듈: 백엔드 모듈 이름 → site.ts의 이름. AI 공급자 모듈(kasl-ai-*)은 백엔드에만 있다. */
+        /** 프론트가 있는 선택 모듈: 백엔드 모듈 이름 → site.ts의 이름. AI 공급자 모듈(kasl-ai-*)과 모의 결제(kasl-commerce-mock)는 백엔드에만 있다. */
         val MODULES =
             mapOf(
                 "kasl-board" to "board",
@@ -138,6 +138,7 @@ abstract class CheckKaslModules : DefaultTask() {
                 "kasl-member" to "member",
                 "kasl-comment" to "comment",
                 "kasl-ai" to "ai",
+                "kasl-commerce" to "commerce",
             )
     }
 }
@@ -150,8 +151,8 @@ internal fun withImpliedModules(modules: Set<String>): Set<String> =
     if ("member" in modules || "comment" in modules) modules + "moderation" else modules
 
 /**
- * KASL 모듈 이름을 사이트가 켠 선택 모듈의 이름으로 바꾼다: `kasl-board` → `board`, `kasl-moderation` → `moderation`, `kasl-member` → `member`, `kasl-comment` → `comment`, `kasl-ai`와 AI 공급자 모듈
- * `kasl-ai-<공급자>` → `ai`(공급자 모듈이 `kasl-ai`를 함께 데려온다). 선택 모듈이 아니면(코어, BOM, 테스트 지원 등) null.
+ * KASL 모듈 이름을 사이트가 켠 선택 모듈의 이름으로 바꾼다: `kasl-board` → `board`, `kasl-moderation` → `moderation`, `kasl-member` → `member`, `kasl-comment` → `comment`, `kasl-commerce` → `commerce`, `kasl-ai`와 AI 공급자 모듈
+ * `kasl-ai-<공급자>` → `ai`(공급자 모듈이 `kasl-ai`를 함께 데려온다). 선택 모듈이 아니면(코어, BOM, 테스트 지원, 모의 결제 등) null.
  */
 internal fun kaslOptionalModule(name: String): String? =
     CheckKaslModules.MODULES[name] ?: if (name.startsWith("kasl-ai-")) "ai" else null
@@ -160,7 +161,7 @@ internal fun kaslOptionalModule(name: String): String? =
  * 사이트 백엔드가 기대는 KASL 선택 모듈의 목록을 파일로 남긴다. `installKaslDev`가 `build/kasl-dev/share/kasl-modules.txt`로
  * 설치하고, 권장 인프라의 `./kasl ops check site-conf`가 `deploy/site.conf`의 `MODULES`와 비교한다.
  *
- * 목록은 빌드 파일에 **적은** 의존성(`runtimeClasspath`가 물려받는 `implementation`·`runtimeOnly` 등)에서 얻는다: 빌드 파일을 정규식으로
+ * 목록은 빌드 파일에 **적은** 의존성(`productionRuntimeClasspath`가 물려받는 `implementation`·`runtimeOnly` 등)에서 얻는다: 빌드 파일을 정규식으로
  * 읽으면 주석·변수·다른 설정에 깨지고, 의존성을 풀면(resolve) 잠금 파일을 갱신하기 전에는 실패해 `./kasl`의 모든 명령이 멈춘다.
  */
 @DisableCachingByDefault(because = "작은 글 파일 하나를 씁니다")

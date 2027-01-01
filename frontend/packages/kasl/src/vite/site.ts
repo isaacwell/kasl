@@ -19,13 +19,14 @@ const MODULE_ADMIN_LOADERS = {
   member: `async (locales) => (await import('@isaacwell/kasl/member/admin')).createMemberAdmin({ locales })`,
   comment: `async () => (await import('@isaacwell/kasl/comment/admin')).createCommentAdmin()`,
   ai: `async () => (await import('@isaacwell/kasl/ai/admin')).createAiAdmin()`,
+  commerce: `async () => (await import('@isaacwell/kasl/commerce/admin')).createCommerceAdmin()`,
 } as const;
 
 /** 선택 모듈의 이름 */
 export type ModuleId = keyof typeof MODULE_ADMIN_LOADERS;
 
 /**
- * 선택 모듈의 목록. 순서는 board, moderation, member, comment, ai.
+ * 선택 모듈의 목록. 순서는 board, moderation, member, comment, ai, commerce.
  * 패키지의 `./<모듈>/site`·`./<모듈>/admin` 진입점과 같아야 한다(`test/site-plugin.test.ts`가 `package.json`의 exports와 비교한다).
  * 관리자 번들의 불러오기와 Tailwind가 클래스를 찾을 경로가 모두 이 목록에서 나온다
  */

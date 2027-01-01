@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "site": {
+    "defaultLocale": "ko",
+    "locales": [
+      "ko",
+      "en"
+    ],
+    "themeDark": false,
+    "sells": true
+  },
+  "templates": {
+    "public": "index.html",
+    "admin": "admin.html"
+  },
+  "inlineScriptHashes": {
+    "public": "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=",
+    "admin": "sha256-LCa0a2j/xo/5m0U8HTBBNBNCLXBkg7+g+YpeiGJm564="
+  },
+  "clientDir": "client",
+  "prerenderDir": "prerendered",
+  "routes": [
+    {
+      "pattern": "/orders",
+      "locale": "ko",
+      "render": "server",
+      "title": "주문",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/orders/:orderNumber",
+      "locale": "ko",
+      "render": "server",
+      "title": "주문",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/orders/:orderNumber/confirm",
+      "locale": "ko",
+      "render": "server",
+      "title": "주문",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/orders/:orderNumber/result",
+      "locale": "ko",
+      "render": "server",
+      "title": "주문",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/orders/:orderNumber/contract",
+      "locale": "ko",
+      "render": "server",
+      "title": "주문",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/orders/:orderNumber/withdrawal",
+      "locale": "ko",
+      "render": "server",
+      "title": "주문",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/orders/subscriptions",
+      "locale": "ko",
+      "render": "server",
+      "title": "정기 결제",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/orders/subscriptions/:id",
+      "locale": "ko",
+      "render": "server",
+      "title": "정기 결제",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/orders/subscriptions/:id/cancel",
+      "locale": "ko",
+      "render": "server",
+      "title": "정기 결제",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/orders/subscriptions/:id/price-change",
+      "locale": "ko",
+      "render": "server",
+      "title": "정기 결제",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/orders",
+      "locale": "en",
+      "render": "server",
+      "title": "Orders",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/orders/:orderNumber",
+      "locale": "en",
+      "render": "server",
+      "title": "Orders",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/orders/:orderNumber/confirm",
+      "locale": "en",
+      "render": "server",
+      "title": "Orders",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/orders/:orderNumber/result",
+      "locale": "en",
+      "render": "server",
+      "title": "Orders",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/orders/:orderNumber/contract",
+      "locale": "en",
+      "render": "server",
+      "title": "Orders",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/orders/:orderNumber/withdrawal",
+      "locale": "en",
+      "render": "server",
+      "title": "Orders",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/orders/subscriptions",
+      "locale": "en",
+      "render": "server",
+      "title": "Recurring payments",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/orders/subscriptions/:id",
+      "locale": "en",
+      "render": "server",
+      "title": "Recurring payments",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/orders/subscriptions/:id/cancel",
+      "locale": "en",
+      "render": "server",
+      "title": "Recurring payments",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    },
+    {
+      "pattern": "/en/orders/subscriptions/:id/price-change",
+      "locale": "en",
+      "render": "server",
+      "title": "Recurring payments",
+      "titleFromData": false,
+      "description": null,
+      "file": null
+    }
+  ]
+}

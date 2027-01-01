@@ -193,12 +193,12 @@ export interface ContentEndProps {
 }
 
 /**
- * 선택 모듈의 사이트 묶음(`board()`, `member()`, `comment()`, `ai()`). 공개 라우트와 배치에 더할 부품을 함께 낸다.
+ * 선택 모듈의 사이트 묶음(`board()`, `member()`, `comment()`, `ai()`, `commerce()`). 공개 라우트와 배치에 더할 부품을 함께 낸다.
  * 관리자 화면은 여기에 없다: 관리자 진입 파일이 모듈 이름(`id`)으로 그 모듈의 관리자 번들을 따로 불러온다.
  */
 export interface SiteModule {
   /** 모듈 이름. 백엔드의 `kasl-<id>` 의존성과 같다(`checkKaslModules`) */
-  readonly id: 'board' | 'moderation' | 'member' | 'comment' | 'ai';
+  readonly id: 'board' | 'moderation' | 'member' | 'comment' | 'ai' | 'commerce';
   readonly routes: readonly PublicRoute[];
   readonly layout?: SiteLayoutParts;
   /**

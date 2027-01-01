@@ -2,6 +2,7 @@ package dev.isaacwell.kasl.commerce.internal.subscription;
 
 import dev.isaacwell.kasl.commerce.internal.Rows;
 import dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory;
+import dev.isaacwell.kasl.db.SqlFragment;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -214,10 +215,10 @@ class CredentialStore {
 
     /** 폐기를 요청했지만 아직 폐기하지 못한 결제 수단. 적게 실패한 것이 먼저다. */
     List<Long> findRevokable(int limit) {
-        return ids("""
+        return ids(SqlFragment.of("""
                 SELECT id FROM kasl.commerce_payment_credential
                  WHERE status = 'ACTIVE' AND revoke_requested_at IS NOT NULL ORDER BY revoke_failures, id LIMIT :limit
-                """, limit);
+                """), limit);
     }
 
     /** 폐기해야 하는 결제 수단에 폐기를 요청한다: 종료되고 진행 중인 결제와 환급이 없는 정기 결제의 것. */
@@ -348,8 +349,8 @@ class CredentialStore {
                 .single();
     }
 
-    private List<Long> ids(String sql, int limit) {
-        return jdbcClient.sql(sql)
+    private List<Long> ids(SqlFragment sql, int limit) {
+        return jdbcClient.sql(sql.sql())
                 .param("limit", limit)
                 .query(Rows::id)
                 .list();

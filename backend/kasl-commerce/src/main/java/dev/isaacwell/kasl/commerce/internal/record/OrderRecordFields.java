@@ -4,6 +4,7 @@ import dev.isaacwell.kasl.commerce.OrderChargeKind;
 import dev.isaacwell.kasl.commerce.internal.Rows;
 import dev.isaacwell.kasl.commerce.internal.StoredOrder;
 import dev.isaacwell.kasl.commerce.internal.withdrawal.StoredWithdrawal;
+import dev.isaacwell.kasl.db.SqlFragment;
 import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.i18n.KstTime;
 import dev.isaacwell.kasl.retention.RetainedField;
@@ -66,15 +67,15 @@ class OrderRecordFields {
         add(fields, "total", text("won", order.totalWon()));
         add(fields, "recipient", joined(person.recipientName(), person.recipientPhone()));
         add(fields, "site-reference", order.siteReferenceOrNull());
-        add(fields, "confirmations", lines("""
+        add(fields, "confirmations", lines(SqlFragment.of("""
                 SELECT item, text_hash, confirmed_at FROM kasl.commerce_order_confirmation
                  WHERE order_id = :order ORDER BY id
-                """, order.id(), row -> text("confirmation", row.getString("item"), timeOf(Rows.instant(row,
+                """), order.id(), row -> text("confirmation", row.getString("item"), timeOf(Rows.instant(row,
                 "confirmed_at")), row.getString("text_hash"))));
-        add(fields, "payments", lines("""
+        add(fields, "payments", lines(SqlFragment.of("""
                 SELECT amount, method_kind, approved_at, approval_number, created_at FROM kasl.commerce_payment
                  WHERE order_id = :order AND (status = 'PAID' OR captured_amount IS NOT NULL) ORDER BY id
-                """, order.id(), row -> text("payment", row.getLong("amount"), orDash(row.getString("method_kind")),
+                """), order.id(), row -> text("payment", row.getLong("amount"), orDash(row.getString("method_kind")),
                 timeOf(orElse(Rows.optionalInstant(row, "approved_at"), Rows.instant(row, "created_at"))), orDash(row
                         .getString("approval_number")))));
         add(fields, "refunds", refunds(order.id(), null));
@@ -212,8 +213,8 @@ class OrderRecordFields {
         String of(ResultSet row) throws SQLException;
     }
 
-    private String lines(String sql, long orderId, RowText text) {
-        return jdbcClient.sql(sql)
+    private String lines(SqlFragment sql, long orderId, RowText text) {
+        return jdbcClient.sql(sql.sql())
                 .param("order", orderId)
                 .query((row, rowNumber) -> text.of(row))
                 .list()

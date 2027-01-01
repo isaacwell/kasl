@@ -11,6 +11,7 @@ import dev.isaacwell.kasl.core.InvalidInputException;
 import dev.isaacwell.kasl.core.NotFoundException;
 import dev.isaacwell.kasl.core.PageRequestParams;
 import dev.isaacwell.kasl.core.PageResponse;
+import dev.isaacwell.kasl.db.SqlFragment;
 import dev.isaacwell.kasl.member.MemberContact;
 import dev.isaacwell.kasl.member.MemberLookup;
 import dev.isaacwell.kasl.member.MemberPrincipal;
@@ -120,7 +121,7 @@ public class ShopQuoteService {
      */
     @Transactional(readOnly = true)
     public ShopQuoteView get(long id, Locale locale) {
-        Row row = find(id, "");
+        Row row = find(id, SqlFragment.empty());
         return view(row, members.nicknames(List.of(row.memberId())), locale);
     }
 
@@ -132,7 +133,7 @@ public class ShopQuoteService {
      */
     @Transactional
     public ShopQuoteView price(long id, ShopQuotePriceRequest input, Locale locale) {
-        Row row = find(id, " FOR UPDATE");
+        Row row = find(id, SqlFragment.of(" FOR UPDATE"));
         OrderRequest request = orderRequest(row, input.totalWon());
         Optional<OrderView> active = orders.findActive(subject(id));
         if (active.isEmpty()) {
@@ -191,8 +192,8 @@ public class ShopQuoteService {
         return OrderSubject.of(SUBJECT, Long.toString(id));
     }
 
-    private Row find(long id, String lock) {
-        return jdbcClient.sql("SELECT * FROM site.shop_quote WHERE id = :id" + lock)
+    private Row find(long id, SqlFragment lock) {
+        return jdbcClient.sql("SELECT * FROM site.shop_quote WHERE id = :id" + lock.sql())
                 .param("id", id)
                 .query((result, rowNumber) -> row(result))
                 .optional()

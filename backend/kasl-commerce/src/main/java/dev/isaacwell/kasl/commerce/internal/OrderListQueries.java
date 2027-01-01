@@ -9,6 +9,7 @@ import dev.isaacwell.kasl.commerce.internal.refund.FailedRefunds;
 import dev.isaacwell.kasl.core.PageRequestParams;
 import dev.isaacwell.kasl.core.PageResponse;
 import dev.isaacwell.kasl.core.SearchPattern;
+import dev.isaacwell.kasl.db.SqlFragment;
 import dev.isaacwell.kasl.privacy.DataSubjectCandidate;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -67,10 +68,11 @@ public class OrderListQueries {
 
     /** 관리자의 목록. query는 주문 번호, 구매자의 이름이나 전자우편주소의 일부다. */
     public PageResponse<AdminOrderSummary> list(OrderFilter filter, @Nullable String query, PageRequestParams page) {
-        String where = " WHERE " + condition(filter) + " " + SEARCH;
+        SqlFragment where = SqlFragment.format(" WHERE %s %s", condition(filter), SqlFragment.of(SEARCH));
+        SqlFragment order = filter == OrderFilter.NO_DEADLINE ? SqlFragment.of("o.id") : SqlFragment.of("o.id DESC");
         String pattern = SearchPattern.contains(query)
                 .orElse(null);
-        long total = jdbcClient.sql("SELECT count(*) FROM kasl.commerce_order o" + where)
+        long total = jdbcClient.sql("SELECT count(*) FROM kasl.commerce_order o" + where.sql())
                 .param("pattern", pattern)
                 .query(Long.class)
                 .single();
@@ -91,9 +93,7 @@ public class OrderListQueries {
                              (SELECT coalesce(sum(p.refunded_amount), 0) FROM kasl.commerce_payment p
                                WHERE p.order_id = o.id) AS refunded
                         FROM kasl.commerce_order o"""
-                + where + " ORDER BY " + (filter == OrderFilter.NO_DEADLINE
-                        ? "o.id"
-                        : "o.id DESC")
+                + where.sql() + " ORDER BY " + order.sql()
                 + " LIMIT :limit OFFSET :offset")
                 .param("pattern", pattern)
                 .param("limit", page.size())
@@ -162,16 +162,17 @@ public class OrderListQueries {
                 .list();
     }
 
-    private static String condition(OrderFilter filter) {
+    private static SqlFragment condition(OrderFilter filter) {
         return switch (filter) {
-            case ALL -> "TRUE";
-            case PENDING -> "(o.status = 'PENDING' AND NOT " + FOLLOWUP + ")";
-            case TO_SUPPLY -> """
+            case ALL -> SqlFragment.of("TRUE");
+            case PENDING -> SqlFragment.of("(o.status = 'PENDING' AND NOT " + FOLLOWUP + ")");
+            case TO_SUPPLY -> SqlFragment.of("""
                     o.status = 'CONFIRMED' AND EXISTS (SELECT 1 FROM kasl.commerce_order_line l
-                        WHERE l.order_id = o.id AND l.quantity > l.withdrawn_quantity)""";
-            case FOLLOWUP -> FOLLOWUP;
-            case CANCEL_FAILED -> CANCEL_FAILED;
-            case NO_DEADLINE -> "(o.status = 'PENDING' AND o.payable_until IS NULL AND NOT " + FOLLOWUP + ")";
+                        WHERE l.order_id = o.id AND l.quantity > l.withdrawn_quantity)""");
+            case FOLLOWUP -> SqlFragment.of(FOLLOWUP);
+            case CANCEL_FAILED -> SqlFragment.of(CANCEL_FAILED);
+            case NO_DEADLINE ->
+                SqlFragment.of("(o.status = 'PENDING' AND o.payable_until IS NULL AND NOT " + FOLLOWUP + ")");
         };
     }
 

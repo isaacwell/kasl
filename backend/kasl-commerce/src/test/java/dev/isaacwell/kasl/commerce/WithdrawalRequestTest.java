@@ -137,9 +137,11 @@ class WithdrawalRequestTest {
         // Then
         assertThat(shop.recorder()
                 .calls()).containsExactly("requested", "accepted", "requested", "rejected");
-        assertThat(shop.mailsToBuyer()
-                .getLast()
-                .text()).contains("거절", "컵이 깨짐", "1372");
+        // 수락한 신청의 환급은 커밋 뒤 다른 스레드가 요청하므로, 환급을 알리는 메일이 거절을 알리는 메일보다 늦게 도착할 수 있다
+        assertThat(shop.mailsToBuyer()).filteredOn(mail -> mail.subject()
+                .contains("거절"))
+                .singleElement()
+                .satisfies(mail -> assertThat(mail.text()).contains("컵이 깨짐", "1372"));
     }
 
     @Test

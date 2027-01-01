@@ -190,9 +190,11 @@ class PaymentTestSupport {
                     .list();
         }
 
+        /** 환급이 이 상태가 되고, 이어서 실행되는 일(주문에 반영, 이메일)까지 끝나기를 기다린다. */
         void awaitRefunds(Opened opened, String... expected) {
-            await(() -> refunds(opened).equals(List.of(expected)) && applied(opened), () -> String.valueOf(refunds(
-                    opened)));
+            await(() -> refunds(opened).equals(List.of(expected)) && applied(opened) && TrackedPaymentTasks.idle(),
+                    () -> String.valueOf(refunds(
+                            opened)));
         }
 
         private static boolean applied(Opened opened) {

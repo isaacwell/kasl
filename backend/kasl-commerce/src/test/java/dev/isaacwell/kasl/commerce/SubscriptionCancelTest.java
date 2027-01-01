@@ -504,6 +504,8 @@ class SubscriptionCancelTest {
             // When
             acceptWhole(recurring.view(id)
                     .firstOrderId(), RecurringSupport.PRICE);
+            // 등록한 결제 수단은 환급이 끝난 뒤의 주기 작업에서 폐기한다
+            recurring.awaitRefunds(id, "1 WITHDRAWAL 9900 SUCCEEDED");
             List<String> mails = recurring.deliveredSubjects();
             recurring.chargeOn("2026-02-01");
             recurring.runFollowups();
@@ -512,7 +514,6 @@ class SubscriptionCancelTest {
             // Then
             assertThat(recurring.state(id)).startsWith("ENDED WITHDRAWAL 1 ");
             assertThat(mails).contains("정기 결제 종료 안내: 이용권");
-            recurring.awaitRefunds(id, "1 WITHDRAWAL 9900 SUCCEEDED");
             assertThat(recurring.cycles(id)).containsExactly("1 CANCELLED 9900 PAID");
             assertThat(provider.calls("charge")).isEqualTo(1);
             assertThat(provider.liveCredentials()).isEmpty();

@@ -25,6 +25,7 @@ final class CommerceBackup implements AfterAllCallback {
 
     /** 지금의 상태를 백업한다. 앞의 백업은 없어진다. */
     static void take() {
+        TrackedPaymentTasks.awaitIdle();
         inTransaction(jdbc -> {
             drop(jdbc);
             jdbc.sql("CREATE SCHEMA commerce_backup")
@@ -39,6 +40,8 @@ final class CommerceBackup implements AfterAllCallback {
 
     /** 백업한 상태로 되돌린다. 변경을 제한하는 트리거와 외래 키를 적용하지 않고, 번호도 백업할 때부터 다시 부여한다. */
     static void restore() {
+        // 복원하기 전에 시작한 일이 복원한 뒤의 데이터를 처리하지 않게 한다
+        TrackedPaymentTasks.awaitIdle();
         inTransaction(jdbc -> {
             jdbc.sql("SET LOCAL session_replication_role = replica")
                     .update();

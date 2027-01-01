@@ -85,6 +85,7 @@ class ProviderRefundAllocationTest {
         long id = last(opened);
         PaymentTestSupport.await(() -> operations.get(id)
                 .status() == RefundStatus.FAILED, () -> String.valueOf(operations.get(id)));
+        TrackedPaymentTasks.awaitIdle();
         clock.advance(Duration.ofMinutes(1));
         return id;
     }
@@ -115,6 +116,8 @@ class ProviderRefundAllocationTest {
         clock.advance(Duration.ofMinutes(1));
         payments.recheck(opened.order()
                 .id());
+        // 발견한 환급을 주문에 반영한 뒤에 확인한다. 반영하기 전에 나누면 나뉜 기록은 주기 작업이 반영하는데, 테스트에서는 실행되지 않는다
+        TrackedPaymentTasks.awaitIdle();
         clock.advance(Duration.ofMinutes(1));
     }
 
@@ -216,6 +219,7 @@ class ProviderRefundAllocationTest {
                 withdrawal.id()));
         PaymentTestSupport.await(() -> operations.get(id)
                 .status() == RefundStatus.FAILED && unmatched(opened) > 0, () -> String.valueOf(operations.get(id)));
+        TrackedPaymentTasks.awaitIdle();
         return id;
     }
 

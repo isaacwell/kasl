@@ -974,6 +974,8 @@ class RestoreReplayTest {
                             .method("예시은행 110-0000-0199")
                             .reason(RefundReason.AGREEMENT, "김구매 님과 합의")
                             .build());
+            // 판매자가 해지한 정기 결제의 환급이 아래에서 정하는 응답을 대신 받지 않게 한다
+            TrackedPaymentTasks.awaitIdle();
             provider.nextRefund(refund -> {
                 throw FakePaymentProvider.rejected();
             });

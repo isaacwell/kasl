@@ -24,6 +24,7 @@ import dev.isaacwell.kasl.test.LogLeakMarkers;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,7 +53,8 @@ final class FakePaymentProvider implements RecurringPaymentProvider {
 
         private final long amountWon;
 
-        private final Map<String, Long> refunds = new LinkedHashMap<>();
+        /** 환급한 순서대로 담는다. 테스트가 기다리며 조회하는 동안 환급을 요청하는 스레드가 추가할 수 있다. */
+        private final Map<String, Long> refunds = Collections.synchronizedMap(new LinkedHashMap<>());
 
         Payment(String providerId, long amountWon) {
             this.providerId = providerId;
@@ -60,10 +62,12 @@ final class FakePaymentProvider implements RecurringPaymentProvider {
         }
 
         long refundedWon() {
-            return refunds.values()
-                    .stream()
-                    .mapToLong(Long::longValue)
-                    .sum();
+            synchronized (refunds) {
+                return refunds.values()
+                        .stream()
+                        .mapToLong(Long::longValue)
+                        .sum();
+            }
         }
     }
 

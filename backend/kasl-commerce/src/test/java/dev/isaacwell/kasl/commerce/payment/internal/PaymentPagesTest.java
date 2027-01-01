@@ -49,21 +49,23 @@ class PaymentPagesTest {
     }
 
     @Test
-    @DisplayName("지정한 경로로 돌아가는 링크를 연결 페이지에 표시하고, CSP에는 이 사이트의 연결 스크립트 하나만 허용한다")
+    @DisplayName("지정한 경로로 돌아가는 링크를 연결 페이지에 표시하고, CSP에는 이 사이트의 연결 스크립트와 아이콘의 주소만 허용한다")
     void bridge_sitePath_linksBackAndAllowsOnlyBridgeScript() {
         // When
         String body = pages.bridge(new MockHttpServletRequest(), Locale.ENGLISH, "/orders/subscriptions/7", "fake",
                 BRIDGE, PaymentLaunch.bridge(Map.of("title", "\"><script>")))
                 .getBody();
-        String policy = PaymentPages.policy(BRIDGE, "https://www.example.com/api/public/commerce/payment-scripts/fake");
+        String policy = PaymentPages.policy(BRIDGE, "https://www.example.com/api/public/commerce/payment-scripts/fake",
+                "https://www.example.com/favicon.svg");
 
         // Then
         assertThat(pages.absolute("/orders/subscriptions/7")).hasToString(
                 "https://www.example.com/orders/subscriptions/7");
         assertThat(body).contains("<html lang=\"en\">", "<a href=\"/orders/subscriptions/7\">",
+                "<link rel=\"icon\" href=\"/favicon.svg\"",
                 "data-title=\"&quot;&gt;&lt;script&gt;\"");
         assertThat(policy).contains("default-src 'none'", "script-src https://pay.example.com",
-                "connect-src 'none'", "frame-ancestors 'none'")
+                "img-src https://www.example.com/favicon.svg;", "connect-src 'none'", "frame-ancestors 'none'")
                 .doesNotContain("'self'", "'unsafe-inline'");
     }
 }

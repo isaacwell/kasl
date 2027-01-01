@@ -49,12 +49,15 @@ public class MockWindowPages {
      */
     public ResponseEntity<String> page(HttpServletRequest request, URI returnUrl, String content) {
         ResponseContentSecurityPolicy.apply(request, "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
-                + "style-src " + styleHash() + "; form-action 'self' " + returnUrl.getScheme() + "://" + returnUrl
+                + "img-src 'self'; style-src " + styleHash() + "; form-action 'self' " + returnUrl.getScheme() + "://"
+                + returnUrl
                         .getRawAuthority());
         String title = text("title");
         String html = "<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-                + "<meta name=\"robots\" content=\"noindex\"><title>" + title + "</title><style>" + STYLE
+                + "<meta name=\"robots\" content=\"noindex\">"
+                + "<link rel=\"icon\" href=\"/favicon.svg\" type=\"image/svg+xml\"><title>" + title + "</title><style>"
+                + STYLE
                 + "</style></head><body><main><h1>" + title + "</h1><p class=\"notice\">" + text("notice") + "</p>"
                 + content + "</main></body></html>";
         return ResponseEntity.ok()

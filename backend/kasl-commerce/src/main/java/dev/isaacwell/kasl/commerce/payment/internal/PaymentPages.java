@@ -40,6 +40,9 @@ public class PaymentPages {
 
     private static final String KEY = "kasl.commerce.payment.launch.";
 
+    /** 이 사이트의 아이콘. 선언하지 않으면 브라우저가 {@code /favicon.ico}를 요청하고, 허용하지 않은 주소라 콘솔에 오류가 남는다. */
+    private static final String ICON = "/favicon.svg";
+
     private static final String STYLE = "body{font-family:system-ui,sans-serif;line-height:1.6;margin:0;"
             + "word-break:keep-all;overflow-wrap:anywhere;display:flex;justify-content:center}"
             + "main{max-width:32rem;padding:2rem}button{font:inherit;padding:.5rem 1rem;min-height:2.75rem}"
@@ -174,7 +177,7 @@ public class PaymentPages {
             String providerKey, PaymentBridge bridge, PaymentLaunch launch) {
         String back = requireSitePath(backPath);
         String script = CommerceFeature.CONNECTION_API + "/payment-scripts/" + providerKey;
-        ResponseContentSecurityPolicy.apply(request, policy(bridge, baseUrl + script));
+        ResponseContentSecurityPolicy.apply(request, policy(bridge, baseUrl + script, baseUrl + ICON));
         StringBuilder data = new StringBuilder();
         new TreeMap<>(launch.data()).forEach((name, value) -> data.append(" data-")
                 .append(name)
@@ -188,7 +191,8 @@ public class PaymentPages {
         String title = text("title", locale);
         String html = "<!doctype html><html lang=\"" + locale.toLanguageTag() + "\"><head><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-                + "<meta name=\"robots\" content=\"noindex\"><meta name=\"referrer\" content=\"no-referrer\"><title>"
+                + "<meta name=\"robots\" content=\"noindex\"><meta name=\"referrer\" content=\"no-referrer\"><link rel=\"icon\" href=\""
+                + ICON + "\" type=\"image/svg+xml\"><title>"
                 + title + "</title><style>" + STYLE + "</style></head><body><main id=\"payment-launch\"" + data
                 + "><h1>" + title + "</h1><p role=\"status\">" + text("opening", locale)
                 + "</p><p><button type=\"button\" id=\"payment-open\">" + text("open", locale)
@@ -203,8 +207,8 @@ public class PaymentPages {
                 .body(html);
     }
 
-    /** 구현이 선언한 출처와 연결 스크립트의 주소 하나만 허용한다. */
-    static String policy(PaymentBridge bridge, String localScript) {
+    /** 구현이 선언한 출처와 이 사이트의 연결 스크립트, 아이콘의 주소만 허용한다. */
+    static String policy(PaymentBridge bridge, String localScript, String localIcon) {
         StringBuilder policy = new StringBuilder("default-src 'none'; base-uri 'none'; frame-ancestors 'none'");
         for (String directive : new TreeSet<>(PaymentBridge.DIRECTIVES)) {
             List<String> sources = new ArrayList<>(bridge.sources()
@@ -213,6 +217,8 @@ public class PaymentPages {
                 sources.add(localScript);
             } else if (directive.equals("style-src")) {
                 sources.add(STYLE_HASH);
+            } else if (directive.equals("img-src")) {
+                sources.add(localIcon);
             }
             policy.append("; ")
                     .append(directive)

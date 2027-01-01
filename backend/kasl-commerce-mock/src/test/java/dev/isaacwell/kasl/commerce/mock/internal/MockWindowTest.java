@@ -413,8 +413,9 @@ class MockWindowTest {
 
         // Then
         assertThat(html).contains("실제 결제가 아닙니다", "이용권 &lt;1개월&gt;", "12,000원")
+                .contains("<link rel=\"icon\" href=\"/favicon.svg\"")
                 .doesNotContain("type=\"text\"", "<script", "KASL");
-        assertThat(page.getHeader("Content-Security-Policy")).contains("default-src 'none'")
+        assertThat(page.getHeader("Content-Security-Policy")).contains("default-src 'none'", "img-src 'self'")
                 .doesNotContain("script-src");
         assertThat(finished).contains("이미 처리한 결제입니다")
                 .doesNotContain("<form");

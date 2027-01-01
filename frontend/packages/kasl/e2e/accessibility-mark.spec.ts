@@ -95,10 +95,10 @@ test.describe('웹 접근성 인증마크', () => {
       .getByLabel(/^인증일/)
       .and(page.locator('input'))
       .fill(today);
-    const year = Number(today.slice(0, 4)) + 1;
-    await expect(page.getByLabel(/^만료일/).and(page.locator('input'))).toHaveValue(
-      new RegExp(`^${year}-`),
-    );
+    // 1월 1일에 인증받으면 만료일은 같은 해의 12월 31일이다
+    const [year = 0, month = 0, day = 0] = today.split('-').map(Number);
+    const expires = new Date(Date.UTC(year + 1, month - 1, day - 1)).toISOString().slice(0, 10);
+    await expect(page.getByLabel(/^만료일/).and(page.locator('input'))).toHaveValue(expires);
     await page.getByRole('textbox', { name: /^인증 범위/ }).fill('https://www.example.or.kr');
     await page.getByRole('button', { name: '저장' }).click();
 

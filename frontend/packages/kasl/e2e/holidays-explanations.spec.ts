@@ -141,7 +141,8 @@ test.describe('근무 시간 외 판정의 휴일', () => {
       .getByRole('alertdialog', { name: '휴일 삭제' })
       .getByRole('button', { name: '휴일 삭제' })
       .click();
-    await expect(added).not.toContainText('잘못 추가한 날');
+    // 그해의 휴일이 이것뿐이었으면(1월 1일에 추가한 어제) 표도 없어진다
+    await expect(added.getByText('잘못 추가한 날')).toHaveCount(0);
   });
 
   test('자동으로 추가한 법정 공휴일은 삭제 메뉴가 없고 날짜 칸이 줄을 바꾸지 않는다', async ({

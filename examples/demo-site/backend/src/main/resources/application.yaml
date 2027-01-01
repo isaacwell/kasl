@@ -1,6 +1,13 @@
 # 데모 사이트의 설정. 접속 정보와 비밀 값은 여기 두지 않는다(환경 변수, /run/kasl/secrets).
+# 주문·결제 모듈과 모의 결제는 판매하는 사이트로 실행할 때(프로필 selling, application-selling.yaml)만 활성화한다: 이 모듈은 판매를 선언하지 않은
+# 사이트에서 시작하지 않는다. 데모는 실행 jar 하나로 두 사이트를 모두 보여 주므로 여기서 제외한다. 실제 사이트는 판매하지 않으면 의존성에서 제외한다.
+spring:
+  autoconfigure:
+    exclude:
+      - dev.isaacwell.kasl.commerce.KaslCommerceAutoConfiguration
+      - dev.isaacwell.kasl.commerce.mock.KaslCommerceMockAutoConfiguration
 kasl:
-  # 기관의 법적 성격. 새 사이트 생성기가 일곱 질문으로 쓴다. 답은 이 설정에만 있다(관리자 화면은 보기만 한다).
+  # 운영 주체의 법적 성격. 새 사이트 생성기가 일곱 질문으로 쓴다. 답은 이 설정에만 있다(관리자 화면은 보기만 한다).
   # yes·no는 따옴표로 감싼다(YAML 1.1이 참·거짓으로 읽는다).
   # 데모는 작은 영리 회사(주식회사 데모상사)를 본보기로 한다.
   legal:
@@ -8,7 +15,7 @@ kasl:
     child-protection-facilities: [none]
     sensitive-membership: "no"
     # 데모가 고른 예시 값이다. 회원 게시판·댓글이 "타인의 통신을 매개"(전기통신사업법 제2조 6호)하는 부가통신사업인지는
-    # 법에 정함이 없는 빈틈이라 고객이 고른다(README "KASL의 핵심 가치" 5). 고객 사이트는 고객 기관에 확인해 적는다.
+    # 법에 정함이 없는 빈틈이라 고객이 고른다(README "KASL의 핵심 가치" 5). 고객 사이트는 고객에게 확인해 적는다.
     telecom-business: "no"
     # 데모가 고른 예시 값이다(전년도 매출액·하루 평균 정보주체 수가 기준 미만이라고 가정).
     damage-guarantee: below
@@ -20,7 +27,7 @@ kasl:
     sales:
       kinds: [none]
     # 기록의 보관 기간. 관리자 화면에서는 바꿀 수 없다. 운영 환경에서는 꼭 적는다
-    # 처리 기록(정보주체 요구·유출 통지·제공 기록, 신고 기록, 기관 요청 처리 경과)을 처리를 마친 뒤 두는 해(1~10)와 그 이유
+    # 처리 기록(정보주체 요구·유출 통지·제공 기록, 침해사고 기록, 신고 기록, 기관 요청 처리 경과)을 처리를 마친 뒤 두는 해(1~10)와 그 이유
     records-retention-years: 3
     records-retention-reason: "처리한 내용에 대한 문의와 분쟁, 행정 조사에 답하기 위해"
     # 기관 요청의 요청자 연락처와 받은 서류를 요청이 끝난 뒤 두는 달(1~120, 처리 기록 이하). 신고 모듈을 쓰면 모든 환경에서 꼭 적는다
@@ -52,6 +59,11 @@ kasl:
         name: { ko: 보도자료, en: Press releases }
       - slug: library
         name: { ko: 자료실, en: Resources }
+  # 조치에 대한 게시자의 의견을 받는 화면(frontend/src/site.ts의 moderation({ objectionPath })와 같은 값).
+  # 여기에 적으면 최고관리자가 사이트 설정의 "신고 처리"에서 의견을 받을지와 기간을 선택할 수 있다. 처음 값은 문의처 안내다.
+  report:
+    objection:
+      page-path: /report-objection
   # 회원 모듈(kasl-member). 데모는 누구나 가입하는 방식이다.
   # 만 14세 미만은 그 자리 보호자 동의로 받는다. 보호자의 휴대폰 본인인증은 테스트용 업체 연동
   # (org.example.demo.member.DevIdentityVerifier)이 한다. 이 연동은 개발 환경에서 명령줄 --demo.member.test-identity=true가

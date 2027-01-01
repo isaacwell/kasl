@@ -10,11 +10,11 @@ export const koPrivacyProvisions = {
   'kasl.privacyProvisions.duty.basis.summary':
     '정보주체는 개인정보의 제3자 제공 현황의 열람을 요구할 수 있습니다. 대장이 없어도 누구에게 무엇을 제공했는지 답할 수 있어야 합니다.',
   'kasl.privacyProvisions.retention':
-    '제공 기록은 제공한 날부터 {years}년이 지나면 자동으로 파기됩니다. 이 기간은 사이트를 만들 때 기관이 정했고 처리방침에 기재되어 있습니다.',
+    '제공 기록은 제공한 날부터 {years}년이 지나면 자동으로 파기됩니다. 이 기간은 사이트를 만들 때 정했고 처리방침에 기재되어 있습니다.',
   'kasl.privacyProvisions.retention.more':
     '기간은 시스템 설정에서 정하므로 이 화면에서 변경할 수 없습니다. 변경하려면 사이트 개발자에게 요청하고 처리방침도 함께 수정합니다.',
   'kasl.privacyProvisions.list.help':
-    '수사기관의 요청(영장·임의제출)과 법에 따른 목적 외 이용·제3자 제공을 하나의 대장에 기록합니다. 제공하지 않고 거절하거나 영장을 요구한 것도 기록합니다. 법적 보류 화면에서 기록한 제공 자료도 여기에 함께 보입니다.',
+    '수사기관의 요청(영장·임의제출)과 법에 따른 목적 외 이용·제3자 제공을 하나의 대장에 기록합니다. 제공하지 않고 거절하거나 영장을 요구한 것도 기록합니다. 법적 보류 화면에서 기록한 제공 자료도 여기에 함께 표시됩니다.',
   'kasl.privacyProvisions.list.caption': '제공 대장',
   'kasl.privacyProvisions.list.summary': '모두 {total}건.',
   'kasl.privacyProvisions.list.empty': '아직 제공 기록이 없습니다.',
@@ -27,15 +27,15 @@ export const koPrivacyProvisions = {
 
   'kasl.privacyProvisions.useType.PURPOSE_OUT_USE': '목적 외 이용',
   'kasl.privacyProvisions.useType.PURPOSE_OUT_USE.help':
-    '수집한 목적과 다른 목적으로 기관 안에서 이용했습니다(다른 부서가 이용한 것 포함).',
+    '수집한 목적과 다른 목적으로 내부에서 이용했습니다(다른 부서가 이용한 것 포함).',
   'kasl.privacyProvisions.useType.THIRD_PARTY': '제3자 제공',
-  'kasl.privacyProvisions.useType.THIRD_PARTY.help': '기관 밖의 다른 곳에 제공했습니다.',
+  'kasl.privacyProvisions.useType.THIRD_PARTY.help': '외부의 다른 곳에 제공했습니다.',
   'kasl.privacyProvisions.status.PROVIDED': '제공(이용)함',
   'kasl.privacyProvisions.status.WARRANT_REQUESTED': '영장을 요구함',
   'kasl.privacyProvisions.status.REFUSED': '거절함',
   'kasl.privacyProvisions.requestType.NONE': '수사기관의 요청이 아님',
   'kasl.privacyProvisions.requestType.NONE.help':
-    '다른 기관의 요청이나 기관 안의 필요로 목적 외로 이용·제공했습니다.',
+    '다른 기관의 요청이나 내부의 필요로 목적 외로 이용·제공했습니다.',
   'kasl.privacyProvisions.requestType.WARRANT': '영장',
   'kasl.privacyProvisions.requestType.WARRANT.help':
     '압수·수색 영장 등 법원이 발부한 것에 따른 요청입니다.',
@@ -49,7 +49,7 @@ export const koPrivacyProvisions = {
   'kasl.privacyProvisions.choice.required': '하나를 선택해 주세요.',
   'kasl.privacyProvisions.field.useType': '이용·제공의 구분',
   'kasl.privacyProvisions.field.useType.help':
-    '대장에는 목적 외 이용과 제3자 제공을 구분해 적습니다.',
+    '대장에는 목적 외 이용과 제3자 제공을 구분해 기재합니다.',
   'kasl.privacyProvisions.ledgerBasis.article': '제41조 ①, 제15조',
   'kasl.privacyProvisions.ledgerBasis.summary':
     '제3자 제공 현황의 열람 요구(「개인정보 보호법 시행령」 제41조 ① 4호)에 답할 수 있게 기록합니다. 기록하는 항목은 공공기관의 목적 외 이용·제공 대장(같은 시행령 제15조: 이용·제공받는 기관, 목적, 법적 근거, 항목, 날짜·주기·기간, 형태, 요청한 제한·조치)을 따랐고, 개인정보파일의 명칭은 제외했습니다. 이 사이트는 제15조의 의무 대상이 아닙니다.',
@@ -69,7 +69,7 @@ export const koPrivacyProvisions = {
     '거절한 것도 기록해 두어야 나중에 확인할 수 있습니다.',
   'kasl.privacyProvisions.field.recipientOrg': '이용 부서·제공받는 기관',
   'kasl.privacyProvisions.field.recipientOrg.help':
-    '목적 외로 이용한 부서나 제공받는 기관입니다. 대장에 꼭 적는 항목입니다.',
+    '목적 외로 이용한 부서나 제공받는 기관입니다. 대장에 꼭 기재하는 항목입니다.',
   'kasl.privacyProvisions.field.recipientOrg.required':
     '이용한 부서나 제공받는 기관을 입력해 주세요.',
   'kasl.privacyProvisions.field.recipientContact': '제공받는 기관의 담당자',
@@ -77,7 +77,7 @@ export const koPrivacyProvisions = {
     '담당자의 소속, 이름, 전화번호를 입력합니다.',
   'kasl.privacyProvisions.field.purpose': '목적',
   'kasl.privacyProvisions.field.purpose.help':
-    '무엇을 하려고 이용·제공했는지 입력합니다. 대장에 꼭 적는 항목입니다. 예: 요청서에 적힌 사건의 수사',
+    '무엇을 하려고 이용·제공했는지 입력합니다. 대장에 꼭 기재하는 항목입니다. 예: 요청서에 기재된 사건의 수사',
   'kasl.privacyProvisions.field.purpose.required': '이용·제공의 목적을 입력해 주세요.',
   'kasl.privacyProvisions.field.legalBasis': '법적 근거',
   'kasl.privacyProvisions.field.legalBasis.help':
@@ -92,7 +92,7 @@ export const koPrivacyProvisions = {
   'kasl.privacyProvisions.basis.WARRANT': '영장',
   'kasl.privacyProvisions.basis.none': '해당 없음(제공하지 않음)',
   'kasl.privacyProvisions.basis.notProvided':
-    '제공하지 않았으므로 법적 근거를 선택하지 않습니다. 요청서에 적힌 근거가 있으면 목적에 함께 입력합니다.',
+    '제공하지 않았으므로 법적 근거를 선택하지 않습니다. 요청서에 기재된 근거가 있으면 목적에 함께 입력합니다.',
   'kasl.privacyProvisions.basis.A17_1_1': '「개인정보 보호법」 제17조 제1항 제1호(정보주체의 동의)',
   'kasl.privacyProvisions.basis.A17_1_2':
     '「개인정보 보호법」 제17조 제1항 제2호(제15조 제1항 제{n}호)',
@@ -132,7 +132,7 @@ export const koPrivacyProvisions = {
     '가명처리, 암호화 등 제공할 때 하는 안전성 확보 조치를 입력합니다. 계속 제공하면 처리방침 초안에 그대로 들어갑니다. 예: 파일을 암호화해 보내고 비밀번호는 따로 알림',
   'kasl.privacyProvisions.judgement.legitimateInterest': '정당한 이익',
   'kasl.privacyProvisions.judgement.legitimateInterest.help':
-    '달성하려는 이익이 무엇이고, 그 이익이 정보주체의 권리보다 명백하게 우선하며 합리적인 범위를 넘지 않는다고 판단한 이유를 입력합니다. 예: 되풀이되는 부정 신청을 막는 데 꼭 필요하고, 확인에 사용하는 항목만 제공함',
+    '달성하려는 이익이 무엇이고, 그 이익이 정보주체의 권리보다 명백하게 우선하며 합리적인 범위를 넘지 않는다고 판단한 이유를 입력합니다. 예: 되풀이되는 부정 신청을 방지하는 데 꼭 필요하고, 확인에 사용하는 항목만 제공함',
 
   'kasl.privacyProvisions.tab.label': '제공 대장의 화면',
   'kasl.privacyProvisions.tab.records': '제공 기록',
@@ -141,7 +141,7 @@ export const koPrivacyProvisions = {
   'kasl.privacyProvisions.field.entry.help':
     '기록할 제공의 종류를 선택합니다. 종류에 따라 입력란과 근거가 달라집니다.',
   'kasl.privacyProvisions.field.entry.help.more':
-    '처음 수집한 목적 안에서 정해진 곳에 제공하는 것은 제공받는 자 목록에 먼저 등록하고, 여기서는 회차만 적습니다. 목록에 없는 목적 외 이용·제공은 그 밖의 목적 외 이용·제공으로 적습니다.',
+    '처음 수집한 목적 안에서 정해진 곳에 제공하는 것은 제공받는 자 목록에 먼저 등록하고, 여기서는 회차만 입력합니다. 목록에 없는 목적 외 이용·제공은 그 밖의 목적 외 이용·제공으로 입력합니다.',
   'kasl.privacyProvisions.entry.REQUEST': '수사기관의 요청',
   'kasl.privacyProvisions.entry.REQUEST.help':
     '영장이나 임의제출 요청을 받고 제공했거나, 거절했거나, 영장을 요구했습니다.',
@@ -152,10 +152,10 @@ export const koPrivacyProvisions = {
   'kasl.privacyProvisions.entry.OTHER.help':
     '수사기관의 요청이 아닌 목적 외 이용이나 제3자 제공입니다. 「개인정보 보호법」 제18조 제2항의 호가 근거입니다.',
   'kasl.privacyProvisions.field.legalBasis.help.more':
-    '처음 수집한 목적 안에서 하는 제3자 제공은 목적 외 제공이 아닙니다. 그런 제공은 제공받는 자 목록에 등록하고 회차로 적습니다.',
+    '처음 수집한 목적 안에서 하는 제3자 제공은 목적 외 제공이 아닙니다. 그런 제공은 제공받는 자 목록에 등록하고 회차로 기재합니다.',
   'kasl.privacyProvisions.field.recipientId': '제공받는 자 목록의 항목',
   'kasl.privacyProvisions.field.recipientId.help':
-    '사용하는 중인 항목에서 이번에 제공한 곳을 선택합니다. 끝난 항목은 보이지 않습니다.',
+    '사용하는 중인 항목에서 이번에 제공한 곳을 선택합니다. 끝난 항목은 표시되지 않습니다.',
   'kasl.privacyProvisions.field.recipientId.choose': '선택',
   'kasl.privacyProvisions.field.recipientId.option': '{name}: {purpose}',
   'kasl.privacyProvisions.field.recipientId.required': '제공받는 자 목록의 항목을 선택해 주세요.',
@@ -170,12 +170,12 @@ export const koPrivacyProvisions = {
     '제공받는 자 목록을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
   'kasl.privacyProvisions.round.empty.title': '사용하는 중인 제공받는 자가 없습니다',
   'kasl.privacyProvisions.round.empty.body':
-    '회차를 적으려면 먼저 제공받는 자 목록에 받는 자를 등록합니다.',
+    '회차를 입력하려면 먼저 제공받는 자 목록에 받는 자를 등록합니다.',
   'kasl.privacyProvisions.round.period': '이 항목은 {from}부터 {to}까지 제공했습니다.',
-  'kasl.privacyProvisions.round.summary': '목록에 적힌 내용(버전 {revision})',
+  'kasl.privacyProvisions.round.summary': '목록에 기재된 내용(버전 {revision})',
   'kasl.privacyProvisions.round.copied': '목록에서 가져온 내용(버전 {revision})',
   'kasl.privacyProvisions.round.continuous':
-    '이 항목은 계속 제공합니다. 정보주체의 열람에는 목록의 기간으로 보이므로, 회차는 따로 적을 일이 있을 때만 적습니다.',
+    '이 항목은 계속 제공합니다. 정보주체의 열람에는 목록의 기간으로 표시되므로, 회차는 따로 입력할 일이 있을 때만 입력합니다.',
   'kasl.privacyProvisions.round.recipientGone': '가져온 목록 항목을 찾을 수 없습니다.',
   'kasl.privacyProvisions.round.recipientLink': '제공받는 자 목록의 항목 보기',
   'kasl.privacyProvisions.scope.rule.unlisted':
@@ -190,7 +190,7 @@ export const koPrivacyProvisions = {
     '근거 조문을 입력해 주세요. 임의제출이거나 다른 법률의 특별한 규정이 근거이면 꼭 입력합니다.',
   'kasl.privacyProvisions.field.items': '항목과 범위',
   'kasl.privacyProvisions.field.items.help':
-    '어떤 개인정보를 얼마나 이용·제공했는지 입력합니다. 대장에는 항목과 범위만 적으므로 개인정보 자체는 입력하지 않습니다. 예: 2026년 1월에 가입한 회원 3명의 성명과 이메일',
+    '어떤 개인정보를 얼마나 이용·제공했는지 입력합니다. 대장에는 항목과 범위만 기재하므로 개인정보 자체는 입력하지 않습니다. 예: 2026년 1월에 가입한 회원 3명의 성명과 이메일',
   'kasl.privacyProvisions.field.items.required': '이용·제공한 항목과 범위를 입력해 주세요.',
   'kasl.privacyProvisions.field.providedOn': '제공(이용)한 날',
   'kasl.privacyProvisions.field.providedOn.help':
@@ -215,7 +215,7 @@ export const koPrivacyProvisions = {
     '받는 자에게 요청한 이용 제한이나 안전성 확보 조치를 입력해 주세요(「개인정보 보호법」 제18조 제5항).',
   'kasl.privacyProvisions.field.visibility': '본인이 열람을 요구할 때 표시 여부',
   'kasl.privacyProvisions.field.visibility.help':
-    '본인이 열람을 요구하면 "제3자 제공 현황"에 이 제공을 보일지 선택합니다. 법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 적어 두시기 바랍니다.',
+    '본인이 열람을 요구하면 "제3자 제공 현황"에 이 제공을 표시할지 선택합니다. 법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 입력해 두시기 바랍니다.',
   'kasl.privacyProvisions.field.visibility.help.more':
     '법은 수사기관에 제공한 사실을 열람에서 제외해도 되는지 정하지 않았습니다. 통신사의 사례에서 법원은, 비밀유지를 정한 규정이 없으면 공개를 거부한 것을 위법하다고 보았고, 비밀유지 규정이 있으면 거부를 허용했습니다.',
   'kasl.privacyProvisions.field.hiddenBasis': '숨기는 법적 근거',
@@ -261,7 +261,7 @@ export const koPrivacyProvisions = {
   'kasl.privacyProvisions.scope.help.more':
     '회원과 폼 제출자처럼 종류가 다르거나 선택하는 방법이 다르면 [대상 정보주체 추가]로 나눠 기록합니다. 이 사이트에 기록이 없는 사람(종이 명부, 다른 시스템)은 이름·연락처 대신 원본 명단이 있는 곳을 기록합니다. 처리 위탁(수탁자에게 맡긴 것)은 제3자 제공이 아니므로 여기에 기록하지 않습니다.',
   'kasl.privacyProvisions.scope.detail.help':
-    '정보주체가 열람을 요구하면 이 명단에 있는 사람에게 이 제공이 보입니다. 원천 기록이 파기된 사람은 명단에서 빠지고 인원만 남습니다.',
+    '정보주체가 열람을 요구하면 이 명단에 있는 사람에게 이 제공이 표시됩니다. 원천 기록이 파기된 사람은 명단에서 제외되고 인원만 남습니다.',
   'kasl.privacyProvisions.scope.none': '기록한 대상 정보주체가 없습니다.',
   'kasl.privacyProvisions.scope.required': '대상 정보주체를 하나 이상 추가해 주세요.',
   'kasl.privacyProvisions.scope.limit': '대상 정보주체는 {max}개까지 추가할 수 있습니다.',
@@ -275,7 +275,7 @@ export const koPrivacyProvisions = {
     '몇 명을 특정해 제공했습니다. 찾아 선택합니다.',
   'kasl.privacyProvisions.scope.method.GROUP': '묶음',
   'kasl.privacyProvisions.scope.method.GROUP.help':
-    '전체나 조건에 맞는 사람 모두를 제공했습니다. 명단 기준일에 해당하는 사람의 명단을 저장하며, 그 뒤에 해당하는 사람이 달라져도 저장한 명단은 바뀌지 않습니다.',
+    '전체나 조건에 맞는 사람 모두를 제공했습니다. 명단 기준일에 해당하는 사람의 명단을 저장하며, 그 뒤에 해당하는 사람이 달라져도 저장한 명단은 변경되지 않습니다.',
   'kasl.privacyProvisions.scope.method.UNLISTED': '사이트 기록 밖의 사람',
   'kasl.privacyProvisions.scope.method.UNLISTED.help':
     '종이 명부나 다른 시스템처럼 이 사이트에 기록이 없는 사람입니다.',
@@ -296,7 +296,7 @@ export const koPrivacyProvisions = {
   'kasl.privacyProvisions.scope.confirm.required':
     '인원을 미리 보고, 그 인원의 정보를 제공했는지 확인해 주세요.',
   'kasl.privacyProvisions.scope.countChanged':
-    '확인한 뒤에 명단이 바뀌었습니다. 인원을 다시 미리 보고 확인해 주세요.',
+    '확인한 뒤에 명단이 변경되었습니다. 인원을 다시 미리 보고 확인해 주세요.',
   'kasl.privacyProvisions.scope.group.fixed':
     '묶음의 조건과 명단은 여기서 수정하지 않습니다. 잘못 기록했으면 위의 대상 정보주체에서 명단을 다시 만듭니다.',
   'kasl.privacyProvisions.scope.description': '누구인지',
@@ -334,7 +334,7 @@ export const koPrivacyProvisions = {
 
   'kasl.privacyProvisions.series.title': '정기 제공의 회차',
   'kasl.privacyProvisions.series.help':
-    '정기적으로 제공하면 회차마다 따로 기록합니다. 회차마다 대상이 다르고, 정보주체가 열람을 요구하면 그 사람이 포함된 회차만 보입니다.',
+    '정기적으로 제공하면 회차마다 따로 기록합니다. 회차마다 대상이 다르고, 정보주체가 열람을 요구하면 그 사람이 포함된 회차만 표시됩니다.',
   'kasl.privacyProvisions.series.list': '이 제공의 회차',
   'kasl.privacyProvisions.series.item': '제공 기록 {id}번 ({on})',
   'kasl.privacyProvisions.series.current': '(이 기록)',
@@ -348,7 +348,7 @@ export const koPrivacyProvisions = {
   'kasl.provisionRecipients.description':
     '정해진 곳에 개인정보를 되풀이해 제공하면 여기에 등록합니다. 등록한 항목은 대장의 회차, 회원 동의 항목, 열람 답변에 사용합니다.',
   'kasl.provisionRecipients.description.more':
-    '수사기관의 요청이나 한 번뿐인 목적 외 이용·제공은 목록에 등록하지 않고 제공 기록에 바로 적습니다.',
+    '수사기관의 요청이나 한 번뿐인 목적 외 이용·제공은 목록에 등록하지 않고 제공 기록에 바로 기재합니다.',
   'kasl.provisionRecipients.description.basis.article': '제17조 ①',
   'kasl.provisionRecipients.description.basis.summary':
     '정보주체의 동의를 받은 경우, 또는 법률의 특별한 규정 등으로 개인정보를 수집한 목적 범위에서 제공하는 경우에 개인정보를 제3자에게 제공할 수 있습니다.',
@@ -366,7 +366,7 @@ export const koPrivacyProvisions = {
   'kasl.provisionRecipients.field.thirdParty.short': '제3자 확인',
   'kasl.provisionRecipients.field.thirdParty': '받는 곳이 수탁자가 아니라 제3자임을 확인했습니다',
   'kasl.provisionRecipients.field.thirdParty.help':
-    '우리 업무를 맡겨 처리하게 하는 곳은 수탁자라서 이 목록이 아니라 처리방침의 위탁 사항에 적습니다. 받는 곳이 제3자인지 확인한 뒤 체크합니다.',
+    '우리 업무를 맡겨 처리하게 하는 곳은 수탁자라서 이 목록이 아니라 처리방침의 위탁 사항에 기재합니다. 받는 곳이 제3자인지 확인한 뒤 체크합니다.',
   'kasl.provisionRecipients.field.thirdParty.help.more':
     '대법원은 위탁을 위탁자 본인의 업무 처리와 이익을 위하여 개인정보가 이전되는 경우로 보았습니다(2016도13263). 받는 곳의 업무와 이익을 위해 넘기면 제3자 제공입니다.',
   'kasl.provisionRecipients.field.thirdParty.help.basis.article': '제7조 ②',
@@ -377,7 +377,7 @@ export const koPrivacyProvisions = {
   'kasl.provisionRecipients.field.name': '제공받는 자',
   'kasl.provisionRecipients.field.name.help': '제공받는 기관이나 회사의 이름을 입력합니다.',
   'kasl.provisionRecipients.field.name.help.more':
-    '정보주체가 알아볼 수 있게 정식 이름을 씁니다. 받는 곳이 여럿이면 곳마다 따로 등록합니다.',
+    '정보주체가 알아볼 수 있게 정식 이름을 입력합니다. 받는 곳이 여럿이면 곳마다 따로 등록합니다.',
   'kasl.provisionRecipients.field.name.required': '제공받는 자를 입력해 주세요.',
   'kasl.provisionRecipients.field.contact': '제공받는 자의 연락처',
   'kasl.provisionRecipients.field.contact.help':
@@ -398,9 +398,9 @@ export const koPrivacyProvisions = {
     '제공받는 자의 보유·이용 기간을 입력해 주세요.',
   'kasl.provisionRecipients.field.basisArticle': '제공의 근거',
   'kasl.provisionRecipients.field.basisArticle.help':
-    '이 제공이 따르는 「개인정보 보호법」의 조문을 선택합니다. 등록한 뒤에는 바꿀 수 없습니다.',
+    '이 제공이 따르는 「개인정보 보호법」의 조문을 선택합니다. 등록한 뒤에는 변경할 수 없습니다.',
   'kasl.provisionRecipients.field.basisArticle.help.more':
-    '처음 수집한 목적 안의 제공은 「개인정보 보호법」 제17조, 목적 외의 제공은 같은 법 제18조 제2항이 근거입니다. 수사기관의 요청은 이 목록이 아니라 제공 기록에 적습니다.',
+    '처음 수집한 목적 안의 제공은 「개인정보 보호법」 제17조, 목적 외의 제공은 같은 법 제18조 제2항이 근거입니다. 수사기관의 요청은 이 목록이 아니라 제공 기록에 기재합니다.',
   'kasl.provisionRecipients.field.basisArticle.help.basis.article': '제17조 ①·④, 제18조 ②',
   'kasl.provisionRecipients.field.basisArticle.help.basis.summary':
     '동의를 받았거나 법률의 특별한 규정 등으로 모은 목적 범위이면 제공할 수 있고, 수집 목적과 합리적으로 관련된 범위에서는 동의 없이 제공할 수 있습니다. 목적 외 제공은 제18조 제2항 각 호의 경우에만 할 수 있습니다.',
@@ -423,7 +423,7 @@ export const koPrivacyProvisions = {
     '정보주체에게 어디서 동의를 받는지 선택합니다.',
   'kasl.provisionRecipients.consentSource.MEMBER_ITEM': '회원 가입과 내 정보의 동의 항목',
   'kasl.provisionRecipients.consentSource.MEMBER_ITEM.help':
-    '저장하면 회원 동의 항목이 만들어집니다. 다음 가입부터 보이고, 가입한 회원은 내 정보에서 동의할 수 있습니다.',
+    '저장하면 회원 동의 항목이 만들어집니다. 다음 가입부터 표시되고, 가입한 회원은 내 정보에서 동의할 수 있습니다.',
   'kasl.provisionRecipients.consentSource.MEMBER_ITEM.unavailable':
     '이 사이트는 회원 기능을 사용하지 않아 선택할 수 없습니다.',
   'kasl.provisionRecipients.consentSource.OUTSIDE': '그 밖의 곳(서면, 다른 시스템 등)',
@@ -444,7 +444,7 @@ export const koPrivacyProvisions = {
   'kasl.provisionRecipients.refusal.EXISTS': '거부하면 불이익이 있음',
   'kasl.provisionRecipients.field.refusalDisadvantage': '불이익의 내용',
   'kasl.provisionRecipients.field.refusalDisadvantage.help':
-    '정보주체가 동의하지 않으면 이용할 수 없는 것만 입력합니다. 회원 동의로 제공하면 동의 안내에 그대로 보입니다. 예: 공동으로 여는 행사에 신청할 수 없음',
+    '정보주체가 동의하지 않으면 이용할 수 없는 것만 입력합니다. 회원 동의로 제공하면 동의 안내에 그대로 표시됩니다. 예: 공동으로 여는 행사에 신청할 수 없음',
   'kasl.provisionRecipients.field.refusalDisadvantage.required': '불이익의 내용을 입력해 주세요.',
   'kasl.provisionRecipients.contract':
     '계약을 이행하려고 모은 정보는 이 근거로 제3자에게 제공할 수 없어 그 호는 선택할 수 없습니다. 제공하려면 정보주체의 동의를 받습니다.',
@@ -493,7 +493,7 @@ export const koPrivacyProvisions = {
   'kasl.provisionRecipients.field.deliveryReason.help':
     '법령에 정해진 기준이 없어 직접 정하는 항목입니다. 그 방식으로 제공하는 이유를 입력합니다. 예: 행사가 있을 때마다 명단을 한 번 보냄',
   'kasl.provisionRecipients.field.basisReason.help.more':
-    '이 제공이 왜 그 근거에 해당한다고 보았는지 적어 두면, 정보주체가 열람을 요구하거나 기관이 점검할 때 설명할 수 있습니다.',
+    '이 제공이 왜 그 근거에 해당한다고 보았는지 입력해 두면, 정보주체가 열람을 요구하거나 감독 기관이 점검할 때 설명할 수 있습니다.',
   'kasl.provisionRecipients.field.basisReason.required': '이 근거를 선택한 사유를 입력해 주세요.',
   'kasl.provisionRecipients.field.subjectType': '개인정보가 제공되는 사람의 종류',
   'kasl.provisionRecipients.field.subjectType.help':
@@ -502,18 +502,18 @@ export const koPrivacyProvisions = {
     '회원 동의 항목으로 동의를 받으려면 회원 동의 항목을 설정할 수 있는 종류를 선택해 주세요.',
   'kasl.provisionRecipients.subjectType.UNLISTED': '사이트 기록 밖의 사람',
   'kasl.provisionRecipients.subjectType.UNLISTED.help':
-    '이 사이트에 기록이 없는 사람입니다. 회차에는 원본 명단이 있는 곳만 적습니다.',
+    '이 사이트에 기록이 없는 사람입니다. 회차에는 원본 명단이 있는 곳만 입력합니다.',
   'kasl.provisionRecipients.field.delivery': '제공 방식',
   'kasl.provisionRecipients.field.delivery.help':
     '회차마다 제공하는지, 정해진 기간 동안 계속 제공하는지 선택합니다.',
   'kasl.provisionRecipients.field.delivery.help.more':
-    '계속 제공하면 정보주체의 열람에 기간으로 보이고, 대장 회차는 따로 적을 일이 있을 때만 적습니다. 법령에 정해진 기준이 없어 사유를 함께 입력합니다.',
+    '계속 제공하면 정보주체의 열람에 기간으로 표시되고, 대장 회차는 따로 입력할 일이 있을 때만 입력합니다. 법령에 정해진 기준이 없어 사유를 함께 입력합니다.',
   'kasl.provisionRecipients.delivery.PER_ROUND': '회차마다 제공',
   'kasl.provisionRecipients.delivery.PER_ROUND.help':
-    '제공할 때마다 대장에 회차를 적고, 열람에는 회차마다 보입니다.',
+    '제공할 때마다 대장에 회차를 기재하고, 열람에는 회차마다 표시됩니다.',
   'kasl.provisionRecipients.delivery.CONTINUOUS': '계속 제공',
   'kasl.provisionRecipients.delivery.CONTINUOUS.help':
-    '시스템 연계처럼 기간 동안 계속 제공합니다. 열람에는 제공한 기간으로 보입니다.',
+    '시스템 연계처럼 기간 동안 계속 제공합니다. 열람에는 제공한 기간으로 표시됩니다.',
   'kasl.provisionRecipients.field.deliveryReason': '제공 방식을 선택한 사유',
   'kasl.provisionRecipients.field.deliveryReason.required':
     '제공 방식을 선택한 사유를 입력해 주세요.',
@@ -526,10 +526,10 @@ export const koPrivacyProvisions = {
   'kasl.provisionRecipients.overseas.NO': '국외로 제공하지 않음',
   'kasl.provisionRecipients.overseas.YES': '국외로 제공함',
   'kasl.provisionRecipients.field.visibility.help':
-    '본인이 열람을 요구하면 이 제공을 보일지 선택합니다. 숨기면 근거를 입력합니다.',
+    '본인이 열람을 요구하면 이 제공을 표시할지 선택합니다. 숨기면 근거를 입력합니다.',
   'kasl.provisionRecipients.field.startedOn': '제공 시작일',
   'kasl.provisionRecipients.field.startedOn.help':
-    '처음 제공하는 날을 입력합니다. 대장 회차는 이날부터 적을 수 있습니다.',
+    '처음 제공하는 날을 입력합니다. 대장 회차는 이날부터 입력할 수 있습니다.',
   'kasl.provisionRecipients.field.startedOn.required': '제공 시작일을 입력해 주세요.',
   'kasl.provisionRecipients.field.reason.help':
     '수정하는 사유를 입력합니다. 수정하면 버전이 올라가고, 이미 입력한 회차는 그때의 버전을 그대로 가집니다.',
@@ -544,9 +544,9 @@ export const koPrivacyProvisions = {
     '버전 {revision}, 대장 회차 {rounds}회. {name}이(가) {at}에 등록했습니다.',
   'kasl.provisionRecipients.policy.title': '개인정보 처리방침에 반영해야 합니다',
   'kasl.provisionRecipients.policy.body':
-    '제3자 제공에 관한 사항은 개인정보 처리방침에 적어야 합니다. 등록하거나 고친 내용을 처리방침에 반영합니다.',
+    '제3자 제공에 관한 사항은 개인정보 처리방침에 기재해야 합니다. 등록하거나 수정한 내용을 처리방침에 반영합니다.',
   'kasl.provisionRecipients.policy.memberConsent':
-    '다음 가입부터 동의 항목이 보입니다. 가입한 회원은 내 정보에서 동의할 수 있습니다.',
+    '다음 가입부터 동의 항목이 표시됩니다. 가입한 회원은 내 정보에서 동의할 수 있습니다.',
   'kasl.provisionRecipients.policy.link': '개인정보 처리방침 초안 작성 도우미로',
   'kasl.provisionRecipients.ended.title': '끝난 항목입니다',
   'kasl.provisionRecipients.ended.body': '{on}에 끝냈습니다. 사유: {reason}',
@@ -558,7 +558,7 @@ export const koPrivacyProvisions = {
     '조문, 동의를 받는 곳, 개인정보가 제공되는 사람의 종류는 변경할 수 없습니다. 변경하려면 이 항목을 끝내고 새로 등록합니다.',
   'kasl.provisionRecipients.end.title': '끝내기',
   'kasl.provisionRecipients.end.help':
-    '더 제공하지 않으면 끝난 날과 사유를 입력해 끝냅니다. 끝난 항목은 지우지 않고 열람 답변에 기간으로 남습니다.',
+    '더 제공하지 않으면 끝난 날과 사유를 입력해 끝냅니다. 끝난 항목은 삭제하지 않고 열람 답변에 기간으로 남습니다.',
   'kasl.provisionRecipients.end.action': '이 항목 끝내기',
   'kasl.provisionRecipients.end.dialog':
     '{name}에 더 제공하지 않습니까? 끝낸 항목은 다시 열 수 없습니다.',
@@ -571,17 +571,17 @@ export const koPrivacyProvisions = {
   'kasl.provisionRecipients.end.reason.required': '끝내는 사유를 입력해 주세요.',
   'kasl.provisionRecipients.end.done': '{name} 항목을 끝냈습니다.',
 
-  'kasl.noticeReview.title': '통지에 넣을 제3자 제공 점검',
+  'kasl.noticeReview.title': '통지에 포함할 제3자 제공 점검',
   'kasl.noticeReview.help':
-    '{from}부터 {to}까지 대장에 적은 제3자 제공과 그 기간에 계속 제공한 곳입니다. 통지에서 제외할 수 있는 후보는 넣을지 선택하고 사유를 입력합니다.',
+    '{from}부터 {to}까지 대장에 기재한 제3자 제공과 그 기간에 계속 제공한 곳입니다. 통지에서 제외할 수 있는 후보는 포함할지 선택하고 사유를 입력합니다.',
   'kasl.noticeReview.help.more':
-    '수사기관에 제공한 것과 법령상 의무로 제공한 것을 통지에서 제외할 수 있는지는 법이 모든 경우를 정하지 않았습니다. 넣을지 직접 정하고 사유를 남깁니다.',
+    '수사기관에 제공한 것과 법령상 의무로 제공한 것을 통지에서 제외할 수 있는지는 법이 모든 경우를 정하지 않았습니다. 포함할지 직접 정하고 사유를 남깁니다.',
   'kasl.noticeReview.help.basis.article': '제15조의3 ②·③',
   'kasl.noticeReview.help.basis.summary':
     '법률의 특별한 규정이나 법령상 의무를 지키려고 제공한 정보의 정보주체는 통지 대상에서 빠지고, 통신비밀보호법 등에 따라 제공한 정보는 통지할 정보에서 빠집니다.',
   'kasl.noticeReview.caption': '통지 기간의 제3자 제공',
   'kasl.noticeReview.summary': '{count}묶음',
-  'kasl.noticeReview.empty': '이 기간에 적은 제3자 제공이 없습니다.',
+  'kasl.noticeReview.empty': '이 기간에 입력한 제3자 제공이 없습니다.',
   'kasl.noticeReview.column.recipients': '제공받는 자',
   'kasl.noticeReview.column.count': '건수',
   'kasl.noticeReview.column.candidate': '통지에서 제외할 수 있는 후보',
@@ -595,14 +595,14 @@ export const koPrivacyProvisions = {
   'kasl.noticeReview.candidate.LEGAL_DUTY.help':
     '법률의 특별한 규정이나 법령상 의무로 제공한 것입니다. 그 정보주체는 통지 대상에서 제외할 수 있습니다.',
   'kasl.noticeReview.group.name': '{basis}: {recipients}',
-  'kasl.noticeReview.checks.legend': '후보를 통지에 넣었는지',
-  'kasl.noticeReview.checks.help': '후보마다 이번 통지에 넣었는지 선택하고 사유를 입력합니다.',
-  'kasl.noticeReview.checks.choose': '통지에 넣었는지 선택해 주세요.',
-  'kasl.noticeReview.checks.in': '통지에 넣음',
-  'kasl.noticeReview.checks.out': '통지에 넣지 않음',
+  'kasl.noticeReview.checks.legend': '후보를 통지에 포함했는지',
+  'kasl.noticeReview.checks.help': '후보마다 이번 통지에 포함했는지 선택하고 사유를 입력합니다.',
+  'kasl.noticeReview.checks.choose': '통지에 포함했는지 선택해 주세요.',
+  'kasl.noticeReview.checks.in': '통지에 포함함',
+  'kasl.noticeReview.checks.out': '통지에 포함하지 않음',
   'kasl.noticeReview.checks.reason': '{name}의 사유',
   'kasl.noticeReview.checks.reason.help':
-    '넣거나 제외한 이유를 입력합니다. 통지 기록에 함께 남습니다.',
+    '포함하거나 제외한 이유를 입력합니다. 통지 기록에 함께 남습니다.',
   'kasl.noticeReview.checks.reason.required': '사유를 입력해 주세요.',
-  'kasl.noticeReview.checks.required': '모든 후보에 대해 통지에 넣었는지와 사유를 입력해 주세요.',
+  'kasl.noticeReview.checks.required': '모든 후보에 대해 통지에 포함했는지와 사유를 입력해 주세요.',
 } as const;

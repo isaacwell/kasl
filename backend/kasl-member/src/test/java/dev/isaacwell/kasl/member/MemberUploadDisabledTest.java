@@ -58,4 +58,26 @@ class MemberUploadDisabledTest {
             assertThat(response.getStatus()).isEqualTo(404);
         }
     }
+
+    @Nested
+    @DisplayName("uploadDocument 테스트")
+    class UploadDocumentTest {
+
+        @Test
+        @DisplayName("문서 업로드를 활성화하지 않은 사이트에서는 404이고, 사용량의 문서 한도는 비어 있다")
+        void uploadDocument_documentsDisabled_isNotFound() {
+            // Given
+            AdminBrowser member = MemberFixtures.activeMember(admins, mails, MemberFixtures.email("off-doc"), "회원");
+
+            // When
+            MockHttpServletResponse response = member.perform(multipart("/api/member/uploads/documents")
+                    .file(new MockMultipartFile("file", "회의록.txt", "text/plain", new byte[]{'a'})));
+
+            // Then
+            assertThat(response.getStatus()).isEqualTo(404);
+            assertThat(member.json(member.get("/api/member/uploads/usage"))
+                    .get("documents")
+                    .isNull()).isTrue();
+        }
+    }
 }

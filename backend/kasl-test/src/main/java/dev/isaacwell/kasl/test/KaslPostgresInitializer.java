@@ -70,6 +70,8 @@ public class KaslPostgresInitializer implements ApplicationContextInitializer<Co
         applicationContext.getEnvironment()
                 .getPropertySources()
                 .addLast(new MapPropertySource(DEFAULTS_SOURCE_NAME, Map.of("kasl.scheduling.enabled", "false",
+                        // 요청과 응답의 전체 내용을 출력하지 않는다. 실패한 테스트마다 세션 쿠키와 본문이 CI 기록에 남기 때문이다.
+                        "spring.test.mockmvc.print", "none",
                         // 링크가 든 메일을 요청과 같은 스레드에서 보낸다. 다른 스레드에서 보내면 결과가 실행 순서에 흔들린다.
                         "kasl.mail.async", "false",
                         // 공유 이미지(og) 사본도 커밋한 스레드에서 바로 만든다.

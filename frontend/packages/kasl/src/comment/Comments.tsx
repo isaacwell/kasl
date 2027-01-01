@@ -2,7 +2,6 @@ import { PAGINATION_ARROWS } from '../ui/pagination.tsx';
 import { ToneIcon } from '../ui/Alert.tsx';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  type CSSProperties,
   type ReactNode,
   type RefObject,
   useCallback,
@@ -104,6 +103,7 @@ import {
   describeCommentFailure,
   lengthOf,
 } from './parts.tsx';
+import { useReservedHeight } from './reserved-height.ts';
 
 export interface CommentsProps {
   /** 댓글을 다는 글: 종류(백엔드 `CommentTarget`)와 id */
@@ -216,7 +216,7 @@ interface OpenedHidden {
  * - 비회원이 댓글·답글을 등록하면 대화상자에서 닉네임·비밀번호와 선택 이메일을 받는다(`GuestDialog`). 회원은 바로 등록한다.
  * - 비회원 고치기·지우기는 그 댓글 아래 펼침 폼(비밀번호)이고, 회원 지우기는 확인 대화상자다.
  * - 내 댓글 관리(고치기·지우기)는 작성자 줄 끝에, 남의 댓글에 하는 동작(답글·신고)은 본문 아래에 나눠 둔다.
- * - 주소가 댓글을 가리키면(`…#comment-12`, 답글 알림 메일·내가 쓴 댓글·신고 화면의 링크) 그 댓글이 있는 쪽을 받아 그 댓글로 한 번 옮긴다.
+ * - 주소가 댓글을 가리키면(`…#comment-12`, 답글 알림 메일·내가 작성한 댓글·신고 화면의 링크) 그 댓글이 있는 쪽을 받아 그 댓글로 한 번 옮긴다.
  *   지워졌거나 볼 수 없는 댓글이면 댓글 제목으로 가고 까닭을 적는다.
  */
 export function Comments({ target, classNames = {}, client }: CommentsProps) {
@@ -1180,7 +1180,7 @@ export function Comments({ target, classNames = {}, client }: CommentsProps) {
             {t('kasl.comment.policy.hidden')}
           </p>
         )}
-        {/* 회원은 내 정보의 "내가 쓴 댓글"에서 지운다. 비회원은 여기서 비밀번호로 지울 수 없으므로 요구 창구를 알린다 */}
+        {/* 회원은 내 정보의 "내가 작성한 댓글"에서 지운다. 비회원은 여기서 비밀번호로 지울 수 없으므로 요구 창구를 알린다 */}
         {!member && (
           <p className={classNames.help} data-kasl-comment-hidden-request="">
             {t('kasl.comment.policy.hiddenDelete')}{' '}
@@ -1519,23 +1519,6 @@ export function Comments({ target, classNames = {}, client }: CommentsProps) {
       )}
     </section>
   );
-}
-
-/**
- * 댓글 자리의 최소 높이. 댓글은 첫 HTML에 없고 화면이 뜬 뒤에 오므로, 처음 그릴 때 댓글 자리의 위에서 첫 화면의 아래 끝까지를 잡아 둔다.
- * 그러면 아래 푸터가 처음부터 첫 화면 밖에 있어, 댓글이 와서 자리가 늘거나(댓글이 많을 때) 그대로여도(없을 때) 보이는 곳이 움직이지 않는다.
- * 잡은 높이는 그 글을 보는 동안 두어 응답이 짧아도(댓글을 닫은 글, 로그인 안내) 푸터가 다시 올라오지 않는다.
- * 댓글 자리가 이미 첫 화면 밖에서 시작하면(긴 글) 잡지 않는다.
- */
-function useReservedHeight(ref: RefObject<HTMLElement | null>): CSSProperties | undefined {
-  const [height, setHeight] = useState<number | null>(null);
-  // 자리를 처음 그린 커밋에서 한 번 잰다(그리기 전이라 잡기 전의 모양은 보이지 않는다). 첫 그리기는 늘 불러오는 중 자리다
-  useLayoutEffect(() => {
-    if (height !== null || ref.current === null) return;
-    const top = ref.current.getBoundingClientRect().top;
-    setHeight(Math.max(0, Math.ceil(window.innerHeight - top)));
-  }, [height, ref]);
-  return height === null || height === 0 ? undefined : { minHeight: `${height}px` };
 }
 
 /** 앞 조회가 같은 글의 댓글인지(쪽이나 공개·회원 영역만 다르다) */
@@ -2258,7 +2241,7 @@ interface EditValues {
  * 고치기: 비회원은 비밀번호와 새 본문, 회원은 새 본문. 개인정보로 보이는 글은 첫 작성 폼과 같은 경고를 보이고,
  * [그대로 저장]을 눌러야 저장한다. 그러면 서버가 승인 대기로 보낸다.
  * 개인정보 노출로 가린 댓글을 작성자가 고치면 가린 채로 남고 관리자가 확인한 뒤 다시 보인다(받은 상태가 `HIDDEN`).
- * 내 정보의 "내가 쓴 댓글"도 이 폼을 쓴다.
+ * 내 정보의 "내가 작성한 댓글"도 이 폼을 쓴다.
  * 다른 탭이나 기기에서 먼저 고쳤으면(409 `conflict`) 쓴 글은 칸에 남기고 까닭을 알린다. [최신 내용 다시 불러오기]를 누를 때만 지금 글로 바꾼다.
  * 다시 받아 보니 이제 고칠 수 없는 댓글이면(승인 대기로 바뀜, 관리자가 처리함) 쓴 글을 남긴 채 저장을 막고 까닭을 알린다. 이 폼을 그리는 쪽은
  * 목록에서 빠진 댓글도 폼이 닫힐 때까지 남겨 둔다.
@@ -2529,7 +2512,7 @@ export function EditForm({
 }
 
 /**
- * 가린 비회원 댓글의 자리. 작성자라면 [내가 쓴 댓글이면 비밀번호로 열기]로 비밀번호를 넣어 본문과 가린 이유를 보고 고친다
+ * 가린 비회원 댓글의 자리. 작성자라면 [내가 작성한 댓글이면 비밀번호로 열기]로 비밀번호를 넣어 본문과 가린 이유를 보고 고친다
  * (`POST …/{id}/own`). 개인정보 노출로 가린 댓글이 아니면 서버가 409로 알리고 열지 않는다. 비밀번호 확인은 고치기·지우기와 같다.
  * 고치는 사이 목록을 그리지 않게 되면(`unlisted`) 본문과 이유는 거두고 고치던 폼만 남긴다.
  */

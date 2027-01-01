@@ -529,7 +529,7 @@ export function createContent(now: number = Date.now()): ContentState {
     seedFile('f_102', 'IMAGE', 'IMG_0042.jpg', 'image/jpeg', 52_000, [480, 320], now),
     seedFile('f_103', 'IMAGE', '기업-교육.jpg', 'image/jpeg', 210_000, [1440, 960], now),
     seedFile('f_104', 'IMAGE', '무늬.png', 'image/png', 12_000, [480, 320], now),
-    seedFile('f_105', 'IMAGE', '기관-전경.jpg', 'image/jpeg', 230_000, [1440, 960], now),
+    seedFile('f_105', 'IMAGE', '재단-전경.jpg', 'image/jpeg', 230_000, [1440, 960], now),
   ]) {
     files.set(file.id, { ...file, createdAt: now - 5 * DAY });
   }
@@ -570,7 +570,7 @@ export function createContent(now: number = Date.now()): ContentState {
         'ko',
         {
           locale: 'ko',
-          title: '기관 소개',
+          title: '재단 소개',
           html:
             '<h2>하는 일</h2><p>지역 주민을 위한 강좌와 행사를 엽니다.</p>' +
             '<img data-kasl-file="f_105"><h2>찾아오는 길</h2><p>데모시 중앙로 1</p>',
@@ -578,7 +578,7 @@ export function createContent(now: number = Date.now()): ContentState {
             {
               fileId: 'f_105',
               altState: 'DESCRIBED',
-              alt: '잔디밭 너머로 보이는 기관 건물',
+              alt: '잔디밭 너머로 보이는 재단 건물',
               longDescription: '',
               focalPoint: null,
             },
@@ -1167,7 +1167,7 @@ const VIDEO_ISSUE_TEXT = {
   sound:
     '소리를 선택하지 않은 동영상이 {0}개 있습니다. 동영상을 선택해 말소리, 음악·효과음, 소리 없음 중 하나를 선택해 주세요.',
   captions:
-    '말소리가 있는데 자막을 확인하지 않은 동영상이 {0}개 있습니다. 자막이 있는지 확인해 체크해 주세요. 자막이 없으면 자막을 단 뒤에 넣어 주세요.',
+    '말소리가 있는데 자막을 확인하지 않은 동영상이 {0}개 있습니다. 자막이 있는지 확인해 체크해 주세요. 자막이 없으면 자막을 단 뒤에 추가해 주세요.',
   description:
     '화면 해설을 선택하지 않은 동영상이 {0}개 있습니다. 동영상을 선택해 화면 해설 항목 중 하나를 선택해 주세요.',
   described:
@@ -1310,7 +1310,7 @@ export function saveImages(
     throw new Problem(
       409,
       'description-required',
-      `이미 공개된 글에는 설명을 요청한 이미지(${requested}개)를 넣을 수 없습니다. 설명을 입력하거나, 글을 임시로 돌린 뒤 요청해 주세요.`,
+      `이미 공개된 글에는 설명을 요청한 이미지(${requested}개)를 추가할 수 없습니다. 설명을 입력하거나, 글을 임시로 돌린 뒤 요청해 주세요.`,
       { imageCount: requested },
     );
   }

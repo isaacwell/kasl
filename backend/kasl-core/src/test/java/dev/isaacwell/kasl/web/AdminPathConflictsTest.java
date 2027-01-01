@@ -27,7 +27,7 @@ import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.core.io.ResourceLoader;
 
 /**
- * 관리자 주소가 이미 쓰는 주소(코어의 주소, 언어 접두어, 공개 라우트, 정적 파일의 폴더)와 겹치면 시작을 막는지.
+ * 관리자 주소가 이미 사용하는 주소(코어의 주소, 언어 접두어, 공개 라우트, 정적 파일의 폴더)와 겹치면 시작을 막는지.
  */
 class AdminPathConflictsTest {
 
@@ -63,7 +63,7 @@ class AdminPathConflictsTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"/api", "/assets", "/health", "/uploads", "/error", "/API", "/Health"})
-        @DisplayName("코어가 쓰는 주소와 같은 관리자 주소는 대소문자가 달라도 거부한다")
+        @DisplayName("코어가 사용하는 주소와 같은 관리자 주소는 대소문자가 달라도 거부한다")
         void require_coreReservedPath_throws(String adminPath) {
             // Given
             RouteTable routes = createTable();
@@ -72,7 +72,7 @@ class AdminPathConflictsTest {
             assertThatThrownBy(() -> AdminPathConflicts.require(adminPath, routes, createLocales(),
                     FrontendBundle.development())).isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("kasl.admin.path(" + adminPath + ")")
-                    .hasMessageContaining("코어가 쓰는 주소");
+                    .hasMessageContaining("코어가 사용하는 주소");
         }
 
         @ParameterizedTest

@@ -4,10 +4,14 @@ import {
   defineMessages,
   mergeMessages,
 } from '@isaacwell/kasl/headless';
+import { enEstimateSheet, koEstimateSheet } from './features/estimate-sheet/messages.ts';
+import { enHelpfulVote, koHelpfulVote } from './features/helpful-vote/messages.ts';
 import { enExamplePost, koExamplePost } from './features/example-post/messages.ts';
 import { enExampleOrdered, koExampleOrdered } from './features/example-ordered/messages.ts';
+import { enClubGrade, koClubGrade } from './features/club-grade/messages.ts';
 import { enExamplePage, koExamplePage } from './features/example-page/messages.ts';
 import { enMemberPost, koMemberPost } from './features/member-post/messages.ts';
+import { enOpenPost, koOpenPost } from './features/open-post/messages.ts';
 
 /*
  * 사이트 사전. 화면에 보일 글은 모두 사전에 두고 `t('site.<기능>.<이름>')`으로 읽는다.
@@ -50,6 +54,10 @@ const ko = defineMessages({
   'site.home.section.exampleOrdered': '관리자가 순서를 정하는 정렬 목록형 기능의 예시입니다.',
   'site.home.section.examplePage': '관리자가 고치는 페이지 하나, 단일 페이지형 기능의 예시입니다.',
   'site.home.section.contact': '개인정보 안내와 동의가 들어간 공개 폼의 예시입니다.',
+  'site.home.notices': '공지사항',
+  'site.home.notices.all': '공지사항 모두 보기',
+  'site.home.notices.empty': '등록된 공지사항이 없습니다.',
+  'site.home.notices.failed': '공지사항을 불러오지 못했습니다. 아래 링크에서 확인해 주세요.',
 
   // 소개 (고정 페이지 견본)
   'site.about.title': '사이트 소개',
@@ -57,14 +65,22 @@ const ko = defineMessages({
   'site.about.lead': '이 페이지는 내용이 코드에 있는 고정 페이지의 예시입니다.',
   'site.about.what.title': '이 사이트는',
   'site.about.what.body':
-    'KASL은 국내 기업·기관·단체의 웹사이트를 위한 코어와 사이트 템플릿입니다. 이 데모 사이트는 템플릿으로 만든 빈 사이트에 기능 유형별 예시를 얹은 것입니다.',
+    'KASL은 국내 기업·단체의 웹사이트를 위한 코어와 사이트 템플릿입니다. 이 데모 사이트는 템플릿으로 만든 빈 사이트에 기능 유형별 예시를 얹은 것입니다.',
   'site.about.how.title': '화면이 만들어지는 방식',
   'site.about.how.prerender':
     '이 페이지와 첫 화면은 빌드할 때 언어마다 HTML로 미리 만듭니다. 문구를 변경하려면 다시 배포해야 합니다.',
   'site.about.how.server':
     '행사 안내처럼 관리자가 쓰는 글은 요청할 때 서버가 데이터로 첫 HTML을 채웁니다.',
   'site.about.how.popupZone':
-    '공지는 자동으로 뜨는 팝업 대신 첫 화면의 알림 영역(팝업존)에 보입니다.',
+    '공지는 자동으로 표시되는 팝업 대신 첫 화면의 알림 영역(팝업존)에 표시됩니다.',
+  'site.about.try.title': '직접 해 보기',
+  'site.about.try.estimateSheet':
+    '로그인하지 않은 방문자가 보낸 내용으로 파일을 만드는 예시입니다.',
+  'site.about.try.openPost':
+    '회원이 작성한 글을 로그인하지 않은 방문자에게도 공개하는 예시입니다. 신고에 따라 숨긴 글을 작성자가 확인하고 의견을 제출할 수 있습니다.',
+  'site.about.form.title': '정원을 확인하는 신청',
+  'site.about.form.body':
+    '날짜와 인원을 받는 공개 폼의 예시입니다. 신청을 받을 때 남은 자리를 확인합니다.',
 
   // 연혁 (한국어로만 제공하는 고정 페이지 견본)
   'site.history.title': '연혁',
@@ -86,6 +102,11 @@ const ko = defineMessages({
   'site.contact.description': '궁금한 점을 남겨 주세요. 확인한 뒤 답변드립니다.',
   // 필수 칸을 알아보는 방법은 폼(`PublicForm`)이 칸 위에 적는다
   'site.contact.lead': '궁금한 점을 남겨 주세요. 확인한 뒤 답변드립니다.',
+
+  // 세미나 참가 신청 (고정 안내 + 날짜·수 항목이 있는 공개 폼)
+  'site.seminar.title': '세미나 참가 신청',
+  'site.seminar.description': '참가할 날짜와 인원을 입력해 세미나에 신청합니다.',
+  'site.seminar.lead': '참가할 날짜와 인원을 알려 주세요. 하루에 30명까지 참가할 수 있습니다.',
 
   // 개발 환경 전용 테스트용 본인인증 창 (실제 업체의 인증 창을 대신한다)
   // 업체(dev-test)의 화면 이름(`identityLabels`): "시험용 휴대폰 본인인증으로 동의하기"
@@ -127,13 +148,17 @@ const en: Dictionary<typeof ko> = {
     'A sample of an ordered list whose order is set by an administrator.',
   'site.home.section.examplePage': 'A sample of a single page edited by an administrator.',
   'site.home.section.contact': 'A sample of a public form with a privacy notice and consent.',
+  'site.home.notices': 'Notices',
+  'site.home.notices.all': 'See all notices',
+  'site.home.notices.empty': 'There are no notices yet.',
+  'site.home.notices.failed': 'The notices could not be loaded. Please use the link below.',
 
   'site.about.title': 'About this site',
   'site.about.description': 'What the KASL demo site shows.',
   'site.about.lead': 'This page is a sample of a fixed page whose content lives in the code.',
   'site.about.what.title': 'What this site is',
   'site.about.what.body':
-    'KASL is a core and a site template for the websites of Korean companies, institutions and organisations. This demo site is an empty site made from the template with a sample of each feature type on top.',
+    'KASL is a core and a site template for the websites of Korean companies and organisations. This demo site is an empty site made from the template with a sample of each feature type on top.',
   'site.about.how.title': 'How the pages are made',
   'site.about.how.prerender':
     'This page and the home page are rendered to HTML for each language at build time. Changing the text needs a new deployment.',
@@ -141,6 +166,14 @@ const en: Dictionary<typeof ko> = {
     'Content written by administrators, such as the event posts, is filled into the first HTML by the server on each request.',
   'site.about.how.popupZone':
     'Notices appear in the notice zone on the home page instead of pop-ups that open by themselves.',
+  'site.about.try.title': 'Try it',
+  'site.about.try.estimateSheet':
+    'A sample that turns what a visitor sends, without logging in, into a file.',
+  'site.about.try.openPost':
+    'A sample that shows posts written by members to visitors who are not signed in. When a post is hidden following a report, its author can see the measure and submit comments.',
+  'site.about.form.title': 'Registration with a limit',
+  'site.about.form.body':
+    'A sample of a public form that takes a date and a number of people. It checks the seats left when you register.',
 
   // 연혁은 한국어로만 제공한다(`locales: ['ko']`). 사전은 키가 같아야 하므로 영어 문구도 둔다(쓰이지 않는다)
   'site.history.title': 'History',
@@ -160,6 +193,11 @@ const en: Dictionary<typeof ko> = {
   'site.contact.description': 'Send us your question and we will get back to you.',
   'site.contact.lead': 'Send us your question and we will get back to you.',
 
+  'site.seminar.title': 'Seminar registration',
+  'site.seminar.description': 'Register for the seminar with your date and number of people.',
+  'site.seminar.lead':
+    'Tell us the date and how many people will attend. Up to 30 people can attend each day.',
+
   'site.devIdentity.provider': 'test',
   'site.devIdentity.title': 'Test mobile identity verification',
   'site.devIdentity.notice':
@@ -173,8 +211,28 @@ const en: Dictionary<typeof ko> = {
 
 export const i18n = createI18n(
   'ko',
-  mergeMessages(ko, koExamplePost, koExampleOrdered, koExamplePage, koMemberPost),
+  mergeMessages(
+    ko,
+    koExamplePost,
+    koExampleOrdered,
+    koExamplePage,
+    koMemberPost,
+    koOpenPost,
+    koEstimateSheet,
+    koHelpfulVote,
+    koClubGrade,
+  ),
   {
-    en: mergeMessages(en, enExamplePost, enExampleOrdered, enExamplePage, enMemberPost),
+    en: mergeMessages(
+      en,
+      enExamplePost,
+      enExampleOrdered,
+      enExamplePage,
+      enMemberPost,
+      enOpenPost,
+      enEstimateSheet,
+      enHelpfulVote,
+      enClubGrade,
+    ),
   },
 );

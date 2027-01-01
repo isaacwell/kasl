@@ -113,11 +113,11 @@ public class PrivacyIncidentController {
                 .orElseThrow(NotFoundException::new);
     }
 
-    /** 사고를 연다(안 날). */
+    /** 사고를 연다(알게 된 날). 침해사고 기록에서 이어서 기록하면 그 기록과 연결한다. */
     @PostMapping(BASE)
     ResponseEntity<PrivacyIncident> open(@Valid @RequestBody IncidentRequest body) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(incidents.open(body.toForm()));
+                .body(incidents.open(body.toForm(), body.intrusionIncidentId()));
     }
 
     /** 사고를 고친다(신고·침해사고 신고의 기록 포함). */
@@ -226,6 +226,8 @@ public class PrivacyIncidentController {
      *            침해사고 신고의 메모
      * @param lateReason
      *            기한을 넘긴 까닭
+     * @param intrusionIncidentId
+     *            연결할 침해사고 기록(열 때만 본다. 이미 있는 사고는 침해사고 기록의 API가 연결한다)
      * @param version
      *            버전(고칠 때)
      */
@@ -237,7 +239,7 @@ public class PrivacyIncidentController {
             @Nullable ReportStatus reportStatus, @Nullable Instant reportedAt,
             @Nullable @Size(max = 1000) String reportNote, @Nullable IntrusionReportStatus intrusionReportStatus,
             @Nullable Instant intrusionReportedAt, @Nullable @Size(max = 1000) String intrusionReportNote,
-            @Nullable @Size(max = 1000) String lateReason, long version) {
+            @Nullable @Size(max = 1000) String lateReason, @Nullable Long intrusionIncidentId, long version) {
 
         PrivacyIncidents.IncidentForm toForm() {
             return new PrivacyIncidents.IncidentForm(title, kind, knownAt, breachConfirmedAt, knownHow, occurredNote,

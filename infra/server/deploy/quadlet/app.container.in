@@ -1,4 +1,4 @@
-# @SITE@-app.container — 앱 (single 배포)
+# @APP_NAME@.container — 앱 (@APP_DEPLOY@ 배포)
 # docs/environment/roles/app-runtime.md, docs/manual/operator/01-overview.md "컨테이너 네트워크"·"폴더"
 #
 # 이미지가 지켜야 하는 것: 숫자 사용자 10001, ENTRYPOINT가 인자를 앱에 넘김, 8080에서 들음, bash가 있음(상태 확인).
@@ -17,8 +17,8 @@ Wants=@SITE@-imaging.service
 OnFailure=@SITE@-alert@%N.service
 
 [Container]
-ContainerName=@SITE@-app
-Image=@IMAGE_APP@
+ContainerName=@APP_NAME@
+Image=@APP_IMAGE@
 # 릴리스 빌드로 만들어 배포 스크립트가 올린 이미지만 쓴다. 레지스트리에서 받지 않는다
 Pull=never
 # DB에 닿는 네트워크: 이 서버의 DB면 backend. 외부 PostgreSQL이면 아래 outbound 네트워크로 닿으므로 설명 한 줄만 들어간다
@@ -28,7 +28,7 @@ Network=@SITE@-proxy.network
 # 바깥으로는 인터넷 없는 outbound 네트워크의 아웃바운드 프록시(@SITE@-outbound)로만 나간다. 허용한 443 이름은 아웃바운드 프록시의 주소로 안다
 Network=@SITE@-outbound.network
 @OUTBOUND_ADD_HOSTS@
-# 호스트에 여는 포트가 없다(어느 구성에서도 PublishPort를 쓰지 않는다). PROXY=external이면 기관 프록시가 닿는 server.conf의
+# 호스트에 여는 포트가 없다(어느 구성에서도 PublishPort를 쓰지 않는다). PROXY=external이면 자체 프록시가 닿는 server.conf의
 # PROXY_LISTEN은 @SITE@-gate.socket이 열어 게이트 컨테이너(@SITE@-gate)에 넘기고, 게이트가 proxy 네트워크로 앱에 넘긴다
 # 호스트의 kasl 사용자를 컨테이너의 10001로 맞춘다. 앱이 쓴 파일이 호스트에서 kasl 소유로 보인다
 UserNS=keep-id:uid=10001,gid=10001
@@ -50,12 +50,12 @@ Volume=@SITE_DIR@/uploads:/data/uploads:rw
 Volume=@SITE_DIR@/replay:/data/replay:rw
 Volume=@SITE_DIR@/export/audit:/data/export/audit:rw
 Volume=@SITE_DIR@/status:/data/status:ro
-Volume=@SITE_DIR@/data:/data/site-data:ro
+Volume=@SITE_DIR@/data:/data/site-data:ro@SITE_CACHE_LINES@
 # 점검 모드 표시 파일(maint on/off). 앱은 점검 중 확인 링크의 쿠키가 지금 회차의 것인지 이 파일로 판단한다
 Volume=@SITE_DIR@/maint:/data/maint:ro
 # 접속 로그 보전 요청(법적 보류 화면의 "접속 로그 보전"). 앱은 요청 파일만 쓰고, 보전한 사본(log-preserve/access/)은
 # 앱에 연결하지 않는다: 관리 화면에서 내려받을 수 없고 운영자가 kasl-log-preserve extract로만 꺼낸다.
-# PROXY=recommended일 때만 폴더와 요청 파일 경로(매시 kasl-log-preserve sync가 읽는다)를 넣는다. 기관 프록시이면 접속 로그가
+# PROXY=recommended일 때만 폴더와 요청 파일 경로(매시 kasl-log-preserve sync가 읽는다)를 넣는다. 자체 프록시이면 접속 로그가
 # 이 서버에 없어 보전 타이머도 없으므로 설명 한 줄이고, 앱은 보류 화면에 "접속 로그" 종류를 내놓지 않는다.
 # PROXY=recommended이면 Caddy가 지우는 날수(site.conf의 ACCESS_LOG_KEEP_DAYS)도 넣는다: 앱의 값과 다르면 앱이 시작하지 않는다
 @APP_ACCESS_LOG_PRESERVE@
@@ -63,14 +63,14 @@ Volume=@SITE_DIR@/maint:/data/maint:ro
 # 앱의 값(처리방침에 적힌 날수)과 다르면 앱이 시작하지 않는다
 @APP_DEPLOYED_BACKUP@
 
-Environment=KASL_INSTANCEID=@SITE@-app
+Environment=KASL_INSTANCEID=@APP_NAME@
 # DB 주소. 외부 PostgreSQL이면 server.conf의 DB_HOST·DB_PORT·DB_SSLMODE로 채운다(DB 이름은 늘 사이트 코드)
 Environment=SPRING_DATASOURCE_URL=@DB_JDBC_URL@
 Environment=SPRING_DATASOURCE_USERNAME=@DB_ROLE_APP@
 # DB 역할 이름의 접두어(site.conf의 DB_ROLE_PREFIX). 앱의 DB 검사와 서버 명령이 역할 이름을 이 값으로 만든다
 Environment=KASL_DB_ROLEPREFIX=@DB_ROLE_PREFIX@
 # 신뢰 프록시: proxy 네트워크의 고정 주소(10.90.3.10). 권장 구성은 Caddy, PROXY=external이면 게이트 컨테이너(@SITE@-gate)가 이 주소다.
-# server.conf의 PROXY_TRUSTED(기관 프록시의 주소)는 앱이 아니라 게이트가 TCP 연결의 출발지로 본다
+# server.conf의 PROXY_TRUSTED(자체 프록시의 주소)는 앱이 아니라 게이트가 TCP 연결의 출발지로 본다
 Environment=KASL_PROXY_TRUSTEDADDRESSES=10.90.3.10
 # 방문자 IP 헤더: 권장 구성은 기본값(CF-Connecting-IP)이라 설명 한 줄, EDGE=external이면 site.conf의 EDGE_CLIENT_IP_HEADER
 @APP_CLIENT_IP_ENV@
@@ -81,19 +81,19 @@ Environment=KASL_REPLAY_DIR=/data/replay
 @APP_REPLAY_KEEP_DAYS@
 Environment=KASL_AUDIT_EXPORTDIR=/data/export/audit
 Environment=KASL_STATUS_DIR=/data/status
-# 기관 것으로 바꾼 역할. 그 역할의 결과 파일(backup, audit-upload)이 없는 것을 "결과 없음"으로 알리지 않는다
+# 자체 구성으로 바꾼 역할. 그 역할의 결과 파일(backup, audit-upload)이 없는 것을 "결과 없음"으로 알리지 않는다
 @APP_EXTERNAL_ROLES@
 Environment=KASL_MAINTENANCE_MARKER=/data/maint/on
 # 국내 IP 목록 (docs/environment/roles/kr-ip.md). 운영 환경에서는 경로가 없으면 앱이 시작하지 않는다
 Environment=KASL_ACCESS_KRIPRANGESFILE=/data/site-data/kr-ip-ranges
 # 업로드 검사기: 권장 구성은 호스트 clamd의 소켓 폴더만 연결하고 StreamMaxLength(30M)와 같은 값을 준다.
-# MALWARE_SCAN=external이면 server.conf의 CLAMD_HOST·CLAMD_PORT(기관 clamd) 또는 설명 한 줄(사이트의 MalwareScanner 빈)이다
+# MALWARE_SCAN=external이면 server.conf의 CLAMD_HOST·CLAMD_PORT(자체 clamd) 또는 설명 한 줄(사이트의 MalwareScanner 빈)이다
 @APP_MALWARE_SCAN@
 # 고정 포트 목적지(SMTP, 외부 DB)는 연결할 주소만 아웃바운드 프록시로 바꾸고 TLS 확인은 원래 이름으로 한다(kasl.outbound.connect-to)
 @APP_CONNECT_TO@
 Environment=KASL_IMAGING_BASEURL=http://@SITE@-imaging:8080
 Environment=KASL_IMAGING_SOURCEPORT=8081
-Environment=KASL_IMAGING_SOURCEBASEURL=http://@SITE@-app:8081
+Environment=KASL_IMAGING_SOURCEBASEURL=http://@APP_NAME@:8081
 # 앞단 CDN의 캐시 퍼지. 운영 환경에서는 꼭 적는다: 권장 인프라는 Cloudflare(zone id는 app.env),
 # EDGE=external이면 설명 한 줄이고 사이트의 application.yaml이 kasl.cache-purge.provider를 정한다
 @APP_CACHE_PURGE@
@@ -118,6 +118,10 @@ Secret=@SITE@.kasl.media.signing-key,type=mount,target=/run/kasl/secrets/kasl.me
 @APP_CACHE_PURGE_SECRET@
 # 선택 모듈의 비밀 값: site.conf의 MODULES에 적은 모듈의 것만 kasl-render가 아래 자리에 넣는다. 없으면 빈 줄이다
 @MODULE_SECRETS@
+# 공개 API의 서버 호출자의 비밀 값: site.conf의 API_CALLERS에 적은 이름마다 한 줄, 교체 중이면 이전 값도 한 줄이다. 없으면 빈 줄이다
+@API_CALLER_SECRETS@
+# 외부 서버를 확인하는 비밀 값: site.conf의 INBOUND_CALLERS에 적은 이름마다 한 줄, 교체 중이면 이전 값도 한 줄이다. 없으면 빈 줄이다
+@INBOUND_CALLER_SECRETS@
 # 사이트 기능의 비밀 값: site.conf의 SITE_SECRETS에 적은 이름마다 한 줄이다. 없으면 빈 줄이다
 @SITE_SECRET_LINES@
 
@@ -137,5 +141,4 @@ RestartSec=10
 TimeoutStartSec=300
 TimeoutStopSec=60
 
-[Install]
-WantedBy=default.target
+@APP_INSTALL@

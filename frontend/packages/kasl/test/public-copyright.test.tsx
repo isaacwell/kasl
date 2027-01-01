@@ -4,12 +4,8 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import { Outlet, RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type SiteConfig, defaultSiteConfig } from '../src/config/site-config.ts';
-import {
-  COPYRIGHT_AGENT_URL,
-  COPYRIGHT_PATH,
-  type CopyrightAgent,
-  createCopyrightRoutes,
-} from '../src/moderation/CopyrightPage.tsx';
+import { COPYRIGHT_AGENT_URL, type CopyrightAgent } from '../src/moderation/CopyrightPage.tsx';
+import { COPYRIGHT_PATH, createCopyrightRoutes } from '../src/moderation/routes.tsx';
 import { moderation } from '../src/moderation/site.ts';
 import { PageHeading } from '../src/routing/RouterShell.tsx';
 import { createPublicRoutes } from '../src/routing/createPublicRoutes.tsx';

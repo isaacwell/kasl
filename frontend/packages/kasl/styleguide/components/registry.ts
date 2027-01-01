@@ -15,6 +15,7 @@ import { ToggleButtonDemo } from './ToggleButtonDemo.tsx';
 import { CarouselDemo } from './CarouselDemo.tsx';
 import { ChatBubbleDemo } from './ChatBubbleDemo.tsx';
 import { SpinbuttonDemo } from './SpinbuttonDemo.tsx';
+import { DateFieldDemo } from './DateFieldDemo.tsx';
 import { NumberFieldDemo } from './NumberFieldDemo.tsx';
 import { SliderDemo } from './SliderDemo.tsx';
 import { MeterDemo } from './MeterDemo.tsx';
@@ -30,6 +31,9 @@ import { MenuButtonDemo } from './MenuButtonDemo.tsx';
 import { MenubarDemo } from './MenubarDemo.tsx';
 import { TooltipDemo } from './TooltipDemo.tsx';
 import { CharacterCountDemo } from './CharacterCountDemo.tsx';
+import { ImageFilePreviewDemo } from './ImageFilePreviewDemo.tsx';
+import { ReorderListDemo } from './ReorderListDemo.tsx';
+import { SearchPickerDemo } from './SearchPickerDemo.tsx';
 import { FieldHelpDemo } from './FieldHelpDemo.tsx';
 
 export interface ComponentDemo {
@@ -55,6 +59,8 @@ export const COMPONENT_DEMOS: readonly ComponentDemo[] = [
   { id: 'combobox', title: '콤보 상자', Demo: ComboboxDemo },
   { id: 'select', title: '선택 칸', Demo: SelectDemo },
   { id: 'listbox', title: '목록 상자', Demo: ListboxDemo },
+  { id: 'search-picker', title: '찾아서 선택하는 칸', Demo: SearchPickerDemo },
+  { id: 'reorder-list', title: '순서 변경', Demo: ReorderListDemo },
   { id: 'menu-button', title: '메뉴 버튼', Demo: MenuButtonDemo },
   { id: 'tooltip', title: '툴팁', Demo: TooltipDemo },
   { id: 'menubar', title: '메뉴 막대', Demo: MenubarDemo },
@@ -65,6 +71,7 @@ export const COMPONENT_DEMOS: readonly ComponentDemo[] = [
   { id: 'disclosure', title: '디스클로저', Demo: DisclosureDemo },
   { id: 'table', title: '표', Demo: TableDemo },
   { id: 'checkbox-group', title: '체크박스 묶음', Demo: CheckboxGroupDemo },
+  { id: 'image-file-preview', title: '이미지 파일 미리보기', Demo: ImageFilePreviewDemo },
   { id: 'toggle-button', title: '토글 버튼', Demo: ToggleButtonDemo },
   { id: 'carousel', title: '캐러셀', Demo: CarouselDemo },
   { id: 'spinbutton', title: '스핀 버튼', Demo: SpinbuttonDemo },
@@ -87,6 +94,8 @@ export const COMPONENT_DEMOS: readonly ComponentDemo[] = [
   { id: 'character-count', title: '글자 수', Demo: CharacterCountDemo },
   // 폼 부품: 숫자만 받고 천 단위 쉼표를 넣는 칸
   { id: 'number-field', title: '수 입력란', Demo: NumberFieldDemo },
+  // 폼 부품: 브라우저의 날짜 입력에 다 입력하지 않은 칸의 알림을 더한 칸
+  { id: 'date-field', title: '날짜 입력란', Demo: DateFieldDemo },
   // 폼 부품: 레이블 옆 (?)와 [관련 법령]을 펼치는 자리
   { id: 'field-help', title: '칸의 도움말', Demo: FieldHelpDemo },
 ];

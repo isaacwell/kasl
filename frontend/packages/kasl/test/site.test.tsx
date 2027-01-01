@@ -3,6 +3,7 @@ import type { SiteConfig } from '../src/config/site-config.ts';
 import { PageHeading } from '../src/routing/RouterShell.tsx';
 import { renderPath, routeManifest } from '../src/prerender/index.tsx';
 import {
+  type SiteLayoutParts,
   type SiteModule,
   type SiteOptions,
   defineFeature,
@@ -123,7 +124,7 @@ describe('createSitePublicApp', () => {
       const html = main(await renderPath(app, '/'));
       expect(html.indexOf('어서 오세요')).toBeGreaterThan(0);
       expect(html.indexOf('data-kasl-dev-guide')).toBeGreaterThan(html.indexOf('어서 오세요'));
-      expect(html).toContain('운영 사이트에는 나오지 않습니다.');
+      expect(html).toContain('운영 사이트에는 표시되지 않습니다.');
       expect(html).toContain('href="/admin"');
       expect(html).toContain('build/run-dev/setup-link');
       expect(html).toContain('./kasl new feature &lt;이름&gt; --type post|ordered|page');
@@ -284,7 +285,7 @@ describe('createSitePublicApp', () => {
     expect(planned).toMatch(/<h1[^>]*>(?:<[^>]+>)*준비 중인 페이지입니다/);
     expect(planned).toContain('메뉴에는 있지만 아직 내용이 등록되지 않았습니다.');
     const missing = await renderPath(app, '/nothing-here');
-    expect(missing).toContain('주소가 바뀌었거나 삭제된 페이지입니다.');
+    expect(missing).toContain('주소가 변경되었거나 삭제된 페이지입니다.');
     expect(missing).not.toContain('준비 중');
   });
 
@@ -303,6 +304,35 @@ describe('createSitePublicApp', () => {
     expect(html).toContain('data-wrapped');
     expect(html).not.toContain('declared');
     expect(routeManifest(app).map((route) => route.pattern)).toContain('/en/about');
+  });
+
+  it('사이트 이름 앞의 자리(brandMark): 로고가 색 띠를 대신하고 장식으로 감싸지며, 이름은 글자로 남는다', async () => {
+    const header = async (parts?: SiteLayoutParts) => {
+      const app = createSitePublicApp(
+        defineSite({
+          name: '데모문화재단',
+          routes: [about],
+          modules: [
+            { ...fakeModule, layout: { brandMark: () => <span data-module-mark="">M</span> } },
+          ],
+        }),
+        parts === undefined
+          ? { config }
+          : { config, layout: () => <DefaultLayout parts={parts} /> },
+      );
+      const html = await renderPath(app, '/about');
+      return html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+    };
+    const band = /<span aria-hidden="true" class="bg-primary [^"]*"><\/span>데모문화재단<\/a>/;
+
+    expect(await header()).toMatch(band);
+    const marked = await header({ brandMark: () => <img src="/logo.svg" alt="" /> });
+    expect(marked).toMatch(
+      /<span aria-hidden="true" class="[^"]*"><img src="\/logo\.svg" alt=""\/><\/span>데모문화재단<\/a>/,
+    );
+    expect(marked).not.toMatch(band);
+    // 로고는 사이트의 것 하나다: 모듈의 묶음에 있는 것은 그리지 않는다
+    expect(await header()).not.toContain('data-module-mark');
   });
 
   it('묶음이 있는 메뉴: 주 메뉴는 펼침 버튼과 하위 목록, 언어로 다 빠진 묶음은 숨는다', async () => {
@@ -332,6 +362,82 @@ describe('createSitePublicApp', () => {
     const english = await renderPath(app, '/en/about');
     expect(english).toContain('언론');
     expect(english).toContain('href="/en/press"');
+  });
+
+  describe('지금 위치', () => {
+    const page = (path: string) => ({ ...plainPage, path });
+    const nested = createSitePublicApp(
+      defineSite({
+        name: '데모문화재단',
+        routes: [page('/guide'), page('/guide/build'), page('/guide/build/first')],
+        menu: [
+          { path: '/', label: '첫 화면' },
+          { path: '/guide', label: '안내' },
+          {
+            label: '만들기',
+            id: 'build',
+            children: [
+              { path: '/guide/build', label: '빌드' },
+              { path: '/guide/build', label: '빌드 다시', id: 'build-again' },
+            ],
+          },
+          { label: '그 밖', id: 'etc', children: [{ path: '/guide', label: '안내 다시' }] },
+        ],
+      }),
+      { config },
+    );
+    /** 주 메뉴에서 지금 위치로 표시한 링크와 묶음의 이름 */
+    const marked = async (path: string) => {
+      const html = await renderPath(nested, path);
+      const nav = /<nav aria-label="[^"]*"[^>]*>.*?<\/nav>/s.exec(html)?.[0] ?? '';
+      return [
+        ...[...nav.matchAll(/<a [^>]*aria-current="page"[^>]*>([^<]*)/g)].map((m) => m[1]),
+        ...[...nav.matchAll(/<button [^>]*data-current=""[^>]*>([^<]*)/g)].map((m) => m[1]),
+      ];
+    };
+
+    it('주소가 포개진 메뉴는 가장 길게 맞는 하나와 그것이 든 묶음만이다', async () => {
+      expect(await marked('/guide/build/first')).toEqual(['빌드', '만들기']);
+    });
+
+    it('같은 주소가 둘이면 앞의 것이고, 뒤의 것이 든 묶음은 지금 위치가 아니다', async () => {
+      expect(await marked('/guide')).toEqual(['안내']);
+    });
+
+    it('첫 화면의 메뉴는 첫 화면에서만 지금 위치다. 다른 언어의 첫 화면도 같다', async () => {
+      expect(await marked('/en')).toEqual(['첫 화면']);
+      expect(await marked('/en/guide')).toEqual(['안내']);
+    });
+  });
+
+  it('기본 배치의 머리글은 고정이 기본이고 좁은 화면의 메뉴는 접는다. 배치의 속성으로 바꾼다', async () => {
+    const render = (layout?: () => React.JSX.Element) =>
+      renderPath(
+        createSitePublicApp(
+          defineSite({
+            name: '데모문화재단',
+            routes: [about],
+            ...(layout === undefined ? {} : { layout }),
+          }),
+          { config },
+        ),
+        '/about',
+      );
+    const basic = await render();
+    expect(basic).toMatch(/<header class="site-header-sticky border-line /);
+    // 첫 HTML에 메뉴와 버튼이 한 번씩 들어 있고, 접은 버튼이 그것을 가리킨다
+    const toggle =
+      /<button[^>]*aria-expanded="false"[^>]*aria-controls="([^"]*)"[^>]*data-site-menu-toggle/;
+    const panelId = toggle.exec(basic)?.[1] ?? '';
+    expect(basic).toContain(`id="${panelId}" class="site-menu-panel"`);
+    expect(basic.match(/<nav aria-label="주 메뉴"/g)).toHaveLength(1);
+    // 주 메뉴와 언어 전환
+    expect(basic.match(/<nav /g)).toHaveLength(2);
+
+    const changed = await render(() => <DefaultLayout stickyHeader={false} collapseMenu={false} />);
+    expect(changed).not.toContain('site-header-sticky');
+    expect(changed).not.toContain('data-site-menu-toggle');
+    expect(changed).not.toContain('class="site-menu-panel"');
   });
 
   it('사이트맵(/site-map): 첫 HTML에 메뉴의 계층이 중첩 목록으로, 그 밖의 페이지가 함께 있다 (WCAG 2.4.5)', async () => {
@@ -423,5 +529,45 @@ describe('createSitePublicApp', () => {
 
   it('기능 이름은 폴더 이름 모양이어야 한다', () => {
     expect(() => defineFeature({ id: 'Notice Board', routes: [] })).toThrow(/기능 이름/);
+  });
+
+  describe('내 정보의 사이트 구역', () => {
+    const memberModule: SiteModule = { id: 'member', routes: [] };
+    const feature = (id: string, section: string) =>
+      defineFeature({
+        id,
+        routes: [],
+        memberSections: [
+          { id: section, tab: 'records', title: '답변 알림', component: () => <p>알림</p> },
+        ],
+      });
+    const build = (features: ReturnType<typeof feature>[], modules: SiteModule[]) =>
+      createSitePublicApp(defineSite({ name: '데모문화재단', features, modules }), { config });
+
+    it('회원 모듈이 없으면 앱을 만들지 않고 무엇을 해야 하는지 알린다', () => {
+      expect(() => build([feature('question', 'question-notice')], [fakeModule])).toThrow(
+        /src\/features\/question의 memberSections.*"question-notice".*member\(\)를 넣거나/,
+      );
+    });
+
+    it('이름이 겹치면 앱을 만들지 않고 두 기능을 알린다', () => {
+      expect(() =>
+        build([feature('question', 'notice'), feature('booking', 'notice')], [memberModule]),
+      ).toThrow(/"notice"가 두 곳에 있습니다: src\/features\/question, src\/features\/booking/);
+    });
+
+    it('조건 보고에 어느 기능이 더했는지 적는다', () => {
+      const app = build([feature('question', 'question-notice')], [memberModule]);
+      expect(app.conditions).toContainEqual({
+        kind: 'slot',
+        name: 'memberSections.question-notice',
+        source: 'site',
+        where: 'src/features/question',
+      });
+    });
+
+    it('이름은 소문자와 숫자, -만 쓴다', () => {
+      expect(() => feature('question', '알림')).toThrow(/내 정보 구역 이름/);
+    });
   });
 });

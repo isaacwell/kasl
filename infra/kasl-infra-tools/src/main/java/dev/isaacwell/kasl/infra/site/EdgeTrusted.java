@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 기관의 외부 접속 장비의 주소({@code server.conf}의 {@code EDGE_TRUSTED}): IPv4 주소나 CIDR을 쉼표로 나눠(공백 없이) 적는다. 이 목록 밖에서 온 연결은 서버의
+ * 자체 외부 접속 장비의 주소({@code server.conf}의 {@code EDGE_TRUSTED}): IPv4 주소나 CIDR을 쉼표로 나눠(공백 없이) 적는다. 이 목록 밖에서 온 연결은 서버의
  * nftables와 앞단 프록시(Caddy)가 막는다. 앱은 앞단 프록시가 넘긴 방문자 IP 헤더를 믿으므로, 목록이 넓으면 그 안의 누구나 헤더를 지어낼 수 있다.
  *
  * <p>
@@ -38,11 +38,11 @@ public final class EdgeTrusted {
     public static @Nullable String problem(String value) {
         if (value.length() > MAX_LENGTH || !SHAPE.matcher(value)
                 .matches()) {
-            return "IPv4 주소나 CIDR을 쉼표로 나눠 적으세요(공백 없이, IPv6는 받지 않습니다. 예: 192.0.2.10,192.0.2.16/28)";
+            return "IPv4 주소나 CIDR을 쉼표로 나눠 기재하세요(공백 없이, IPv6는 받지 않습니다. 예: 192.0.2.10,192.0.2.16/28)";
         }
         String[] entries = value.split(",", -1);
         if (entries.length > MAX_ENTRIES) {
-            return MAX_ENTRIES + "개까지 적을 수 있습니다(지금 " + entries.length + "개)";
+            return MAX_ENTRIES + "개까지 기재할 수 있습니다(현재 " + entries.length + "개)";
         }
         for (String entry : entries) {
             Matcher matcher = ENTRY.matcher(entry);
@@ -62,11 +62,11 @@ public final class EdgeTrusted {
                 return "CIDR의 길이는 32까지입니다: " + entry;
             }
             if (prefix < MIN_PREFIX) {
-                return "전체 대역이거나 /" + MIN_PREFIX + "보다 넓은 대역은 받지 않습니다(기관 장비의 주소만 적으세요): " + entry;
+                return "전체 대역이거나 /" + MIN_PREFIX + "보다 넓은 대역은 받지 않습니다(자체 장비의 주소만 기재하세요): " + entry;
             }
             long hostMask = (1L << (32 - prefix)) - 1;
             if ((address & hostMask) != 0) {
-                return "CIDR은 대역의 첫 주소로 적으세요(주소 하나면 /길이를 빼세요): " + entry;
+                return "CIDR은 대역의 첫 주소로 기재하세요(주소 하나면 /길이를 제외하세요): " + entry;
             }
         }
         return null;

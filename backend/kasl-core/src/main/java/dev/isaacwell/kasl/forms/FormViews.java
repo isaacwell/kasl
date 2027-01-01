@@ -106,9 +106,21 @@ public final class FormViews {
      *            선택 항목의 선택지. 다른 종류면 빈 목록
      * @param help
      *            레이블 아래, 입력란 위에 보일 도움말({@link FormField#withHelp(String)}). 없으면 {@code null}
+     * @param min
+     *            날짜·수 항목이 받는 가장 이른 날짜나 작은 수. 없으면 {@code null}
+     * @param max
+     *            날짜·수 항목이 받는 가장 늦은 날짜나 큰 수. 없으면 {@code null}
      */
     public record PublicFormField(String name, FormFieldType type, String label, boolean required, int maxLength,
-            List<PublicFormOption> options, @Nullable String help) {
+            List<PublicFormOption> options, @Nullable String help, @Nullable String min, @Nullable String max) {
+
+        /**
+         * 범위가 없는 항목을 만든다.
+         */
+        public PublicFormField(String name, FormFieldType type, String label, boolean required, int maxLength,
+                List<PublicFormOption> options, @Nullable String help) {
+            this(name, type, label, required, maxLength, options, help, null, null);
+        }
     }
 
     /**

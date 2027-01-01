@@ -65,7 +65,7 @@ class ServerToolsTest {
         for (String override : overrides) {
             record.put(override.substring(0, override.indexOf('=')), override.substring(override.indexOf('=') + 1));
         }
-        StringBuilder text = new StringBuilder("# server-setup이 쓴다\n");
+        StringBuilder text = new StringBuilder("# server-setup이 작성한다\n");
         record.forEach((key, value) -> text.append(key)
                 .append('=')
                 .append(value)
@@ -111,6 +111,7 @@ class ServerToolsTest {
 
         final List<String> calls = new ArrayList<>();
         private final String setupConf;
+        private String os = "OS_ID=ubuntu\nOS_VERSION_ID=\"26.04\"\n";
         private final int readCode;
         private final int sendCode;
         private final int interactiveCode;
@@ -126,10 +127,15 @@ class ServerToolsTest {
             return new FakeSsh("SETUP=missing\n", 0, 0, 0);
         }
 
+        FakeSsh withOs(String output) {
+            this.os = output;
+            return this;
+        }
+
         @Override
         public ProcResult capture(List<String> command) {
             calls.add(String.join(" ", command));
-            return new ProcResult("ssh", readCode, setupConf, "", false);
+            return new ProcResult("ssh", readCode, setupConf + os, "", false);
         }
 
         @Override
@@ -191,7 +197,7 @@ class ServerToolsTest {
     class SetupArgsTest {
 
         @Test
-        @DisplayName("권장 구성: 서버 파일의 값과 site.conf의 SITE로 만들고, 기관 장비·바깥 포트·터널 주소는 끈다/기본값으로 둔다")
+        @DisplayName("권장 구성: 서버 파일의 값과 site.conf의 SITE로 만들고, 자체 장비·바깥 포트·터널 주소는 끈다/기본값으로 둔다")
         void of_recommended_buildsArgs() {
             // When
             List<String> args = SetupArgs.of(createSite(), createServer(true));
@@ -203,7 +209,7 @@ class ServerToolsTest {
         }
 
         @Test
-        @DisplayName("기관 것으로 바꾼 역할(site.conf)과 서버 파일의 바깥 포트·터널 주소를 인자로 옮긴다")
+        @DisplayName("자체 구성으로 바꾼 역할(site.conf)과 서버 파일의 바깥 포트·터널 주소를 인자로 옮긴다")
         void of_externalRoles_addsArgs() {
             // When
             List<String> direct = SetupArgs.of(createSite("MALWARE_SCAN=external", "KR_IP=external", "EDGE=direct"),
@@ -219,7 +225,7 @@ class ServerToolsTest {
         }
 
         @Test
-        @DisplayName("서버가 남길 기록: 표준 포트는 바깥 포트에서 빠지고, 기관 장비 값은 listen일 때만 남는다")
+        @DisplayName("서버가 남길 기록: 표준 포트는 바깥 포트에서 빠지고, 자체 장비 값은 listen일 때만 남는다")
         void expectedRecord_values_matchServerSetup() {
             // When
             Map<String, String> record = SetupArgs.expectedRecord(createSite("KR_IP=external"),
@@ -287,7 +293,8 @@ class ServerToolsTest {
             // Then
             assertThat(code).isEqualTo(7);
             assertThat(ssh.calls).containsExactly(
-                    SSH_PREFIX + "echo SHELL=ran; cat /etc/kasl/setup.conf 2>/dev/null || echo SETUP=missing",
+                    SSH_PREFIX + "echo SHELL=ran; cat /etc/kasl/setup.conf 2>/dev/null || echo SETUP=missing"
+                            + "; grep -E '^(ID|VERSION_ID)=' /etc/os-release | sed 's/^/OS_/'",
                     SSH_PREFIX + "rm -rf kasl-infra-server && tar -xzf - < kasl-infra-server.tar.gz",
                     "ssh -t -p 22 -l kim 10.88.3.1 sudo kasl-infra-server/server/server-setup --site demo --name prod"
                             + " --production no --size standard --provider lightsail --wg-address 10.88.3.1 --wg-port 51820"
@@ -313,6 +320,33 @@ class ServerToolsTest {
         }
 
         @Test
+        @DisplayName("지원하지 않는 운영체제면 기록만 읽고, 현재 버전과 필요한 버전과 할 일을 알리며 멈춘다")
+        void run_unsupportedOs_sendsNothing(@TempDir Path root) throws IOException {
+            // Given
+            createBundle(root.resolve(ServerToolsCommand.SITE_BUNDLE), "KASL_VERSION=1.4.0\n");
+            FakeSsh noble = FakeSsh.firstInstall()
+                    .withOs("OS_VERSION_ID=\"24.04\"\nOS_ID=ubuntu\n");
+            FakeSsh debian = FakeSsh.firstInstall()
+                    .withOs("OS_VERSION_ID=\"13\"\nOS_ID=debian\n");
+            FakeSsh unknown = FakeSsh.firstInstall()
+                    .withOs("");
+            InstallArgs args = new InstallArgs("prod", true, null);
+
+            // When, Then
+            assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(), args,
+                    createServer(false), "", false, noble)).hasMessageContainingAll(
+                            "현재 버전: ubuntu 24.04, 필요한 버전: ubuntu 26.04", "서버를 변경하지 않았습니다", "do-release-upgrade");
+            assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(), args,
+                    createServer(false), "", false, debian))
+                    .hasMessageContainingAll("현재 버전: debian 13,", "서버를 새로 만들어");
+            assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(), args,
+                    createServer(false), "", false, unknown)).hasMessageContaining("현재 버전: 알 수 없음,");
+            assertThat(noble.calls).hasSize(1);
+            assertThat(debian.calls).hasSize(1);
+            assertThat(unknown.calls).hasSize(1);
+        }
+
+        @Test
         @DisplayName("운영 서버: --yes를 받지 않고, 터미널이 아니면 멈추고, 별칭을 입력하면 진행한다")
         void run_production_requiresAlias(@TempDir Path root) throws IOException {
             // Given
@@ -326,7 +360,7 @@ class ServerToolsTest {
             // When, Then
             assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(),
                     new InstallArgs("prod", true, null), createServer(true), "", false, refused))
-                    .hasMessage("오류: 운영 서버(prod)에는 --yes를 쓸 수 없습니다. 터미널에서 별칭을 입력해 확인하세요");
+                    .hasMessage("오류: 운영 서버(prod)에는 --yes를 사용할 수 없습니다. 터미널에서 별칭을 입력해 확인하세요");
             assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(),
                     new InstallArgs("prod", false, null), createServer(true), "prod\n", false, noTerminal))
                     .hasMessageStartingWith("오류: 운영 서버(prod)는 터미널에서 별칭을 입력해 확인해야 합니다");
@@ -375,7 +409,7 @@ class ServerToolsTest {
             assertThat(out.toString(StandardCharsets.UTF_8)).contains(
                     "서버의 기록과 이 PC의 서버 파일(deploy/servers/prod.conf)이 다릅니다:",
                     "SIZE               서버 large / 이 파일 standard", "EDGE_MODE          서버 direct / 이 파일 off",
-                    "./kasl ops add server --from-server kim@10.88.3.1", "바꿀 이름을 모두 입력하세요.\n    SIZE EDGE_MODE\n");
+                    "./kasl ops add server --from-server kim@10.88.3.1", "변경할 이름을 모두 입력하세요.\n    SIZE EDGE_MODE\n");
             assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(),
                     new InstallArgs("prod", false, null), createServer(false), "SIZE\n", false, partial))
                     .hasMessageEndingWith("과 같지 않습니다. 그만둡니다");
@@ -429,7 +463,7 @@ class ServerToolsTest {
             // When, Then
             assertThatThrownBy(() -> run(root, Workspace.Kind.SITE, new ByteArrayOutputStream(),
                     new InstallArgs("prod", true, null), createServer(true), "", true, ssh))
-                    .hasMessageStartingWith("오류: 운영 서버(prod)에는 --yes를 쓸 수 없습니다");
+                    .hasMessageStartingWith("오류: 운영 서버(prod)에는 --yes를 사용할 수 없습니다");
         }
 
         @Test

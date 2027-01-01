@@ -31,6 +31,7 @@ import { FailureProvider } from './Failure.tsx';
 import { NoticeArea, NoticeProvider } from './Notice.tsx';
 import { SidePanelProvider, useAdminNarrow, useSidePanelCovers } from './SidePanel.tsx';
 import { useMoreBelow, useViewportFitHeight } from './overflow.ts';
+import { usePinnedHeader } from './pinned-header.ts';
 import { usePrefersReducedMotion } from '../headless/a11y/motion.ts';
 
 /** [메뉴 더 보기]로 올린 항목 위에 남기는 틈(px) */
@@ -263,7 +264,8 @@ export function AdminBrand({ name, className = '' }: { name: string; className?:
  * - 넓은 화면에서 메뉴가 창 높이를 넘으면 아래쪽을 흐리게 하고 [메뉴 더 보기]를 둔다.
  * - 좁은 화면에서는 메뉴가 본문 위로 올라오고 [메뉴] 버튼으로 펼친다(`aria-expanded`).
  * - 옅은 레이아웃 바탕(canvas) 위에 머리글·메뉴·본문(·곁 패널)을 각각 흰 둥근 상자(`ADMIN_PANEL`)로 둔다.
- *   넓은 화면에서 메뉴는 창 위쪽에 붙는다.
+ *   넓은 화면에서 머리글은 창 위쪽에 고정되고(`pinned-header.ts`) 메뉴는 그 아래에 붙는다. 좁은 화면이나 확대해 낮아진 창에서는
+ *   머리글을 고정하지 않는다.
  * - 모듈이 메뉴 항목을 아직 확인하는 중이면(`navPending`) 묶음 목록은 확정된 뒤에 한 번만 그린다. 그린 링크는 순서와 위치가
  *   바뀌지 않는다.
  * - 곁 패널(`SidePanel.tsx`)은 본문 오른쪽에 나란히 있고 메뉴를 옮겨도 남는다. 좁은 화면에서 패널이 화면을 덮는 동안
@@ -340,7 +342,10 @@ function LayoutBody({
   // 넓은 화면에서 메뉴의 아래 끝([메뉴 더 보기])이 페이지 맨 위에서도 창 안에 들게 높이를 맞춘다. 창 높이만큼 두면 머리글 높이만큼
   // 창 밖으로 나가, 본문이 조금만 길 때는 본문을 끝까지 내려야 버튼이 보인다
   const navRef = useRef<HTMLElement>(null);
-  const navHeight = useViewportFitHeight(navRef, !useAdminNarrow());
+  const wide = !useAdminNarrow();
+  const headerRef = useRef<HTMLDivElement>(null);
+  const pinned = usePinnedHeader(headerRef, wide);
+  const navHeight = useViewportFitHeight(navRef, wide);
   const reducedMotion = usePrefersReducedMotion();
   const showMore = () => {
     const box = scrollRef.current;
@@ -389,31 +394,42 @@ function LayoutBody({
           >
             {t('kasl.a11y.skipToMain')}
           </SkipLink>
-          <header
-            inert={covered}
-            className={`${ADMIN_PANEL} flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-2`}
+          {/*
+           * 머리글을 창 위쪽에 고정하는 상자. 레이아웃의 여백까지 바탕색으로 덮어 머리글 위와 옆의 틈으로 지나가는 내용이 비치지 않게 한다.
+           * 머리글의 메뉴가 본문의 붙는 상자(z-10) 위에 펴지고, 대화상자(z-50)와 건너뛰기 링크(z-40)는 이 위에 온다.
+           */}
+          <div
+            ref={headerRef}
+            data-kasl-admin-header={pinned ? 'pinned' : ''}
+            className={`bg-canvas -mx-2 -mt-2 -mb-3 px-2 pt-2 pb-3 md:-mx-3 md:-mt-3 md:px-3 md:pt-3 ${pinned ? 'sticky top-0 z-20 print:static' : ''}`}
           >
-            <AdminBrand name={localize(brandName, locale)} />
-            {headerActions !== undefined && (
-              <div className="flex flex-wrap items-center gap-2">{headerActions}</div>
-            )}
-          </header>
+            <header
+              inert={covered}
+              className={`${ADMIN_PANEL} flex min-h-14 flex-wrap items-center justify-between gap-3 px-4 py-2`}
+            >
+              <AdminBrand name={localize(brandName, locale)} />
+              {headerActions !== undefined && (
+                <div className="flex flex-wrap items-center gap-2">{headerActions}</div>
+              )}
+            </header>
+          </div>
           <div inert={covered} className="empty:hidden">
             {notices}
           </div>
           <div className="admin-wide:flex-row admin-wide:items-start flex flex-1 flex-col gap-3">
             {/*
              * 메뉴는 스크롤 고정(scroll anchoring)의 기준에서 뺀다(`styles/admin.css`의 overflow-anchor-none).
-             * 넓은 화면에서는 창 위쪽에 붙고(sticky) 메뉴 안에서 따로 스크롤한다: 본문 위쪽이 늘어 스크롤 고정이 창을 내려도
+             * 넓은 화면에서는 고정한 머리글 아래(고정하지 않으면 창 위쪽)에 붙고(sticky) 메뉴 안에서 따로 스크롤한다: 본문 위쪽이 늘어 스크롤 고정이 창을 내려도
              * 메뉴는 움직이지 않는다. 창과 함께 움직이면 누르던 링크가 포인터 밑에서 빠져 누른 것이 닿지 않는다.
              * 스크롤은 메뉴 상자 안의 상자가 하고, [메뉴 더 보기]는 메뉴 상자의 아래쪽에 겹쳐 놓는다.
              */}
             <nav
               ref={navRef}
+              data-kasl-admin-nav=""
               inert={covered}
               {...(navHeight === null ? {} : { style: { maxHeight: navHeight } })}
               aria-label={t('kasl.admin.nav.label')}
-              className={`${ADMIN_PANEL} overflow-anchor-none admin-wide:admin-panel-max-h admin-wide:sticky admin-wide:top-3 admin-wide:w-64 admin-wide:flex admin-wide:flex-col relative shrink-0`}
+              className={`${ADMIN_PANEL} overflow-anchor-none admin-wide:admin-panel-max-h admin-wide:sticky admin-wide:admin-panel-top admin-wide:w-64 admin-wide:flex admin-wide:flex-col relative shrink-0`}
             >
               {/*
                * 메뉴가 창 높이를 넘을 때: 아래쪽을 흐리게 하고 [메뉴 더 보기]를 둔다. 누르면 가려진 첫 항목을 위로 올리고 그

@@ -232,7 +232,7 @@ describe('시행 중인 이용약관 (/terms)', () => {
     ).toBeDefined();
   });
 
-  it('파는 사이트가 약관을 바꾸는 이유는 예고와 예고 중인 버전의 화면에 보인다', async () => {
+  it('파는 사이트가 약관을 변경하는 이유는 예고와 예고 중인 버전의 화면에 보인다', async () => {
     const upcoming = {
       version: 3,
       effectiveFrom: '2026-12-31T15:00:00Z',
@@ -243,7 +243,7 @@ describe('시행 중인 이용약관 (/terms)', () => {
     open('/terms', { [TERMS_URL]: () => json({ current: current({ upcoming }) }) });
     await h1('이용약관');
     expect(
-      screen.getByText(/시행됩니다\. 바꾸는 이유: 청약철회 기간을 14일로 늘립니다\./),
+      screen.getByText(/시행됩니다\. 변경하는 이유: 청약철회 기간을 14일로 늘립니다\./),
     ).toBeDefined();
     cleanup();
 
@@ -252,7 +252,7 @@ describe('시행 중인 이용약관 (/terms)', () => {
         json(version({ ...upcoming, status: 'SCHEDULED', effectiveTo: null })),
     });
     await h1('시행 예정인 이용약관(버전 3)');
-    expect(screen.getByText(/바꾸는 이유: 청약철회 기간을 14일로 늘립니다\.$/)).toBeDefined();
+    expect(screen.getByText(/변경하는 이유: 청약철회 기간을 14일로 늘립니다\.$/)).toBeDefined();
   });
 
   it('시행한 버전이 없으면(current: null) "준비 중"을 보인다', async () => {

@@ -69,7 +69,7 @@ const MAX_LENGTH: Record<Field, number> = {
   accessContact: 200,
 };
 
-/** 처리자 이름 칸의 이름은 기관의 종류에 따라 다르다. 공공기관은 지원하지 않아 비영리와 같다 */
+/** 처리자 이름 칸의 이름은 운영 주체의 종류에 따라 다르다. 공공기관은 지원하지 않아 비영리와 같다 */
 const NAME_LABEL = {
   commercial: 'kasl.policyContacts.processorName.commercial',
   nonprofit: 'kasl.policyContacts.processorName.nonprofit',

@@ -4,8 +4,11 @@ import dev.isaacwell.kasl.compliance.ComplianceDefaults;
 import dev.isaacwell.kasl.core.ConflictException;
 import dev.isaacwell.kasl.core.FieldMessage;
 import dev.isaacwell.kasl.core.InvalidInputException;
+import dev.isaacwell.kasl.forms.PublicFormContacts;
 import dev.isaacwell.kasl.legal.SiteSales;
 import dev.isaacwell.kasl.review.ReviewAlert;
+import dev.isaacwell.kasl.sales.BusinessInfoLookup;
+import dev.isaacwell.kasl.sales.PublicBusinessInfo;
 import dev.isaacwell.kasl.settings.SettingAccess;
 import dev.isaacwell.kasl.settings.SettingChange;
 import dev.isaacwell.kasl.settings.SettingGroup;
@@ -37,7 +40,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <li>통신판매업 신고를 아직 하지 않았어도 저장한다: 막으면 다른 칸도 표시하지 못한다. 그 동안은 공개 준비 단계와 점검 알림이 남는다.
  * </ul>
  */
-public class BusinessInfo {
+public class BusinessInfo implements BusinessInfoLookup {
 
     /** 이름(대표자, 신고를 받은 기관, 제공 사업자)의 최대 길이. */
     public static final int MAX_NAME = 100;
@@ -177,7 +180,7 @@ public class BusinessInfo {
             if (production) {
                 throw new IllegalStateException(
                         "kasl.legal.sales.hosting-provider가 없습니다. 물건이나 유료 서비스를 파는 사이트는 호스팅서비스 제공자의 "
-                                + "상호를 표시해야 합니다(전자상거래법 시행령 제11조의4). 서버를 빌려주거나 사이트의 구축과 서버 관리를 맡은 업체의 상호를 적으세요. 새 사이트 "
+                                + "상호를 표시해야 합니다(전자상거래법 시행령 제11조의4). 서버를 빌려주거나 사이트의 구축과 서버 관리를 맡은 업체의 상호를 지정하세요. 새 사이트 "
                                 + "생성기의 질문 legal_sales_hosting_provider와 같은 값입니다. 운영 중에는 최고관리자가 관리자 화면 \"사업자 정보\"에서 변경할 수 있습니다");
             }
             return null;
@@ -185,7 +188,7 @@ public class BusinessInfo {
         if (name.length() > MAX_NAME || FORBIDDEN.matcher(name)
                 .find()) {
             throw new IllegalStateException(
-                    "kasl.legal.sales.hosting-provider는 " + MAX_NAME + "자까지이고 제어 문자와 < >를 쓸 수 없습니다: " + name);
+                    "kasl.legal.sales.hosting-provider는 " + MAX_NAME + "자까지이고 제어 문자와 < >를 사용할 수 없습니다: " + name);
         }
         return name;
     }
@@ -236,6 +239,24 @@ public class BusinessInfo {
                 complaintAddress.isEmpty() ? null : complaintAddress, settings.get(PHONE_NUMBER),
                 settings.get(EMAIL_ADDRESS), dashed(settings.get(REGISTRATION)), mailOrder(), hostingProvider(),
                 safePurchase()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<PublicBusinessInfo> find() {
+        return notice();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean complete() {
+        return state() == BusinessInfoState.COMPLETE;
+    }
+
+    /** 공개 폼이 다른 연락 방법으로 안내할 연락처. 아직 입력하지 않았으면 {@code null}. */
+    public PublicFormContacts.@Nullable Contact formContact() {
+        return PublicFormContacts.Contact.of(PublicFormContacts.Owner.BUSINESS, settings.get(PHONE_NUMBER),
+                settings.get(EMAIL_ADDRESS));
     }
 
     /**

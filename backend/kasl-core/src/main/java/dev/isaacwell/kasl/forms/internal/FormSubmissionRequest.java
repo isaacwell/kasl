@@ -27,6 +27,9 @@ public record FormSubmissionRequest(@NotNull @Size(max = 100) Map<String, @Nulla
     /**
      * 동의 체크박스의 값.
      *
+     * @param fourteenOrOlder
+     *            제출한 사람이 만 14세 이상이라고 직접 체크했는지. 만 14세 미만의 개인정보를 동의로 받으려면 법정대리인의 동의가 있어야 하는데(개인정보 보호법 제22조의2 ①) 공개 폼에는
+     *            그것을 받고 확인하는 절차가 없어, 체크하지 않은 제출은 받지 않는다
      * @param collection
      *            개인정보 수집·이용에 동의했는지
      * @param transfer
@@ -35,7 +38,7 @@ public record FormSubmissionRequest(@NotNull @Size(max = 100) Map<String, @Nulla
      *            방문자가 읽은 안내가 나온 처리방침의 버전 번호(폼 정의의 {@code policyVersion} 그대로). 그 사이 새 버전이 시행됐으면 서버가 409로 거부하고, 화면은 새 안내로
      *            다시 동의를 받는다
      */
-    public record FormConsentRequest(boolean collection, boolean transfer,
+    public record FormConsentRequest(boolean fourteenOrOlder, boolean collection, boolean transfer,
             @Nullable @Size(max = 20) String policyVersion) {
     }
 }

@@ -1,20 +1,16 @@
-import { useQuery } from '@tanstack/react-query';
-import { isApiError } from '../api/errors.ts';
-import { apiQuery } from '../api/query.ts';
 import type { PublicTermsView } from '../api/types.ts';
 import { kaslI18n } from '../i18n/messages/index.ts';
-import { useApiUrl } from '../routing/RouterShell.tsx';
 import { type PublicRoute, dataTitle } from '../routing/routes.ts';
+import { lazyPage } from './lazy-page.tsx';
 import {
   COMPARISON_SUFFIX,
   type PolicyPublicDocument,
   type PolicyPublicOptions,
-  PolicyCurrentView,
   policyComparisonRoute,
   policyTitle,
   policyVersionRoute,
   versionUrlOf,
-} from './policy-public.tsx';
+} from './policy-routes.tsx';
 
 /*
  * 이용약관의 공개 화면(`/terms`, `/terms/:version`, `/terms/:version/comparison`). 처리방침 화면과 같은 부품을 쓴다.
@@ -43,7 +39,7 @@ export const termsComparisonUrl = (version: string | number | undefined): string
 /** 이용약관 화면의 옵션. 모양의 이름은 처리방침 화면과 같다 */
 export type TermsOptions = PolicyPublicOptions;
 
-const TERMS: PolicyPublicDocument = {
+export const TERMS: PolicyPublicDocument = {
   path: TERMS_PATH,
   versionUrl: termsVersionUrl,
   comparisonUrl: termsComparisonUrl,
@@ -83,27 +79,6 @@ const TERMS: PolicyPublicDocument = {
   },
 };
 
-/** 시행 중인 이용약관 (`/terms`). 약관을 둘 수 없는 서버면(공개 API 404) 사이트의 404 화면이다 */
-function CurrentPage({
-  loading: Loading,
-  failed: Failed,
-  notFound: NotFound,
-  classNames,
-}: TermsOptions) {
-  const apiUrl = useApiUrl();
-  const terms = useQuery(apiQuery<PublicTermsView>(apiUrl(TERMS_URL)));
-
-  if (terms.isPending) return <Loading />;
-  if (terms.isError) {
-    return isApiError(terms.error, 'not-found') ? (
-      <NotFound />
-    ) : (
-      <Failed onRetry={() => void terms.refetch()} />
-    );
-  }
-  return <PolicyCurrentView doc={TERMS} policy={terms.data.current} classNames={classNames} />;
-}
-
 /**
  * 이용약관의 공개 라우트 셋(`/terms`, `/terms/:version`, `/terms/:version/comparison`)을 만든다. 회원 모듈의 사이트 묶음(`member()`)이 더하므로 사이트가 따로 넣지 않는다.
  *
@@ -114,7 +89,10 @@ export function createTermsRoutes(options: TermsOptions): PublicRoute[] {
   return [
     {
       path: TERMS_PATH,
-      page: () => <CurrentPage {...options} />,
+      page: lazyPage(async () => {
+        const { TermsPage } = await import('./TermsPage.tsx');
+        return () => <TermsPage {...options} />;
+      }, options.loading),
       render: 'server',
       title: dataTitle<PublicTermsView>({
         api: () => TERMS_URL,

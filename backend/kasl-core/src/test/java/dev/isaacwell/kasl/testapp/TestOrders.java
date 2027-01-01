@@ -88,8 +88,8 @@ public class TestOrders {
 
         @Override
         public List<TradeRecordItem> items() {
-            return List.of(new TradeRecordItem("kasl.sales.record.field.name", true), new TradeRecordItem(
-                    "kasl.sales.record.field.phone", false));
+            return List.of(TradeRecordItem.required("kasl.sales.record.field.name"),
+                    TradeRecordItem.optional("kasl.sales.record.field.phone"));
         }
 
         @Override
@@ -110,14 +110,16 @@ public class TestOrders {
                     """)
                     .param("guests", Timestamp.from(clock.instant()
                             .minus(Duration.ofDays(7))))
-                    .query((result, rowNumber) -> new SeparatedTradeRecord(result.getLong("id"), kinds(), result
+                    .query((result, rowNumber) -> SeparatedTradeRecord.builder(result.getLong("id"), kinds(), result
                             .getString("order_number"),
                             result.getTimestamp("completed_at")
-                                    .toInstant(),
-                            result.getString("buyer_name"), result.getString("buyer_email"), result.getString(
-                                    "buyer_phone"),
-                            result.getString("buyer_address"), List.of(new RetainedField("test.order.label", result
-                                    .getString("product")))))
+                                    .toInstant())
+                            .name(result.getString("buyer_name"))
+                            .email(result.getString("buyer_email"))
+                            .phone(result.getString("buyer_phone"))
+                            .address(result.getString("buyer_address"))
+                            .fields(List.of(new RetainedField("test.order.label", result.getString("product"))))
+                            .build())
                     .list();
             for (SeparatedTradeRecord separated : records) {
                 jdbcClient.sql("""

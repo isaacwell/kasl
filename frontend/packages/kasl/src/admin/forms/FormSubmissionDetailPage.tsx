@@ -33,6 +33,7 @@ import {
   submissionUrl,
   useFormsApi,
 } from './forms-api.ts';
+import { fieldValueText } from './field-value.ts';
 import { FilterBar, FilterBarControls } from '../FilterBar.tsx';
 
 /** 답변의 글자 수 상한 (`FormReplies.MAX_REPLY_LENGTH`) */
@@ -223,14 +224,17 @@ function SubmissionDetail({ submission, formLabel, personalData, query }: Submis
   };
 
   const purge = (cause: FormPurgeCause, reason?: string) => {
-    run(async () => {
-      await api.purge(key, submission.id, cause, reason);
-      queryClient.removeQueries({ queryKey: apiKey(submissionUrl(key, submission.id)) });
-      await queryClient.invalidateQueries({ queryKey: [FORMS_URL] });
-      leave.allowNext();
-      await navigate(formPath(key));
-      return t('kasl.forms.purge.done', { name });
-    }, true);
+    run(
+      async () => {
+        await api.purge(key, submission.id, cause, reason);
+        queryClient.removeQueries({ queryKey: apiKey(submissionUrl(key, submission.id)) });
+        await queryClient.invalidateQueries({ queryKey: [FORMS_URL] });
+        leave.allowNext();
+        await navigate(formPath(key));
+        return t('kasl.forms.purge.done', { name });
+      },
+      { keepOnNavigate: true },
+    );
   };
 
   // 다른 관리자가 처리했으면 서버가 준 이름을 쓴다(없어진 계정이면 이름이 없어 번호로 적는다)
@@ -278,14 +282,9 @@ function SubmissionDetail({ submission, formLabel, personalData, query }: Submis
                 )}
               </dt>
               <dd className="break-words whitespace-pre-wrap">
-                {/* 목록과 같게 읽는다: 예/아니요 항목은 예·아니요, 선택 항목은 서버가 준 선택지의 글 */}
                 {value.value === ''
                   ? t('kasl.forms.value.empty')
-                  : value.type === 'CHECKBOX'
-                    ? value.value === 'true'
-                      ? t('kasl.forms.value.yes')
-                      : t('kasl.forms.value.no')
-                    : value.value}
+                  : fieldValueText(value.type, value.value, t, locale)}
               </dd>
             </div>
           ))}

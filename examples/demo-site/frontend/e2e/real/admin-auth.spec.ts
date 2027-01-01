@@ -84,7 +84,7 @@ test('등록되지 않은 패스키(회원용이거나 기기에 남은 예전 �
   const help = page.getByRole('region', { name: '이 화면에 등록되지 않은 패스키입니다' });
   // 데모 사이트에는 회원 모듈이 있어 회원용 패스키를 고른 것인지 묻는다
   await expect(help).toContainText('회원용 패스키를 선택하셨다면');
-  await help.getByText('지우는 법 보기').click();
+  await help.getByText('삭제하는 법 보기').click();
   await expect(help.getByRole('listitem')).toHaveCount(5);
   await expect(h1(page, '관리자 로그인')).toBeVisible();
 });

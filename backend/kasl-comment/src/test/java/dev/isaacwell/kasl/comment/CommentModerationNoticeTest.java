@@ -138,7 +138,7 @@ class CommentModerationNoticeTest {
         }
 
         @Test
-        @DisplayName("이용약관을 시행한 사이트에서는 이의를 이용약관에 적힌 문의처로 안내하고 그 주소를 싣는다")
+        @DisplayName("이용약관을 시행한 사이트에서는 이의를 이용약관에 기재된 문의처로 안내하고 그 주소를 싣는다")
         void act_termsEnforced_pointsToTerms() {
             // Given: 이용약관은 준비 단계에서 이미 시행했다(시행해야 회원이 가입할 수 있다)
             long postId = openPost("MEMBERS", "IMMEDIATE", "APPROVAL");
@@ -152,7 +152,7 @@ class CommentModerationNoticeTest {
 
             // Then
             assertThat(mails.lastTo(email("terms"))
-                    .text()).contains("이용약관에 적힌 문의처", "/terms")
+                    .text()).contains("이용약관에 기재된 문의처", "/terms")
                     .doesNotContain("사이트의 문의처");
         }
 
@@ -359,7 +359,7 @@ class CommentModerationNoticeTest {
 
             // Then
             assertThat(mails.lastTo(GUEST_EMAIL)
-                    .text()).contains("이용약관에 적힌 문의처", "https://www.example.org/terms", "2026. 1. 2.");
+                    .text()).contains("이용약관에 기재된 문의처", "https://www.example.org/terms", "2026. 1. 2.");
         }
     }
 }

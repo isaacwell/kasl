@@ -680,7 +680,7 @@ describe('ImageUploadField', () => {
     await waitFor(() => {
       expect(fieldValue().image).not.toBeNull();
     });
-    expect(screen.queryByText(/흐리게 보일 수 있습니다/)).toBeNull();
+    expect(screen.queryByText(/흐리게 표시될 수 있습니다/)).toBeNull();
   });
 
   it('권장 폭보다 좁으면 올리되 흐리게 보일 수 있다고 알린다', async () => {
@@ -689,7 +689,7 @@ describe('ImageUploadField', () => {
 
     pickFile(fileOf(jpegBytes(800, 400), '작은.jpg'));
 
-    await screen.findByText('가로가 권장 크기(2560px)보다 작아 흐리게 보일 수 있습니다.');
+    await screen.findByText('가로가 권장 크기(2560px)보다 작아 흐리게 표시될 수 있습니다.');
     expect(upload).toHaveBeenCalledOnce();
   });
 
@@ -859,6 +859,30 @@ describe('FileDropzone', () => {
     expect(fileInput().multiple).toBe(true);
   });
 
+  it('문서 확장자를 받지 않으면 문서에만 해당하는 안내를 빼고, 형식·용량과 개인정보 안내는 남긴다', () => {
+    const helpText = () =>
+      document.getElementById(
+        screen.getByRole('button', { name: '파일 선택' }).getAttribute('aria-describedby') ?? '',
+      )?.textContent;
+    const field = (extensions: readonly string[]) => (
+      <FileDropzone
+        label="첨부 파일"
+        extensions={extensions}
+        upload={vi.fn<UploadDocument>()}
+        onUploaded={vi.fn()}
+      />
+    );
+    const { rerender } = render(field(['zip']));
+    expect(helpText()).toContain('업로드할 수 있는 형식: ZIP. 파일 하나에 20 MB까지.');
+    expect(helpText()).toContain('개인정보가 있어도');
+    expect(helpText()).not.toContain('본문에도 입력합니다');
+    expect(helpText()).not.toContain('문서 파일의 속성');
+
+    rerender(field(['zip', 'pdf']));
+    expect(helpText()).toContain('본문에도 입력합니다');
+    expect(helpText()).toContain('문서 파일의 속성');
+  });
+
   it('여러 개를 골라도 한 건씩 차례로 보내고, 올라간 것은 onUploaded로 넘긴다', async () => {
     const resolvers: (() => void)[] = [];
     const upload = vi.fn<UploadDocument>(
@@ -1007,7 +1031,7 @@ describe('AttachmentList', () => {
       ['계획서', '예산표', '신청서'].find((name) => text.includes(name)),
     );
     expect(order).toEqual(['계획서', '예산표', '신청서']);
-    expect(liveText()).toContain('예산표.xlsx: 3개 중 2번째로 옮겼습니다.');
+    expect(liveText()).toContain('예산표.xlsx: 3개 중 2번째로 이동했습니다.');
   });
 
   it('빼면 알리고, 초점이 그 자리에 온 항목의 제거 버튼으로 간다', () => {

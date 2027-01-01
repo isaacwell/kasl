@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { Link, Outlet, RouterProvider, createMemoryRouter } from 'react-router';
+import { Link, Outlet, RouterProvider, createMemoryRouter, useSearchParams } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, apiQuery } from '../src/api/index.ts';
 import { type SiteConfig, defaultSiteConfig } from '../src/config/site-config.ts';
 import { useLocale } from '../src/i18n/react.tsx';
 import { PageHeading, RouterShell, useApiUrl, useLocalePath } from '../src/routing/RouterShell.tsx';
 import { createPublicRoutes } from '../src/routing/createPublicRoutes.tsx';
+import { pageNavState } from '../src/routing/page-nav.ts';
 import { type PublicRoute, dataTitle } from '../src/routing/routes.ts';
-import { WAIT_CLASS } from '../src/theme/inline-scripts.ts';
+import { EARLY_PRESS_STORE, WAIT_CLASS } from '../src/theme/inline-scripts.ts';
 
 interface Notice {
   id: number;
@@ -54,6 +55,34 @@ function NoticePage() {
   return <PageHeading>{data.title}</PageHeading>;
 }
 
+/** 쪽을 나눈 목록. 새 쪽을 받는 동안 앞 쪽을 그대로 두지 않아 화면이 "loading"으로 교체된다 */
+function PagedPage() {
+  const [params] = useSearchParams();
+  const page = params.get('page') ?? '1';
+  const { data } = useQuery(apiQuery<Notice>(`/api/public/paged?page=${page}`));
+  if (data === undefined) return <p role="status">loading</p>;
+  return (
+    <>
+      <PageHeading>Paged heading</PageHeading>
+      <p id="paged-total">{`total, page ${page}`}</p>
+      <Link to="/paged?page=2" state={pageNavState('paged-total')}>
+        page 2
+      </Link>
+      <Link to="/paged?page=3" state={pageNavState()}>
+        page 3
+      </Link>
+      <Link to="/paged?q=a">search</Link>
+    </>
+  );
+}
+
+/** 브라우저가 알려 주는, 이 문서를 연 방법 */
+function openedBy(type: 'navigate' | 'reload' | 'back_forward'): void {
+  vi.spyOn(performance, 'getEntriesByType').mockReturnValue([
+    { type } as unknown as PerformanceEntry,
+  ]);
+}
+
 function NotFoundPage() {
   return <PageHeading>Not found heading</PageHeading>;
 }
@@ -71,6 +100,13 @@ const routes: PublicRoute[] = [
     page: AboutPage,
     render: 'prerender',
     title: byLocale('소개', 'About'),
+    description: 'd',
+  },
+  {
+    path: '/paged',
+    page: PagedPage,
+    render: 'prerender',
+    title: byLocale('목록', 'List'),
     description: 'd',
   },
   {
@@ -153,6 +189,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   Object.defineProperty(window, 'scrollY', { value: 0, configurable: true });
 });
@@ -231,6 +268,19 @@ describe('링크로 이동', () => {
     expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
   });
 
+  it('서버가 첫 HTML에 넣은 표시는 쿼리만 바뀌면 남고 경로가 바뀌면 삭제한다', async () => {
+    const flags = () => document.documentElement.getAttribute('data-kasl-page-flags');
+    document.documentElement.setAttribute('data-kasl-page-flags', 'popup-zone-content');
+    renderApp('/about');
+    click('about tab 2');
+    await act(() => Promise.resolve());
+    expect(flags()).toBe('popup-zone-content');
+
+    click('home');
+    await screen.findByRole('heading', { level: 1, name: 'Home heading' });
+    expect(flags()).toBeNull();
+  });
+
   it('초점이 <h1>을 떠나면 tabindex를 지운다', async () => {
     // Given
     renderApp('/');
@@ -273,6 +323,91 @@ describe('링크로 이동', () => {
     // Then
     expect(document.activeElement).toBe(link);
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('쪽 이동', () => {
+  const scrolled = vi.fn<(this: Element, options: ScrollIntoViewOptions) => void>();
+
+  beforeEach(() => {
+    scrolled.mockReset();
+    // jsdom에는 없다
+    Element.prototype.scrollIntoView = scrolled;
+  });
+
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
+  /** 첫 쪽을 연다 */
+  async function openPaged() {
+    const response = deferNoticeResponse();
+    const router = renderApp('/paged');
+    await response.succeed({ id: 1, title: 'one' });
+    await screen.findByRole('heading', { level: 1, name: 'Paged heading' });
+    scrollTo.mockClear();
+    return { response, router };
+  }
+
+  it('목록의 자리를 주면 새 쪽이 그려진 뒤 그 자리로 스크롤과 초점을 옮긴다', async () => {
+    // Given
+    const { response } = await openPaged();
+
+    // When: 불러오는 동안에는 목록이 화면에 없다
+    click('page 2');
+    await screen.findByRole('status');
+    expect(scrolled).not.toHaveBeenCalled();
+    await response.succeed({ id: 2, title: 'two' });
+
+    // Then
+    const total = await screen.findByText('total, page 2');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(total);
+    });
+    expect(scrolled.mock.contexts).toEqual([total]);
+    expect(scrolled).toHaveBeenCalledWith({ block: 'start', behavior: 'instant' });
+    // 초점이 떠나면 표시를 지운다
+    act(() => {
+      total.blur();
+    });
+    expect(total.hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('자리를 주지 않으면 맨 위로 올리고 <h1>으로 초점을 옮긴다', async () => {
+    const { response } = await openPaged();
+    click('page 3');
+    await response.succeed({ id: 3, title: 'three' });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 }));
+    });
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+  });
+
+  it('불러오는 동안 방문자가 화면을 움직이면 옮기지 않는다', async () => {
+    const { response } = await openPaged();
+    click('page 2');
+    await screen.findByRole('status');
+    fireEvent.wheel(window, { deltaY: 100 });
+    await response.succeed({ id: 2, title: 'two' });
+    await screen.findByText('total, page 2');
+    expect(scrolled).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('검색 조건을 변경하는 이동과 뒤로 가기는 목록의 처음으로 옮기지 않는다', async () => {
+    const { response, router } = await openPaged();
+    click('page 2');
+    await response.succeed({ id: 2, title: 'two' });
+    await screen.findByText('total, page 2');
+    scrolled.mockClear();
+    click('search');
+    await response.succeed({ id: 1, title: 'one' });
+    await screen.findByText('total, page 1');
+    await act(() => router.navigate(-1));
+    await response.succeed({ id: 2, title: 'two' });
+    await screen.findByText('total, page 2');
+    expect(scrolled).not.toHaveBeenCalled();
+    expect(scrollTo).not.toHaveBeenCalledWith(0, 0);
   });
 });
 
@@ -404,7 +539,26 @@ describe('뒤로 가기', () => {
     expect(scrollTo).toHaveBeenCalledOnce();
   });
 
-  it('주소를 직접 입력해 문서를 새로 열면 앞 화면의 위치를 되살리지 않고, 같은 주소를 새로 고치면 되살린다', async () => {
+  it('이 문서를 연 방법이 이동(주소 입력, 링크)이면 같은 주소라도 맨 위에서 시작한다', async () => {
+    // Given
+    renderApp('/');
+    scrollPageTo(400);
+    fireEvent(window, new Event('pagehide'));
+    cleanup();
+    scrollPageTo(0);
+    scrollTo.mockClear();
+
+    // When: 링크나 주소 입력으로 같은 주소의 문서를 다시 연다
+    openedBy('navigate');
+    renderApp('/');
+    await screen.findByRole('heading', { level: 1, name: 'Home heading' });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    // Then
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('다른 주소의 새 문서에서는 앞 화면의 위치를 되살리지 않고, 같은 주소를 새로 고치면 되살린다', async () => {
     // Given: 첫 화면을 400까지 내려 본 문서가 닫혔다(위치는 탭의 저장소에 남는다)
     renderApp('/');
     scrollPageTo(400);
@@ -413,7 +567,8 @@ describe('뒤로 가기', () => {
     scrollPageTo(0);
     scrollTo.mockClear();
 
-    // When: 같은 탭에서 다른 주소를 새로 연다
+    // When: 같은 탭에서 다른 주소를 연다
+    openedBy('reload');
     renderApp('/about');
     await screen.findByRole('heading', { level: 1, name: 'About heading (ko)' });
 
@@ -429,6 +584,30 @@ describe('뒤로 가기', () => {
     await waitFor(() => {
       expect(scrollTo).toHaveBeenCalledWith(0, 400);
     });
+  });
+});
+
+describe('화면의 준비', () => {
+  it('준비되면 <html>에 표시하고, 준비되기 전에 누른 펼침 버튼을 한 번 누른다', async () => {
+    // Given: 미리 만든 HTML의 버튼을 두 번 눌렀다
+    const pressed = vi.fn();
+    const button = document.createElement('button');
+    button.addEventListener('click', pressed);
+    document.body.append(button);
+    vi.stubGlobal(EARLY_PRESS_STORE, [button]);
+    expect(document.documentElement.dataset['kaslReady']).toBeUndefined();
+
+    // When
+    renderApp('/');
+
+    // Then
+    await waitFor(() => {
+      expect(pressed).toHaveBeenCalledOnce();
+    });
+    expect(document.documentElement.dataset['kaslReady']).toBe('');
+    cleanup();
+    expect(document.documentElement.dataset['kaslReady']).toBeUndefined();
+    button.remove();
   });
 });
 

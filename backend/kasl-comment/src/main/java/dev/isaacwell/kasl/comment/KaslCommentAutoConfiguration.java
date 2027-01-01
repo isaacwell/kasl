@@ -246,7 +246,7 @@ class KaslCommentAutoConfiguration {
                     .ifPresent(problems::add);
         }
         if (!problems.isEmpty()) {
-            throw new IllegalStateException("등록에 적은 관리자 메뉴의 키가 잘못됐습니다:\n  " + String.join("\n  ", problems));
+            throw new IllegalStateException("등록에 지정한 관리자 메뉴의 키가 잘못됐습니다:\n  " + String.join("\n  ", problems));
         }
     }
 
@@ -304,8 +304,8 @@ class KaslCommentAutoConfiguration {
     }
 
     /**
-     * 사전조치의무사업자(기관의 법적 성격 질문 7이 "예")는 댓글 폼의 불법촬영물 사전 안내를 끌 수 없다: 전기통신사업법 시행령 제30조의6 ② 4호와 불법촬영물등 유통방지 고시 제8조가 게재하기 전에
-     * 삭제·접속차단과 처벌을 미리 알리게 한다. "아니요"면 끌 수 있다.
+     * 사전조치의무사업자(운영 주체의 법적 성격 질문 7이 "예")는 댓글 폼의 불법촬영물 사전 안내를 끌 수 없다: 전기통신사업법 시행령 제30조의6 ② 4호와 불법촬영물등 유통방지 고시 제8조가 게재하기
+     * 전에 삭제·접속차단과 처벌을 미리 알리게 한다. "아니요"면 끌 수 있다.
      *
      * @throws IllegalStateException
      *             사전조치의무사업자인데 {@code kasl.comment.illegal-filming-notice}가 {@code false}일 때
@@ -318,8 +318,8 @@ class KaslCommentAutoConfiguration {
         throw new IllegalStateException(
                 "kasl.comment.illegal-filming-notice가 false입니다. kasl.legal.preventive-measure-operator가 "
                         + "yes(사전조치의무사업자)면 전기통신사업법 시행령 제30조의6 ② 4호와 「불법촬영물등 유통방지를 위한 기술적·관리적 조치 기준」 "
-                        + "제8조에 따라 불법촬영물등을 게재하면 삭제·접속차단되고 처벌받을 수 있다는 것을 이용자에게 미리 알려야 합니다. 설정을 지우거나 "
-                        + "true로 고치세요(사전조치의무사업자가 아니면 preventive-measure-operator를 고치세요)");
+                        + "제8조에 따라 불법촬영물등을 게재하면 삭제·접속차단되고 처벌받을 수 있다는 것을 이용자에게 미리 알려야 합니다. 설정을 삭제하거나 "
+                        + "true로 수정하세요(사전조치의무사업자가 아니면 preventive-measure-operator를 수정하세요)");
     }
 
     /** {@code kasl.comment.reserved-nicknames}로 더한 쓸 수 없는 닉네임과, 관리자가 쓴 댓글에 보이는 이름. 회원의 닉네임에도 적용된다. */

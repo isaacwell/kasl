@@ -161,13 +161,13 @@ test('만 14세 미만 확인됨: 관리자가 표시하면 로그인 화면이 
   await dialog.getByRole('textbox', { name: /사유/ }).fill('E2E: 보호자의 연락으로 확인');
   await dialog.getByRole('button', { name: '만 14세 미만 확인됨' }).click();
   await expect(
-    actionStatus(page, `${nickname} 님을 만 14세 미만으로 표시하고 이용을 멈췄습니다.`),
+    actionStatus(page, `${nickname} 님을 만 14세 미만으로 표시하고 이용을 중지했습니다.`),
   ).toBeInViewport();
   // 그 회원의 세션은 끝났다
   expect((await member.request.get('/api/member/me')).status()).toBe(401);
 
   await memberLogin(member, email);
-  await expect(main(member)).toContainText('만 14세 미만으로 확인되어 계정 이용이 멈췄습니다');
+  await expect(main(member)).toContainText('만 14세 미만으로 확인되어 계정 이용이 중지되었습니다');
   await expect(main(member).getByRole('button', { name: CONSENT_BUTTON })).toBeVisible();
   await expectNoViolations(member);
   await guardianConsents(member, '성인 보호자');

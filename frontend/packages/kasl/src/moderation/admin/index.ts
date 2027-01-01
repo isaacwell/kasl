@@ -2,6 +2,7 @@ import type { AdminNavItem } from '../../admin/AdminLayout.tsx';
 import type { AdminExtensions } from '../../admin/extensions.tsx';
 import type { AdminRoute } from '../../routing/routes.ts';
 import { REPORT_AGENCY_PATH, REPORTS_MENU, REPORTS_PATH } from './api.ts';
+import { AlertOnReceiptSection } from './AlertOnReceiptSection.tsx';
 import { COPYRIGHT_AGENT_SETTING_KEYS, CopyrightAgentSection } from './CopyrightAgentSection.tsx';
 import { LEGAL_REQUEST_NEW_PATH, LEGAL_REQUESTS_PATH } from './legal-api.ts';
 import {
@@ -10,7 +11,9 @@ import {
   LegalRequestListPage,
 } from './LegalRequestPages.tsx';
 import { reportsAdminI18n } from './messages/index.ts';
-import { ReportAgencyPage, ReportDetailPage, ReportListPage } from './ReportPages.tsx';
+import { OBJECTION_SETTING_KEYS, ObjectionSettingsSection } from './ObjectionSettingsSection.tsx';
+import { ReportDetailPage, ReportListPage } from './ReportPages.tsx';
+import { ReportAgencyPage } from './ReportRegisterPage.tsx';
 
 /**
  * `@isaacwell/kasl/moderation/admin`: 신고 처리 관리자 화면. 사이트의 관리자 진입 파일이 `createModerationAdmin()`이
@@ -83,6 +86,13 @@ export function createModerationAdmin(): ModerationAdminModule {
     ],
     extensions: {
       settingsSections: [
+        { group: 'report', keys: [], component: AlertOnReceiptSection, superAdminOnly: true },
+        {
+          group: 'report',
+          keys: OBJECTION_SETTING_KEYS,
+          component: ObjectionSettingsSection,
+          superAdminOnly: true,
+        },
         {
           group: 'copyright',
           keys: COPYRIGHT_AGENT_SETTING_KEYS,
@@ -108,7 +118,8 @@ export {
   reportPath,
   useReportsAdminApi,
 } from './api.ts';
-export { ReportAgencyPage, ReportDetailPage, ReportListPage } from './ReportPages.tsx';
+export { ReportDetailPage, ReportListPage } from './ReportPages.tsx';
+export { ReportAgencyPage } from './ReportRegisterPage.tsx';
 export {
   type LegalRequest,
   type LegalRequestsApi,

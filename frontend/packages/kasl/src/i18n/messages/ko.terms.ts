@@ -15,7 +15,7 @@ export const koTerms = {
   'kasl.terms.upcoming.adverse':
     '불리한 변경이 있습니다. 시행되면 로그인한 회원에게 다시 동의를 받습니다.',
   'kasl.terms.upcoming.adverse.guest': '이 사이트를 이용하는 사람에게 불리한 변경이 있습니다.',
-  'kasl.terms.upcoming.reason': '바꾸는 이유: {reason}',
+  'kasl.terms.upcoming.reason': '변경하는 이유: {reason}',
   'kasl.terms.upcoming.link': '시행 예정인 약관 보기',
   'kasl.terms.history': '이전 버전',
   'kasl.terms.previous.link': '버전 {version} ({from} ~ {to})',

@@ -111,8 +111,8 @@ test('도우미: 질문에 답해 첫 초안을 만들고, 답을 바꿔 바뀐 
   await main(page).getByRole('link', { name: '초안 작성 도우미' }).click();
   await expect(page).toHaveURL(/\/terms-documents\/questions\?draft=\d+$/);
   await allow.check();
-  await page.getByRole('button', { name: '저장하고 초안에 넣기' }).click();
-  await page.getByRole('radio', { name: /^바뀌는 항목만/ }).check();
+  await page.getByRole('button', { name: '저장하고 초안에 반영' }).click();
+  await page.getByRole('radio', { name: /^변경되는 항목만/ }).check();
   await page.getByRole('dialog').getByRole('button', { name: '다음' }).click();
   await expect(page).toHaveURL(/\/terms-documents\/\d+\/sections$/);
   await main(page)
@@ -150,24 +150,24 @@ test('비회원 댓글을 켠 뒤의 새 버전: 막혔다고 알리고, 새 조
   await expect(missing.getByRole('heading')).toHaveText(article);
   await expect(missing).toContainText('비회원의 댓글을 받기 시작합니다');
   await page.getByRole('button', { name: '시행', exact: true }).click();
-  const check = missing.getByRole('checkbox', { name: /^비회원이 쓴 댓글에 적용하는 내용을/ });
+  const check = missing.getByRole('checkbox', { name: /^비회원이 작성한 댓글에 적용하는 내용을/ });
   await expect(check).toHaveAttribute('aria-invalid', 'true');
   await expectNoViolations(page);
 
-  // 고친 적 없는 조는 직접 고친 항목이 아니고, 새 조는 끝에 넣을 항목으로 있다
-  await missing.getByRole('link', { name: /바뀌는 항목만 선택해 넣기$/ }).click();
-  await expect(h1(page, '바뀌는 항목만 선택해 넣기')).toBeFocused();
+  // 고친 적 없는 조는 직접 수정한 항목이 아니고, 새 조는 끝에 넣을 항목으로 있다
+  await missing.getByRole('link', { name: /변경되는 항목만 선택해 반영$/ }).click();
+  await expect(h1(page, '변경되는 항목만 선택해 반영')).toBeFocused();
   await expect(main(page)).toContainText(`초안에 없는 항목이 1개 있습니다: ${article}.`);
-  await expect(main(page).getByText('직접 고친 항목', { exact: true })).toHaveCount(0);
+  await expect(main(page).getByText('직접 수정한 항목', { exact: true })).toHaveCount(0);
   const last = main(page).locator('[data-kasl-policy-section]').last();
   await expect(last).toHaveAttribute('data-kasl-policy-section', article);
   await expectNoViolations(page);
-  await last.getByRole('button', { name: `${article}: 이 항목 넣기` }).click();
-  const dialog = dialogTitled(page, 'alertdialog', '이 항목 넣기');
+  await last.getByRole('button', { name: `${article}: 이 항목 추가` }).click();
+  const dialog = dialogTitled(page, 'alertdialog', '이 항목 추가');
   await expect(dialog.getByRole('table')).toContainText('회원이 아닌 방문자가 쓴 댓글에도');
   await expectNoViolations(page);
-  await dialog.getByRole('button', { name: '넣기', exact: true }).click();
-  await expect(last).toContainText(`"${article}" 항목을 넣었습니다`);
+  await dialog.getByRole('button', { name: '추가', exact: true }).click();
+  await expect(last).toContainText(`"${article}" 항목을 추가했습니다`);
   await expect(last.locator('[tabindex="-1"]')).toBeFocused();
 
   await main(page)
@@ -225,7 +225,7 @@ test('새 버전: 회원에게 불리한 변경인지 먼저 묻고, "예"면 30
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole('button', { name: '시행 예약', exact: true }).click();
   await expect(page.getByRole('region', { name: '알림', exact: true })).toContainText(
-    '그날까지 이용약관 화면에 변경 예고가 보입니다.',
+    '그날까지 이용약관 화면에 변경 예고가 표시됩니다.',
   );
   await expect(main(page).getByRole('row').filter({ hasText: '이용약관 버전 2' })).toContainText(
     '시행 예정',

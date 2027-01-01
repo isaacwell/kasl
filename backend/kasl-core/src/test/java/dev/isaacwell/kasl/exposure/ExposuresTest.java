@@ -619,10 +619,10 @@ class ExposuresTest {
                     .asLong() + "/dismiss", "{\"version\":"
                             + row.get("version")
                                     .asLong()
-                            + ",\"note\":\"기관의 공개 후원 계좌\"}");
+                            + ",\"note\":\"공개한 후원 계좌\"}");
 
             // Then
-            assertThat(auditDetail("exposure.dismiss")).contains("기관의 공개 후원 계좌");
+            assertThat(auditDetail("exposure.dismiss")).contains("공개한 후원 계좌");
         }
     }
 
@@ -1359,7 +1359,7 @@ class ExposuresTest {
         }
 
         @Test
-        @DisplayName("관리자가 글의 관리 화면에서 개인정보를 고친 뒤 공개하면 그 자리에서 점검 행과 기한 알림이 사라진다")
+        @DisplayName("관리자가 글의 관리 화면에서 개인정보를 수정한 뒤 공개하면 그 자리에서 점검 행과 기한 알림이 사라진다")
         void publish_fixedHidden_deletesRowAtOnce() {
             // Given
             long id = hideOne("공개 글");
@@ -1746,7 +1746,7 @@ class ExposuresTest {
         }
 
         @Test
-        @DisplayName("읽은 뒤 행이 바뀌었으면(작성자가 고침 등) 409이고 지우지 않는다")
+        @DisplayName("읽은 뒤 행이 바뀌었으면(작성자가 수정함 등) 409이고 지우지 않는다")
         void delete_staleVersion_conflicts() {
             // Given
             JsonNode row = hideNote();

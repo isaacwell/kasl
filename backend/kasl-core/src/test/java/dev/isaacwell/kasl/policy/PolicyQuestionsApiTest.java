@@ -545,7 +545,7 @@ class PolicyQuestionsApiTest {
         }
 
         @Test
-        @DisplayName("답으로 만든 초안의 항목은 직접 고친 항목으로 보지 않는다")
+        @DisplayName("답으로 만든 초안의 항목은 직접 수정한 항목으로 보지 않는다")
         void create_savedAnswers_sectionsAreNotEdited() {
             // Given
             AdminBrowser browser = createSuperAdminBrowser();
@@ -805,7 +805,7 @@ class PolicyQuestionsApiTest {
             // Then
             assertThat(preview.get("html")
                     .asString()).contains("대표자 한 사람이 개인정보 보호책임자와 개인정보취급자를 겸한다.")
-                    .contains("<p>홈페이지 서버는 기관의 전산실에 두고");
+                    .contains("<p>홈페이지 서버는 자체 전산실에 두고");
         }
 
         @Test
@@ -869,7 +869,7 @@ class PolicyQuestionsApiTest {
         }
 
         @Test
-        @DisplayName("직접 고친 항목은 고친 것으로 보인다")
+        @DisplayName("직접 수정한 항목은 고친 것으로 보인다")
         void sections_editedSection_marksEdited() {
             // Given
             AdminBrowser browser = createSuperAdminBrowser();
@@ -888,7 +888,7 @@ class PolicyQuestionsApiTest {
         }
 
         @Test
-        @DisplayName("직전 버전을 복사한 초안에서는 그 버전에서 직접 고친 항목만 고친 것으로 보인다")
+        @DisplayName("직전 버전을 복사한 초안에서는 그 버전에서 직접 수정한 항목만 고친 것으로 보인다")
         void sections_copiedDraft_keepsEditedMarks() {
             // Given
             AdminBrowser browser = createSuperAdminBrowser();
@@ -947,7 +947,7 @@ class PolicyQuestionsApiTest {
         }
 
         @Test
-        @DisplayName("다시 만든 항목은 그 뒤로 직접 고친 항목으로 보이지 않고, 감사 로그에 항목 제목이 남는다")
+        @DisplayName("다시 만든 항목은 그 뒤로 직접 수정한 항목으로 보이지 않고, 감사 로그에 항목 제목이 남는다")
         void regenerateSection_recordsAuditAndHash() {
             // Given
             AdminBrowser browser = createSuperAdminBrowser();

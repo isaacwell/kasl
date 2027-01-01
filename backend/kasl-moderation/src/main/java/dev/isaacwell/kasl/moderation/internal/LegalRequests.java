@@ -20,7 +20,7 @@ import dev.isaacwell.kasl.moderation.ReportTarget;
 import dev.isaacwell.kasl.moderation.internal.LegalDeadlines.Deadline;
 import dev.isaacwell.kasl.moderation.internal.LegalRequestBasis.AuthorNotice;
 import dev.isaacwell.kasl.moderation.internal.LegalRequestBasis.LegalMeasure;
-import dev.isaacwell.kasl.moderation.internal.LegalRequestFiles.FileView;
+import dev.isaacwell.kasl.moderation.internal.LegalRequestFiles.LegalRequestFileView;
 import dev.isaacwell.kasl.moderation.internal.LegalRequestFiles.Kind;
 import dev.isaacwell.kasl.moderation.internal.LegalRequestFiles.Upload;
 import dev.isaacwell.kasl.retention.RestoredHoldGrace;
@@ -213,7 +213,7 @@ public class LegalRequests {
      * @param recordsRetention
      *            처리 경과 기록을 요청이 끝난 뒤 두는 기간(처리 기록의 기간)
      * @param documentsRetention
-     *            요청자 연락처와 요청서 사본을 요청이 끝난 뒤 두는 기간. {@code null}이면 지우지 않는다(기관의 법적 성격의 구성이 없는 좁은 테스트 구성)
+     *            요청자 연락처와 요청서 사본을 요청이 끝난 뒤 두는 기간. {@code null}이면 지우지 않는다(운영 주체의 법적 성격의 구성이 없는 좁은 테스트 구성)
      * @param retentionHolds
      *            자동 삭제 보류(보관 기간이 지난 기록을 지우기 전에 묻는다). 쓸 때 꺼낸다
      * @param holdGrace
@@ -459,7 +459,7 @@ public class LegalRequests {
                             .param("type", target.type())
                             .param("targetId", targetId)
                             .param("reportId", reportId, Types.BIGINT)
-                            .param("location", target.publicPath(targetId), Types.VARCHAR)
+                            .param("location", reports.requestLocation(target, targetId), Types.VARCHAR)
                             .param("author", subject.authorMemberId(), Types.BIGINT)
                             .update();
                 }
@@ -3409,7 +3409,8 @@ public class LegalRequests {
             String createdByName, Instant createdAt, @Nullable Instant closedAt, boolean blocked, boolean claimant,
             boolean resumeRequester, boolean candidate, @Nullable String retentionHoldReason,
             @Nullable LocalDate retentionHoldReviewOn,
-            List<FileView> files, List<TargetView> targets, List<SiblingView> siblings, List<EventView> events,
+            List<LegalRequestFileView> files, List<TargetView> targets, List<SiblingView> siblings,
+            List<EventView> events,
             List<DeadlineView> deadlines,
             List<LegalAction> actions, List<ObjectionResult> objectionResults, boolean splittable, long version)
             implements

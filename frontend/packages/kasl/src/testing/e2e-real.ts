@@ -195,6 +195,15 @@ export { expect };
  */
 export const h1 = (page: Page, name: string | RegExp) =>
   page.getByRole('heading', { level: 1, name, exact: true });
+
+/**
+ * 화면이 누름을 받을 준비가 될 때까지 기다린다. 첫 HTML은 스크립트가 준비되기 전에도 보여, 버튼이 보인다고 바로 누르면 아무 일도 없을 수 있다.
+ * 공개 화면을 `page.goto`나 `page.reload`로 연 뒤 처음 누르기 전에 부른다. 화면 안에서 옮긴 뒤에는 필요 없다
+ */
+export async function waitUntilReady(page: Page): Promise<void> {
+  await expect(page.locator('html[data-kasl-ready]')).toBeAttached();
+}
+
 /** 관리자 메뉴 */
 export const nav = (page: Page) => page.getByRole('navigation', { name: '관리자 메뉴' });
 

@@ -16,6 +16,9 @@
 #   <설정 폴더>/deploy/down.html            (있으면) 사이트가 고친 장애 안내. 없으면 번들의 caddy/down.html
 #   <설정 폴더>/app.env                     SMTP 주소가 server.conf의 ALERT_SMTP_*와 같은지 비교만 한다
 #   <설정 폴더>/state/release.env           지금 배포된 앱 이미지 (kasl-deploy가 씀)
+#   <설정 폴더>/state/slot-images.env       무중단 배포(DEPLOY_STRATEGY=blue-green)의 색마다의 앱 이미지 (kasl-deploy가 씀). 있으면 앱 유닛을
+#                                           <사이트>-app 대신 <사이트>-app-blue·<사이트>-app-green 둘로 만든다. site.conf를 변경해도 첫 배포가
+#                                           이 파일을 만들거나 삭제하기 전에는 운영 중인 유닛을 그대로 만든다
 #   <설정 폴더>/state/db-image.env          kasl-deploy가 올린 pgaudit DB 이미지(있으면 images.env의 IMAGE_DB와
 #                                           DB_PRELOAD_LIBRARIES를 덮는다. 이 둘만 덮어쓰기를 허용한다)
 # 쓰는 것:
@@ -26,10 +29,10 @@
 #   <설정 폴더>/rendered/db/                    DB의 접속 허용표 pg_hba.conf·pg_ident.conf (DB_MODE=container일 때만)
 # DB 방식(site.conf의 DB_MODE·DB_DUMP, server.conf의 DB_HOST·DB_PORT·DB_SSLMODE)과 역할별 스위치(site.conf의 EDGE·PROXY·
 # MALWARE_SCAN·BACKUP·AUDIT_UPLOAD·KR_IP. common.sh의 kasl_role_settings)에 따라 자리를 채운다.
-# - 템플릿의 "# kasl-render-if: 이름=값" 줄이 맞지 않으면 그 파일을 만들지 않는다(외부 DB의 DB 유닛, 기관 백업의 백업 유닛 등).
+# - 템플릿의 "# kasl-render-if: 이름=값" 줄이 맞지 않으면 그 파일을 만들지 않는다(외부 DB의 DB 유닛, 자체 백업의 백업 유닛 등).
 # - 모르는 값·맞지 않는 조합은 거부하고, external로 바꾼 역할마다 KASL이 보증하지 않는 것을 알린다.
 # - 앞단(Caddy)의 업로드 한도는 site.conf의 UPLOAD_MAX_MIB(기본 27, 1~100)다.
-# 아웃바운드 프록시의 허용 목록도 계산한다: AI 공급자, Cloudflare API, R2, ACME, site.conf의 OUTBOUND_EXTRA, SMTP·외부 DB·기관 clamd의 고정 포트.
+# 아웃바운드 프록시의 허용 목록도 계산한다: AI 공급자, Cloudflare API, R2, ACME, site.conf의 OUTBOUND_EXTRA, SMTP·외부 DB·자체 clamd의 고정 포트.
 # 이 목록으로 HAProxy 설정(rendered/outbound/haproxy.cfg)과 컨테이너의 AddHost·connect-to·PGHOSTADDR 자리를 채운다.
 # --out을 주면 설치하지 않고 그 폴더 아래(quadlet/, systemd-user/, caddy/, outbound/)에만 쓴다(검증용).
 #
@@ -72,7 +75,7 @@ while [[ $# -gt 0 ]]; do
 done
 # sudo는 SUDO_USER를 늘 넣고 호출자가 지울 수 없다(kasl_invoker의 설명)
 [[ -z "$path_options" || -z "${SUDO_USER:-}" ]] ||
-    kasl_die "$path_options: sudo로 실행할 때 쓸 수 없습니다(서비스 사용자의 권한으로 다른 파일을 읽거나 쓰지 않게 합니다). 유닛을 다시 만들려면 kasl-render $site 만 실행하고, 배포 설정이나 server.conf를 변경하려면 kasl-install-site $site --deploy-dir <폴더> --server-conf <파일>을 실행하세요"
+    kasl_die "$path_options: sudo로 실행할 때 사용할 수 없습니다(서비스 사용자의 권한으로 다른 파일을 읽거나 쓰지 않게 합니다). 유닛을 다시 만들려면 kasl-render $site 만 실행하고, 배포 설정이나 server.conf를 변경하려면 kasl-install-site $site --deploy-dir <폴더> --server-conf <파일>을 실행하세요"
 # 이미지 이름은 유닛의 Image= 줄이 된다. kasl-deploy run과 같은 규칙이다
 [[ -z "$image_app" || "$image_app" =~ ^[A-Za-z0-9][A-Za-z0-9./_-]*(:[A-Za-z0-9._-]+)?(@sha256:[0-9a-f]{64})?$ ]] ||
     kasl_die "이미지 이름의 형식이 올바르지 않습니다(--image-app)"
@@ -118,11 +121,6 @@ for key in SITE_DOMAIN MEDIA_DOMAIN; do
     fi
 done
 [[ "${values[SITE_DOMAIN]}" != "${values[MEDIA_DOMAIN]}" ]] || kasl_die "site.conf의 MEDIA_DOMAIN은 SITE_DOMAIN과 다른 호스트여야 합니다"
-case "${values[DEPLOY_STRATEGY]:-}" in
-    single) ;;
-    blue-green) kasl_die "DEPLOY_STRATEGY=blue-green은 아직 지원하지 않습니다(single만 지원합니다)" ;;
-    *) kasl_die "DEPLOY_STRATEGY는 single 또는 blue-green이어야 합니다: ${values[DEPLOY_STRATEGY]:-없음}" ;;
-esac
 case "${values[BACKUP_STRATEGY]:-}" in
     daily) ;;
     pitr) kasl_die "BACKUP_STRATEGY=pitr은 아직 지원하지 않습니다(daily만 지원합니다)" ;;
@@ -151,6 +149,22 @@ for module in ${values[MODULES]:-}; do
     done <<<"$entries"
 done
 values[MODULE_SECRETS]="${module_secret_lines%$'\n'}"
+# 공개 API의 서버 호출자의 비밀 값: site.conf의 API_CALLERS와 API_CALLERS_ROTATING에 적은 이름의 것만 앱 컨테이너에 넣는다
+api_caller_lines=""
+entries="$(kasl_api_caller_secrets "${values[API_CALLERS]:-}" "${values[API_CALLERS_ROTATING]:-}")" || exit 1
+while IFS= read -r entry; do
+    [[ -n "$entry" ]] || continue
+    api_caller_lines+="$(app_secret_line "${entry%%|*}")"$'\n'
+done <<<"$entries"
+values[API_CALLER_SECRETS]="${api_caller_lines%$'\n'}"
+# 외부 서버를 확인하는 비밀 값: site.conf의 INBOUND_CALLERS와 INBOUND_CALLERS_ROTATING에 적은 이름의 것만 앱 컨테이너에 넣는다
+inbound_caller_lines=""
+entries="$(kasl_inbound_caller_secrets "${values[INBOUND_CALLERS]:-}" "${values[INBOUND_CALLERS_ROTATING]:-}")" || exit 1
+while IFS= read -r entry; do
+    [[ -n "$entry" ]] || continue
+    inbound_caller_lines+="$(app_secret_line "${entry%%|*}")"$'\n'
+done <<<"$entries"
+values[INBOUND_CALLER_SECRETS]="${inbound_caller_lines%$'\n'}"
 # 사이트 기능의 비밀 값: site.conf의 SITE_SECRETS에 적은 이름만 앱 컨테이너에 넣는다
 site_secret_lines=""
 entries="$(kasl_site_secrets "${values[SITE_SECRETS]:-}")" || exit 1
@@ -183,19 +197,30 @@ declare -A server_values=()
 kasl_read_conf server_values "$server_conf"
 for key in "${!server_values[@]}"; do
     [[ ! "${server_values[$key]}" =~ [[:space:][:cntrl:]\"\'\\%\$\`]|@[A-Z][A-Z0-9_]*@ ]] ||
-        kasl_die "server.conf의 ${key}에 쓸 수 없는 글자가 있습니다: 빈칸, 따옴표, \\, %, \$, \`를 빼고 적으세요(여러 값은 빈칸 없이 쉼표로 나눕니다)"
+        kasl_die "server.conf의 ${key}에 사용할 수 없는 글자가 있습니다: 빈칸, 따옴표, \\, %, \$, \`를 제외하고 기재하세요(여러 값은 빈칸 없이 쉼표로 나눕니다)"
 done
 add_conf "$server_conf"
 
 # 역할별 스위치, 업로드 한도와 DB 방식을 확인한다. 틀린 값·조합이면 멈춘다
 kasl_role_settings values
 kasl_role_notices values
+# 배포 방식. APP_LAYOUT은 앱 유닛의 현재 상태다(common.sh의 "배포 방식")
+values[APP_LAYOUT]="$(kasl_app_layout "$site")"
+kasl_deploy_settings values "${values[APP_LAYOUT]}"
+# 사이트가 추가하는 쓰기 폴더와 호스트
+problem="$(kasl_site_cache_problem "${values[SITE_CACHE_VOLUMES]:-}")" || kasl_die "site.conf의 $problem"
+problem="$(kasl_extra_hosts_problem "${values[EXTRA_HOSTS]:-}" "${values[SITE_DOMAIN]}" "${values[MEDIA_DOMAIN]}" "${values[EDGE]}" "${values[PROXY]}")" ||
+    kasl_die "site.conf의 $problem"
+read -r -a cache_volumes <<<"${values[SITE_CACHE_VOLUMES]:-}"
+read -r -a extra_hosts <<<"${values[EXTRA_HOSTS]:-}"
+((${#cache_volumes[@]} == 0)) || printf '알림: %s\n' "$KASL_SITE_CACHE_NOTICE" >&2
+((${#extra_hosts[@]} == 0)) || printf '알림: %s\n' "$KASL_EXTRA_HOSTS_NOTICE" >&2
 # 방문자 접속 로그를 두는 날수. 처리방침에 적힌 날수(앱 설정)와 같은 값이어야 한다
 kasl_access_log_settings values
 # 외부 PostgreSQL에서 DBA의 백업이 남는 날수
 kasl_db_backup_settings values
 ((emergency == 0)) || [[ "${values[EDGE]}" == recommended && "${values[PROXY]}" == recommended ]] ||
-    kasl_die "--emergency는 Cloudflare를 쓰는 구성(EDGE=recommended, PROXY=recommended)의 비상 설정입니다(EDGE=direct는 평소 구성이 이미 요청을 직접 받습니다)"
+    kasl_die "--emergency는 Cloudflare를 사용하는 구성(EDGE=recommended, PROXY=recommended)의 비상 설정입니다(EDGE=direct는 평소 구성이 이미 요청을 직접 받습니다)"
 
 # 외부 진입·앞단 프록시
 # 앱의 신뢰 프록시는 늘 proxy 네트워크의 고정 주소(10.90.3.10, 앱 유닛의 템플릿)다: 권장 구성은 Caddy, PROXY=external이면 게이트 컨테이너.
@@ -211,7 +236,7 @@ values[EDGE_SITE_ADDRESS]=":8080"
 values[ACCESS_LOG_IP]="{header.${values[CLIENT_IP_HEADER]}}"
 # 방문자 접속 로그의 보관 기간(시간). 날수는 site.conf의 ACCESS_LOG_KEEP_DAYS 한 곳에 있다
 values[ACCESS_LOG_KEEP_HOURS]="$((values[ACCESS_LOG_KEEP_DAYS] * 24))"
-values[EDGE_HEADER_UP]="# 이 구성: 외부 진입이 넣은 헤더를 그대로 넘긴다"
+values[EDGE_HEADER_UP]="# 이 구성: 외부 진입이 추가한 헤더를 그대로 넘긴다"
 values[EDGE_HTTP_SITE]="# 이 구성: 80번을 받지 않는다"
 values[CADDY_DATA]="Environment=XDG_DATA_HOME=/tmp/data"
 values[CADDY_SOCKET_LISTEN]="# 호스트 소켓 없음"
@@ -225,8 +250,8 @@ if [[ "${values[EDGE]}" == external ]]; then
     if [[ "${values[PROXY]}" == recommended ]]; then
         # 호스트 포트(EDGE_LISTEN)는 PublishPort가 아니라 사용자 유닛 <사이트>-caddy.socket이 열어 Caddy에 넘긴다(소켓 활성화).
         # 루트 없는 Podman의 PublishPort는 rootlessport가 대신 받아 넘기므로 Caddy가 보는 출발지가 늘 네트워크의 게이트웨이다
-        # (Podman 6.1.3에서 확인). 그러면 Caddy가 출발지로 기관 장비를 구분할 수 없다. 넘겨받은 소켓에서는 TCP 연결의 실제 주소가 보인다
-        values[CADDY_PUBLISH]="# EDGE=external: 호스트 포트 ${values[EDGE_LISTEN]}는 $site-caddy.socket이 열어 넘긴다(PublishPort를 쓰지 않는다)"
+        # (Podman 6.1.3에서 확인). 그러면 Caddy가 출발지로 자체 장비를 구분할 수 없다. 넘겨받은 소켓에서는 TCP 연결의 실제 주소가 보인다
+        values[CADDY_PUBLISH]="# EDGE=external: 호스트 포트 ${values[EDGE_LISTEN]}는 $site-caddy.socket이 열어 넘긴다(PublishPort를 사용하지 않는다)"
         values[CADDY_SOCKET_DEPS]="Requires=$site-caddy.socket"$'\n'"After=$site-caddy.socket"
         values[CADDY_SOCKET_LISTEN]="ListenStream=${values[EDGE_LISTEN]}"
         values[EDGE_BIND]="bind fd/3 {"$'\n\t\t'"protocols h1"$'\n\t'"}"
@@ -245,36 +270,36 @@ if [[ "${values[EDGE]}" == direct ]]; then
     # 앞단 캐시가 없다: 퍼지할 것이 없다. 사이트의 application.yaml에 무엇이 적혀 있든 환경 변수가 이긴다
     values[APP_CACHE_PURGE]="Environment=KASL_CACHEPURGE_PROVIDER=none"
     values[APP_CACHE_PURGE_SECRET]="# EDGE=direct: Cloudflare 캐시 퍼지 토큰을 붙이지 않는다"
-    values[CADDY_PUBLISH]="# EDGE=direct: 호스트의 80·443은 $site-caddy.socket이 열어 넘긴다(PublishPort를 쓰지 않는다)"
+    values[CADDY_PUBLISH]="# EDGE=direct: 호스트의 80·443은 $site-caddy.socket이 열어 넘긴다(PublishPort를 사용하지 않는다)"
     values[CADDY_SOCKET_DEPS]="Requires=$site-caddy.socket"$'\n'"After=$site-caddy.socket"$'\n'"Wants=$site-outbound.service"$'\n'"After=$site-outbound.service"
     values[CADDY_SOCKET_LISTEN]="ListenStream=80"$'\n'"ListenStream=443"
     values[CADDY_DATA]="Environment=XDG_DATA_HOME=/data"$'\n'"Volume=$(kasl_site_dir "$site")/caddy-data:/data:rw"
     values[EDGE_TLS_GLOBAL]="# EDGE=direct: 자동 HTTPS(ACME). HTTP/3(UDP 443)은 열지 않는다"
     values[EDGE_SITE_ADDRESS]="$direct_hosts"
     values[EDGE_BIND]="bind fd/4 {"$'\n\t\t'"protocols h1 h2"$'\n\t'"}"$'\n\t'"tls {"$'\n\t\t'"protocols tls1.2 tls1.3"$'\n\t'"}"
-    values[EDGE_SOURCE_CHECK]="# EDGE=direct: 출발지를 가리지 않는다(누구나 온다). 방문자 IP 헤더는 아래 reverse_proxy에서 지우고 덮어쓴다"
+    values[EDGE_SOURCE_CHECK]="# EDGE=direct: 출발지를 가리지 않는다(누구나 온다). 방문자 IP 헤더는 아래 reverse_proxy에서 삭제하고 덮어쓴다"
     values[ACCESS_LOG_IP]="{remote_host}"
-    values[EDGE_HEADER_UP]="header_up -CF-Connecting-IP"$'\n\t\t\t'"header_up -True-Client-IP"$'\n\t\t\t'"header_up -X-Real-IP"$'\n\t\t\t'"header_up -X-Client-IP"$'\n\t\t\t'"header_up -Forwarded"$'\n\t\t\t'"header_up ${values[CLIENT_IP_HEADER]} {remote_host}"
+    values[EDGE_HEADER_UP]="header_up -CF-Connecting-IP"$'\n\t\t'"header_up -True-Client-IP"$'\n\t\t'"header_up -X-Real-IP"$'\n\t\t'"header_up -X-Client-IP"$'\n\t\t'"header_up -Forwarded"$'\n\t\t'"header_up ${values[CLIENT_IP_HEADER]} {remote_host}"
     values[EDGE_HTTP_SITE]="http://${direct_hosts//, /, http://} {"$'\n\t'"bind fd/3 {"$'\n\t\t'"protocols h1"$'\n\t'"}"$'\n\t'"header -Server"$'\n\t'"redir https://{host}{uri} 308"$'\n'"}"
 fi
 if [[ "${values[PROXY]}" == external ]]; then
-    # 기관 프록시가 닿는 호스트 포트(PROXY_LISTEN)는 앱의 PublishPort가 아니라 사용자 유닛 <사이트>-gate.socket이 열어 게이트 컨테이너
+    # 자체 프록시가 닿는 호스트 포트(PROXY_LISTEN)는 앱의 PublishPort가 아니라 사용자 유닛 <사이트>-gate.socket이 열어 게이트 컨테이너
     # (<사이트>-gate, Caddy)에 넘긴다. PublishPort를 거치면 앱이 보는 출발지가 늘 네트워크의 게이트웨이라(실제로 재서 확인했다)
     # PROXY_TRUSTED와 맞지 않아 모든 요청이 403이 된다. 앱(Tomcat)은 넘겨받은 소켓에서 듣지 못하므로 게이트가 대신 받아
     # 출발지가 PROXY_TRUSTED 밖이면 403, 안이면 proxy 네트워크의 고정 주소로 앱에 넘긴다
     values[GATE_TRUSTED]="${values[PROXY_TRUSTED]//,/ }"
 fi
-# 업로드 검사기: 권장 구성은 호스트 clamd 소켓, 기관 clamd는 TCP, 그 밖은 사이트의 MalwareScanner 빈
+# 업로드 검사기: 권장 구성은 호스트 clamd 소켓, 자체 clamd는 TCP, 그 밖은 사이트의 MalwareScanner 빈
 if [[ "${values[MALWARE_SCAN]}" == recommended ]]; then
     values[APP_MALWARE_SCAN]="Volume=/run/clamav:/run/clamav:ro"$'\n'"Environment=KASL_FILES_CLAMD_SOCKET=/run/clamav/clamd.ctl"$'\n'"Environment=KASL_FILES_CLAMD_STREAMMAXLENGTH=30MB"
 elif [[ -n "${values[CLAMD_HOST]:-}" ]]; then
-    # 기관 clamd(평문 TCP)는 아웃바운드 프록시의 같은 포트가 CLAMD_HOST로 잇는다. 확인할 TLS 신원이 없어 주소만 바꾼다
-    values[APP_MALWARE_SCAN]="# 기관 clamd ${values[CLAMD_HOST]}:${values[CLAMD_PORT]}: 아웃바운드 프록시가 잇는다"$'\n'"Environment=KASL_FILES_CLAMD_HOST=$KASL_OUTBOUND_GATE_IP"$'\n'"Environment=KASL_FILES_CLAMD_PORT=${values[CLAMD_PORT]}"$'\n'"# 기관 clamd의 StreamMaxLength와 같게 둔다(업로드 한도 27MB보다 작으면 앱이 시작하지 않는다)"$'\n'"Environment=KASL_FILES_CLAMD_STREAMMAXLENGTH=30MB"
+    # 자체 clamd(평문 TCP)는 아웃바운드 프록시의 같은 포트가 CLAMD_HOST로 잇는다. 확인할 TLS 신원이 없어 주소만 바꾼다
+    values[APP_MALWARE_SCAN]="# 자체 clamd ${values[CLAMD_HOST]}:${values[CLAMD_PORT]}: 아웃바운드 프록시가 잇는다"$'\n'"Environment=KASL_FILES_CLAMD_HOST=$KASL_OUTBOUND_GATE_IP"$'\n'"Environment=KASL_FILES_CLAMD_PORT=${values[CLAMD_PORT]}"$'\n'"# 자체 clamd의 StreamMaxLength와 같게 둔다(업로드 한도 27MB보다 작으면 앱이 시작하지 않는다)"$'\n'"Environment=KASL_FILES_CLAMD_STREAMMAXLENGTH=30MB"
 else
     values[APP_MALWARE_SCAN]="# MALWARE_SCAN=external: 사이트가 등록한 MalwareScanner 빈이 업로드를 검사한다(없으면 운영 환경의 앱이 시작하지 않는다)"
 fi
 
-# 기관 것으로 바꾼 역할을 앱에 알린다: 그 역할의 결과 파일이 없어도 앱이 "결과 없음"으로 알리지 않는다
+# 자체 구성으로 바꾼 역할을 앱에 알린다: 그 역할의 결과 파일이 없어도 앱이 "결과 없음"으로 알리지 않는다
 external_roles=""
 for role in "${KASL_ROLES[@]}"; do
     if [[ "${values[$role]}" == external ]]; then
@@ -285,7 +310,7 @@ done
 if [[ -n "$external_roles" ]]; then
     values[APP_EXTERNAL_ROLES]="Environment=KASL_STATUS_EXTERNALROLES=$external_roles"
 else
-    values[APP_EXTERNAL_ROLES]="# 모든 역할이 권장 인프라다(기관 것으로 바꾼 역할 없음)"
+    values[APP_EXTERNAL_ROLES]="# 모든 역할이 권장 인프라다(자체 구성으로 변경한 역할 없음)"
 fi
 
 # 접속 로그 보전: 방문자 접속 로그는 앞단 프록시가 Caddy일 때만 이 서버에 있고, 보전 타이머(log-preserve.timer)도 그때만
@@ -295,7 +320,7 @@ if [[ "${values[PROXY]}" == recommended ]]; then
     # Caddy가 지우는 날수를 앱에 알린다: 앱의 kasl.legal.access-log-keep-days(처리방침에 적힌 날수)와 다르면 앱이 시작하지 않는다
     values[APP_ACCESS_LOG_PRESERVE]+=$'\n'"Environment=KASL_LEGAL_DEPLOYEDACCESSLOGKEEPDAYS=${values[ACCESS_LOG_KEEP_DAYS]}"
 else
-    values[APP_ACCESS_LOG_PRESERVE]="# PROXY=external: 방문자 접속 로그는 기관 프록시에 있다. 그 보전은 기관이 맡는다"
+    values[APP_ACCESS_LOG_PRESERVE]="# PROXY=external: 방문자 접속 로그는 자체 프록시에 있다. 그 보전은 운영 주체가 담당한다"
 fi
 
 # 외부 PostgreSQL: 지운 데이터가 백업에 실제로 남는 날수(DBA의 백업과 파일 백업 가운데 큰 값)를 앱에 알린다.
@@ -309,7 +334,7 @@ else
     ((backup_days >= KASL_FILE_BACKUP_DAYS)) || backup_days="$KASL_FILE_BACKUP_DAYS"
     values[APP_REPLAY_KEEP_DAYS]="Environment=KASL_REPLAY_KEEPDAYS=$backup_days"
     if [[ "${values[BACKUP]}" == external ]]; then
-        values[APP_DEPLOYED_BACKUP]="# BACKUP=external: 파일 백업이 남는 날수를 이 서버가 모른다. 처리방침의 날수는 ops check site-conf와 기관이 확인한다"
+        values[APP_DEPLOYED_BACKUP]="# BACKUP=external: 파일 백업이 남는 날수를 이 서버가 모른다. 처리방침의 날수는 ops check site-conf와 운영 주체가 확인한다"
     else
         values[APP_DEPLOYED_BACKUP]="Environment=KASL_LEGAL_DEPLOYEDBACKUPKEEPDAYS=$backup_days"
     fi
@@ -338,7 +363,7 @@ else
         # 비밀이 아닌 공개 인증서라 누구나 읽게 둔다(앱 10001, 덤프 999가 함께 쓴다)
         values[DB_CA_SECRET]="Secret=$site.db.ca-cert,type=mount,target=$KASL_DB_CA_PATH,mode=0444"
     else
-        kasl_warn "DB_SSLMODE=require: 연결을 암호화하지만 DB 서버가 맞는지 확인하지 않습니다. DBA에게 CA 인증서를 받아 verify-full로 바꾸세요"
+        kasl_warn "DB_SSLMODE=require: 연결을 암호화하지만 DB 서버가 맞는지 확인하지 않습니다. DBA에게 CA 인증서를 받아 verify-full로 변경하세요"
     fi
 fi
 values[DB_JDBC_URL]="$db_jdbc"
@@ -405,7 +430,7 @@ if [[ "${values[DB_DUMP]}" == kasl ]]; then
     values[BACKUP_DUMP_DEPS]="Wants=$site-backup-dump.service"$'\n'"After=$site-backup-dump.service"
     values[BACKUP_DB]=1
 else
-    values[BACKUP_DUMP_DEPS]="# DB_DUMP=dba: KASL은 DB를 덤프하지 않는다. DB 백업은 DBA가 맡는다"
+    values[BACKUP_DUMP_DEPS]="# DB_DUMP=dba: KASL은 DB를 덤프하지 않는다. DB 백업은 DBA가 담당한다"
     values[BACKUP_DB]=0
 fi
 
@@ -419,6 +444,53 @@ values[IMAGE_APP]="${image_app:-localhost/$site:not-deployed}"
 values[SITE_DIR]="$(kasl_site_dir "$site")"
 values[CONF_DIR]="$conf_dir"
 values[KASL_HOME]="${KASL_RENDER_HOME:-$KASL_HOME}"
+
+# 배포 방식에 따라 달라지는 자리. single이면 유닛 파일이 무중단 배포가 없을 때와 바이트까지 같아야 한다: 템플릿에 주석이나 줄을 추가하지 않고
+# 기존 줄의 끝에 붙인 자리(CADDY_SLOT_VOLUME 등)를 빈 글자로 채운다. ./kasl-repo check deploy가 줄마다 확인한다
+values[APP_NAME]="$site-app"
+values[APP_DEPLOY]=single
+values[APP_IMAGE]="${values[IMAGE_APP]}"
+values[APP_INSTALL]="[Install]"$'\n'"WantedBy=default.target"
+values[MIGRATE_CONFLICTS]="# 앱과 함께 뜨지 않는다. single 배포는 기존 앱을 먼저 멈춘 뒤 실행한다"$'\n'"Conflicts=$site-app.service"
+values[IMAGING_APP_SOURCES]="http://$site-app:8081/src/"
+values[CADDY_SLOT_VOLUME]=""
+values[APP_ROUTES]="handle {"$'\n\t\t'"import app_proxy $site-app"$'\n\t'"}"
+values[SLOT_PROBE_SITE]="# 이 구성: 앱이 하나다"
+if [[ "${values[APP_LAYOUT]}" == blue-green ]]; then
+    values[APP_DEPLOY]=blue-green
+    # 부팅할 때 어느 색을 시작할지는 유닛이 정할 수 없다: <사이트>-app-active.service가 표시 파일의 색만 시작한다
+    values[APP_INSTALL]="# 부팅할 때 $site-app-active.service가 요청을 받는 색만 시작한다"
+    values[MIGRATE_CONFLICTS]="# 무중단 배포는 이전 앱이 요청을 받는 동안 실행한다"
+    values[IMAGING_APP_SOURCES]="http://$site-app-blue:8081/src/,http://$site-app-green:8081/src/"
+    values[CADDY_SLOT_VOLUME]=$'\n'"# 요청을 받는 색의 표시 파일(kasl-deploy가 이름을 변경한다)"$'\n'"Volume=$conf_dir/state/slot:/srv/slot:ro"
+    # 색마다 handle로 나눈다: 지시어의 실행 순서와 관계없이 하나만 실행된다. 파일은 active-green 하나만 확인한다
+    slot_green="@slot_green file {"$'\n\t\t'"root /srv/slot"$'\n\t\t'"try_files /active-green"$'\n\t'"}"
+    values[APP_ROUTES]="$slot_green"$'\n\t'"handle @slot_green {"$'\n\t\t'"import app_proxy $site-app-green"$'\n\t'"}"$'\n\t'"handle {"$'\n\t\t'"import app_proxy $site-app-blue"$'\n\t'"}"
+    values[SLOT_PROBE_SITE]="http://:$KASL_SLOT_PROBE_PORT {"$'\n\t'"bind 127.0.0.1"$'\n\t'"$slot_green"$'\n\t'"handle @slot_green {"$'\n\t\t'"header X-Kasl-Slot green"$'\n\t\t'"import app_proxy $site-app-green"$'\n\t'"}"$'\n\t'"handle {"$'\n\t\t'"header X-Kasl-Slot blue"$'\n\t\t'"import app_proxy $site-app-blue"$'\n\t'"}"$'\n'"}"
+fi
+
+# 사이트가 추가하는 쓰기 폴더와 호스트. 지정하지 않으면 위와 같이 빈 글자로 채운다
+values[SITE_CACHE_LINES]=""
+for name in "${cache_volumes[@]}"; do
+    values[SITE_CACHE_LINES]+=$'\n'"Volume=${values[SITE_DIR]}/site-cache/$name:/data/site-cache/$name:rw,noexec,nosuid,nodev"
+done
+values[EXT_NETWORK]=off
+values[CADDY_EXT_NETWORK]=""
+values[EXTRA_HOST_ROUTES]=""
+if ((${#extra_hosts[@]} > 0)); then
+    values[EXT_NETWORK]=on
+    values[EXT_SUBNET]="$KASL_EXT_SUBNET"
+    values[CADDY_EXT_NETWORK]=$'\n'"# 추가 호스트(EXTRA_HOSTS)의 컨테이너가 닿는 네트워크. 그 컨테이너는 이 고정 주소에서 온 방문자 IP 헤더만 믿는다"$'\n'"Network=$site-ext.network:ip=${KASL_EXT_SUBNET%.*}.10"
+    # 추가 컨테이너에서 온 요청은 어느 호스트로 왔든 거부한다: 앱은 이 Caddy가 넘긴 방문자 IP 헤더를 믿으므로, 그 컨테이너가 헤더를 지어내 넘길 수
+    # 없어야 한다. 점검 모드보다 먼저 판단하므로 추가 호스트에는 점검 안내를 내지 않는다
+    values[EXTRA_HOST_ROUTES]=$'\n\n\t'"# 추가 호스트(EXTRA_HOSTS)의 컨테이너에서 온 요청은 거부한다(방문자 IP 헤더를 지어낼 수 없게 한다)"$'\n\t'"@ext_network remote_ip $KASL_EXT_SUBNET"$'\n\t'"handle @ext_network {"$'\n\t\t'"request_header -${values[CLIENT_IP_HEADER]}"$'\n\t\t'"respond 403"$'\n\t'"}"
+    # 본문 한도 2MB와 접속 로그만 적용한다. 압축, 업로드 한도 확대, 앱의 보안 헤더는 적용하지 않는다. 컨테이너가 응답하지 않으면 장애 안내를 낸다
+    number=0
+    for entry in "${extra_hosts[@]}"; do
+        number=$((number + 1))
+        values[EXTRA_HOST_ROUTES]+=$'\n\t'"@extra_host_$number host ${entry%%=*}"$'\n\t'"handle @extra_host_$number {"$'\n\t\t'"request_body {"$'\n\t\t\t'"max_size 2MB"$'\n\t\t'"}"$'\n\t\t'"reverse_proxy $site-${entry#*=} {"$'\n\t\t\t'"transport http {"$'\n\t\t\t\t'"dial_timeout 3s"$'\n\t\t\t\t'"response_header_timeout 2m"$'\n\t\t\t'"}"$'\n\t\t'"}"$'\n\t'"}"
+    done
+fi
 
 # 템플릿 하나를 채워 쓴다. 채우지 못한 자리가 남으면 오류다.
 render_file() {
@@ -446,6 +518,14 @@ else
     db_dir="$conf_dir/rendered/db"
 fi
 mkdir -p "$quadlet_dir" "$user_dir" "$caddy_dir" "$outbound_dir"
+# Caddy 유닛이 연결하는 폴더: 없으면 Caddy가 시작하지 않는다
+[[ -n "$out" || "${values[APP_LAYOUT]}" == single ]] || mkdir -p "$conf_dir/state/slot"
+# 앱 유닛이 연결하는 폴더: 없으면 앱이 시작하지 않는다. 지정에서 제외한 폴더는 삭제하지 않는다(운영자가 확인하고 삭제한다)
+if [[ -z "$out" ]] && ((${#cache_volumes[@]} > 0)); then
+    for name in "" "${cache_volumes[@]}"; do
+        [[ -d "${values[SITE_DIR]}/site-cache/$name" ]] || install -d -m 0750 "${values[SITE_DIR]}/site-cache/$name"
+    done
+fi
 
 rendered=()
 # 템플릿의 "# kasl-render-if: 이름=값[|값…]" 줄: 그 값이 아니면 이 템플릿으로 파일을 만들지 않는다(외부 DB의 DB 유닛 등)
@@ -460,12 +540,28 @@ wanted() {
     done < <(grep '^# kasl-render-if:' "$1" || true)
     return 0
 }
+# 앱 유닛의 템플릿 하나를 색마다 채운다. 이름과 이미지만 다르다
+render_colors() {
+    local source="$1" target_dir="$2" color image
+    for color in "${KASL_SLOT_COLORS[@]}"; do
+        image="$(kasl_slot_image "$site" "$color")"
+        values[APP_NAME]="$site-app-$color"
+        # 아직 배포한 적 없는 색이다. 유닛은 만들어 두고 배포할 때 이미지를 채워 시작한다
+        values[APP_IMAGE]="${image:-localhost/$site:not-deployed}"
+        render_file "$source" "$target_dir/$site-app-$color.container"
+        rendered+=("$target_dir/$site-app-$color.container")
+    done
+}
 render_dir() {
     local source_dir="$1" target_dir="$2" source name
     for source in "$source_dir"/*.in; do
         [[ -e "$source" ]] || continue
         wanted "$source" || continue
         name="$(basename "$source" .in)"
+        if [[ "$name" == app.container && "${values[APP_LAYOUT]}" == blue-green ]]; then
+            render_colors "$source" "$target_dir"
+            continue
+        fi
         render_file "$source" "$target_dir/$site-$name"
         rendered+=("$target_dir/$site-$name")
     done
@@ -475,7 +571,7 @@ render_dir "$templates/systemd-user" "$user_dir"
 if ((emergency)); then
     render_dir "$templates/quadlet-emergency" "$quadlet_dir"
 fi
-# 앞단 프록시가 Caddy일 때만 그 설정을 채운다(PROXY=external이면 기관 웹서버가 같은 약속을 지킨다, docs/environment/roles/proxy.md).
+# 앞단 프록시가 Caddy일 때만 그 설정을 채운다(PROXY=external이면 자체 웹서버가 같은 약속을 지킨다, docs/environment/roles/proxy.md).
 # PROXY=external이면 게이트 컨테이너의 설정 하나만 채운다(출발지를 검사하고 앱에 넘기기만 한다)
 rm -f "$caddy_dir/Caddyfile" "$caddy_dir/Caddyfile.emergency" "$caddy_dir/Caddyfile.gate" "$caddy_dir/maintenance.html" \
     "$caddy_dir/down.html"
@@ -489,7 +585,7 @@ if [[ "${values[PROXY]}" == recommended ]]; then
         cp -f "$page_html" "$caddy_dir/$page.html"
     done
     if [[ -r "$deploy_dir/maintenance.html" ]] && ! grep -q '^[[:space:]]*<!-- kasl:schedule -->[[:space:]]*$' "$deploy_dir/maintenance.html"; then
-        kasl_warn "사이트가 고친 점검 안내(deploy/maintenance.html)에 일정 자리(<!-- kasl:schedule --> 한 줄)가 없습니다. maint on --until의 끝 예정 시각과 사유가 보이지 않습니다"
+        kasl_warn "사이트가 수정한 점검 안내(deploy/maintenance.html)에 일정 자리(<!-- kasl:schedule --> 한 줄)가 없습니다. maint on --until의 끝 예정 시각과 사유가 표시되지 않습니다"
     fi
     # Caddy 컨테이너의 사용자가 읽을 수 있어야 한다
     chmod 0644 "$caddy_dir"/*
@@ -514,7 +610,7 @@ else
 fi
 
 if [[ -n "$out" ]]; then
-    kasl_info "채운 파일을 $out 에 썼습니다(설치하지 않음)"
+    kasl_info "채운 파일을 $out 에 저장했습니다(설치하지 않음)"
     exit 0
 fi
 
@@ -526,7 +622,7 @@ if [[ -r "$list" ]]; then
         [[ -n "$old" ]] || continue
         if ! kasl_in_list "$old" "${rendered[@]}"; then
             rm -f -- "$old"
-            kasl_info "지웠습니다: $old"
+            kasl_info "삭제했습니다: $old"
         fi
     done <"$list"
 fi
@@ -534,4 +630,4 @@ printf '%s\n' "${rendered[@]}" >"$list"
 
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 systemctl --user daemon-reload
-kasl_info "$site: 유닛 ${#rendered[@]}개와 Caddy·아웃바운드 프록시 설정을 만들었습니다. 바뀐 서비스는 다시 시작해야 반영됩니다(허용 목록을 바꿨으면 $site-outbound도)"
+kasl_info "$site: 유닛 ${#rendered[@]}개와 Caddy·아웃바운드 프록시 설정을 만들었습니다. 변경된 서비스는 다시 시작해야 반영됩니다(허용 목록을 변경했으면 $site-outbound도)"

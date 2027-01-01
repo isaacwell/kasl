@@ -65,7 +65,8 @@
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
-    z-index: 10;
+    /* 고정한 머리글보다 위에 보인다 */
+    z-index: 20;
     padding: 0.75rem 1rem;
     transform: translateY(-120%);
     background: var(--color-primary-fill);
@@ -75,6 +76,67 @@
 
   .site-skip-link:focus {
     transform: none;
+  }
+
+  /*
+   * Windows 대비 테마: 채운 바탕(Highlight)을 쓰지 않는다. 브라우저가 글자 뒤에 Canvas 색의 바탕을 더해 HighlightText 글자가 보이지
+   * 않는다. 화면과 같은 바탕에 테두리로 구분한다.
+   */
+  @media (forced-colors: active) {
+    .site-skip-link {
+      border: 2px solid CanvasText;
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
+
+  /*
+   * 고정한 머리글 (`StickyHeader`). 창이 넓고 높을 때만 고정한다: 화면을 200% 넘게 확대하거나 휴대폰을 눕히면 고정하지 않는다.
+   * 머리글이 창 높이의 4분의 1보다 높으면(`data-tall`) 고정하지 않는다.
+   * 여백(scroll-padding)은 Tab으로 옮긴 초점과 `#주소`로 옮긴 제목이 머리글 밑에 가리지 않게 한다 (WCAG 2.4.11).
+   * WebKit은 입력 칸이 아니라 칸 안의 글자 자리를 기준으로 옮기므로 칸의 위쪽 끝까지 보이게 1rem을 더 둔다.
+   * 높이를 재기 전(스크립트가 준비되기 전)에는 메뉴가 한 줄인 높이로 본다.
+   */
+  @media screen and (width >= 64rem) and (height >= 40rem) {
+    .site-header-sticky:not([data-tall]) {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 10;
+    }
+
+    html:has(.site-header-sticky:not([data-tall])) {
+      scroll-padding-block-start: calc(var(--site-header-height, 5rem) + 1rem);
+    }
+  }
+
+  /*
+   * 좁은 화면에서 접는 메뉴 (`CollapsibleMenu`). 넓은 화면에서는 감싼 요소가 상자를 만들지 않아 안의 메뉴와 버튼이 머리글의 항목이 된다.
+   * 좁은 화면에서는 머리글의 다음 줄을 다 쓴다. 스크립트를 쓰지 않는 브라우저(scripting: none)에서는 접지 않는다.
+   */
+  .site-menu-panel {
+    display: contents;
+  }
+
+  @media (width < 48rem) {
+    /* 사이트 이름: 버튼과 한 줄에 놓이고, 길면 그 안에서 줄을 바꾼다 */
+    :has(+ [data-site-menu-toggle]) {
+      flex: 1 1 0;
+      min-inline-size: 0;
+    }
+
+    .site-menu-panel {
+      display: flex;
+      flex-basis: 100%;
+      flex-direction: column;
+      gap: 0.75rem;
+      min-inline-size: 0;
+    }
+  }
+
+  @media (scripting: enabled) and (width < 48rem) {
+    .site-menu-panel:not([data-open]) {
+      display: none;
+    }
   }
 
   /*
@@ -109,6 +171,83 @@
     margin-block-start: 0.5rem;
     white-space: pre-wrap;
   }
+
+  /*
+   * 팝업존 카드에서 이미지 내용을 글로 보는 버튼과 카드를 덮는 상자(`site/ImageTextCard.tsx`). 놓이는 자리는 `data-` 표시에, 모양은
+   * `kasl-image-text-*`에 있다: 사이트가 모양을 바꿔도(`classNames.imageText`) 자리는 남는다.
+   */
+  [data-kasl-popup-card] {
+    position: relative;
+  }
+
+  /* 그림의 끝을 잰 뒤에 그림의 오른쪽 아래로 옮긴다 */
+  [data-kasl-image-measured] [data-kasl-image-text-button] {
+    position: absolute;
+    inset-block-start: calc(var(--kasl-image-end) - 0.5rem);
+    inset-inline-end: calc(var(--kasl-image-right) + 0.5rem);
+    max-inline-size: calc(100% - 1rem);
+    translate: 0 -100%;
+  }
+
+  [data-kasl-image-text-panel] {
+    position: absolute;
+    inset: 0;
+    overflow: hidden auto;
+    overflow-wrap: anywhere;
+  }
+
+  /* 긴 글을 스크롤해도 보인다 */
+  [data-kasl-image-text-close] {
+    position: sticky;
+    inset-block-start: 0;
+  }
+
+  /* 이미지 위에 놓이므로 바탕을 채운다. 24px 이상 (WCAG 2.5.8) */
+  .kasl-image-text-button,
+  .kasl-image-text-close {
+    min-block-size: 2rem;
+    min-inline-size: 2.75rem;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid currentColor;
+    border-radius: 0.375rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  .kasl-image-text-close {
+    display: block;
+    margin-inline-start: auto;
+  }
+
+  .kasl-image-text-panel {
+    padding: 0.75rem;
+    border: 1px solid var(--color-line-strong);
+    border-radius: 0.375rem;
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+
+  /* 스크롤하는 상자와 카드의 모서리에 잘리지 않게 안쪽에 그린다 */
+  .kasl-image-text-panel:focus-visible {
+    outline-offset: -3px;
+  }
+
+  @media (forced-colors: active) {
+    .kasl-image-text-button,
+    .kasl-image-text-close {
+      border-color: ButtonText;
+      background: ButtonFace;
+      color: ButtonText;
+    }
+
+    .kasl-image-text-panel {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+    }
+  }
 }
 
 /*
@@ -119,6 +258,15 @@
   :root,
   :root[data-theme] {
     color-scheme: light;
+
+    /*
+     * 브라우저는 보통 배경을 찍지 않는다: 대표 색으로 채운 버튼과 지금 쪽 번호는 밝은 글자만 남아 읽히지 않는다. 채움을 종이 색으로, 그 위의
+     * 글자를 본문 색으로 바꾼다. 버튼과 쪽 번호의 테두리는 부품이 그린다(`print:border-current`).
+     */
+    --color-primary-fill: var(--color-surface);
+    --color-on-primary-fill: var(--color-text);
+    --color-danger-fill: var(--color-surface);
+    --color-on-danger-fill: var(--color-text);
   }
 
   .site-skip-link,
@@ -127,12 +275,16 @@
   }
 }
 
-/* 움직임 줄이기: 전환 효과를 쓰지 않는다 */
+/*
+ * 움직임 줄이기: 전환과 애니메이션을 하지 않는다. 전환은 시간을 줄이지 않고 없앤다. 시간만 0.01ms로 적으면 전환을 정하지 않은 요소도 모든
+ * 속성을 전환하게 되어(기본값이 all이다), 값을 변경한 바로 다음에 읽으면 옛 값이 나온다: 스크롤 여백을 적용하고 바로 옮긴 자리가 어긋난다.
+ * 애니메이션은 끝났다는 이벤트(animationend)가 오도록 시간을 줄여 남긴다.
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
+    transition-property: none !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;

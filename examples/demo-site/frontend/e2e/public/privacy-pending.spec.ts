@@ -94,7 +94,7 @@ test('댓글: 처리방침이 있어도 이용약관을 시행하기 전이면 �
   const dialog = page.getByRole('dialog', { name: '비회원으로 댓글 등록' });
   const notice = dialog.locator('[data-kasl-comment-guest-terms]');
   await expect(notice).toContainText(
-    '비회원이 쓴 댓글에도 이용약관의 신고·조치 절차가 적용됩니다.',
+    '비회원이 작성한 댓글에도 이용약관의 신고·조치 절차가 적용됩니다.',
   );
   // 적던 값이 사라지지 않게 새 창으로 연다
   await dialog.getByLabel(/^닉네임/).fill('적던 이름');

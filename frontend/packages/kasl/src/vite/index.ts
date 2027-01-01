@@ -40,16 +40,20 @@ import {
 } from '../theme/tokens.ts';
 import {
   type ChunkInfo,
+  type FirstLoadSize,
   HEAD_MARK,
   INLINE_MARK,
   checkPrerendered,
   checkBusinessInfo,
+  checkFirstLoad,
   checkSiteMapLink,
   checkPublicTemplate,
+  emptyEnglishMessages,
   fillPrerenderTemplate,
   findAdminLeaks,
   findAdminMessageLeaks,
   findEditorLeaks,
+  firstLoadSize,
   htmlEntryFiles,
   inlineScriptHash,
 } from './checks.ts';
@@ -195,6 +199,16 @@ export interface KaslPluginOptions {
    * 빌드가 멈춘다. 라이선스를 확인해 받아들일 수 있으면 `{ allow: { '패키지 이름': '사유' } }`로 적는다
    */
   licenses?: LicenseOptions;
+  /**
+   * 공개 화면에 관리자 문구가 섞였는지 보는 검사의 예외. 검사는 번들에 든 문구 키의 글자를 보므로, 문구 키를 설명하는 글이 있는 공개 화면도
+   * 걸린다. 그런 키만 `{ allow: { 'kasl.admin.name': '사유' } }`로 적는다
+   */
+  adminMessages?: { allow: Readonly<Record<string, string>> };
+  /**
+   * 방문자가 공개 화면을 처음 열 때 받는 스크립트의 상한(gzip으로 압축한 크기, KB). 넘으면 빌드가 멈춘다. 주지 않으면 크기를 기록에
+   * 알리기만 한다: 사이트가 쓰는 라이브러리에 따라 알맞은 값이 다르다. 화면을 나중에 받게 나누는 방법은 `lazyPage`를 본다
+   */
+  firstLoadLimit?: number;
   /**
    * (사이트 선언 방식) `kasl.legal.sales.kinds`가 `[none]`이어도 물건이나 유료 서비스를 판매하는 사이트로 빌드한다. 한 빌드를
    * 판매하는 설정과 판매하지 않는 설정으로 모두 실행하는 데모에만 준다. 판매하지 않는 설정으로 실행하면 서버가 사업자 정보를
@@ -345,11 +359,13 @@ function isPageRequest(request: IncomingMessage, pathname: string): boolean {
  * 두 방식 모두:
  * 1. 진입 HTML의 `<!--kasl:inline-->` 자리에 인라인 스크립트 하나를 넣는다(공개용·관리자용이 다르다).
  * 2. 토큰 대비를 검사한다.
- * 3. 빌드가 끝나면 다음을 하고, 하나라도 어긋나면 빌드를 실패시킨다.
+ * 3. 빌드할 때 켜지 않은 언어의 KASL 문구를 뺀다.
+ * 4. 빌드가 끝나면 다음을 하고, 하나라도 어긋나면 빌드를 실패시킨다.
  *    - 실제로 나갈 HTML에서 인라인 스크립트 해시를 계산한다.
  *    - 라우트 목록을 만든다(제목·`render` 선언 검사 포함).
  *    - `render: "prerender"` 라우트를 켜진 언어마다 HTML로 만든다. 오류는 모아서 한 번에 알린다.
  *    - 공개 번들에 관리자 모듈이 닿는지, 관리자 주소가 빌드 파일에 있는지 본다.
+ *    - 공개 화면이 처음 받는 스크립트의 크기를 알리고, 상한(`firstLoadLimit`)을 주었으면 넘지 않는지 본다.
  *    - 서버가 읽을 `kasl-manifest.json`을 쓴다.
  *
  * 산출물은 번들 폴더(기본 `dist/client`)의 옆에 놓인다: `dist/prerendered/`, `dist/kasl-manifest.json`.
@@ -420,7 +436,10 @@ function kaslPlugins(options: KaslPluginOptions, siteMode: boolean): Plugin[] {
     const clientDir = path.resolve(root, config.build.outDir);
     const outDir = path.dirname(clientDir);
     const prerenderDir = path.join(outDir, 'prerendered');
-    const buildDir = path.join(outDir, '.prerender-build');
+    // 같은 프로세스에서 다시 빌드해도 새 묶음을 읽도록 폴더를 매번 다르게 한다. 주소 뒤에 글자(`?t=`)를 붙이면 안 된다:
+    // 나중에 받는 화면의 묶음은 그 글자 없이 진입 파일을 가져와, 같은 모듈이 둘이 되고 화면이 자기 컨텍스트를 찾지 못한다
+    const buildRoot = path.join(outDir, '.prerender-build');
+    const buildDir = path.join(buildRoot, String(Date.now()));
     const problems: string[] = [];
 
     // 1. 진입 HTML: 서버가 채울 자리와 인라인 스크립트 해시
@@ -467,8 +486,7 @@ function kaslPlugins(options: KaslPluginOptions, siteMode: boolean): Plugin[] {
     let routes: ManifestRoute[];
     let menuPaths: readonly string[] = [];
     try {
-      // 같은 프로세스에서 다시 빌드해도 새 묶음을 읽도록 주소를 매번 다르게 한다
-      const entry = `${pathToFileURL(path.join(buildDir, 'prerender.mjs')).href}?t=${Date.now()}`;
+      const entry = pathToFileURL(path.join(buildDir, 'prerender.mjs')).href;
       const module = (await import(entry)) as PrerenderModule;
       const app = module.app as PublicApp | undefined;
       if (app?.routeDefs === undefined) {
@@ -513,7 +531,7 @@ function kaslPlugins(options: KaslPluginOptions, siteMode: boolean): Plugin[] {
         }
       }
     } finally {
-      rmSync(buildDir, { recursive: true, force: true });
+      rmSync(buildRoot, { recursive: true, force: true });
     }
 
     // 5. 관리자 코드 분리
@@ -532,6 +550,7 @@ function kaslPlugins(options: KaslPluginOptions, siteMode: boolean): Plugin[] {
           ...Object.keys(koMemberAdmin),
           ...Object.keys(koAiAdmin),
         ]),
+        new Set(Object.keys(options.adminMessages?.allow ?? {})),
       ),
     );
     problems.push(
@@ -542,6 +561,16 @@ function kaslPlugins(options: KaslPluginOptions, siteMode: boolean): Plugin[] {
         new Set(Object.keys(koEditorAll)),
       ),
     );
+    // 처음 받는 스크립트의 크기: 화면이나 사전을 정적으로 가져오는 한 줄로도 크게 늘 수 있어 빌드할 때마다 알린다
+    const firstLoad: FirstLoadSize = firstLoadSize(
+      htmlEntryFiles(publicHtml, config.base),
+      chunks,
+      readCode,
+    );
+    config.logger.info(
+      `[kasl] 공개 화면이 처음 받는 스크립트: ${firstLoad.files.length}개, 압축하면 ${firstLoad.gzipKb}KB(압축 전 ${firstLoad.rawKb}KB)`,
+    );
+    problems.push(...checkFirstLoad(firstLoad, options.firstLoadLimit));
     const adminPath = options.adminPath ?? process.env['KASL_ADMIN_PATH'];
     if (adminPath !== undefined && adminPath !== '') {
       const files = [...walkFiles(clientDir), ...walkFiles(prerenderDir)];
@@ -751,6 +780,13 @@ function kaslPlugins(options: KaslPluginOptions, siteMode: boolean): Plugin[] {
         `export { renderPath, routeManifest } from '@isaacwell/kasl/prerender';`,
         `export { app };`,
       ].join('\n');
+    },
+
+    // 켜지 않은 언어의 KASL 문구는 묶음에 넣지 않는다. KASL의 사전은 한국어와 영어뿐이고, 한국어는 관리자 화면과 사전에 없는
+    // 언어가 쓰므로 영어만 뺀다. 개발 서버에서는 하지 않는다: 언어를 켠 뒤 다시 시작하지 않아도 보이고, 크기는 배포할 때만 문제다
+    transform(code, id) {
+      if (config.command !== 'build') return null;
+      return emptyEnglishMessages(code, id, siteConfig.i18n.locales);
     },
 
     configureServer(server) {

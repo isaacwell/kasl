@@ -3,7 +3,7 @@
 # AWS 방화벽과 이 규칙이 이중으로 막는다. 받는 것은 WireGuard UDP 포트와, Lightsail 서버에 한해 22번이다.
 # 22번(비상 접속)은 AWS 방화벽(평소 닫힘)과 sshd 계정 제한이 이중으로 막는다. EC2는 SSM을 쓰므로 22번을 받지 않는다.
 # 80·443은 열지 않는다. cloudflared가 서버에서 바깥으로 연결한다. 앞단 장비 없이 받는 서버(EDGE=direct)만 80·443을 모두에게 연다.
-# 외부 진입을 기관 장비로 바꾼 서버(EDGE=external)만 그 장비가 닿는 포트 하나를 더 받는다: 출발지가 기관 장비일 때만이다.
+# 외부 진입을 자체 장비로 바꾼 서버(EDGE=external)만 그 장비가 닿는 포트 하나를 더 받는다: 출발지가 자체 장비일 때만이다.
 flush ruleset
 
 table inet kasl {
@@ -23,9 +23,9 @@ table inet kasl {
 		# 비상 접속(Lightsail만): 평소에는 AWS 방화벽이 닫아 둔다
 		@SSH_PUBLIC_RULE@
 
-		# 기관의 외부 접속 장비(EDGE=external): server.conf의 EDGE_LISTEN을 EDGE_TRUSTED에서 온 연결만 받는다.
+		# 자체 외부 접속 장비(EDGE=external): server.conf의 EDGE_LISTEN을 EDGE_TRUSTED에서 온 연결만 받는다.
 		# 출발지 없이 이 포트를 여는 규칙을 손으로 더하지 않는다: 앞단 프록시가 넘기는 방문자 IP 헤더를 아무나 지어낼 수 있게 된다
-		# 앞단 프록시까지 기관 것(PROXY=external)이면 같은 형식의 규칙이 PROXY_LISTEN을 PROXY_TRUSTED에서 온 연결만 받는다
+		# 앞단 프록시까지 자체 구성(PROXY=external)이면 같은 형식의 규칙이 PROXY_LISTEN을 PROXY_TRUSTED에서 온 연결만 받는다
 		# 앞단 장비 없이 받는 서버(EDGE=direct, server-setup --edge-direct)는 이 자리에 80·443을 모두에게 여는 규칙이 온다
 		@EDGE_RULE@
 

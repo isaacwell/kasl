@@ -7,8 +7,8 @@ import org.jspecify.annotations.Nullable;
  * 가입(승인 신청)·초대 가입의 요청에 칸이 더해지고, 내 정보에서 열람·수정되고, 관리자의 회원 상세에 보인다.
  *
  * <ul>
- * <li>값은 record 하나다. <b>모든 칸에 {@link MemberField}로 분류를 붙인다</b>(없으면 앱이 시작하지 않는다). 입력 검증은 칸에 붙인 Bean Validation 애너테이션으로
- * 한다.
+ * <li>값은 record 하나다. 칸의 타입이 입력 형식을 정한다(쓸 수 있는 타입은 {@link MemberField}). <b>모든 칸에 {@link MemberField}로 분류를 붙인다</b>(없으면
+ * 앱이 시작하지 않는다). 입력 검증은 칸에 붙인 Bean Validation 애너테이션으로 한다.
  * <li>민감정보로 분류한 칸이 하나라도 있으면 모듈이 동의 항목 {@code sensitive-<key>}를 만들어 별도 동의를 강제한다(끌 수 없다). 동의 없이 민감정보 칸에 값이 오면 저장을 거부하고,
  * 동의를 철회하면 민감정보 칸을 비운다. 그래서 민감정보 칸은 비울 수 있는 타입({@code @Nullable})이어야 한다.
  * <li>칸의 이름과 필수·선택, 분류는 개인정보 처리방침의 초안에 자동으로 들어가고, 바꾸면 처리방침이 "갱신 필요"가 된다.
@@ -36,6 +36,10 @@ public interface MemberExtension<T extends Record> {
 
     /**
      * 그 회원의 값. 없으면 {@code null}.
+     *
+     * <p>
+     * 저장된 값을 지금의 타입으로 읽지 못하면(없앤 enum 상수 등) 그 칸을 {@code null}로 바꾸지 말고 예외를 던진다. 그러면 화면이 이 부가 정보를 읽지 못했다고 알리고 수정을 받지 않는다.
+     * {@code null}로 바꾸면 회원이 다른 칸을 저장할 때 남아 있던 값이 지워진다. enum 상수를 없앨 때는 저장된 값을 옮기는 스키마 변경을 함께 넣는다.
      */
     @Nullable
     T find(long memberId);

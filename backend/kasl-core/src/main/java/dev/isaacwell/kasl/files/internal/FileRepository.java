@@ -147,6 +147,19 @@ public class FileRepository {
                 .list();
     }
 
+    /** 그 종류의 글 가운데 하나라도 같은 자리에 이 파일을 연결하고 있는지. */
+    public boolean linkedAt(long fileDbId, String ownerType, String role) {
+        return jdbcClient.sql("""
+                SELECT EXISTS (SELECT 1 FROM kasl.file_link
+                                WHERE file_id = :fileId AND owner_type = :ownerType AND role = :role)
+                """)
+                .param("fileId", fileDbId)
+                .param("ownerType", ownerType)
+                .param("role", role)
+                .query(Boolean.class)
+                .single();
+    }
+
     /** 그 소유자에 연결된 파일 행을 id 순서로 잠그고 읽는다. */
     public List<FileRow> lockLinkedTo(Owner owner) {
         return jdbcClient.sql("SELECT " + FILE_COLUMNS + """
@@ -483,6 +496,27 @@ public class FileRepository {
                 """)
                 .param("ownerType", owner.type())
                 .param("ownerId", owner.id())
+                .param("role", role)
+                .query(FileRepository::mapLink)
+                .list();
+    }
+
+    /** 여러 글의 한 자리에 연결된 파일(글마다 순서대로). */
+    public List<FileLink> links(Collection<Owner> owners, String role) {
+        if (owners.isEmpty()) {
+            return List.of();
+        }
+        return jdbcClient.sql("SELECT " + FILE_COLUMNS + """
+                     , l.owner_type, l.owner_id, l.role, l.sort_order, l.focal_x, l.focal_y, l.alt_state, l.alt_text,
+                       l.long_description, l.owner_visibility
+                  FROM kasl.file_link l
+                  JOIN kasl.file f ON f.id = l.file_id
+                 WHERE (l.owner_type, l.owner_id) IN (:owners) AND l.role = :role
+                 ORDER BY l.owner_type, l.owner_id, l.sort_order, l.id
+                """)
+                .param("owners", owners.stream()
+                        .map(owner -> new Object[]{owner.type(), owner.id()})
+                        .toList())
                 .param("role", role)
                 .query(FileRepository::mapLink)
                 .list();

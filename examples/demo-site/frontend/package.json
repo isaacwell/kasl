@@ -1,6 +1,6 @@
 {
   "name": "demo-site-frontend",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
   "description": "KASL 데모 사이트의 프론트엔드: 사이트 선언(src/site.ts), 견본 기능의 공개 화면과 관리자 화면, 고정 페이지",
   "license": "Apache-2.0",
@@ -13,15 +13,17 @@
     "lint": "eslint . --max-warnings 0 && prettier --check . && stylelint \"src/**/*.css\" --max-warnings 0 --allow-empty-input",
     "format": "prettier --write .",
     "build": "vite build",
+    "build:selling": "vite build --mode selling",
     "test:only": "vitest run",
+    "test:selling": "vitest run --config vitest.selling.config.ts",
     "gen:api": "kasl-gen-api",
-    "check": "npm run typecheck && npm run lint && npm run test:only",
+    "check": "npm run typecheck && npm run lint && npm run test:only && npm run test:selling",
     "dev": "vite",
     "preview": "vite preview",
     "e2e": "npm run build && playwright test --project=chromium --project=firefox --project=public-chromium --project=public-firefox"
   },
   "dependencies": {
-    "@isaacwell/kasl": "0.1.1",
+    "@isaacwell/kasl": "0.2.0",
     "@tanstack/react-query": "5.108.7",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -29,7 +31,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@isaacwell/kasl-config": "0.1.1",
+    "@isaacwell/kasl-config": "0.2.0",
     "@playwright/test": "1.66.1",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/dom": "10.4.2",

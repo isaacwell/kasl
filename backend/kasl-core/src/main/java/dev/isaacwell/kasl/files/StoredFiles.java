@@ -1,7 +1,10 @@
 package dev.isaacwell.kasl.files;
 
 import dev.isaacwell.kasl.core.InvalidInputException;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -58,6 +61,42 @@ public interface StoredFiles {
     List<PublicImage> publicImages(Owner owner, String role);
 
     /**
+     * {@link #publicImages(Owner, String)}와 같은 이미지를 파일 id로 찾을 수 있게 돌려준다. 기능이 자기 행(사진첩의 사진, 상품의 옵션 등)과 이미지를 대응시킬 때 사용한다.
+     * 파일 id는 서버 안에서만 사용하고 공개 응답에는 {@link PublicImage}만 넣는다.
+     *
+     * <p>
+     * 순회하는 순서는 연결의 순서다. {@link #publicImages(Owner, String)}가 제외하는 이미지(격리된 파일, 설명이 정해지지 않은 이미지)와 문서는 여기에도 없으므로, 행의 이미지를
+     * 찾지 못하는 경우를 처리한다.
+     *
+     * @return 파일 id와 이미지. 수정할 수 없다
+     */
+    Map<String, PublicImage> publicImagesByFile(Owner owner, String role);
+
+    /**
+     * 여러 글의 같은 자리에 연결된 이미지를 한 번에 읽는다. 목록 응답에 대표 이미지를 넣을 때 글마다 {@link #publicImages(Owner, String)}를 부르면 글 수만큼 조회가
+     * 되풀이되므로 목록은 이 메소드를 쓴다. 글마다의 결과는 {@link #publicImages(Owner, String)}와 같다.
+     *
+     * <pre>
+     * Map&lt;Owner, List&lt;PublicImage&gt;&gt; covers = files.publicImages(rows.stream()
+     *         .map(row -&gt; Owner.of("notice", row.id()))
+     *         .toList(), "cover");
+     * </pre>
+     *
+     * @param owners
+     *            글들. 한 쪽 목록에 담을 만큼만 준다. 종류가 섞여 있어도 된다
+     * @param role
+     *            글 안에서의 자리
+     * @return 글마다의 이미지(순서대로). 준 글이 준 순서대로 모두 들어 있고, 이미지가 없는 글은 빈 목록이다
+     */
+    default Map<Owner, List<PublicImage>> publicImages(Collection<Owner> owners, String role) {
+        Map<Owner, List<PublicImage>> images = new LinkedHashMap<>();
+        for (Owner owner : owners) {
+            images.computeIfAbsent(owner, key -> publicImages(key, role));
+        }
+        return images;
+    }
+
+    /**
      * {@link #publicImages}와 같은 모양이되 관리자 미리보기용이다: 주소가 서명된 임시 주소(10분)이고, 설명을 아직 정하지 않은 이미지도 넣는다(대체 텍스트는 빈 문자열).
      */
     List<PublicImage> previewImages(Owner owner, String role);
@@ -112,7 +151,7 @@ public interface StoredFiles {
      * @param fileIds
      *            연결할 파일 id(순서대로). 같은 id가 두 번 있으면 한 번으로 본다
      * @throws InvalidInputException
-     *             없는 파일이거나 격리된 파일을 새로 연결하려 할 때
+     *             없는 파일이거나 격리된 파일을 새로 연결하려 할 때, 그 자리의 규칙({@link DocumentRule})이나 사이트 전체의 설정이 받지 않는 문서를 새로 연결하려 할 때
      */
     void link(Owner owner, String role, List<String> fileIds);
 

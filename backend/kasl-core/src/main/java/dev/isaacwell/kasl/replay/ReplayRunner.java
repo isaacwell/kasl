@@ -2,8 +2,8 @@ package dev.isaacwell.kasl.replay;
 
 import dev.isaacwell.kasl.replay.ReplayReport.FinisherOutcome;
 import dev.isaacwell.kasl.replay.ReplayReport.Outcome;
-import dev.isaacwell.kasl.replay.internal.ReplayFiles.Batch;
 import dev.isaacwell.kasl.replay.internal.ReplayFiles;
+import dev.isaacwell.kasl.replay.internal.ReplayFiles.Batch;
 import dev.isaacwell.kasl.replay.internal.ReplayRuns;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
@@ -24,6 +25,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <ul>
  * <li>기록은 시각, 인스턴스, 순번 순서로 적용한다.
  * <li>기록마다 트랜잭션을 따로 연다. 하나가 실패해도 그 기록만 되돌리고 다음으로 간다. 닫는 쪽 변경은 서로 독립이라 하나 때문에 나머지를 멈추지 않는 편이 안전하다.
+ * <li>처리기가 건너뛴 기록은 안쪽 트랜잭션이 되돌리기로 표시했어도 실패가 아니라 건너뛴 것으로 보고한다.
  * <li>처리기가 없는 종류는 적용하지 못한 것으로 보고한다.
  * <li>이 DB에서 다시 적용을 끝낸 시각보다 앞선 기록은 적용하지 않는다({@link ReplayStatus#STALE}). 깨끗하게 끝낸 실행만 그 시각을 적는다.
  * <li>기록 폴더에서 읽지 못한 것(규칙에 맞지 않는 파일·폴더, 깨진 줄)이 있으면 깨끗한 결과가 아니다.
@@ -153,7 +155,8 @@ public class ReplayRunner {
             return new Outcome(record, ReplayStatus.PLANNED, null);
         }
         try {
-            ReplayResult result = transaction.execute(status -> handler.apply(record));
+            ReplayResult result = ReplayContext.during(record,
+                    () -> transaction.execute(status -> applyIn(status, handler, record)));
             if (result == null) {
                 throw new IllegalStateException("처리기가 결과를 반환하지 않았습니다: " + record.kind());
             }
@@ -163,6 +166,25 @@ public class ReplayRunner {
             return new Outcome(record, ReplayStatus.FAILED, e.getClass()
                     .getSimpleName());
         }
+    }
+
+    /**
+     * 처리기를 부르고, 건너뛴 기록이면 안쪽에서 되돌리기로 표시한 트랜잭션을 여기서 되돌린다.
+     *
+     * <p>
+     * 처리기가 부르는 서비스는 이 트랜잭션에 참여한다. 서비스가 대상이 없음을 뒤늦게 알고 {@code setRollbackOnly()}를 부르거나, {@code @Transactional} 메소드가 던진
+     * 예외를 처리기가 잡아 "건너뜀"으로 답하면 트랜잭션은 이미 커밋할 수 없는 상태다. 그대로 커밋하면 {@code UnexpectedRollbackException}이 나서 건너뛴 기록이 실패로 보고되고,
+     * 다시 실행해도 끝나지 않는다. 바깥에서 되돌리기를 정하면 예외 없이 되돌린다.
+     *
+     * <p>
+     * 표시가 없으면 되돌리지 않는다: 처리기가 규칙({@link ReplayHandler})을 어기고 저장한 뒤 "건너뜀"으로 답했을 때, 닫는 변경을 알리지 않고 버리는 것보다 남기는 것이 안전하다.
+     */
+    private static ReplayResult applyIn(TransactionStatus status, ReplayHandler handler, ReplayRecord record) {
+        ReplayResult result = handler.apply(record);
+        if (result != null && result.status() == ReplayStatus.SKIPPED && status.isRollbackOnly()) {
+            status.setRollbackOnly();
+        }
+        return result;
     }
 
     private static FinisherOutcome finish(ReplayFinisher finisher, ReplayReport report) {

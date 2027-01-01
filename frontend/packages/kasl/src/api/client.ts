@@ -55,6 +55,11 @@ export interface RequestOptions {
   cache?: RequestCache;
 }
 
+export interface DownloadOptions extends RequestOptions {
+  /** 주면 GET 대신 이 값을 JSON 본문으로 담아 POST로 부른다(보낸 내용으로 파일을 만들어 돌려주는 API) */
+  body?: unknown;
+}
+
 /** 앱이 클라이언트에 끼우는 처리기. 관리자 앱의 인증 흐름이 등록한다. */
 export interface ApiHandlers {
   /**
@@ -104,10 +109,10 @@ export interface ApiClient {
   patch<T>(url: string, body?: unknown, options?: RequestOptions): Promise<T>;
   delete<T>(url: string, options?: RequestOptions): Promise<T>;
   /**
-   * 첨부 파일로 오는 응답(`Content-Disposition`)을 받는다 (점검 기록 내보내기 등, GET).
+   * 첨부 파일로 오는 응답(`Content-Disposition`)을 받는다 (점검 기록 내보내기 등). GET이고, `body`를 주면 POST다.
    * 재인증·세션 종료 처리는 다른 요청과 같다. 파일 이름은 응답 헤더에서 읽고 없으면 `null`이다.
    */
-  download(url: string, options?: RequestOptions): Promise<DownloadedFile>;
+  download(url: string, options?: DownloadOptions): Promise<DownloadedFile>;
   /**
    * 재인증과 세션 종료 등의 처리기를 등록한다. 같은 종류는 나중에 등록한 것이 쓰인다(`onWrite`만은 모두 불린다).
    *
@@ -372,9 +377,10 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
 
   async function download(
     url: string,
-    requestOptions: RequestOptions = {},
+    { body, ...requestOptions }: DownloadOptions = {},
   ): Promise<DownloadedFile> {
-    const response = await exchange('GET', url, undefined, requestOptions, FILE_ACCEPT);
+    const method = body === undefined ? 'GET' : 'POST';
+    const response = await exchange(method, url, body, requestOptions, FILE_ACCEPT);
     return {
       blob: await response.blob(),
       filename: filenameFromDisposition(response.headers.get('Content-Disposition')),

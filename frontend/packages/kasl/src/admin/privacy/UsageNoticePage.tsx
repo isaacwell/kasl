@@ -49,7 +49,7 @@ const METHODS: readonly UsageNoticeMethod[] = [
   'POPUP',
   'OTHER',
 ];
-/** 작은 기관이 대부분 고르는 답을 앞에 둔다 */
+/** 작은 운영 주체가 대부분 고르는 답을 앞에 둔다 */
 const TARGETS: readonly UsageNoticeTarget[] = ['NOT_TARGET', 'TARGET'];
 type Fields = { noticedOn?: string; method?: string; recipientCount?: string; summary?: string };
 
@@ -61,8 +61,8 @@ export const usageNoticeChannelPath = (path: string) =>
  * 개인정보 이용·제공 내역 통지 (`/privacy/usage-notices`, 최고관리자 전용, 개인정보 보호법 제20조의2, 시행령 제15조의3).
  *
  * 위에서부터 올해 알릴 의무가 있는지의 답(해마다, 기본값 없음)과 판단을 돕는 "이 사이트가 개인정보를 보관하는 사람"의 수, 앞선 답,
- * 정보주체에게 알리기(알릴 것·방법, 보내는 경로), 지난 통지 기록(직접 알린 것은 대화상자로 추가)을 둔다. 기준은 기관 전체의 수라 사이트가 대신
- * 판단하지 않는다. 대부분의 작은 기관은 첫 문단에서 해당하지 않는 것을 알 수 있다. 알리기 구역은 의무가 있다고 답했을 때만 펴 둔다.
+ * 정보주체에게 알리기(알릴 것·방법, 보내는 경로), 지난 통지 기록(직접 알린 것은 대화상자로 추가)을 둔다. 기준은 운영 주체 전체의 수라 사이트가 대신
+ * 판단하지 않는다. 대부분의 작은 운영 주체는 첫 문단에서 해당하지 않는 것을 알 수 있다. 알리기 구역은 의무가 있다고 답했을 때만 펴 둔다.
  */
 export function UsageNoticePage() {
   const t = useKaslAdminT();

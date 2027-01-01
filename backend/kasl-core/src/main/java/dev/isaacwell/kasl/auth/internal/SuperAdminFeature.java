@@ -51,7 +51,7 @@ public enum SuperAdminFeature {
     /** 시스템 점검 예정 안내: 다가오는 점검의 시작·끝 예정과 내용을 적어 공개·관리자 화면에 미리 알린다. */
     MAINTENANCE_NOTICE("maintenance-notice"),
 
-    /** 기관의 법적 성격: 기관의 종류 등 네 질문의 답. 기능의 기본값과 처리방침 항목이 이 답으로 바뀐다. */
+    /** 운영 주체의 법적 성격: 운영 주체의 종류 등 일곱 질문의 답. 기능의 기본값과 처리방침 항목이 이 답으로 바뀐다. */
     LEGAL_PROFILE("legal-profile"),
 
     /** 웹 접근성 인증마크: 인증기관이 준 마크 파일과 인증 정보를 적어 공개 화면의 푸터에 보인다. */
@@ -59,6 +59,9 @@ public enum SuperAdminFeature {
 
     /** 개인정보 유출 사고: 사고 기록, 신고, 경로별 통지(회원·폼·댓글 메일, 직접 알림, 게시). */
     PRIVACY_INCIDENTS("privacy-incidents"),
+
+    /** 침해사고 기록: 화면 변조, 서비스 거부 공격, 악성코드 같은 침해사고의 신고, 이용자 통지, 피해구제 사항 제출. */
+    INTRUSION_INCIDENTS("intrusion-incidents"),
 
     /** 개인정보 제공 기록: 목적 외 이용·제3자 제공 대장. */
     PRIVACY_PROVISIONS("privacy-provisions"),

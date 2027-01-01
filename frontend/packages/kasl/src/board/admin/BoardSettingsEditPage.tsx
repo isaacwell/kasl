@@ -20,7 +20,7 @@ import { TrashIcon } from '../../admin/icons.tsx';
 import { LocaleTabs } from '../../admin/LocaleTabs.tsx';
 import { Notice } from '../../admin/Notice.tsx';
 import { ErrorState, LoadingState, PageHeader } from '../../admin/parts.tsx';
-import { ReorderList } from '../../admin/ReorderList.tsx';
+import { ReorderList } from '../../ui/ReorderList.tsx';
 import { useLanguageName } from '../../admin/type-names.ts';
 import { isApiError, isConflict } from '../../api/errors.ts';
 import { apiKey, isLoadFailed } from '../../api/query.ts';

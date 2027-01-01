@@ -73,7 +73,7 @@ public record ReleaseRecord(Path archive, String display) {
             throw die("이미지 파일이 없습니다: " + display);
         }
         if (!Files.isReadable(recordFile())) {
-            throw die("기록 파일이 없습니다: " + recordDisplay() + " (이미지 파일과 함께 옮기세요)");
+            throw die("기록 파일이 없습니다: " + recordDisplay() + " (이미지 파일과 함께 복사하세요)");
         }
         checkSum(archive, display, value("ARCHIVE_SHA256"), out);
         // 실행 jar는 컨테이너 없이 배포할 때 쓴다. 이미지만 옮긴 곳에서는 없어도 된다
@@ -122,7 +122,7 @@ public record ReleaseRecord(Path archive, String display) {
     /** 파일이 기록의 체크섬과 같은지 보고 {@code 체크섬 확인: <이름>}을 찍는다. 없거나 다르면 멈춘다. */
     public static void checkSum(Path file, String display, String expected, PrintStream out) {
         if (!Files.isReadable(file)) {
-            throw die("파일이 없습니다: " + display + " (기록 파일과 함께 옮기세요)");
+            throw die("파일이 없습니다: " + display + " (기록 파일과 함께 복사하세요)");
         }
         if (!SHA256.matcher(expected)
                 .matches()) {
@@ -130,7 +130,7 @@ public record ReleaseRecord(Path archive, String display) {
         }
         if (!FileOps.sha256(file)
                 .equals(expected)) {
-            throw die("파일의 체크섬이 기록과 다릅니다(옮기는 중에 깨졌거나 다른 파일입니다): " + display);
+            throw die("파일의 체크섬이 기록과 다릅니다(복사하는 중에 손상되었거나 다른 파일입니다): " + display);
         }
         out.println("체크섬 확인: " + display);
         out.flush();

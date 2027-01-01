@@ -325,10 +325,10 @@ describe('인증 상태와 로그인', () => {
     expect(screen.getByText(/로그인하지 못했습니다\./).getAttribute('role')).toBe('alert');
     // 회원 모듈의 화면이 없는 관리자 앱: 회원용 패스키 문장은 보이지 않는다
     expect(within(help).queryByText(/회원용 패스키/)).toBeNull();
-    expect(within(help).getByText(/사이트에서 지운 패스키라면/)).toBeDefined();
+    expect(within(help).getByText(/사이트에서 삭제한 패스키라면/)).toBeDefined();
     const details = help.querySelector('details');
     expect(details?.open).toBe(false);
-    expect(within(help).getByText('지우는 법 보기').tagName).toBe('SUMMARY');
+    expect(within(help).getByText('삭제하는 법 보기').tagName).toBe('SUMMARY');
     const places = within(help)
       .getAllByRole('listitem', { hidden: true })
       .map((item) => item.textContent);

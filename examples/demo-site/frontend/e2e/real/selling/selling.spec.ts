@@ -1,29 +1,36 @@
 import type { Page } from '@playwright/test';
+import { expectNoViolations } from '@isaacwell/kasl/testing/axe';
 import {
   ADMIN,
+  OUTBOX_WAIT,
   SAVED_AT,
   actionStatus,
   editorArea,
-  expect,
   fillVisibleFields,
   h1,
+  latestMail,
   loginAsAdmin,
   main,
   menuLink,
-  test,
 } from '../helpers.ts';
 import { draftByHelper } from '../policy-draft.ts';
 import { confirmPolicy, enforce, koreanDate, openEnforce } from '../policy-enforce.ts';
+import { buy, expect, openAdminOrder, orderMail, outcome, settled, test } from './shop-helpers.ts';
 
 /*
  * 물건과 디지털 콘텐츠를 판매하는 사이트(데모의 프로필 `selling`): 최고관리자가 사업자 정보를 입력하면 모든 공개 화면의 푸터에
- * 표시되고, 이용약관·개인정보 처리방침·내부 관리계획의 초안에 판매에 관한 내용이 들어가며, 그대로 시행된다.
+ * 표시되고, 그 전에 접수한 주문의 계약 문서를 다시 보낼 수 있으며, 이용약관·개인정보 처리방침·내부 관리계획의 초안에 판매에 관한 내용이 들어가며, 그대로 시행된다.
  * 뒤의 테스트는 앞의 테스트가 입력한 사업자 정보를 쓴다. 시행한 문서는 지울 수 없어 마지막 구성에 둔다.
  */
 test.describe.configure({ mode: 'serial' });
 
 const PHONE = '02-0000-0000';
 const EMAIL = 'shop@example.org';
+const ADDRESS = '서울특별시 중구 세종대로 110';
+const NO_ADDRESS = '문서에 판매자의 주소가 없습니다.';
+
+/** 사업자 정보를 입력하기 전에 접수한 주문. 입력한 뒤의 테스트가 이 주문의 계약 문서를 다시 보낸다 */
+let early = { number: '', email: '' };
 
 const field = (page: Page, name: RegExp) => main(page).getByRole('textbox', { name });
 
@@ -55,12 +62,26 @@ async function draftTermsByHelper(page: Page): Promise<void> {
     .getByRole('radio', { name: /^구매자에게 돌려주지 않습니다/ })
     .check();
   await fillVisibleFields(page);
-  await page.getByRole('button', { name: '저장하고 초안에 넣기' }).click();
+  await page.getByRole('button', { name: '저장하고 초안에 반영' }).click();
   await page.getByRole('radio', { name: /^전체 변경/ }).check();
   await page.getByRole('dialog').getByRole('button', { name: '다음', exact: true }).click();
   await page.getByRole('button', { name: '전체 변경', exact: true }).click();
   await expect(h1(page, /^이용약관 버전 \d+$/)).toBeVisible();
 }
+
+test('사업자 정보를 입력하기 전에 접수한 주문: 관리자 화면이 계약 문서에 판매자의 주소가 없다고 알린다', async ({
+  page,
+  signedIn,
+  openBuyer,
+}) => {
+  test.setTimeout(120_000);
+  const buyer = await openBuyer('order');
+  early = { number: await buy(buyer.page, { product: 'ebook' }), email: buyer.email };
+  await loginAsAdmin(page, signedIn);
+  await openAdminOrder(page, early.number);
+  await expect(main(page)).toContainText(NO_ADDRESS);
+  await expectNoViolations(page);
+});
 
 test('공개 준비에서 사업자 정보를 입력하면 단계가 끝나고, 모든 공개 화면의 푸터에 표시된다', async ({
   page,
@@ -90,7 +111,7 @@ test('공개 준비에서 사업자 정보를 입력하면 단계가 끝나고, 
   // 호스팅서비스 제공자는 개발자가 설정에 적은 값이 처음부터 들어 있다
   await expect(field(page, /^호스팅서비스 제공자의 상호/)).toHaveValue('주식회사 데모호스팅');
   await field(page, /^대표자 성명/).fill('김하늘');
-  await field(page, /^영업소 주소/).fill('서울특별시 중구 세종대로 110');
+  await field(page, /^영업소 주소/).fill(ADDRESS);
   await field(page, /^전화번호/).fill(PHONE);
   await field(page, /^전자우편주소/).fill(EMAIL);
   await field(page, /^사업자등록번호/).fill('123-45-67891');
@@ -151,7 +172,7 @@ test('이용약관: 청약철회 기간과 배송비를 답하면 판매의 조�
   await expect(date).toHaveValue(koreanDate(7));
   await date.fill(koreanDate(6));
   await confirmPolicy(page);
-  const reason = page.getByRole('textbox', { name: '약관을 바꾸는 이유' });
+  const reason = page.getByRole('textbox', { name: '약관을 변경하는 이유' });
   await reason.fill('상품의 판매를 시작합니다.');
   await page.getByRole('button', { name: '시행 예약', exact: true }).click();
   await expect(main(page)).toContainText('시행일 7일 전부터 구매자에게 알려야 합니다. 시행일을');
@@ -159,10 +180,10 @@ test('이용약관: 청약철회 기간과 배송비를 답하면 판매의 조�
   const version = await enforce(page, '이용약관', true);
 
   await page.goto('/terms');
-  await expect(main(page)).toContainText('바꾸는 이유: 상품의 판매를 시작합니다.');
+  await expect(main(page)).toContainText('변경하는 이유: 상품의 판매를 시작합니다.');
   await main(page).getByRole('link', { name: '시행 예정인 약관 보기' }).click();
   await expect(page).toHaveURL(new RegExp(`/terms/${String(version)}$`));
-  await expect(main(page)).toContainText('바꾸는 이유: 상품의 판매를 시작합니다.');
+  await expect(main(page)).toContainText('변경하는 이유: 상품의 판매를 시작합니다.');
   await expect(main(page)).toContainText('문서를 받은 날부터 14일 안에');
   await expect(main(page)).toContainText('사이트에서 판매하는 상품의 판매자는 운영자입니다.');
   await main(page).getByRole('link', { name: /비교/ }).click();
@@ -202,8 +223,36 @@ test('내부 관리계획: 질문을 더하지 않고 거래 기록의 분리 �
   await page.getByRole('textbox', { name: '승인일' }).fill(koreanDate());
   await enforce(page, '내부 관리계획');
   await page.goto(`${ADMIN}/internal-plan`);
-  await expect(main(page)).toContainText('가입하지 않은 구매자의 끝난 거래 기록은 분리해 보관하고');
+  await expect(main(page)).toContainText('회원에서 탈퇴한 구매자의 거래 기록은 분리해 보관하고');
   await expect(main(page)).toContainText(
     '대금결제 및 재화 등의 공급에 관한 기록 5년)이 지나면 매일 자동으로 파기한다',
   );
+});
+
+test('사업자 정보를 입력한 뒤 계약 문서를 다시 보내면 구매자가 판매자의 주소가 있는 문서를 받는다', async ({
+  page,
+  signedIn,
+}) => {
+  test.setTimeout(120_000);
+  await loginAsAdmin(page, signedIn);
+  await openAdminOrder(page, early.number);
+  await main(page).getByRole('button', { name: '계약 문서 다시 보내기' }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: '계약 문서 다시 보내기' })
+    .click();
+  await settled(
+    page,
+    outcome(page, '계약 내용을 적은 문서를 구매자에게 다시 보내도록 요청했습니다.'),
+  );
+  const mail = await latestMail(
+    early.email,
+    orderMail('계약 내용을 적은 문서를 다시 보내 드립니다', early.number),
+    OUTBOX_WAIT + 30_000,
+  );
+  expect(mail.text).toContain(ADDRESS);
+  await page.reload();
+  await expect(h1(page, `주문 ${early.number}`)).toBeVisible();
+  await expect(main(page)).toContainText('계약 내용을 적은 문서');
+  await expect(main(page)).not.toContainText(NO_ADDRESS);
 });

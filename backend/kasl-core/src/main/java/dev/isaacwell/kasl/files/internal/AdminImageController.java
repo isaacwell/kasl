@@ -170,7 +170,7 @@ public class AdminImageController {
      * @param previewExpiresAt
      *            미리보기 주소가 통하는 마지막 시각
      * @param small
-     *            보관본이 권장 폭(보관 최대 폭)보다 좁고 세로도 보관 최대 세로보다 짧은지. 화면이 "흐리게 보일 수 있습니다"로 알린다(거부하지 않는다)
+     *            보관본이 권장 폭(보관 최대 폭)보다 좁고 세로도 보관 최대 세로보다 짧은지. 화면이 "흐리게 표시될 수 있습니다"로 알린다(거부하지 않는다)
      */
     public record UploadedImage(String fileId, String name, int width, int height, long sizeBytes, String previewUrl,
             Instant previewExpiresAt, boolean small) {

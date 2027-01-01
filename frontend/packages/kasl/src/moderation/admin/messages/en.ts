@@ -58,8 +58,68 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
     'One member’s reports of illegally filmed material went over the number of posts hidden on receipt per day, so this post was not hidden when the report was received.',
   'kasl.reports.autoBlockSkipped.REVIEWED_BEFORE':
     'An administrator has already checked this post and took no action or lifted the block, so it was not hidden when it was reported again as illegally filmed material. The content may have changed since then.',
+  'kasl.reports.autoBlockSkipped.TARGET_POLICY':
+    'This kind is not hidden automatically when a report is received, so it was not hidden.',
   'kasl.reports.autoBlockSkipped.visible':
     'Other people can see the post now. Check it and act without delay. If checking takes time, hide the post first with “Hide until decided”.',
+  'kasl.reports.alertOnReceipt.body':
+    'Content of this kind is not hidden automatically when a report is received. Illegally filmed material must be acted on without delay once you become aware of it (Telecommunications Business Act, Article 22-5).',
+  'kasl.reports.alertOnReceipt.reason': 'Why it is not hidden automatically: {reason}',
+  // 조치에 대한 게시자의 의견과 회신
+  'kasl.reports.filter.objection': 'Only reports with an unanswered opinion from the author',
+  'kasl.reports.emptyObjection': 'No reports have an unanswered opinion from the author.',
+  'kasl.reports.objection.badge': 'Opinion received',
+  'kasl.reports.section.objection': 'Opinion from the author',
+  'kasl.reports.objection.submittedAt': 'Opinion received at',
+  'kasl.reports.objection.body': 'Opinion',
+  'kasl.reports.objection.answer': 'Answer',
+  'kasl.reports.objection.waiting': 'Not answered yet.',
+  'kasl.reports.objection.result': 'Result',
+  'kasl.reports.objection.result.KEPT': 'Action kept',
+  'kasl.reports.objection.result.RELEASED': 'No longer hidden',
+  'kasl.reports.objection.result.REMOVED': 'Deleted',
+  'kasl.reports.objection.answeredAt': 'Answered at',
+  'kasl.reports.objection.answeredBy': 'Answered by',
+  'kasl.reports.objection.guide':
+    'After reviewing the opinion, to lift the action, delete the post or set a new temporary period, save it together with your answer in the action below. To keep the current action, send only an answer.',
+  'kasl.reports.objection.guide.removed':
+    'This post has already been deleted and cannot be restored. Answer the author with the result of your review.',
+  'kasl.reports.objection.answer.open': 'Keep the action and answer',
+  'kasl.reports.objection.answer.title': 'Answer the author’s opinion',
+  'kasl.reports.objection.answer.description':
+    'The author is emailed that the current action is kept, together with your answer. You can answer only once.',
+  'kasl.reports.objection.answer.description.removed':
+    'The author is emailed that the deletion is kept, together with your answer. You can answer only once.',
+  'kasl.reports.objection.answer.field': 'Answer to the author',
+  'kasl.reports.objection.answer.help':
+    'The answer is sent to the author exactly as written. Do not write who reported the post or what the report said.',
+  'kasl.reports.objection.answer.required': 'Enter the answer to send to the author.',
+  'kasl.reports.objection.answer.submit': 'Send answer',
+  'kasl.reports.objection.answered': 'The answer was sent to the author.',
+  'kasl.reports.objection.otherReport':
+    'This opinion belongs to another report about the same post.',
+  'kasl.reports.objection.otherReport.link': 'Open report {id}',
+  'kasl.reports.objection.settings.title': 'Opinions from authors about actions',
+  'kasl.reports.objection.settings.body':
+    'When the author of a post that was hidden, temporarily blocked or deleted is notified by email, this decides where the author is told to send an opinion.',
+  'kasl.reports.objection.settings.form.help':
+    'The author submits an opinion from the link in the email or on the site, and administrators read and answer it in the report details. One opinion is accepted for each action.',
+  'kasl.reports.objection.settings.contact.help':
+    'The author is pointed to the site’s contact details. Administrators check and answer inquiries themselves.',
+  'kasl.reports.objection.settings.noPage':
+    'This site has no page for submitting opinions, so this cannot be chosen. Ask the site’s developer to add it.',
+  'kasl.reports.objection.settings.days.help':
+    'The law does not set how long opinions must be accepted. The period cannot be longer than the retention period of report records ({months} months). The maximum is {max} days. State the period in the terms of use as well.',
+  'kasl.reports.objection.settings.days.basis.article': 'Article 44-12 (4)',
+  'kasl.reports.objection.settings.days.basis.summary':
+    'When a large information and communications service provider designated by Presidential Decree gives notice of a measure such as deletion, the author and others can object within 6 months of receiving the notice.',
+  'kasl.reports.objection.settings.days.error': 'Enter a number of days from 1 to {max}.',
+  'kasl.reports.objection.settings.saved': 'Saved the settings for opinions from authors ({time}).',
+  'kasl.reports.alertOnReceipt.settings.title': 'Kinds that are not hidden automatically',
+  'kasl.reports.alertOnReceipt.settings.body':
+    'When a report of illegally filmed material is received for the kinds below, the content is not hidden automatically. The operations contacts are emailed at once, and again every hour until the report is handled. Illegally filmed material must be acted on without delay once you become aware of it (Telecommunications Business Act, Article 22-5). This list was set when the site was built and cannot be changed here.',
+  'kasl.reports.alertOnReceipt.settings.noRecipients':
+    'No one receives operations emails, so for now the kinds below are also hidden as soon as a report is received.',
   'kasl.reports.reporter.MEMBER': 'Member',
   'kasl.reports.reporter.GUEST': 'Non-member',
   'kasl.reports.notFound.title': 'Report not found',
@@ -96,6 +156,8 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
     'Who is told by email differs by action and is written under each action. People without an email address cannot be told. Every action is recorded in the audit log.',
   'kasl.reports.handle.action.help.authorOnly':
     'The person who reported it left no contact details, so they cannot be told by email. Whether the author is told by email differs by action and is written under each action. An author without an email address cannot be told. Every action is recorded in the audit log.',
+  'kasl.reports.handle.action.help.registered':
+    'An administrator registered this, so no email is sent to anyone who reported or requested it. Whether the author is told by email differs by action and is written under each action. An author without an email address cannot be told. Every action is recorded in the audit log.',
   'kasl.reports.handle.action.more':
     'Choosing delete removes the post even if it is under a legal hold. A hold for a warrant, court order or statutory retention duty kept a separate copy of the post and its files when it was placed, and a super administrator can view that copy on the hold screen. Even after you hide or delete a post, images can remain for up to 1 day in the browsers of people who already saw them, and previews of links already shared and search results can remain for some time. If they must be removed urgently, ask that service, such as KakaoTalk or the search engine, to delete them.',
   'kasl.reports.handle.action.required': 'Choose an action.',
@@ -164,6 +226,7 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
     'If it applies, the author is told by email that the post was removed. For any other result, the author is not emailed.',
   'kasl.reports.reporter.AGENCY': 'Organization',
   'kasl.reports.reporter.PERSONAL': 'Personal request (registered by an administrator)',
+  'kasl.reports.reporter.OPERATOR': 'Site operator (no report or request)',
   'kasl.reports.action.REVIEW_REQUEST': 'Review requested',
   'kasl.reports.action.REVIEW_REQUEST.help':
     'It is hard to judge whether this is illegally filmed material, so a review was requested from the Korea Communications Standards Commission. The block stays during the review.',
@@ -325,6 +388,7 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
   'kasl.reports.location.hidden':
     'This post was removed or hidden, so it cannot be opened on the public site.',
   'kasl.reports.location.open': 'Open on the public site',
+  'kasl.reports.location.openOther': 'Open on the public site ({host})',
   'kasl.reports.section.preview': 'Content of the reported post',
   'kasl.reports.preview.about':
     'The text is shown as plain text to help you decide. Images and attachments are not opened; only their names are shown, and they open in a new window when selected.',
@@ -394,12 +458,16 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
   'kasl.reports.export.download': 'Download report records',
   'kasl.reports.export.reason':
     'The file can contain reporters’ personal information. Enter the reason for downloading. The reason and the included reports are recorded in the audit log.',
-  'kasl.reports.agency.title': 'Register an organization or personal request',
+  'kasl.reports.agency.title': 'Register a request or act directly',
+  'kasl.reports.agency.wholeType.title': 'Confirm hiding everything',
+  'kasl.reports.agency.wholeType.body':
+    'Hiding this kind takes the whole selected {typeName} away from visitors. Do you want to continue?',
   'kasl.reports.agency.description':
-    'Records a removal request for illegally filmed material sent by email or official letter from an organization such as a sexual violence counseling center, or told to you by inquiry, email or phone by a person who cannot use the report button. The post is hidden when you register. Requests that public authorities send under a law (such as election commissions) and copyright takedown requests are registered in the Authority requests menu instead.',
-  'kasl.reports.agency.kind': 'Kind of request',
+    'Registers a removal request that an organization or a person sent by inquiry, email or phone as a report, or applies a measure the site operator decided on without a report or request. Requests that public authorities send under a law and copyright takedown requests are registered in the Authority requests menu instead.',
+  'kasl.reports.agency.kind': 'Kind',
   'kasl.reports.agency.kind.AGENCY': 'Organization request',
   'kasl.reports.agency.kind.PERSONAL': 'Personal request (a victim, for example)',
+  'kasl.reports.agency.kind.OPERATOR': 'Direct measure (no report or request)',
   'kasl.reports.agency.personalNotice':
     'Use this for posts the person cannot report themselves, such as members-only posts and their comments. There is no record of consent from the person here, so do not enter the name or contact details of the person. Keep the contact details needed for a reply where the request came in (the inquiry, the email) and answer there.',
   'kasl.reports.agency.targetType': 'Kind of post',
@@ -424,6 +492,8 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
   'kasl.reports.agency.channel.INQUIRY': 'Inquiry form',
   'kasl.reports.agency.channel.POST': 'Mail',
   'kasl.reports.agency.kinds.required': 'Choose at least one reason.',
+  'kasl.reports.agency.reason': 'Reason',
+  'kasl.reports.agency.reason.required': 'Choose a reason.',
   'kasl.reports.agency.detail': 'Request details',
   'kasl.reports.agency.detail.help':
     'Enter what is requested and the document number. It is also included in the report record download, so do not enter the name or contact details of the person in charge, or ID numbers such as a resident registration number. Example: request to delete the post, letter no. ○○',
@@ -431,9 +501,69 @@ export const enReportsAdmin: Dictionary<typeof koReportsAdmin> = {
     'Enter what is requested and the inquiry number. This record is also included in the report record download, so do not enter the name or contact details of the person, or ID numbers such as a resident registration number. Example: request to delete the post, inquiry no. ○○',
   'kasl.reports.agency.blockNotice':
     'When you register, the post is hidden right away and it is recorded in the audit log.',
+  'kasl.reports.agency.openNotice':
+    'Registering does not hide the post. After registering, check the post on the report page and handle it with a temporary measure, deletion or another action.',
+  'kasl.reports.agency.openNotice.RIGHTS_INFRINGEMENT':
+    'Act on a rights infringement request without delay, and tell the person who made the request the result yourself through the channel it came in. When you handle it, you record the date and channel.',
   'kasl.reports.agency.submit': 'Register and block',
+  'kasl.reports.agency.submit.OPEN': 'Register',
+  'kasl.reports.agency.submit.OPERATOR': 'Apply the measure',
   'kasl.reports.agency.done': 'The organization request is registered and the post is hidden.',
   'kasl.reports.agency.done.PERSONAL': 'The personal request is registered and the post is hidden.',
+  'kasl.reports.agency.done.OPEN':
+    'The personal request was registered. Check the post and handle it.',
+  'kasl.reports.agency.done.OPERATOR': 'The direct measure was applied.',
+  'kasl.reports.operator.terms':
+    'No terms of service are in force. The content and procedure of temporary measures must be stated in the terms of service in advance. Put the terms of service in force first. If it is urgent, you can act first.',
+  'kasl.reports.operator.terms.basis.article': 'Articles 44-2(5) and 44-3(2)',
+  'kasl.reports.operator.terms.basis.summary':
+    'A provider must state the content and procedure of necessary measures in its terms in advance, and the rule also applies to temporary measures taken at its own discretion.',
+  'kasl.reports.operator.rights':
+    'Even without a report or request, you can apply a temporary measure of up to {max} days when you find that a post infringes the rights of others.',
+  'kasl.reports.operator.rights.basis.article': 'Article 44-3',
+  'kasl.reports.operator.rights.basis.summary':
+    'A provider may take a temporary measure at its own discretion when it finds that information infringing the rights of others, such as privacy or reputation, circulates on the network it operates.',
+  'kasl.reports.operator.other':
+    'A measure for this reason is based on the terms of service. Check that the terms of service have a clause on restricting posts.',
+  'kasl.reports.operator.action.TEMPORARY_BLOCK.help':
+    'Hides the post from others for the period you set. The author is emailed the measure, the kind of reason and the end date. It is not lifted automatically, so delete the post or lift the measure after that date.',
+  'kasl.reports.operator.action.REMOVE.help':
+    'A deleted post cannot be restored. The author is emailed the deletion and the kind of reason.',
+  'kasl.reports.operator.action.BLOCK.help':
+    'Hides the post from others until you decide. The author is emailed only that the post was hidden, not the reason.',
+  'kasl.reports.operator.action.REMOVE.illegal.help':
+    'A deleted post cannot be restored. The same images used in other posts are also quarantined. The author is emailed only that the post was deleted, not the reason.',
+  'kasl.reports.operator.days.legal':
+    'Enter 1 to {max} days. {max} days is the legal limit for a temporary measure on a rights infringement.',
+  'kasl.reports.operator.days.policy':
+    'Enter 1 to {max} days. For this reason, {max} days is not a legal limit but the same operating standard used for handling reports.',
+  'kasl.reports.operator.note': 'Reason for the decision',
+  'kasl.reports.operator.note.help':
+    'It stays only in the handling record and the audit log and is not sent to the author. Do not enter personal information of other people.',
+  'kasl.reports.operator.remove.body':
+    'The chosen post is deleted. A deleted post cannot be restored.',
+  'kasl.reports.applicant.legend': 'Telling the requester the result',
+  'kasl.reports.applicant.help':
+    'No email is sent because the contact details of the person who made the request are not stored. Tell that person the result yourself through the channel the request came in, and record it.',
+  'kasl.reports.applicant.basis.article': 'Article 44-2(2)',
+  'kasl.reports.applicant.basis.summary':
+    'A provider asked to remove information that infringes rights must take necessary measures such as deletion or a temporary measure without delay and immediately notify the applicant and the publisher.',
+  'kasl.reports.applicant.told': 'Did you tell the person who made the request the result?',
+  'kasl.reports.applicant.told.required':
+    'Choose whether you told the person who made the request the result.',
+  'kasl.reports.applicant.told.YES': 'Yes',
+  'kasl.reports.applicant.told.NO': 'There is no way to tell them',
+  'kasl.reports.applicant.date': 'Date told',
+  'kasl.reports.applicant.date.required':
+    'Enter a date between the day the request was registered and today.',
+  'kasl.reports.applicant.channel': 'How you told them',
+  'kasl.reports.applicant.channel.required': 'Choose how you told them the result.',
+  'kasl.reports.applicant.reason': 'Why you could not tell them',
+  'kasl.reports.applicant.reason.help':
+    'Do not enter the name or contact details of the person. Example: the call came from a withheld number',
+  'kasl.reports.applicant.reason.required': 'Enter why you could not tell them.',
+  'kasl.reports.applicant.notified': 'Told on {on} ({channel})',
+  'kasl.reports.applicant.skipped': 'Not told: {reason}',
   'kasl.reports.legal.childProtection':
     'This organization must report sex offenses against children and youth that it learns of in its work. Report to investigative agencies (e.g. 112) in addition to deleting.',
   'kasl.reports.legal.childProtection.subject': 'Duty to report to investigators',

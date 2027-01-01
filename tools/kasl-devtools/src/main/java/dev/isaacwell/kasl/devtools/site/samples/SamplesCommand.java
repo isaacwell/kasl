@@ -33,8 +33,8 @@ public final class SamplesCommand implements Command {
     /** 꺼내는 자리(사이트 루트에 대한 경로). */
     public static final String TARGET = "build/kasl-samples";
 
-    static final String USAGE = "사용법: ./kasl extract samples   (이 KASL 버전의 견본 기능을 " + TARGET
-            + "/에 꺼냅니다. 다시 실행하면 덮어씁니다)";
+    static final String USAGE = "사용법: ./kasl extract samples   (이 KASL 버전의 샘플 기능을 " + TARGET
+            + "/에 추출합니다. 다시 실행하면 덮어씁니다)";
 
     @Override
     public String name() {
@@ -43,7 +43,7 @@ public final class SamplesCommand implements Command {
 
     @Override
     public String summary() {
-        return "이 KASL 버전의 견본 기능을 " + TARGET + "/에 꺼냅니다";
+        return "이 KASL 버전의 샘플 기능을 " + TARGET + "/에 추출합니다";
     }
 
     @Override
@@ -68,13 +68,13 @@ public final class SamplesCommand implements Command {
         }
         int count = extract(context.root(), SampleBundle.bundled());
         context.out()
-                .println(new GuideText().line("견본 기능을 꺼냈습니다 (파일 " + count + "개, KASL " + KaslVersion.current() + ")")
+                .println(new GuideText().line("샘플 기능을 추출했습니다 (파일 " + count + "개, KASL " + KaslVersion.current() + ")")
                         .blank()
-                        .item("꺼낸 폴더", TARGET + "/")
+                        .item("추출한 폴더", TARGET + "/")
                         .item("레시피", ".claude/kasl/docs/recipes/")
                         .item("새 기능 만들기", "./kasl new feature <이름> --type post|ordered|page")
                         .blank()
-                        .text("레시피가 가리키는 견본 파일이 이 폴더에 있습니다. 이 폴더는 커밋하지 않습니다."));
+                        .text("레시피가 가리키는 샘플 파일이 이 폴더에 있습니다. 이 폴더는 커밋하지 않습니다."));
         return Exit.OK;
     }
 
@@ -89,7 +89,7 @@ public final class SamplesCommand implements Command {
             Path file = target.resolve(entry.getKey())
                     .normalize();
             if (!file.startsWith(target)) {
-                throw DevToolException.fail("견본의 경로가 꺼낼 폴더 밖을 가리킵니다: " + entry.getKey());
+                throw DevToolException.fail("샘플의 경로가 추출할 폴더 밖을 가리킵니다: " + entry.getKey());
             }
             Path parent = file.getParent();
             if (parent != null) {

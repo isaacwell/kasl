@@ -61,11 +61,14 @@ public final class ModerationHoldSnapshots {
                         SELECT r.reason, array_to_string(r.illegal_kinds, ', ') AS kinds, r.detail, r.location,
                                r.reporter_member_id, r.created_at, c.kind AS contact_kind, c.sealed,
                                jsonb_build_object(
-                                 'report', to_jsonb(r) - 'formal_token_hash' - 'formal_token_expires_at',
+                                 'report', to_jsonb(r) - 'formal_token_hash' - 'formal_token_expires_at'
+                                           - 'objection_token_hash' - 'objection_token_expires_at',
+                                 'objection', to_jsonb(o),
                                  'contact', to_jsonb(c) - 'sealed'
                                )::text AS record
                           FROM kasl.report r
                           LEFT JOIN kasl.report_contact c ON c.report_id = r.id
+                          LEFT JOIN kasl.report_objection o ON o.report_id = r.id
                          WHERE r.id = :id
                         """)
                         .param("id", targetId)

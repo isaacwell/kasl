@@ -10,6 +10,7 @@ import java.util.Locale;
 import org.example.demo.memberpost.MemberPostDtos.MemberPostDetail;
 import org.example.demo.memberpost.MemberPostDtos.MemberPostEditRequest;
 import org.example.demo.memberpost.MemberPostDtos.MemberPostItem;
+import org.example.demo.memberpost.MemberPostDtos.MemberPostNoticeSetting;
 import org.example.demo.memberpost.MemberPostDtos.MemberPostRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -35,7 +36,10 @@ public class MemberPostController {
 
     private final MemberBodies bodies;
 
-    MemberPostController(MemberPostService service, MemberBodies bodies) {
+    private final MemberPostNotices notices;
+
+    MemberPostController(MemberPostService service, MemberBodies bodies, MemberPostNotices notices) {
+        this.notices = notices;
         this.service = service;
         this.bodies = bodies;
     }
@@ -60,6 +64,19 @@ public class MemberPostController {
     MemberPostDetail getMine(@CurrentMember(whileTermsUnagreed = true) MemberPrincipal member,
             @PathVariable long id, Locale locale) {
         return service.getMine(member, id, locale);
+    }
+
+    /** 새 글 알림 설정. 바뀐 이용약관에 아직 동의하지 않은 회원도 확인하고 바꿀 수 있어야 한다: 그 회원에게도 알림이 간다. */
+    @GetMapping(BASE + "/notice")
+    MemberPostNoticeSetting notice(@CurrentMember(whileTermsUnagreed = true) MemberPrincipal member) {
+        return new MemberPostNoticeSetting(notices.wanted(member.id()));
+    }
+
+    @PutMapping(BASE + "/notice")
+    MemberPostNoticeSetting updateNotice(@CurrentMember(whileTermsUnagreed = true) MemberPrincipal member,
+            @Valid @RequestBody MemberPostNoticeSetting request) {
+        notices.update(member.id(), request.notice());
+        return notice(member);
     }
 
     @GetMapping(BASE + "/{id}")

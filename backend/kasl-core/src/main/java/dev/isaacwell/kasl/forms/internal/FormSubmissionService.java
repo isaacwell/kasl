@@ -36,6 +36,9 @@ import dev.isaacwell.kasl.replay.ReplayTarget;
 import dev.isaacwell.kasl.security.PermissionAction;
 import dev.isaacwell.kasl.forms.FormSubmissions;
 import dev.isaacwell.kasl.forms.PublicForm;
+import dev.isaacwell.kasl.forms.PublicFormContacts;
+import dev.isaacwell.kasl.forms.PublicFormHandler;
+import dev.isaacwell.kasl.forms.PublicFormSubmission;
 import dev.isaacwell.kasl.forms.FormField;
 import dev.isaacwell.kasl.forms.FormFieldType;
 import dev.isaacwell.kasl.forms.FormReplies;
@@ -43,7 +46,9 @@ import dev.isaacwell.kasl.forms.EnforcedPrivacyPolicy;
 import dev.isaacwell.kasl.forms.OverseasTransfer;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.Period;
+import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -66,8 +71,8 @@ import org.springframework.transaction.annotation.Transactional;
  * 공개 폼의 제출과 그 처리 ({@code docs/recipes/public-screen.md} "공개 폼"). 사이트에는 폼 정의를 내주는 {@link FormSubmissions}만 공개한다.
  *
  * <ul>
- * <li><b>제출</b>: 폼 정의로 값을 검증하고, 동의를 받는 폼은 수집·이용 동의가 없으면 거부한다. 시행 중인 처리방침에 그 폼에 닿는 국외 이전이 있으면 국외 이전 동의도 있어야 한다. 동의 시각,
- * 그때 보여 준 문구, 그때 시행 중이던 처리방침의 버전 번호를 함께 저장한다. 방문자의 IP는 저장하지 않는다. 화면이 보낸 중복 제출 막기
+ * <li><b>제출</b>: 폼 정의로 값을 검증하고, 동의를 받는 폼은 만 14세 이상이라는 확인이나 수집·이용 동의가 없으면 거부한다. 시행 중인 처리방침에 그 폼에 닿는 국외 이전이 있으면 국외 이전 동의도
+ * 있어야 한다. 동의 시각, 그때 보여 준 문구, 그때 시행 중이던 처리방침의 버전 번호를 함께 저장한다. 방문자의 IP는 저장하지 않는다. 화면이 보낸 중복 제출 막기
  * 값({@link FormSubmissionRequest#idempotencyKey()})이 같은 제출이 그 폼에 남아 있으면 새로 저장하지 않고 처음 받은 결과를 돌려준다. 값은 제출 행에만 있어 행과 함께
  * 파기된다.
  * <li><b>열람</b>: 관리자의 목록·상세 열람은 코어가 응답에서 정보주체 참조({@code form-submission:<id>})를 읽어 감사 로그에 자동으로 남긴다. 목록에는 폼 정의가 고른
@@ -96,7 +101,13 @@ public class FormSubmissionService implements FormSubmissions {
 
     private static final Pattern PHONE = Pattern.compile("\\+?[0-9][0-9 ()-]{5,28}[0-9]");
 
-    /** 목록에 보일 한 줄 글의 개인정보 모양 검사. 댓글의 개인정보 경고, AI로 보내기 전의 검사와 같은 패턴이다. */
+    /** 날짜 값의 모양. {@code LocalDate}는 네 자리를 넘는 연도도 읽는다. */
+    private static final Pattern DATE = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");
+
+    /** 수 값의 모양. */
+    private static final Pattern NUMBER = Pattern.compile("-?[0-9]{1,15}");
+
+    /** 목록에 보일 한 줄 글과 수의 개인정보 모양 검사. 댓글의 개인정보 경고, AI로 보내기 전의 검사와 같은 패턴이다. */
     private static final PersonalDataPatterns PERSONAL_DATA = new PersonalDataPatterns();
 
     private final PublicForms forms;
@@ -107,6 +118,8 @@ public class FormSubmissionService implements FormSubmissions {
 
     private final ReplayLog replayLog;
 
+    private final PublicFormHandlers handlers;
+
     private final FormMails mails;
 
     private final FormReplies replies;
@@ -114,6 +127,8 @@ public class FormSubmissionService implements FormSubmissions {
     private final MessageSource messages;
 
     private final EnforcedPrivacyPolicy policies;
+
+    private final PublicFormContacts contacts;
 
     private final AutoPurge autoPurge;
 
@@ -167,6 +182,8 @@ public class FormSubmissionService implements FormSubmissions {
     /**
      * @param forms
      *            등록된 폼
+     * @param handlers
+     *            사이트가 등록한 접수 처리기
      * @param repository
      *            제출 기록 저장소
      * @param auditLog
@@ -181,6 +198,8 @@ public class FormSubmissionService implements FormSubmissions {
      *            문구 사전
      * @param policies
      *            지금 시행 중인 처리방침(버전 번호와 국외 이전)
+     * @param contacts
+     *            관리자가 저장한 연락처
      * @param autoPurge
      *            야간 파기를 자동 삭제 보류에 묻고 돌리는 곳
      * @param purgeGuard
@@ -188,13 +207,17 @@ public class FormSubmissionService implements FormSubmissions {
      * @param clock
      *            현재 시각의 출처
      */
-    public FormSubmissionService(PublicForms forms, FormSubmissionRepository repository, AuditLog auditLog,
+    public FormSubmissionService(PublicForms forms, PublicFormHandlers handlers, FormSubmissionRepository repository,
+            AuditLog auditLog,
             ReplayLog replayLog, FormMails mails, FormReplies replies, MessageSource messages,
-            EnforcedPrivacyPolicy policies, AutoPurge autoPurge, PurgeGuard purgeGuard,
+            EnforcedPrivacyPolicy policies, PublicFormContacts contacts, AutoPurge autoPurge,
+            PurgeGuard purgeGuard,
             Clock clock) {
+        this.contacts = contacts;
         this.autoPurge = autoPurge;
         this.purgeGuard = purgeGuard;
         this.forms = forms;
+        this.handlers = handlers;
         this.repository = repository;
         this.auditLog = auditLog;
         this.replayLog = replayLog;
@@ -218,17 +241,36 @@ public class FormSubmissionService implements FormSubmissions {
             }
             String helpKey = field.helpKey();
             fields.add(new PublicFormField(field.name(), field.type(), text(field.labelKey(), locale),
-                    field.required(), field.maxLength(), options, helpKey == null ? null : text(helpKey, locale)));
+                    field.required(), field.maxLength(), options, helpKey == null ? null : text(helpKey, locale),
+                    field.min(), field.max()));
         }
         String alternativeKey = form.alternativeContactKey();
         boolean personal = form.collectsPersonalData();
         // 개인정보를 받는 폼은 처리방침을 시행하기 전에 받지 않는다(처리 항목과 근거를 공개하기 전이다, 개인정보 보호법 제30조). 화면은 양식 대신 "준비 중"을 그린다
         EnforcedPrivacyPolicy.Current policy = personal ? policies.current() : null;
+        String alternative = null;
+        if (form.consentRequired() && alternativeKey != null) {
+            // 처리방침을 시행하기 전에는 보호책임자의 연락처를 아직 공개하지 않은 것이다: 저장한 값을 싣지 않는다
+            alternative = policy == null ? text(alternativeKey, locale) : alternativeText(alternativeKey, locale);
+        }
         return new PublicFormView(form.key(), text(form.labelKey(), locale), fields, purposeText(form, locale),
                 retentionText(form.retention(), locale), personalItems(form, locale), form.consentRequired(),
                 policy == null ? null : transfer(form, transfersOf(form, policy), locale),
-                form.consentRequired() && alternativeKey != null ? text(alternativeKey, locale) : null, POLICY_URL,
+                alternative, POLICY_URL,
                 policy == null ? null : policy.version(), form.replyable(), personal && policy == null);
+    }
+
+    /** 다른 연락 방법의 문구. 관리자가 저장한 연락처로 안내하는 폼이면 그 연락처로 만든다. */
+    private String alternativeText(String key, Locale locale) {
+        PublicFormContacts.Contact contact = key.equals(PublicForm.SETTINGS_CONTACT) ? contacts.current() : null;
+        if (contact == null) {
+            return text(key, locale);
+        }
+        String phone = contact.phone();
+        String email = contact.email();
+        String saved = phone == null ? "email" : email == null ? "phone" : "both";
+        return messages.getMessage("kasl.forms.alternative." + contact.owner()
+                .code() + "." + saved, new Object[]{phone == null ? "" : phone, email == null ? "" : email}, locale);
     }
 
     /** 시행 중인 처리방침의 국외 이전 가운데 이 폼으로 받은 정보에 닿는 것. */
@@ -272,7 +314,7 @@ public class FormSubmissionService implements FormSubmissions {
             String alternative = form.alternativeContactKey();
             return messages.getMessage("kasl.forms.overseas.refusal.consent", new Object[]{alternative == null
                     ? ""
-                    : text(alternative, locale)}, locale);
+                    : alternativeText(alternative, locale)}, locale);
         }
         List<String> written = transfers.stream()
                 .map(transfer -> transfer.refusal(locale))
@@ -292,7 +334,7 @@ public class FormSubmissionService implements FormSubmissions {
      * @throws NotFoundException
      *             등록하지 않은 폼
      * @throws InvalidInputException
-     *             값이 폼 정의에 맞지 않거나 필요한 동의가 없을 때
+     *             값이 폼 정의에 맞지 않거나 필요한 동의가 없을 때, 또는 접수 처리기({@link PublicFormHandler})가 거절했을 때
      * @throws PrivacyPolicyRequiredException
      *             개인정보를 받는 폼인데 시행 중인 처리방침이 없을 때
      * @throws PrivacyPolicyChangedException
@@ -326,12 +368,17 @@ public class FormSubmissionService implements FormSubmissions {
             throw new PrivacyPolicyChangedException();
         }
         List<FieldMessage> errors = new ArrayList<>();
-        Map<String, Object> values = validate(form, request.values(), errors);
+        Map<String, Object> values = validate(form, request.values(), locale, errors);
         Instant consentedAt = null;
         String consentText = null;
         String policyVersion = null;
         if (form.consentRequired()) {
             PublicFormTransfer transfer = policy == null ? null : transfer(form, transfersOf(form, policy), locale);
+            if (consent == null || !consent.fourteenOrOlder()) {
+                String alternative = form.alternativeContactKey();
+                errors.add(FieldMessage.of("consent.fourteenOrOlder", "kasl.forms.error.fourteen-or-older-required",
+                        alternative == null ? "" : alternativeText(alternative, locale)));
+            }
             if (consent == null || !consent.collection()) {
                 errors.add(FieldMessage.of("consent.collection", "kasl.forms.error.collection-consent-required"));
             }
@@ -339,7 +386,7 @@ public class FormSubmissionService implements FormSubmissions {
                 // 동의하지 않으면 제출 대신 다른 연락 방법을 안내한다.
                 String alternative = form.alternativeContactKey();
                 errors.add(FieldMessage.of("consent.transfer", "kasl.forms.error.transfer-consent-required",
-                        alternative == null ? "" : text(alternative, locale)));
+                        alternative == null ? "" : alternativeText(alternative, locale)));
             }
             consentedAt = now;
             consentText = consentText(form, transfer, locale);
@@ -356,6 +403,11 @@ public class FormSubmissionService implements FormSubmissions {
             // 같은 값의 요청이 동시에 와 다른 쪽이 먼저 넣었다: 그 결과를 주고 알림은 한 번만 간다
             return new FormReceipt(repository.receivedAt(form.key(), idempotencyKey)
                     .orElse(now));
+        }
+        PublicFormHandler handler = handlers.find(form.key());
+        if (handler != null) {
+            // 저장이 끝나기 전에 부른다: 처리기가 예외를 던지면 접수와 동의 기록, 알림이 모두 없던 일이 된다
+            handler.handle(new PublicFormSubmission(form, inserted.orElseThrow(), locale, now, values));
         }
         mails.notifyReceived(form, now);
         return new FormReceipt(now);
@@ -722,7 +774,8 @@ public class FormSubmissionService implements FormSubmissions {
                 shown.add(new FormListValue(field.name(), null, null));
             } else if (field.type() == FormFieldType.TEXT && row.listTitleHidden()) {
                 shown.add(new FormListValue(field.name(), null, FormListHidden.ADMIN));
-            } else if (field.type() == FormFieldType.TEXT && looksPersonal(value)) {
+            } else if ((field.type() == FormFieldType.TEXT || field.type() == FormFieldType.NUMBER)
+                    && looksPersonal(value)) {
                 shown.add(new FormListValue(field.name(), null, FormListHidden.PERSONAL_DATA));
             } else if (field.type() == FormFieldType.SELECT) {
                 shown.add(new FormListValue(field.name(), optionLabel(field, value), null));
@@ -750,9 +803,71 @@ public class FormSubmissionService implements FormSubmissions {
                 .orElse(value);
     }
 
+    /** 달력에 있는 날짜면 {@code 2027-03-02} 모양의 글, 아니면 {@code null}. */
+    private static @Nullable String date(String text) {
+        if (!DATE.matcher(text)
+                .matches()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(text)
+                    .toString();
+        } catch (DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 이 항목이 받는 정수면 앞의 0을 지운 숫자 글, 아니면 {@code null}. 숫자와 맨 앞의 빼기 기호만 남으므로 표 계산 프로그램에 붙여도 수식이 되지 않는다. 음수는 범위가 음수에서 시작하는
+     * 항목만 받는다.
+     */
+    private static @Nullable String number(FormField field, String text) {
+        if (!NUMBER.matcher(text)
+                .matches()) {
+            return null;
+        }
+        long value = Long.parseLong(text);
+        return value < 0 && !acceptsNegative(field) ? null : Long.toString(value);
+    }
+
+    private static boolean acceptsNegative(FormField field) {
+        String min = field.min();
+        return min != null && Long.parseLong(min) < 0;
+    }
+
+    /** 날짜·수 값이 항목의 범위 밖이면 그 오류, 안이면 {@code null}. */
+    private static @Nullable FieldMessage outOfRange(FormField field, String path, String value,
+            Locale locale) {
+        String min = field.min();
+        String max = field.max();
+        boolean date = field.type() == FormFieldType.DATE;
+        if ((min == null || compare(date, value, min) >= 0) && (max == null || compare(date, value, max) <= 0)) {
+            return null;
+        }
+        String key = date ? "kasl.forms.error.date-range" : "kasl.forms.error.number-range";
+        if (max == null) {
+            return FieldMessage.of(path, key + ".min", bound(locale, date, Objects.requireNonNull(min)));
+        }
+        return min == null
+                ? FieldMessage.of(path, key + ".max", bound(locale, date, max))
+                : FieldMessage.of(path, key, bound(locale, date, min), bound(locale, date, max));
+    }
+
+    private static int compare(boolean date, String left, String right) {
+        return date
+                ? LocalDate.parse(left)
+                        .compareTo(LocalDate.parse(right))
+                : Long.compare(Long.parseLong(left), Long.parseLong(right));
+    }
+
+    /** 문구에 넣을 범위의 끝. 수는 문구를 풀 때 그 언어의 쉼표가 들어가도록 수로 넘긴다. */
+    private static Object bound(Locale locale, boolean date, String value) {
+        return date ? KstTime.formatDate(LocalDate.parse(value), locale) : Long.valueOf(value);
+    }
+
     /** 폼 정의로 값을 검증한다. 정의에 없는 항목, 빠진 필수 항목, 종류에 맞지 않는 값을 모아 알린다. */
     private static Map<String, Object> validate(PublicForm form, Map<String, @Nullable Object> submitted,
-            List<FieldMessage> errors) {
+            Locale locale, List<FieldMessage> errors) {
         Map<String, Object> values = new LinkedHashMap<>();
         for (String name : submitted.keySet()) {
             if (form.fields()
@@ -786,6 +901,22 @@ public class FormSubmissionService implements FormSubmissions {
             if (text.isEmpty()) {
                 if (field.required()) {
                     errors.add(FieldMessage.of(path, "kasl.forms.error.required"));
+                }
+                continue;
+            }
+            if (field.type() == FormFieldType.DATE || field.type() == FormFieldType.NUMBER) {
+                String normalized = field.type() == FormFieldType.DATE ? date(text) : number(field, text);
+                FieldMessage problem = normalized == null
+                        ? FieldMessage.of(path, field.type() == FormFieldType.DATE
+                                ? "kasl.forms.error.date"
+                                : acceptsNegative(field)
+                                        ? "kasl.forms.error.number.negative"
+                                        : "kasl.forms.error.number")
+                        : outOfRange(field, path, normalized, locale);
+                if (problem == null) {
+                    values.put(field.name(), Objects.requireNonNull(normalized));
+                } else {
+                    errors.add(problem);
                 }
                 continue;
             }
@@ -849,9 +980,10 @@ public class FormSubmissionService implements FormSubmissions {
                 .anyMatch(field -> field.type() == FormFieldType.EMAIL);
     }
 
-    /** 제출 기록에 남기는 동의 문구: 그때 화면에 보여 준 내용(항목, 목적, 보유 기간). 국외 이전 동의도 받았으면 이전마다의 안내와 거부 방법을 잇는다. */
+    /** 제출 기록에 남기는 동의 문구: 만 14세 이상이라고 확인한 사실과, 그때 화면에 보여 준 내용(항목, 목적, 보유 기간). 국외 이전 동의도 받았으면 이전마다의 안내와 거부 방법을 잇는다. */
     private String consentText(PublicForm form, @Nullable PublicFormTransfer transfer, Locale locale) {
         List<String> parts = new ArrayList<>();
+        parts.add(text("kasl.forms.consent.record.fourteen-or-older", locale));
         parts.add(messages.getMessage("kasl.forms.consent.record.collection", new Object[]{String.join(", ",
                 personalItems(form, locale)), purposeText(form, locale), retentionText(form.retention(), locale)},
                 locale));

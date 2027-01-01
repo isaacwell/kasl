@@ -311,7 +311,7 @@ public record PolicyQuestionsView(PolicyKind kind, List<PolicyQuestion> question
      * @param allowOnly
      *            관리자 화면의 전용 허용 IP 목록을 쓰는지. 알 수 없으면 {@code null}
      * @param workHours
-     *            기관의 근무 시간(글). 알 수 없으면 {@code null}
+     *            운영 주체의 근무 시간(글). 알 수 없으면 {@code null}
      * @param trainingInterval
      *            개인정보취급자의 정기 교육 주기({@code YEARLY}·{@code HALF_YEARLY}). 알 수 없으면 {@code null}
      * @param trainingStart
@@ -320,7 +320,7 @@ public record PolicyQuestionsView(PolicyKind kind, List<PolicyQuestion> question
      * @param trainingMethods
      *            교육 방법({@code ONLINE}·{@code HANDOUT}·{@code IN_PERSON}·{@code EXTERNAL}). 알 수 없으면 빈 목록
      * @param incidentReport
-     *            침해사고(해킹 등)를 신고해야 하는 기관인지(기관의 법적 성격). 알 수 없으면 {@code null}
+     *            침해사고(해킹 등)를 신고할 의무가 있는지(운영 주체의 법적 성격). 알 수 없으면 {@code null}
      * @param incidentReportReason
      *            신고 대상이 아닌 사유. 신고 대상이면 {@code null}
      */

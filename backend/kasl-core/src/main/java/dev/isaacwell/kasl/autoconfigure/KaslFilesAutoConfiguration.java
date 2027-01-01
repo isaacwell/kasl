@@ -3,6 +3,7 @@ package dev.isaacwell.kasl.autoconfigure;
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.core.internal.ProblemResponseWriter;
 import dev.isaacwell.kasl.files.CachePurger;
+import dev.isaacwell.kasl.files.DocumentRule;
 import dev.isaacwell.kasl.files.EicarOnlyScanner;
 import dev.isaacwell.kasl.files.FileAccess;
 import dev.isaacwell.kasl.files.FileCopyGuard;
@@ -25,6 +26,7 @@ import dev.isaacwell.kasl.files.internal.AdminImageController;
 import dev.isaacwell.kasl.files.internal.AdminImageCopyController;
 import dev.isaacwell.kasl.files.internal.ClamdScanner;
 import dev.isaacwell.kasl.files.internal.CloudflareCachePurger;
+import dev.isaacwell.kasl.files.internal.DocumentRules;
 import dev.isaacwell.kasl.files.internal.FileConsistency;
 import dev.isaacwell.kasl.files.internal.FilePurgeAlerts;
 import dev.isaacwell.kasl.files.internal.FilePurgeJobs;
@@ -144,7 +146,7 @@ public class KaslFilesAutoConfiguration {
         Path socket = clamd.socket();
         String host = clamd.host();
         if (socket != null && host != null && !host.isBlank()) {
-            throw new IllegalStateException("kasl.files.clamd.socket과 kasl.files.clamd.host는 하나만 적으세요");
+            throw new IllegalStateException("kasl.files.clamd.socket과 kasl.files.clamd.host는 하나만 지정하세요");
         }
         if (socket != null) {
             return new ClamdScanner(ClamdScanner.Endpoint.unix(socket), clamd.timeout());
@@ -154,7 +156,7 @@ public class KaslFilesAutoConfiguration {
         }
         if (properties.environment() == KaslEnvironment.PRODUCTION) {
             throw new IllegalStateException("업로드 검사기가 없습니다. 운영 환경에서는 업로드를 악성프로그램 검사기로 검사해야 합니다: clamd 접속 설정"
-                    + "(kasl.files.clamd.socket 또는 kasl.files.clamd.host)을 적거나 MalwareScanner 빈을 두세요 "
+                    + "(kasl.files.clamd.socket 또는 kasl.files.clamd.host)을 지정하거나 MalwareScanner 빈을 두세요 "
                     + "(" + ENVIRONMENT_DOC + ")");
         }
         log.warn("clamd 설정이 없어 EICAR 테스트 문자열만 잡는 테스트용 검사기를 씁니다. 실제 악성프로그램은 잡지 못합니다(개발 환경 전용)");
@@ -206,7 +208,7 @@ public class KaslFilesAutoConfiguration {
         if (baseUrl == null) {
             if (production) {
                 throw new IllegalStateException("kasl.imaging.base-url이 없습니다. 운영 환경에서는 이미지를 앱 밖의 격리된 이미지 처리기로 "
-                        + "처리해야 합니다: imgproxy 주소를 적거나 ImageProcessor 빈을 두세요 (" + ENVIRONMENT_DOC + ")");
+                        + "처리해야 합니다: imgproxy 주소를 지정하거나 ImageProcessor 빈을 두세요 (" + ENVIRONMENT_DOC + ")");
             }
             log.warn("kasl.imaging.base-url이 없어 이미지 업로드를 받지 않습니다(개발 환경). 개발용 imgproxy를 실행하고 그 주소를 적으세요");
             return new UnavailableImageProcessor();
@@ -298,11 +300,11 @@ public class KaslFilesAutoConfiguration {
         String token = cloudflare.apiToken();
         if (zoneId == null || zoneId.isBlank()) {
             throw new IllegalStateException(
-                    "kasl.cache-purge.cloudflare.zone-id가 없습니다. 삭제하거나 비공개로 바꾼 파일을 엣지 캐시에서 지울 수 없습니다. "
+                    "kasl.cache-purge.cloudflare.zone-id가 없습니다. 삭제하거나 비공개로 변경한 파일을 엣지 캐시에서 삭제할 수 없습니다. "
                             + "앞단에 캐시가 없으면 kasl.cache-purge.provider=none으로 두세요");
         }
         if (settings.mediaBaseUrl() == null) {
-            throw new IllegalStateException("Cloudflare 캐시 퍼지를 쓰려면 kasl.media.base-url이 있어야 합니다(지울 주소를 만들 수 없습니다)");
+            throw new IllegalStateException("Cloudflare 캐시 퍼지를 사용하려면 kasl.media.base-url이 있어야 합니다(삭제할 주소를 만들 수 없습니다)");
         }
         if (token == null || token.isBlank()) {
             throw new IllegalStateException(CLOUDFLARE_TOKEN_PROPERTY + "이 없습니다(비밀 값 보관소, 캐시 퍼지 권한만 가진 API 토큰)");
@@ -319,7 +321,7 @@ public class KaslFilesAutoConfiguration {
         }
         if (properties.environment() == KaslEnvironment.PRODUCTION) {
             throw new IllegalStateException(CACHE_PURGE_PROVIDER_PROPERTY
-                    + "가 없습니다. 운영 환경에서는 앞단(CDN) 캐시를 비우는 방법을 적어야 합니다: "
+                    + "가 없습니다. 운영 환경에서는 앞단(CDN) 캐시를 비우는 방법을 지정해야 합니다: "
                     + "cloudflare 또는 앞단에 캐시가 없으면 none(다른 CDN은 CachePurger 빈을 두세요) (" + ENVIRONMENT_DOC + ")");
         }
         return KaslProperties.CachePurgeProvider.NONE;
@@ -373,6 +375,15 @@ public class KaslFilesAutoConfiguration {
     }
 
     /**
+     * 자리마다 받을 문서의 형식과 크기. 기능이 {@link DocumentRule} 빈으로 등록한 것을 모은다.
+     */
+    @Bean
+    DocumentRules documentRules(ObjectProvider<DocumentRule> rules, FileOwnerTypes ownerTypes, FileSettings settings) {
+        return new DocumentRules(rules.orderedStream()
+                .toList(), ownerTypes, settings.documentMaxBytes(), settings.allowZip());
+    }
+
+    /**
      * 공유 이미지({@code og}) 사본 만들기의 대기열.
      */
     @Bean
@@ -388,7 +399,7 @@ public class KaslFilesAutoConfiguration {
     StoredFileOperations files(FileRepository repository, FilePurgeJobs purgeJobs, OgImageJobs ogJobs,
             MediaUrls mediaUrls,
             FileOwnerTypes ownerTypes, AuditLog auditLog, ReplayLog replayLog, Clock clock, FileSettings settings,
-            ObjectProvider<MembersOnlyTables> membersOnly) {
+            ObjectProvider<MembersOnlyTables> membersOnly, DocumentRules documentRules) {
         // 회원만 보는 글(콘텐츠 종류, 신고 대상)과 같은 이름의 소유자 종류는 파일을 공개하지 않는다. 쓸 때 꺼낸다(종류 빈이 기능의 서비스를 늦게
         // 꺼내므로)
         return new StoredFileOperations(repository, purgeJobs, ogJobs, mediaUrls, ownerTypes, auditLog, replayLog,
@@ -396,7 +407,7 @@ public class KaslFilesAutoConfiguration {
                 settings.temporaryRetention(), ownerType -> {
                     MembersOnlyTables tables = membersOnly.getIfAvailable();
                     return tables != null && tables.membersOnlyType(ownerType);
-                });
+                }, documentRules);
     }
 
     /**
@@ -440,10 +451,10 @@ public class KaslFilesAutoConfiguration {
     FileUploads fileUploads(FileStore store, MalwareScanner scanner, ImageIngest imageIngest,
             FileRepository repository, AuditLog auditLog, UploadBlockAlerts blockAlerts,
             PlatformTransactionManager transactionManager, Clock clock, FileSettings settings,
-            ObjectProvider<ServletContext> servletContext, Environment environment) {
+            DocumentRules documentRules, ObjectProvider<ServletContext> servletContext, Environment environment) {
         return new FileUploads(store, scanner, imageIngest, repository, auditLog, blockAlerts, transactionManager,
                 clock,
-                settings.documentMaxBytes(), settings.imageMaxBytes(), settings.allowZip(),
+                documentRules, settings.imageMaxBytes(),
                 () -> ReceivedPart.partDirectory(servletContext.getIfAvailable(),
                         environment.getProperty("spring.servlet.multipart.location")));
     }
@@ -561,14 +572,15 @@ public class KaslFilesAutoConfiguration {
         KaslHttpSecurityCustomizer mediaHttpSecurityCustomizer(MediaUrls mediaUrls, FileRepository repository,
                 FileStore store, FileSettings settings, KaslProperties properties) {
             MediaServingFilter filter = new MediaServingFilter(mediaUrls, repository, store, settings.siteOrigin(),
-                    properties.environment() == KaslEnvironment.PRODUCTION);
+                    properties.environment() == KaslEnvironment.PRODUCTION, properties.media()
+                            .browserMaxAge());
             return http -> http.addFilterBefore(filter, HeaderWriterFilter.class);
         }
 
         @Bean
         AdminFileController adminFileController(FileUploads uploads, StoredFileOperations files, FileAccess access,
-                MediaUrls mediaUrls) {
-            return new AdminFileController(uploads, files, access, mediaUrls);
+                MediaUrls mediaUrls, DocumentRules documentRules) {
+            return new AdminFileController(uploads, files, access, mediaUrls, documentRules);
         }
 
         @Bean

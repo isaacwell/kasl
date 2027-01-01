@@ -83,7 +83,8 @@ class FormRepliesTest {
         values.put("callback", true);
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("values", values);
-        body.put("consent", Map.of("collection", true, "transfer", true, "policyVersion", "1"));
+        body.put("consent",
+                Map.of("fourteenOrOlder", true, "collection", true, "transfer", true, "policyVersion", "1"));
         return JSON.writeValueAsString(body);
     }
 
@@ -288,7 +289,8 @@ class FormRepliesTest {
             AdminBrowser visitor = admins.newBrowser();
             Map<String, Object> body = new LinkedHashMap<>();
             body.put("values", Map.of("name", "김가상", "email", VISITOR, "message", "견학 문의"));
-            body.put("consent", Map.of("collection", true, "transfer", true, "policyVersion", "1"));
+            body.put("consent",
+                    Map.of("fourteenOrOlder", true, "collection", true, "transfer", true, "policyVersion", "1"));
             visitor.postJson("/api/public/forms/" + TestForms.INQUIRY + "/submissions",
                     JSON.writeValueAsString(body));
             long id = count("SELECT max(id) FROM kasl.form_submission");

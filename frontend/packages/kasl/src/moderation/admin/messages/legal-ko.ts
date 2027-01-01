@@ -4,11 +4,11 @@ export const koLegalRequests = {
   'kasl.legalRequests.menuHint':
     '선거관리위원회 등 기관이 법에 근거해 보낸 게시물 조치 요청과 저작권 게시중단 요청을 처리합니다. 요청이 왔을 때만 사용합니다.',
   'kasl.legalRequests.description':
-    '선거관리위원회·방송미디어통신위원회·문화체육관광부 등 법에 근거한 게시물 조치 요청과 저작권 게시중단 요청입니다. 상태 옆의 날짜는 그 단계의 기한입니다. 요청을 열면 법정 기한(말일이 토요일·공휴일이면 다음 날)과 권장 처리일을 함께 보입니다.',
+    '선거관리위원회·방송미디어통신위원회·문화체육관광부 등 법에 근거한 게시물 조치 요청과 저작권 게시중단 요청입니다. 상태 옆의 날짜는 그 단계의 기한입니다. 요청을 열면 법정 기한(말일이 토요일·공휴일이면 다음 날)과 권장 처리일을 함께 표시합니다.',
   'kasl.legalRequests.retention':
-    '끝난 요청의 연락처와 받은 서류는 {months}개월, 처리 경과는 {years}년이 지나면 자동으로 파기됩니다. 이 기간은 사이트를 만들 때 기관이 정했고 처리방침에 기재되어 있습니다.',
+    '끝난 요청의 연락처와 받은 서류는 {months}개월, 처리 경과는 {years}년이 지나면 자동으로 파기됩니다. 이 기간은 사이트를 만들 때 정했고 처리방침에 기재되어 있습니다.',
   'kasl.legalRequests.retention.recordsOnly':
-    '끝난 요청의 처리 경과는 {years}년이 지나면 자동으로 파기됩니다. 이 기간은 사이트를 만들 때 기관이 정했고 처리방침에 기재되어 있습니다.',
+    '끝난 요청의 처리 경과는 {years}년이 지나면 자동으로 파기됩니다. 이 기간은 사이트를 만들 때 정했고 처리방침에 기재되어 있습니다.',
   'kasl.legalRequests.retention.more':
     '기간은 시스템 설정에서 정하므로 이 화면에서 변경할 수 없습니다. 변경하려면 사이트 개발자에게 요청하고 처리방침도 함께 수정합니다. 분쟁·소송 중인 요청은 요청 화면에서 기간이 지나도 보관하게 할 수 있습니다. 기간을 정할 때 참고한 근거는 다음과 같습니다.',
   'kasl.legalRequests.filter.form': '기관 요청 검색 조건',
@@ -48,7 +48,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.claimant': '권리주장자',
   'kasl.legalRequests.candidate': '후보자',
   'kasl.legalRequests.claimant.help':
-    '복제·전송의 중단 요청서(저작권법 시행규칙 별지 제40호서식)에 적힌 대로 입력합니다. 연락처는 암호화해 두고, 볼 때마다 감사 로그에 남습니다.',
+    '복제·전송의 중단 요청서(저작권법 시행규칙 별지 제40호서식)에 기재된 대로 입력합니다. 연락처는 암호화해 두고, 볼 때마다 감사 로그에 남습니다.',
   'kasl.legalRequests.none': '없음',
   'kasl.legalRequests.yes': '예',
   'kasl.legalRequests.no': '아니요',
@@ -56,7 +56,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.field.measure': '요청 내용',
   'kasl.legalRequests.field.requester': '요청한 곳',
   'kasl.legalRequests.field.requester.help':
-    '요청서·명령서에 적힌 요청한 곳의 이름을 입력합니다. 근거를 선택하면 그 근거의 요청한 곳을 채우거나 예를 보입니다.',
+    '요청서·명령서에 기재된 요청한 곳의 이름을 입력합니다. 근거를 선택하면 그 근거의 요청한 곳을 채우거나 예를 표시합니다.',
   'kasl.legalRequests.field.requester.more':
     '요청한 곳은 근거마다 법이 정합니다. 선거관리위원회의 요청은 각급 선거관리위원회가 하고 읍·면·동 선거관리위원회는 하지 않습니다(「공직선거법」 제82조의4 ④). 노출된 개인정보의 삭제·차단 요청은 개인정보보호위원회 또는 한국인터넷진흥원이 합니다(「개인정보 보호법」 제34조의2 ②, 같은 법 시행령 제40조의2). 저작권 명령·긴급차단 명령·정보 제공 명령은 문화체육관광부장관(「저작권법」 제133조의2, 제133조의4, 제103조의3 ②), 시정권고는 한국저작권보호원(같은 법 제133조의3), 정보통신망 명령은 방송미디어통신위원회(「정보통신망 이용촉진 및 정보보호 등에 관한 법률」 제44조의7 ③·④), 시정요구는 방송미디어통신심의위원회(「방송미디어통신위원회의 설치 및 운영에 관한 법률」 제22조 제4호)가 합니다.',
   // 근거별 "요청한 곳"의 기본값과 도움말. 법이 요청 주체를 하나로 정한 근거만 기본값을 두고, 여럿이거나 지역마다 다르면 비워 둔다
@@ -68,40 +68,40 @@ export const koLegalRequests = {
     '요청한 후보자(후보자가 되려는 사람 포함)의 이름을 입력합니다(예: ○○시장 후보자 홍길동). 주소·전화번호는 입력하지 않습니다. 이름은 암호화해 두고, 볼 때마다 감사 로그에 남습니다.',
   'kasl.legalRequests.requester.KCC_ORDER': '방송미디어통신위원회',
   'kasl.legalRequests.requester.KCC_ORDER.help':
-    '이 명령은 방송미디어통신위원회가 합니다. 명령서에 다르게 적혀 있으면 수정합니다.',
+    '이 명령은 방송미디어통신위원회가 합니다. 명령서에 다르게 기재되어 있으면 수정합니다.',
   'kasl.legalRequests.requester.KCSC_CORRECTION': '방송미디어통신심의위원회',
   'kasl.legalRequests.requester.KCSC_CORRECTION.help':
-    '시정요구는 방송미디어통신심의위원회가 합니다. 요청서에 다르게 적혀 있으면 수정합니다.',
+    '시정요구는 방송미디어통신심의위원회가 합니다. 요청서에 다르게 기재되어 있으면 수정합니다.',
   'kasl.legalRequests.requester.EXPOSED_DATA': '',
   'kasl.legalRequests.requester.EXPOSED_DATA.help':
-    '요청서에 적힌 곳(개인정보보호위원회 또는 한국인터넷진흥원)을 입력합니다.',
+    '요청서에 기재된 곳(개인정보보호위원회 또는 한국인터넷진흥원)을 입력합니다.',
   'kasl.legalRequests.requester.COPYRIGHT_ORDER': '문화체육관광부장관',
   'kasl.legalRequests.requester.COPYRIGHT_ORDER.help':
-    '이 명령은 문화체육관광부장관이 합니다. 명령서에 다르게 적혀 있으면 수정합니다.',
+    '이 명령은 문화체육관광부장관이 합니다. 명령서에 다르게 기재되어 있으면 수정합니다.',
   'kasl.legalRequests.requester.COPYRIGHT_RECOMMENDATION': '한국저작권보호원',
   'kasl.legalRequests.requester.COPYRIGHT_RECOMMENDATION.help':
-    '시정권고는 한국저작권보호원이 합니다. 권고서에 다르게 적혀 있으면 수정합니다.',
+    '시정권고는 한국저작권보호원이 합니다. 권고서에 다르게 기재되어 있으면 수정합니다.',
   'kasl.legalRequests.requester.COPYRIGHT_EMERGENCY': '문화체육관광부장관',
   'kasl.legalRequests.requester.COPYRIGHT_EMERGENCY.help':
-    '긴급차단 명령은 문화체육관광부장관이 합니다. 명령서에 다르게 적혀 있으면 수정합니다.',
+    '긴급차단 명령은 문화체육관광부장관이 합니다. 명령서에 다르게 기재되어 있으면 수정합니다.',
   'kasl.legalRequests.requester.COPYRIGHT_INFO_ORDER': '문화체육관광부장관',
   'kasl.legalRequests.requester.COPYRIGHT_INFO_ORDER.help':
-    '정보 제공 명령은 문화체육관광부장관이 합니다. 명령서에 다르게 적혀 있으면 수정합니다.',
+    '정보 제공 명령은 문화체육관광부장관이 합니다. 명령서에 다르게 기재되어 있으면 수정합니다.',
   'kasl.legalRequests.field.receivedOn': '받은 날',
   'kasl.legalRequests.field.dueOn': '이행기간·기한',
   'kasl.legalRequests.field.dueOn.help':
-    '요청서·명령서에 적힌 날을 입력합니다. 없으면 비워 둡니다.',
-  'kasl.legalRequests.field.dueOn.help.required': '요청서·명령서에 적힌 날을 입력합니다.',
+    '요청서·명령서에 기재된 날을 입력합니다. 없으면 비워 둡니다.',
+  'kasl.legalRequests.field.dueOn.help.required': '요청서·명령서에 기재된 날을 입력합니다.',
   'kasl.legalRequests.field.documentNo': '문서 번호',
   'kasl.legalRequests.field.detail': '요청서 내용 메모',
   'kasl.legalRequests.field.detail.help':
     '요청서에서 나중에 확인할 내용을 입력합니다. 이메일로는 보내지 않습니다. 주민등록번호 등 신분증의 번호는 입력하지 않습니다. 예: 삭제를 요청한 문장과 요청 사유',
   'kasl.legalRequests.field.detail.suspension': '명령·권고의 내용',
   'kasl.legalRequests.field.detail.suspension.help':
-    '명령서·권고서에 적힌 정지 사유와 기간을 옮겨 입력합니다. 회원에게 보내는 계정 정지 통지 이메일에 그대로 들어갑니다. 주민등록번호 등 신분증의 번호는 입력하지 않습니다. 예: 경고를 3회 받은 뒤 ○월 ○일에 다시 전송함, 정지 기간 14일',
+    '명령서·권고서에 기재된 정지 사유와 기간을 그대로 입력합니다. 회원에게 보내는 계정 정지 통지 이메일에 그대로 들어갑니다. 주민등록번호 등 신분증의 번호는 입력하지 않습니다. 예: 경고를 3회 받은 뒤 ○월 ○일에 다시 전송함, 정지 기간 14일',
   'kasl.legalRequests.field.work': '저작물(제호 등)',
   'kasl.legalRequests.field.work.help':
-    '요청서에 적힌 저작물의 제목과 종류를 입력합니다. 권리주장자와 게시자에게 보내는 통보 이메일에 그대로 들어갑니다. 예: 사진 "○○의 봄"',
+    '요청서에 기재된 저작물의 제목과 종류를 입력합니다. 권리주장자와 게시자에게 보내는 통보 이메일에 그대로 들어갑니다. 예: 사진 "○○의 봄"',
   'kasl.legalRequests.field.targets': '대상 글',
   'kasl.legalRequests.field.targets.help':
     '선택한 종류의 게시물을 찾아 선택합니다. 글은 제목이나 작성자 이름으로, 댓글은 댓글 내용이나 작성자 닉네임으로 찾습니다. 여러 개를 선택할 수 있습니다.',
@@ -110,7 +110,7 @@ export const koLegalRequests = {
     '이 요청은 따를 의무가 없습니다. 담당자가 정하고 이유를 남깁니다.',
   'kasl.legalRequests.field.complyReason': '따르거나 따르지 않는 이유',
   'kasl.legalRequests.field.complyReason.help':
-    '글을 확인하고 그렇게 정한 근거를 입력합니다. 요청한 곳에 자동으로 보내지 않습니다. 주민등록번호 등 신분증의 번호는 입력하지 않습니다. 예: 요청서에 적힌 글을 확인했으나 위법하다고 볼 근거가 분명하지 않음',
+    '글을 확인하고 그렇게 정한 근거를 입력합니다. 요청한 곳에 자동으로 보내지 않습니다. 주민등록번호 등 신분증의 번호는 입력하지 않습니다. 예: 요청서에 기재된 글을 확인했으나 위법하다고 볼 근거가 분명하지 않음',
   'kasl.legalRequests.field.opinion': '의견제출(의견진술) 기회',
   'kasl.legalRequests.field.opinion.help':
     '명령·시정요구 전에 의견을 제출할 기회를 받았는지 요청서를 보고 선택합니다.',
@@ -134,7 +134,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.field.note.WITHDRAWN.help.takedown':
     '권리주장자 쪽에서 누가 언제 어떤 방법으로 알려 왔는지 입력합니다. 받은 이메일이나 문서는 기록하기 전에 [서류 추가]로 업로드해 주세요. 요청이 끝나면 추가할 수 없습니다. 주민등록번호 등 신분증의 번호는 입력하지 않습니다.',
   'kasl.legalRequests.field.note.NOT_SUSPENDED.help':
-    '정지할 계정이 없는 이유를 입력합니다. 조치 결과로도 통보할 내용입니다. 주민등록번호 등 신분증의 번호는 입력하지 않습니다. 예: 비회원이 쓴 글이라 계정이 없음',
+    '정지할 계정이 없는 이유를 입력합니다. 조치 결과로도 통보할 내용입니다. 주민등록번호 등 신분증의 번호는 입력하지 않습니다. 예: 비회원이 작성한 글이라 계정이 없음',
   'kasl.legalRequests.field.objectionResult': '이의신청의 결과',
   'kasl.legalRequests.field.accept': '재개를 인정할지',
   'kasl.legalRequests.field.resumeOn': '재개예정일',
@@ -156,7 +156,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.basis.choose': '선택',
   'kasl.legalRequests.basis.ELECTION': '선거관리위원회의 삭제·취급 제한 요청',
   'kasl.legalRequests.basis.ELECTION.help':
-    '지체 없이 따릅니다. 게시자에게 알리고, 삭제 요청이면 게시자의 이의신청 기간(숨김 처리된 날부터 3일) 동안 숨김 처리해 두었다가 그 뒤에 지웁니다. 따르지 않으면 과태료나 형벌을 받을 수 있습니다.',
+    '지체 없이 따릅니다. 게시자에게 알리고, 삭제 요청이면 게시자의 이의신청 기간(숨김 처리된 날부터 3일) 동안 숨김 처리해 두었다가 그 뒤에 삭제합니다. 따르지 않으면 과태료나 형벌을 받을 수 있습니다.',
   'kasl.legalRequests.basis.ELECTION.help.basis.article': '제82조의4 ⑤·⑦',
   'kasl.legalRequests.basis.ELECTION.help.basis.summary':
     '선거관리위원회의 삭제 요청이나 취급의 거부·정지·제한 요청을 받은 홈페이지 관리·운영자는 지체 없이 따라야 하고, 정보를 게시한 사람에게 요청이 있었다는 사실과 이의신청을 할 수 있다는 사실을 알려야 합니다.',
@@ -176,7 +176,7 @@ export const koLegalRequests = {
     '방송미디어통신위원회는 불법정보에 대해 정보통신서비스 제공자나 게시판 관리·운영자에게 그 처리를 거부·정지·제한하도록 명할 수 있고, 일부 정보는 관계 기관의 요청이 있으면 명해야 합니다.',
   'kasl.legalRequests.basis.KCSC_CORRECTION': '방송미디어통신심의위원회의 시정요구',
   'kasl.legalRequests.basis.KCSC_CORRECTION.help':
-    '조치 결과는 지체 없이 알립니다. 이의신청은 시정요구를 받은 날부터 30일 안에 합니다. 게시자에게는 사이트가 받은 날부터 계산한 날을 안내합니다. 조치 결과는 시정요구 문서에 적힌 회신처로 보냅니다. 회신처가 없으면 그 문서를 보낸 부서에 확인합니다.',
+    '조치 결과는 지체 없이 알립니다. 이의신청은 시정요구를 받은 날부터 30일 안에 합니다. 게시자에게는 사이트가 받은 날부터 계산한 날을 안내합니다. 조치 결과는 시정요구 문서에 기재된 회신처로 보냅니다. 회신처가 없으면 그 문서를 보낸 부서에 확인합니다.',
   'kasl.legalRequests.basis.KCSC_CORRECTION.help.basis.article': '제7조 ③',
   'kasl.legalRequests.basis.KCSC_CORRECTION.help.basis.summary':
     '시정요구(삭제·접속차단, 이용정지·이용해지 등)를 받은 정보통신서비스 제공자나 게시판 관리·운영자는 그 조치 결과를 방송미디어통신심의위원회에 지체 없이 알려야 합니다.',
@@ -190,7 +190,7 @@ export const koLegalRequests = {
     '개인정보처리자는 공중에 노출된 개인정보에 대해 개인정보보호위원회나 대통령령으로 지정한 전문기관(한국인터넷진흥원)의 요청이 있으면 삭제·차단 등 필요한 조치를 해야 합니다.',
   'kasl.legalRequests.basis.COPYRIGHT_ORDER': '문화체육관광부장관의 명령(저작권)',
   'kasl.legalRequests.basis.COPYRIGHT_ORDER.help':
-    '명령을 받은 날부터 5일(계정 정지 10일, 게시판 서비스 정지 15일) 안에 조치 결과를 알립니다. 경고와 계정 정지는 늘 알립니다. 조치 결과는 조치결과 통보서(저작권법 시행규칙 별지 제57호의2서식)에 적어 명령서에 적힌 회신처로 보냅니다. 회신처가 없으면 그 문서를 보낸 부서에 확인합니다.',
+    '명령을 받은 날부터 5일(계정 정지 10일, 게시판 서비스 정지 15일) 안에 조치 결과를 알립니다. 경고와 계정 정지는 늘 알립니다. 조치 결과는 조치결과 통보서(저작권법 시행규칙 별지 제57호의2서식)에 기재해 명령서에 기재된 회신처로 보냅니다. 회신처가 없으면 그 문서를 보낸 부서에 확인합니다.',
   'kasl.legalRequests.basis.COPYRIGHT_ORDER.help.basis.article': '제133조의2 ⑥',
   'kasl.legalRequests.basis.COPYRIGHT_ORDER.help.basis.summary':
     '문화체육관광부장관의 경고·삭제·접속차단 명령은 받은 날부터 5일, 계정 정지 명령은 10일, 게시판 서비스 정지 명령은 15일 안에 조치 결과를 장관에게 통보해야 합니다.',
@@ -198,9 +198,9 @@ export const koLegalRequests = {
     '명령의 근거는 저작권법 제133조의2 ①(경고, 삭제·전송 중단, 접속차단), ②(계정 정지), ④(게시판 서비스 정지)입니다. 계정은 정지하기 7일 전에 복제·전송자에게 알립니다(같은 조 ③).',
   'kasl.legalRequests.basis.COPYRIGHT_RECOMMENDATION': '한국저작권보호원의 시정권고',
   'kasl.legalRequests.basis.COPYRIGHT_RECOMMENDATION.help':
-    '따를 의무는 없지만, 따르든 따르지 않든 권고를 받은 날부터 5일(계정 정지 10일) 안에 보호원에 서면으로 결과를 알립니다. 따르지 않으면 그 사유를 적습니다. 결과는 권고서에 적힌 회신처로 보냅니다. 회신처가 없으면 그 문서를 보낸 부서에 확인합니다.',
+    '따를 의무는 없지만, 따르든 따르지 않든 권고를 받은 날부터 5일(계정 정지 10일) 안에 보호원에 서면으로 결과를 알립니다. 따르지 않으면 그 사유를 기록합니다. 결과는 권고서에 기재된 회신처로 보냅니다. 회신처가 없으면 그 문서를 보낸 부서에 확인합니다.',
   'kasl.legalRequests.basis.COPYRIGHT_RECOMMENDATION.help.more':
-    '서면에 적을 것은 저작권법 시행령 제72조의6 ③이 정합니다: 조치한 내용, 이행 일자, 수락을 거부하면 그 사유.',
+    '서면에 기재할 것은 저작권법 시행령 제72조의6 ③이 정합니다: 조치한 내용, 이행 일자, 수락을 거부하면 그 사유.',
   'kasl.legalRequests.basis.COPYRIGHT_RECOMMENDATION.help.basis.article': '제133조의3 ②',
   'kasl.legalRequests.basis.COPYRIGHT_RECOMMENDATION.help.basis.summary':
     '한국저작권보호원의 시정권고를 받은 온라인서비스제공자는 권고를 받은 날부터 5일(계정 정지 권고는 10일) 안에 조치 결과를 보호원에 통보해야 합니다. 권고를 따르지 않으면 보호원은 문화체육관광부장관에게 명령을 요청할 수 있습니다.',
@@ -214,7 +214,7 @@ export const koLegalRequests = {
     '해제 명령을 받으면 즉시 해제해야 한다는 것은 저작권법 시행령 제72조의7 ③이 정합니다.',
   'kasl.legalRequests.basis.COPYRIGHT_INFO_ORDER': '복제·전송자 정보 제공 명령',
   'kasl.legalRequests.basis.COPYRIGHT_INFO_ORDER.help':
-    '명령을 받은 날부터 7일 안에 가진 정보(성명·주소·연락처)를 제출하고, 제출한 뒤 지체 없이 복제·전송자에게 알립니다. 글은 숨김 처리하지 않습니다. 정보는 정보 제공서(저작권법 시행규칙 별지 제44호의4서식)에 적어 명령서에 적힌 회신처로 보냅니다. 회신처가 없으면 그 문서를 보낸 부서에 확인합니다.',
+    '명령을 받은 날부터 7일 안에 가진 정보(성명·주소·연락처)를 제출하고, 제출한 뒤 지체 없이 복제·전송자에게 알립니다. 글은 숨김 처리하지 않습니다. 정보는 정보 제공서(저작권법 시행규칙 별지 제44호의4서식)에 기재해 명령서에 기재된 회신처로 보냅니다. 회신처가 없으면 그 문서를 보낸 부서에 확인합니다.',
   'kasl.legalRequests.basis.COPYRIGHT_INFO_ORDER.help.basis.article': '제103조의3 ③',
   'kasl.legalRequests.basis.COPYRIGHT_INFO_ORDER.help.basis.summary':
     '정보 제공 명령을 받은 온라인서비스제공자는 받은 날부터 7일 안에 복제·전송자의 정보를 문화체육관광부장관에게 제출해야 합니다.',
@@ -222,7 +222,7 @@ export const koLegalRequests = {
     '정보를 제출한 뒤 복제·전송자에게 지체 없이 알려야 한다는 것은 저작권법 시행령 제44조의4 ④가 정합니다.',
   'kasl.legalRequests.basis.COPYRIGHT_TAKEDOWN': '권리주장자의 복제·전송 중단 요청',
   'kasl.legalRequests.basis.COPYRIGHT_TAKEDOWN.help':
-    '즉시 중단하고, 중단한 날부터 3일 안에 권리주장자와 복제·전송자에게 알립니다. 통보받은 날부터 30일 안에 재개 요청이 없어도 자동으로 삭제하지 않습니다. 알림이 뜨면 [삭제](기본 선택)나 분쟁 중 유지를 고릅니다.',
+    '즉시 중단하고, 중단한 날부터 3일 안에 권리주장자와 복제·전송자에게 알립니다. 통보받은 날부터 30일 안에 재개 요청이 없어도 자동으로 삭제하지 않습니다. 알림이 표시되면 [삭제](기본 선택)나 분쟁 중 유지를 선택합니다.',
   'kasl.legalRequests.basis.COPYRIGHT_TAKEDOWN.help.basis.article': '제103조 ②',
   'kasl.legalRequests.basis.COPYRIGHT_TAKEDOWN.help.basis.summary':
     '복제·전송의 중단 요구를 받은 온라인서비스제공자는 즉시 복제·전송을 중단시키고 권리주장자와 복제·전송자에게 그 사실을 알려야 합니다.',
@@ -242,9 +242,9 @@ export const koLegalRequests = {
   'kasl.legalRequests.measure.PROVIDE_INFO': '복제·전송자 정보 제공',
   'kasl.legalRequests.measure.STOP': '복제·전송의 중단',
   'kasl.legalRequests.notice.ALWAYS':
-    '법이 게시자 통지를 정했습니다. 등록하면 연락처가 있는 게시자에게 이메일로 알리고, 연락처가 없으면 다른 방법으로 알린 뒤 처리 기록에 적습니다.',
+    '법이 게시자 통지를 정했습니다. 등록하면 연락처가 있는 게시자에게 이메일로 알리고, 연락처가 없으면 다른 방법으로 알린 뒤 처리 기록에 기재합니다.',
   'kasl.legalRequests.notice.CHOOSE':
-    '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 적어 두시기 바랍니다.',
+    '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 입력해 두시기 바랍니다.',
   'kasl.legalRequests.notice.CHOOSE.more':
     '법이 게시자 통지를 정하지 않았습니다. 알릴지를 선택하고 그 사유를 남깁니다(예: 수사 중이라 알리지 말라는 요청). "알리지 않음"을 선택하면 나중에 글을 다시 공개할 때도 게시자에게 알리지 않습니다.',
   'kasl.legalRequests.notify.true': '알림',
@@ -328,24 +328,24 @@ export const koLegalRequests = {
   'kasl.legalRequests.action.NOTE.help': '처리하면서 있었던 일을 남깁니다.',
   'kasl.legalRequests.action.AUTHOR_NOTIFIED': '게시자에게 알림',
   'kasl.legalRequests.action.AUTHOR_NOTIFIED.help':
-    '이메일 밖의 방법(전화, 우편, 게시판 공지 등)으로 알렸으면 적습니다.',
+    '이메일 밖의 방법(전화, 우편, 게시판 공지 등)으로 알렸으면 기록합니다.',
   'kasl.legalRequests.action.SITE_OBJECTION': '사이트의 이의신청',
   'kasl.legalRequests.action.SITE_OBJECTION.help':
-    '사이트가 요청한 곳에 이의신청을 했으면 적습니다.',
+    '사이트가 요청한 곳에 이의신청을 했으면 기록합니다.',
   'kasl.legalRequests.action.AUTHOR_OBJECTION': '게시자의 이의신청',
   'kasl.legalRequests.action.AUTHOR_OBJECTION.help':
-    '게시자가 이의신청했다고 알려 오면 적습니다. 결과를 적을 때까지 숨김 처리해 둡니다.',
+    '게시자가 이의신청했다고 알려 오면 기록합니다. 결과를 기록할 때까지 숨김 처리해 둡니다.',
   'kasl.legalRequests.action.OBJECTION_RESULT': '이의신청 결과',
   'kasl.legalRequests.action.OBJECTION_RESULT.help':
     '철회·인용이면 이 요청의 글을 모두 다시 공개하고, 각하·기각이면 모두 요청대로 처리합니다. 글마다 결과가 다르면 먼저 [글 나누기]로 글을 나눈 뒤 요청마다 결과를 기록해 주세요. 글을 숨김 처리한 사실을 이메일로 알린 게시자에게는 다시 공개한 사실도 이메일로 알립니다.',
   'kasl.legalRequests.action.WITHDRAWN': '요청 철회',
   'kasl.legalRequests.action.WITHDRAWN.help':
-    '요청한 곳이 요청을 철회하면 이 요청의 글을 모두 다시 공개하고(예약한 계정 정지도 취소) 끝냅니다. 끝난 요청도 숨김 처리된 글이 남아 있으면 기록할 수 있습니다. 일부 글만 철회되었으면 [글 나누기]로 그 글을 새 요청으로 옮겨 기록해 주세요. 숨김 처리를 이메일로 알린 게시자에게는 다시 공개한 사실도 알립니다. 알리지 않기로 한 요청은 제외합니다.',
+    '요청한 곳이 요청을 철회하면 이 요청의 글을 모두 다시 공개하고(예약한 계정 정지도 취소) 끝냅니다. 끝난 요청도 숨김 처리된 글이 남아 있으면 기록할 수 있습니다. 일부 글만 철회되었으면 [글 나누기]로 그 글을 새 요청으로 이동해 기록해 주세요. 숨김 처리를 이메일로 알린 게시자에게는 다시 공개한 사실도 알립니다. 알리지 않기로 한 요청은 제외합니다.',
   'kasl.legalRequests.action.WITHDRAWN.help.takedown':
     '권리주장자나 그 대리인이 복제·전송 중단 요청을 철회한다고 사이트에 알려 왔을 때 기록합니다. 기록하면 재개예정일을 기다리지 않고 이 요청의 글을 모두 바로 다시 공개하고 끝냅니다. 중단한 사실을 이메일로 알린 게시자에게는 다시 공개한 사실도 이메일로 알립니다. 게시자의 재개 요청은 철회가 아니라 "재개 요청 받음"으로 기록합니다.',
   'kasl.legalRequests.action.RELEASE_ORDER': '해제 명령',
   'kasl.legalRequests.action.RELEASE_ORDER.help':
-    '긴급차단의 해제 명령을 받으면 이 요청의 글을 모두 즉시 해제합니다. 일부 글만 해제하라는 명령이면 먼저 [글 나누기]로 해제할 글을 새 요청으로 옮긴 뒤 새 요청에 기록해 주세요. 글을 숨김 처리한 사실을 이메일로 알린 게시자에게는 다시 공개한 사실도 이메일로 알립니다. 게시자에게 알리지 않기로 선택한 요청이면 알리지 않습니다.',
+    '긴급차단의 해제 명령을 받으면 이 요청의 글을 모두 즉시 해제합니다. 일부 글만 해제하라는 명령이면 먼저 [글 나누기]로 해제할 글을 새 요청으로 이동한 뒤 새 요청에 기록해 주세요. 글을 숨김 처리한 사실을 이메일로 알린 게시자에게는 다시 공개한 사실도 이메일로 알립니다. 게시자에게 알리지 않기로 선택한 요청이면 알리지 않습니다.',
   'kasl.legalRequests.action.RELEASE_ORDER.help.basis.article': '제72조의7 ③',
   'kasl.legalRequests.action.RELEASE_ORDER.help.basis.summary':
     '이의신청을 받은 문화체육관광부장관이 긴급차단의 해제를 명령하면 온라인서비스제공자는 즉시 해제해야 합니다.',
@@ -353,35 +353,35 @@ export const koLegalRequests = {
   'kasl.legalRequests.action.CONFIRMED.help':
     '긴급차단이 확정되었다는 통지를 받으면 접속차단으로 남기고 끝냅니다.',
   'kasl.legalRequests.action.REMOVE': '삭제',
-  'kasl.legalRequests.action.REMOVE.help': '대상 글을 지우고 끝냅니다.',
+  'kasl.legalRequests.action.REMOVE.help': '대상 글을 삭제하고 종결합니다.',
   'kasl.legalRequests.action.RESTORE': '다시 공개',
   'kasl.legalRequests.action.RESTORE.help':
-    '대상 글을 다시 공개하고 끝냅니다. 이유를 메모에 꼭 적습니다. 글을 숨김 처리한 사실을 이메일로 알린 게시자에게는 다시 공개한 사실도 이메일로 알립니다.',
+    '대상 글을 다시 공개하고 끝냅니다. 이유를 메모에 꼭 입력합니다. 글을 숨김 처리한 사실을 이메일로 알린 게시자에게는 다시 공개한 사실도 이메일로 알립니다.',
   'kasl.legalRequests.action.RESULT_REPORTED': '조치 결과 통보',
   'kasl.legalRequests.action.RESULT_REPORTED.help':
-    '요청한 곳에 조치 결과(정보 제공 명령이면 정보 제공서)를 보낸 날을 적습니다.',
+    '요청한 곳에 조치 결과(정보 제공 명령이면 정보 제공서)를 보낸 날을 기록합니다.',
   'kasl.legalRequests.action.WARNING_DELIVERED': '경고 전달',
   'kasl.legalRequests.action.WARNING_DELIVERED.help':
-    '이메일 밖의 방법으로 경고를 전했으면 적습니다.',
+    '이메일 밖의 방법으로 경고를 전했으면 기록합니다.',
   'kasl.legalRequests.action.BOARD_NOTICE_POSTED': '게시판 공지',
   'kasl.legalRequests.action.BOARD_NOTICE_POSTED.help':
-    '게시판 서비스 정지를 홈페이지와 그 게시판에 미리 알린 날을 적습니다. 정지하기 10일 전부터 알립니다.',
+    '게시판 서비스 정지를 홈페이지와 그 게시판에 미리 알린 날을 기록합니다. 정지하기 10일 전부터 알립니다.',
   'kasl.legalRequests.action.BOARD_NOTICE_POSTED.help.basis.article': '제133조의2 ⑤',
   'kasl.legalRequests.action.BOARD_NOTICE_POSTED.help.basis.summary':
     '게시판 서비스 정지 명령을 받은 온라인서비스제공자는 정지하기 10일 전부터 홈페이지와 해당 게시판에 서비스가 정지된다는 사실을 게시해야 합니다.',
   'kasl.legalRequests.action.BOARD_NOTICE_POSTED.help.more':
-    '게시할 때는 명령서의 사항(정지할 게시판, 명령을 3회 이상 받은 사실, 위법 행위의 내용, 정지 기간)을 이용자가 쉽게 알 수 있게 적습니다(저작권법 시행령 제72조의4 ④).',
+    '게시할 때는 명령서의 사항(정지할 게시판, 명령을 3회 이상 받은 사실, 위법 행위의 내용, 정지 기간)을 이용자가 쉽게 알 수 있게 기재합니다(저작권법 시행령 제72조의4 ④).',
   'kasl.legalRequests.action.CLAIMANT_NOTIFIED': '권리주장자에게 알림',
-  'kasl.legalRequests.action.CLAIMANT_NOTIFIED.help': '이메일 밖의 방법으로 알렸으면 적습니다.',
+  'kasl.legalRequests.action.CLAIMANT_NOTIFIED.help': '이메일 밖의 방법으로 알렸으면 기록합니다.',
   'kasl.legalRequests.action.COPY_SENT': '요청서 사본 보냄',
   'kasl.legalRequests.action.COPY_SENT.help':
-    '복제·전송자에게 중단 요청서 사본을, 권리주장자에게 재개 요청서 사본을 보낸 날과 방법을 적습니다.',
+    '복제·전송자에게 중단 요청서 사본을, 권리주장자에게 재개 요청서 사본을 보낸 날과 방법을 기록합니다.',
   'kasl.legalRequests.action.NOTICE_DONE': '중단 통보 마침',
   'kasl.legalRequests.action.NOTICE_DONE.help':
     '권리주장자와 이 요청의 게시자에게 모두 알린 뒤 입력합니다. 날짜에는 게시자가 통보를 받은 날을 입력합니다. 게시자에게 알린 날보다 이른 날은 입력할 수 없습니다. 그날부터 30일이 재개 요청 기간입니다.',
   'kasl.legalRequests.action.RESUME_REQUESTED': '재개 요청 받음',
   'kasl.legalRequests.action.RESUME_REQUESTED.help':
-    '복제·전송자의 재개 요청서(「저작권법 시행규칙」 별지 제43호서식)를 받은 날과 요청자를 적습니다.',
+    '복제·전송자의 재개 요청서(「저작권법 시행규칙」 별지 제43호서식)를 받은 날과 요청자를 기록합니다.',
   'kasl.legalRequests.action.RESUME_DECISION': '재개 판단',
   'kasl.legalRequests.action.RESUME_DECISION.help':
     '정당한 권리에 따른 것인지 판단합니다. 인정하면 재개예정일을 정해 권리주장자에게 알리고, 그날 글이 다시 공개되면 중단을 이메일로 알린 게시자에게도 알립니다. 인정하지 않아도 재개 요청 기간에는 게시자가 다시 요청할 수 있어 글을 삭제하지 않습니다. 일부 글만 인정하려면 먼저 [글 나누기]로 글을 나눈 뒤 요청마다 판단해 주세요.',
@@ -395,7 +395,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.action.KEEP.help': '삭제하지 않고 중단한 채로 둡니다.',
   'kasl.legalRequests.action.CLOSE': '끝내기',
   'kasl.legalRequests.action.CLOSE.help':
-    '더 할 일이 없으면 끝냅니다. 숨김 처리된 글이 남아 있으면 끝낼 수 없으니 철회나 삭제를 적습니다.',
+    '더 할 일이 없으면 끝냅니다. 숨김 처리된 글이 남아 있으면 끝낼 수 없으니 철회나 삭제를 기록합니다.',
   'kasl.legalRequests.keep.help':
     '재개 요청이 없으면 삭제하는 것이 기본입니다. 분쟁·소송이 진행 중일 때만 유지하고, 다시 확인할 날(1년 안)을 정합니다.',
   'kasl.legalRequests.contact.CLAIMANT': '권리주장자',
@@ -404,7 +404,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.candidate.show': '이름 보기(재인증)',
   'kasl.legalRequests.contacts.show': '연락처 보기(재인증)',
   'kasl.legalRequests.authorInfo.help':
-    '복제·전송자의 성명·주소·연락처입니다. 정보 제공서를 쓸 때만 보고, 볼 때마다 사유와 함께 감사 로그에 남습니다.',
+    '복제·전송자의 성명·주소·연락처입니다. 정보 제공서를 작성할 때만 보고, 볼 때마다 사유와 함께 감사 로그에 남습니다.',
   'kasl.legalRequests.authorInfo.show': '정보 보기(재인증)',
   'kasl.legalRequests.authorInfo.reason': '열람 사유',
   'kasl.legalRequests.authorInfo.reason.example': '예: 명령서 ○○호에 따른 정보 제공서 작성',
@@ -415,7 +415,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.suspension.help.basis.summary':
     '계정 정지 명령을 받은 온라인서비스제공자는 계정을 정지하기 7일 전에 해당 복제·전송자에게 계정이 정지된다는 사실을 알려야 합니다.',
   'kasl.legalRequests.suspension.help.more':
-    '알릴 때는 명령서의 사항(계정, 경고를 3회 이상 받은 사실과 그 뒤에 전송한 사실, 정지 기간)을 적어 서면으로 알립니다(저작권법 시행령 제72조의3 ④).',
+    '알릴 때는 명령서의 사항(계정, 경고를 3회 이상 받은 사실과 그 뒤에 전송한 사실, 정지 기간)을 기재해 서면으로 알립니다(저작권법 시행령 제72조의3 ④).',
   'kasl.legalRequests.suspension.target': '정지할 계정의 글',
   'kasl.legalRequests.suspension.days': '정지 기간',
   'kasl.legalRequests.suspension.days.help':
@@ -424,7 +424,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.suspension.done': '정지를 알리고 예약했습니다.',
   'kasl.legalRequests.new.title': '기관 요청 등록',
   'kasl.legalRequests.new.description':
-    '받은 요청서·명령서대로 등록합니다. 근거를 선택하면 그 근거에 필요한 입력란이 나타납니다. 성폭력피해상담소 같은 기관·단체나 개인이 보낸 불법촬영물 등의 삭제 요청은 여기가 아니라 [신고 처리]의 [기관·개인 요청 등록]으로 남깁니다.',
+    '받은 요청서·명령서대로 등록합니다. 근거를 선택하면 그 근거에 필요한 입력란이 나타납니다. 성폭력피해상담소 같은 기관·단체나 개인이 보낸 불법촬영물 등의 삭제 요청은 여기가 아니라 [신고 처리]의 [요청 등록·직접 조치]로 남깁니다.',
   'kasl.legalRequests.new.blockNotice': '등록하면 대상 글을 바로 숨김 처리합니다.',
   'kasl.legalRequests.new.submit': '등록',
   'kasl.legalRequests.new.done': '요청을 등록했습니다.',
@@ -436,7 +436,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.error.measure': '요청 내용을 선택해 주세요.',
   'kasl.legalRequests.error.requester': '요청한 곳을 입력해 주세요.',
   'kasl.legalRequests.error.receivedOn': '받은 날을 입력해 주세요.',
-  'kasl.legalRequests.error.dueOn': '요청서에 적힌 이행기간·기한을 입력해 주세요.',
+  'kasl.legalRequests.error.dueOn': '요청서에 기재된 이행기간·기한을 입력해 주세요.',
   'kasl.legalRequests.error.work': '중단을 요청한 저작물(제호 등)을 입력해 주세요.',
   'kasl.legalRequests.error.claimant': '권리주장자의 성명(상호)을 입력해 주세요.',
   'kasl.legalRequests.error.comply': '따를지 따르지 않을지 선택해 주세요.',
@@ -509,7 +509,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.copy.done': '사본을 이메일로 보냈습니다.',
   'kasl.legalRequests.hold.title': '법적 보류',
   'kasl.legalRequests.hold.help':
-    '분쟁·소송이 진행 중이면 보관 기간이 지나도 이 요청의 기록·연락처·서류를 삭제하지 않도록 자동 삭제를 보류합니다. 1년 안에서 다시 확인할 날을 정하고, 그날 점검 알림이 뜹니다.',
+    '분쟁·소송이 진행 중이면 보관 기간이 지나도 이 요청의 기록·연락처·서류를 삭제하지 않도록 자동 삭제를 보류합니다. 1년 안에서 다시 확인할 날을 정하고, 그날 점검 알림이 표시됩니다.',
   'kasl.legalRequests.hold.current': '보류 중: {reason} (다시 확인할 날 {date})',
   'kasl.legalRequests.hold.reason': '보류 사유(진행 중인 분쟁·소송)',
   'kasl.legalRequests.hold.reason.help':
@@ -554,7 +554,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.resume.disclosure.more':
     '재개 통보서의 서식은 저작권법 시행규칙 별지 제44호서식입니다.',
   'kasl.legalRequests.resume.noRequestFile':
-    '재개 요청서가 업로드되지 않았습니다. 재개 통보서에는 재개 요청서를 첨부해야 합니다. 위의 "서류 추가"에서 재개 요청서를 먼저 업로드하면 통보 이메일에 사본이 붙습니다. 업로드하지 않고 인정하면 통보 이메일에 사본은 따로 보내 드린다고 적히므로, 인정한 뒤 재개 요청서를 업로드해 사본을 보내야 합니다.',
+    '재개 요청서가 업로드되지 않았습니다. 재개 통보서에는 재개 요청서를 첨부해야 합니다. 위의 "서류 추가"에서 재개 요청서를 먼저 업로드하면 통보 이메일에 사본이 붙습니다. 업로드하지 않고 인정하면 통보 이메일에 사본은 따로 보내 드린다고 기재되므로, 인정한 뒤 재개 요청서를 업로드해 사본을 보내야 합니다.',
   'kasl.legalRequests.resume.noRequestFile.basis.article': '제16조',
   'kasl.legalRequests.resume.noRequestFile.basis.summary':
     '재개 통보를 할 때에는 재개 통보서에 재개 요청서를 첨부해 통보해야 합니다.',
@@ -565,10 +565,10 @@ export const koLegalRequests = {
   'kasl.legalRequests.error.channel': '통지한 방법을 입력해 주세요.',
   'kasl.legalRequests.error.noticedOn': '통지한 날을 입력해 주세요.',
   'kasl.legalRequests.suspension.noMember':
-    '대상 글 가운데 회원이 쓴 글이 없어(비회원 글, 탈퇴한 회원) 정지할 계정이 없습니다. 아래 "처리 기록 입력"에서 "정지할 수 없음"을 선택하고 사유를 적은 뒤, 그 사유를 조치 결과로 통보합니다.',
+    '대상 글 가운데 회원이 작성한 글이 없어(비회원 글, 탈퇴한 회원) 정지할 계정이 없습니다. 아래 "처리 기록 입력"에서 "정지할 수 없음"을 선택하고 사유를 입력한 뒤, 그 사유를 조치 결과로 통보합니다.',
   'kasl.legalRequests.suspension.manual': '이메일 대신 통지한 방법',
   'kasl.legalRequests.suspension.manual.help':
-    '회원의 이메일 주소가 없어 이메일로 알릴 수 없습니다. 서면 등 다른 방법으로 알린 뒤 그 방법과 날을 적습니다. 정지는 그 날을 기준으로 시작합니다.',
+    '회원의 이메일 주소가 없어 이메일로 알릴 수 없습니다. 서면 등 다른 방법으로 알린 뒤 그 방법과 날을 기록합니다. 정지는 그 날을 기준으로 시작합니다.',
   'kasl.legalRequests.suspension.noticedOn': '통지한 날',
   'kasl.legalRequests.suspension.preview': '통지 내용 미리 보기',
   'kasl.legalRequests.suspension.preview.from': '정지 시작(0시)',
@@ -583,7 +583,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.suspension.detail.COPYRIGHT_RECOMMENDATION': '아래는 권고의 내용입니다.',
   'kasl.legalRequests.action.NOT_SUSPENDED': '정지할 수 없음',
   'kasl.legalRequests.action.NOT_SUSPENDED.help':
-    '비회원 글, 탈퇴한 회원, 회원 기능이 없는 사이트처럼 정지할 계정이 없을 때 고릅니다. 사유를 메모에 꼭 적고, 그 사유를 조치 결과로 통보합니다.',
+    '비회원 글, 탈퇴한 회원, 회원 기능이 없는 사이트처럼 정지할 계정이 없을 때 선택합니다. 사유를 메모에 꼭 입력하고, 그 사유를 조치 결과로 통보합니다.',
   'kasl.legalRequests.event.NOT_SUSPENDED': '정지할 수 없음',
 
   // 저작권 수령인을 공지하지 않았을 때 중단 요청의 등록·상세·재개 처리에 보이는 경고
@@ -594,7 +594,7 @@ export const koLegalRequests = {
     '수령인은 최고관리자가 사이트 설정에서 지정합니다. 최고관리자에게 요청해 주세요.',
   'kasl.copyrightAgent.title': '저작권 수령인',
   'kasl.copyrightAgent.description':
-    '저작권 침해 게시물의 중단·재개 요구를 받을 사람입니다. 공개 페이지에 보이며, 다 적어 공지해야 저작권법의 책임 제한을 받을 수 있습니다.',
+    '저작권 침해 게시물의 중단·재개 요구를 받을 사람입니다. 공개 페이지에 표시되며, 모두 기재해 공지해야 저작권법의 책임 제한을 받을 수 있습니다.',
   'kasl.copyrightAgent.description.basis.article': '제103조 ④',
   'kasl.copyrightAgent.description.basis.summary':
     '온라인서비스제공자는 복제·전송의 중단과 재개의 요구를 받을 사람(수령인)을 지정해 이용자들이 쉽게 알 수 있도록 공지해야 합니다.',
@@ -606,9 +606,9 @@ export const koLegalRequests = {
   'kasl.copyrightAgent.public': '공개 페이지 "저작권 보호 안내" 보기',
   'kasl.copyrightAgent.save': '저작권 수령인 저장',
   'kasl.copyrightAgent.saved':
-    '{time}에 저작권 수령인을 저장했습니다. 공개 페이지에 바로 보입니다.',
+    '{time}에 저작권 수령인을 저장했습니다. 공개 페이지에 바로 표시됩니다.',
   'kasl.copyrightAgent.savedIncomplete':
-    '{time}에 저장했습니다. 입력하지 않은 항목이 있어 공개 페이지에는 아직 "준비하고 있습니다"로 보입니다.',
+    '{time}에 저장했습니다. 입력하지 않은 항목이 있어 공개 페이지에는 아직 "준비하고 있습니다"로 표시됩니다.',
   'kasl.copyrightAgent.error.fax': '"팩스 번호 있음"을 선택했다면 팩스 번호를 입력해 주세요.',
   'kasl.copyrightAgent.error.faxNoneReason':
     '"팩스 없음"을 선택했다면 팩스가 없는 사유를 입력해 주세요.',
@@ -635,7 +635,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.noticePending.claimant.other':
     '권리주장자에게 이메일 대신 다른 방법으로 알린 것을 기록했습니다.',
   'kasl.legalRequests.noticePending.claimant.none':
-    '권리주장자의 이메일이 없어 통보하지 못했습니다. 다른 방법으로 알린 뒤 아래 "처리 기록 입력"에 적어 주세요.',
+    '권리주장자의 이메일이 없어 통보하지 못했습니다. 다른 방법으로 알린 뒤 아래 "처리 기록 입력"에 기록해 주세요.',
   'kasl.legalRequests.noticePending.author.mail':
     '게시자 {count}명에게 통보 이메일을 보냈습니다. 요청서 사본은 아직 보내지 않았습니다. 요청서 사본도 함께 보내야 합니다.',
   'kasl.legalRequests.noticePending.author.mailCopy':
@@ -647,7 +647,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.noticePending.author.missing':
     '연락처가 없는 게시자가 {count}명 있습니다. 다른 방법으로 알려 주세요.',
   'kasl.legalRequests.noticePending.todo':
-    '통보는 중단한 날부터 3일 안({date}까지)에 마쳐야 합니다. 통보를 마쳤으면 [중단 통보 마침 기록]을 눌러 게시자가 통보를 받은 날을 적어 주세요. 그날부터 30일이 게시자의 재개 요청 기간입니다.',
+    '통보는 중단한 날부터 3일 안({date}까지)에 마쳐야 합니다. 통보를 마쳤으면 [중단 통보 마침 기록]을 눌러 게시자가 통보를 받은 날을 기록해 주세요. 그날부터 30일이 게시자의 재개 요청 기간입니다.',
   'kasl.legalRequests.noticePending.todo.basis.article': '제41조, 제42조 ①',
   'kasl.legalRequests.noticePending.todo.basis.summary':
     '복제·전송을 중단하면 중단한 날부터 3일 안에 권리주장자와 복제·전송자에게 통보해야 하고, 복제·전송자는 통보받은 날부터 30일 안에 재개를 요구할 수 있습니다.',
@@ -661,7 +661,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.rowName': '{basis}, 접수 {intakeNo}, 요청 {id}',
   'kasl.legalRequests.targets.more': '{first} 외 {count}건',
   'kasl.legalRequests.new.perAuthor':
-    '선택한 글의 게시자가 여럿이면 게시자마다 요청을 따로 등록합니다. 통보를 받은 날, 재개 요청 기간(30일), 재개예정일이 게시자마다 따로 정해집니다. 비회원이 쓴 글은 글마다 따로 등록합니다. 권리주장자 정보와 받은 서류는 한 번만 입력하면 나뉜 요청에서 함께 사용합니다.',
+    '선택한 글의 게시자가 여럿이면 게시자마다 요청을 따로 등록합니다. 통보를 받은 날, 재개 요청 기간(30일), 재개예정일이 게시자마다 따로 정해집니다. 비회원이 작성한 글은 글마다 따로 등록합니다. 권리주장자 정보와 받은 서류는 한 번만 입력하면 나뉜 요청에서 함께 사용합니다.',
   'kasl.legalRequests.new.perAuthor.basis.article': '제103조 ③, 같은 법 시행령 제42조 ①',
   'kasl.legalRequests.new.perAuthor.basis.summary':
     '통보를 받은 복제·전송자는 통보받은 날부터 30일 안에 재개를 요구할 수 있고, 온라인서비스제공자는 재개요구사실과 재개예정일을 권리주장자에게 통보한 뒤 그날에 재개합니다.',
@@ -683,34 +683,34 @@ export const koLegalRequests = {
     '재개를 인정하지 않았지만 재개 요청 기간이 {date}까지 남아 있습니다. 그때까지 게시자가 다시 요청할 수 있어 글을 숨김 상태로 두고 삭제하지 않습니다. 기간이 지나면 삭제하거나 유지할 수 있습니다.',
   'kasl.legalRequests.field.resumeTargets': '재개를 요구한 글',
   'kasl.legalRequests.field.resumeTargets.help':
-    '재개 요청서(「저작권법 시행규칙」 별지 제43호서식)의 위치정보에 적힌 글을 선택해 주세요. 일부만 선택하면 선택하지 않은 글은 새 요청으로 나뉘어 중단된 채 남고, 재개 요청 기간도 그대로입니다.',
+    '재개 요청서(「저작권법 시행규칙」 별지 제43호서식)의 위치정보에 기재된 글을 선택해 주세요. 일부만 선택하면 선택하지 않은 글은 새 요청으로 나뉘어 중단된 채 남고, 재개 요청 기간도 그대로입니다.',
   'kasl.legalRequests.error.resumeTargets': '재개를 요구한 글을 선택해 주세요.',
   'kasl.legalRequests.field.alsoSiblings': '함께 접수된 다른 요청 {count}건에도 기록',
   'kasl.legalRequests.field.alsoSiblings.help':
     '권리주장자에게 한 번에 알렸으면 선택해 주세요. 중단 통보를 기다리는 요청에만 기록합니다.',
   'kasl.legalRequests.split.title': '글 나누기',
   'kasl.legalRequests.split.help':
-    '권리주장자가 일부 글의 요청만 철회했거나 게시자의 재개 요청을 일부 글만 인정할 때처럼 따로 처리할 글을 새 요청으로 옮깁니다. 새 요청에 철회를 기록하면 옮긴 글만 다시 공개됩니다. 지금까지의 처리 기록, 권리주장자 정보, 받은 서류는 새 요청에서도 볼 수 있습니다. 나눈 뒤에는 다시 합칠 수 없습니다.',
+    '권리주장자가 일부 글의 요청만 철회했거나 게시자의 재개 요청을 일부 글만 인정할 때처럼 따로 처리할 글을 새 요청으로 이동합니다. 새 요청에 철회를 기록하면 이동한 글만 다시 공개됩니다. 지금까지의 처리 기록, 권리주장자 정보, 받은 서류는 새 요청에서도 볼 수 있습니다. 나눈 뒤에는 다시 합칠 수 없습니다.',
   'kasl.legalRequests.split.help.blocked':
-    '기관이 일부 글만 철회했거나, 이의신청이나 해제 명령이 일부 글에만 해당할 때 그 글을 새 요청으로 옮깁니다. 나누는 것만으로는 글이 공개되거나 삭제되지 않고, 게시자에게 다시 알리지도 않습니다. 나눈 뒤 새 요청에 철회나 결과를 기록하면 옮긴 글만 다시 공개되고, 이 요청에 남은 글은 계속 숨김 처리됩니다. 문서번호, 지금까지의 처리 기록, 받은 서류는 새 요청에서도 볼 수 있습니다. 나눈 뒤에는 다시 합칠 수 없습니다.',
+    '기관이 일부 글만 철회했거나, 이의신청이나 해제 명령이 일부 글에만 해당할 때 그 글을 새 요청으로 이동합니다. 나누는 것만으로는 글이 공개되거나 삭제되지 않고, 게시자에게 다시 알리지도 않습니다. 나눈 뒤 새 요청에 철회나 결과를 기록하면 이동한 글만 다시 공개되고, 이 요청에 남은 글은 계속 숨김 처리됩니다. 문서번호, 지금까지의 처리 기록, 받은 서류는 새 요청에서도 볼 수 있습니다. 나눈 뒤에는 다시 합칠 수 없습니다.',
   'kasl.legalRequests.split.help.unblocked':
-    '이 요청의 글 가운데 일부를 따로 처리해야 할 때 그 글을 새 요청으로 옮깁니다. 문서번호, 지금까지의 처리 기록, 받은 서류는 새 요청에서도 볼 수 있습니다. 나눈 뒤에는 다시 합칠 수 없습니다.',
+    '이 요청의 글 가운데 일부를 따로 처리해야 할 때 그 글을 새 요청으로 이동합니다. 문서번호, 지금까지의 처리 기록, 받은 서류는 새 요청에서도 볼 수 있습니다. 나눈 뒤에는 다시 합칠 수 없습니다.',
   'kasl.legalRequests.split.help.suspension':
-    '계정 정지는 회원에게 적용되므로 같은 회원이 쓴 글은 나눌 수 없습니다. 예약한 계정 정지는 그 회원의 글이 있는 요청으로 옮겨집니다. 정지할 회원이 여럿이면 정지를 예약하기 전에 회원마다 글을 나눠 주세요.',
-  'kasl.legalRequests.split.moves': '새 요청으로 옮기는 글',
+    '계정 정지는 회원에게 적용되므로 같은 회원이 작성한 글은 나눌 수 없습니다. 예약한 계정 정지는 그 회원의 글이 있는 요청으로 이동됩니다. 정지할 회원이 여럿이면 정지를 예약하기 전에 회원마다 글을 나눠 주세요.',
+  'kasl.legalRequests.split.moves': '새 요청으로 이동하는 글',
   'kasl.legalRequests.split.stays': '이 요청에 남는 글',
   'kasl.legalRequests.split.unchanged':
     '두 요청의 글은 모두 계속 숨김 처리됩니다. 철회나 결과를 기록해야 그 요청의 글이 다시 공개됩니다.',
   'kasl.legalRequests.split.done.blocked':
-    '글을 나누었습니다. 옮긴 글은 새 요청 {id}에 있고, 글은 모두 숨김 처리되어 있습니다. 옮긴 글만 다시 공개하려면 요청 {id}에 철회나 결과를 기록해 주세요.',
-  'kasl.legalRequests.split.targets': '새 요청으로 옮길 글',
+    '글을 나누었습니다. 이동한 글은 새 요청 {id}에 있고, 글은 모두 숨김 처리되어 있습니다. 이동한 글만 다시 공개하려면 요청 {id}에 철회나 결과를 기록해 주세요.',
+  'kasl.legalRequests.split.targets': '새 요청으로 이동할 글',
   'kasl.legalRequests.split.targets.help': '이 요청에는 글을 하나 이상 남겨 주세요.',
   'kasl.legalRequests.split.confirm':
-    '선택한 글 {count}건을 새 요청으로 옮기고 이 요청에는 {rest}건을 남깁니다. 나눈 요청은 다시 합칠 수 없습니다.',
-  'kasl.legalRequests.split.done': '글을 나누었습니다. 옮긴 글은 새 요청 {id}에 있습니다.',
+    '선택한 글 {count}건을 새 요청으로 이동하고 이 요청에는 {rest}건을 남깁니다. 나눈 요청은 다시 합칠 수 없습니다.',
+  'kasl.legalRequests.split.done': '글을 나누었습니다. 이동한 글은 새 요청 {id}에 있습니다.',
   'kasl.legalRequests.split.open': '요청 {id} 보기',
   'kasl.legalRequests.error.splitTargets':
-    '옮길 글을 하나 이상 선택하고, 이 요청에 글을 하나 이상 남겨 주세요.',
+    '이동할 글을 하나 이상 선택하고, 이 요청에 글을 하나 이상 남겨 주세요.',
   'kasl.legalRequests.event.SPLIT': '글을 나눔',
   'kasl.legalRequests.event.SUSPENSION_ELSEWHERE': '글을 나눠 계정 정지는 다른 요청에 있음',
   'kasl.legalRequests.eventDetail.splitWith': '요청 {id}',
@@ -727,7 +727,7 @@ export const koLegalRequests = {
   'kasl.legalRequests.field.reportedTogether':
     '조치 결과는 문서마다 한 번 통보하므로, 함께 접수된 다른 요청에도 같은 날이 기록됩니다.',
   'kasl.legalRequests.field.submittedTogether':
-    '함께 접수된 다른 요청의 글도 같은 정보 제공서에 넣어 제출함',
+    '함께 접수된 다른 요청의 글도 같은 정보 제공서에 포함해 제출함',
   'kasl.legalRequests.field.submittedTogether.help':
     '선택하면 처리 중인 다른 요청에도 제출한 날을 기록하고, 그 글의 작성자에게도 정보를 제공했다고 이메일로 알립니다.',
 

@@ -23,9 +23,13 @@ import org.jspecify.annotations.Nullable;
  *            접속한 DB 이름이 이 값(사이트 코드)과 다르면 실행하지 않는다. 다른 사이트의 DB를 바꾸는 실수를 막는다. 검사하지 않으려면 {@code null}
  * @param roles
  *            사이트의 DB 역할 이름. 스키마 변경 파일의 Flyway 자리표시자({@code ${app_role}} 등)와 이력 테이블의 권한에 쓴다
+ * @param requireCompatibilityMark
+ *            적용할 파일마다 {@code -- kasl:compatible-with-previous-app: <이유>} 표시를 요구할지. 이전 앱을 중지하지 않고 스키마를 변경하는 무중단 배포만
+ *            활성화한다. 표시가 없는 파일이 하나라도 있으면 아무것도 적용하지 않고 거부한다. 기본값({@code false})이면 이 표시를 확인하지 않는다
  */
 public record MigrationSettings(Duration lockTimeout, Duration statementTimeout, Duration concurrentStatementTimeout,
-        boolean allowMaintenance, @Nullable String expectedDatabase, DbRoles roles) {
+        boolean allowMaintenance, @Nullable String expectedDatabase, DbRoles roles,
+        boolean requireCompatibilityMark) {
 
     /** 잠금 대기 한도의 기본값. */
     public static final Duration DEFAULT_LOCK_TIMEOUT = Duration.ofSeconds(5);
@@ -50,6 +54,15 @@ public record MigrationSettings(Duration lockTimeout, Duration statementTimeout,
             throw new IllegalArgumentException(
                     "concurrentStatementTimeout은 0보다 커야 합니다: " + concurrentStatementTimeout);
         }
+    }
+
+    /**
+     * 이전 앱과 함께 동작한다는 표시를 요구하지 않는 설정.
+     */
+    public MigrationSettings(Duration lockTimeout, Duration statementTimeout, Duration concurrentStatementTimeout,
+            boolean allowMaintenance, @Nullable String expectedDatabase, DbRoles roles) {
+        this(lockTimeout, statementTimeout, concurrentStatementTimeout, allowMaintenance, expectedDatabase, roles,
+                false);
     }
 
     /**

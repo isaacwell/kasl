@@ -187,7 +187,7 @@ public class ProvisionRecipients {
         if (!problems.isEmpty()) {
             throw new IllegalStateException("제공받는 자 목록에 동의를 이 사이트에서 받는 항목 " + problems
                     + "이 있지만 그 정보주체 종류가 등록되지 않았거나 동의 확인(ProvisionConsentCheck)이 붙어 있지 않습니다. "
-                    + "동의를 받는 모듈(회원 모듈)을 뺀 것이면 그 모듈을 다시 넣고 관리자 화면에서 항목을 끝내세요.");
+                    + "동의를 받는 모듈(회원 모듈)을 제거한 것이면 그 모듈을 다시 추가하고 관리자 화면에서 항목을 끝내세요.");
         }
     }
 

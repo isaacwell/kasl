@@ -75,7 +75,7 @@ public sealed interface MemberAuthored permits MemberAuthored.By, MemberAuthored
          */
         public None {
             if (reason.isBlank()) {
-                throw new IllegalArgumentException("회원이 쓰지 않는 종류로 선언한 이유를 적으세요");
+                throw new IllegalArgumentException("회원이 작성하지 않는 종류로 선언한 이유를 작성하세요");
             }
         }
     }

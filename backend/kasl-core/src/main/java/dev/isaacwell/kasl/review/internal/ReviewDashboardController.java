@@ -4,6 +4,7 @@ import dev.isaacwell.kasl.auth.AdminPrincipal;
 import dev.isaacwell.kasl.auth.CurrentAdmin;
 import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.i18n.KstTime;
+import dev.isaacwell.kasl.policy.PolicyFacts;
 import dev.isaacwell.kasl.publishing.BlockedSchedule;
 import dev.isaacwell.kasl.publishing.ContentType;
 import dev.isaacwell.kasl.publishing.ContentTypes;
@@ -82,6 +83,8 @@ public class ReviewDashboardController {
 
     private final LaunchChecklist launchChecklist;
 
+    private final PolicyFacts facts;
+
     private final Clock clock;
 
     /**
@@ -101,14 +104,18 @@ public class ReviewDashboardController {
      *            "이번 주" 숫자의 제공자들
      * @param launchChecklist
      *            사이트 공개 준비. 그 목록이 맡은 알림은 최고관리자의 점검 알림에서 뺀다
+     * @param facts
+     *            사이트 설정의 사실. 알림과 단계마다 묻는 것을 요청에 한 번만 모은다
      * @param clock
      *            현재 시각의 출처
      */
     public ReviewDashboardController(ReviewAlerts alerts, Publishing publishing, ContentTypes contentTypes,
             ImageSlotChanges imageSlotChanges, MessageSource messages, @Nullable OperatorTasks operatorTasks,
-            List<WeeklyCountProvider> weeklyCounts, LaunchChecklist launchChecklist, Clock clock) {
+            List<WeeklyCountProvider> weeklyCounts, LaunchChecklist launchChecklist, PolicyFacts facts,
+            Clock clock) {
         this.weeklyCounts = List.copyOf(weeklyCounts);
         this.launchChecklist = launchChecklist;
+        this.facts = facts;
         this.clock = clock;
         this.operatorTasks = operatorTasks;
         this.alerts = alerts;
@@ -125,6 +132,10 @@ public class ReviewDashboardController {
     @GetMapping(REVIEW_ALERTS_PATH)
     @SuperAdminOnly
     List<ReviewAlertView> reviewAlerts(@CurrentAdmin AdminPrincipal admin) {
+        return facts.reusing(() -> alertsOutsideChecklist(admin));
+    }
+
+    private List<ReviewAlertView> alertsOutsideChecklist(AdminPrincipal admin) {
         Set<String> covered = launchChecklist.coveredAlertKinds();
         List<ReviewAlert> found = new ArrayList<>(alerts.current()
                 .stream()
@@ -145,7 +156,7 @@ public class ReviewDashboardController {
     @GetMapping(MENU_ALERTS_PATH)
     @AuthenticatedOnly
     List<ReviewAlertView> menuAlerts(@CurrentAdmin AdminPrincipal admin) {
-        List<ReviewAlert> found = new ArrayList<>(alerts.current()
+        List<ReviewAlert> found = new ArrayList<>(facts.reusing(alerts::current)
                 .stream()
                 .filter(alert -> {
                     String menu = alert.effectiveMenu();
@@ -194,7 +205,7 @@ public class ReviewDashboardController {
     }
 
     /**
-     * 운영자 정기 작업의 마지막 실시와 다음 기한. 결과 파일 폴더가 없는 구성(개발)과 기관 것으로 바꾼 역할의 작업은 빠진다. 밀린 것은 점검 알림에도 나온다.
+     * 운영자 정기 작업의 마지막 실시와 다음 기한. 결과 파일 폴더가 없는 구성(개발)과 자체 구성으로 바꾼 역할의 작업은 빠진다. 밀린 것은 점검 알림에도 나온다.
      */
     @GetMapping(OPERATOR_TASKS_PATH)
     @SuperAdminOnly

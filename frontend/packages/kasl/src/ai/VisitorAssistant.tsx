@@ -19,6 +19,7 @@ import { announce } from '../headless/a11y/live-region.tsx';
 import { useField } from '../headless/form.ts';
 import { useLocale } from '../i18n/react.tsx';
 import { useAiT } from './messages/index.ts';
+import { hasVisitorAiStatus } from './status.ts';
 import { useApiUrl, useLocalePath } from '../routing/RouterShell.tsx';
 import { ChatBubble, ChatLog } from '../ui/ChatBubble.tsx';
 import {
@@ -147,7 +148,7 @@ function ToggleLabel({ name, lang }: { name: string; lang: string | undefined })
  * - 답은 꾸밈 없는 글이라 글자로만 그린다. 기다리는 동안 "AI가 답변을 작성하고 있습니다"를 상태로 두고, 답이 오면 알림 영역으로 한 번 읽는다.
  * - 세션 값은 브라우저에서 무작위로 만들어 탭이 열려 있는 동안만 둔다. 서버는 대화를 두지 않는다: 답에 실려 온 서명된 대화(`state`)를
  *   탭 저장소(`sessionStorage`)에 두었다가 다음 질문과 함께 보낸다. 탭을 닫으면 사라지고, 410이면 지우고 새 대화로 다시 묻는다.
- * - 입력 길이와 질문 수의 한도는 서버 값이다. 개인정보로 보이는 글은 서버가 막는다(422): 확인 대화상자 없이 "지우고 다시 입력"을 안내한다.
+ * - 입력 길이와 질문 수의 한도는 서버 값이다. 개인정보로 보이는 글은 서버가 막는다(422): 확인 대화상자 없이 "삭제하고 다시 입력"을 안내한다.
  *   한도를 넘으면 종류별로 안내하고, 공급자의 사용 한도로 멈췄으면(503 `ai-quota-exceeded`) 문의 링크를 함께 보인다.
  * - 처리방침을 시행하기 전이면(`privacyPolicyPending`, 또는 질문의 409 `privacy-policy-required`) 대화와 입력 칸 대신 질문을 받지 않는
  *   까닭을 보인다.
@@ -165,12 +166,7 @@ export function VisitorAssistant({
   const statusUrl = apiUrl(VISITOR_AI_STATUS_URL);
   const queryClient = useQueryClient();
   // 첫 HTML에 어느 언어의 상태든 실려 있었는지: 없으면 방문자 AI를 켜지 않은 사이트다
-  const [seeded] = useState(() =>
-    queryClient
-      .getQueryCache()
-      .findAll({ queryKey: [VISITOR_AI_STATUS_URL] })
-      .some((query) => query.state.data !== undefined),
-  );
+  const [seeded] = useState(() => hasVisitorAiStatus(queryClient));
   const status = useQuery({
     queryKey: apiKey(statusUrl),
     // 모듈이 없는 사이트(404)와 확인하지 못한 경우는 쓸 수 없는 것으로 본다

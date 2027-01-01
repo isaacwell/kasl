@@ -45,6 +45,7 @@ import {
 import { expectCloseGuarded, formLeaveQuestion } from './close-guard.ts';
 import { chooseOption, optionsOf } from './select-helpers.ts';
 import { FIRST_LOADS_DEADLINE_MS } from '../src/api/first-loads.ts';
+import { alertPath } from '../src/admin/review/ReviewAlerts.tsx';
 import { unmountAll } from './mounted.ts';
 import { isoDate } from '../src/i18n/format.ts';
 import { planGroups } from '../styleguide/fake-plan-review.ts';
@@ -453,6 +454,22 @@ describe('대시보드의 점검 알림', () => {
     expect(backend.count(MENU_ALERTS)).toBe(1);
   });
 
+  it('주문·결제의 할 일은 그 화면으로 연결하고, 발송하지 못한 동의 요청은 그 정기 결제만 있는 목록으로 연결한다', () => {
+    const path = (kind: string, link: string) => alertPath({ kind, link, menu: link });
+
+    expect(path('commerce-order-followup', 'commerce-orders')).toBe('/commerce-orders');
+    // 백업에서 복원한 뒤의 환급 안내도 이 목록의 위쪽에 있다
+    expect(path('commerce-payment', 'commerce-refunds')).toBe('/commerce-refunds');
+    expect(path('commerce-subscription-followup', 'commerce-subscriptions')).toBe(
+      '/commerce-subscriptions',
+    );
+    expect(path('commerce-subscription-consent-request', 'commerce-subscriptions')).toBe(
+      '/commerce-subscriptions?filter=CONSENT_REQUEST_FAILED',
+    );
+    // 보류의 이유와 확인할 것의 수는 목록의 위쪽에 있다
+    expect(path('commerce-restore-hold', 'commerce-subscriptions')).toBe('/commerce-subscriptions');
+  });
+
   it('꺼진 언어의 글 알림은 그 알림의 메뉴를 가진 메뉴 항목(그 종류의 목록)으로 잇는다', async () => {
     const backend = createBackend({
       [ME]: () => json(200, me({ superAdmin: false, superAdminFeatures: [] })),
@@ -463,7 +480,7 @@ describe('대시보드의 점검 알림', () => {
             kind: 'disabled-locale-content',
             label: '사용하지 않는 언어의 글',
             reason: 'found',
-            message: '공지에 사이트 언어 목록에서 제외된 언어(일본어)로 쓴 글이 2건 있습니다.',
+            message: '공지에 사이트 언어 목록에서 제외된 언어(일본어)로 작성한 글이 2건 있습니다.',
             count: 2,
             dueOn: null,
             link: 'menu-list',
@@ -676,7 +693,7 @@ describe('대시보드의 요약과 구역', () => {
     expect(loadingShown()).toBe(false);
   });
 
-  it('이번 로그인에서 처음 본 할 일 가운데 처리한 것을 진행 정도로 보인다', async () => {
+  it('이번 로그인에서 본 할 일 가운데 처리한 것을 진행 정도로 보인다', async () => {
     sessionStorage.setItem(
       `kasl-dashboard-start:${session().loginAt}`,
       '["access-review-due","dormant-accounts"]',
@@ -687,30 +704,34 @@ describe('대시보드의 요약과 구역', () => {
 
     const section = within(await screen.findByRole('region', { name: '할 일' }));
     expect(
-      section.getByText('이번 로그인에서 처음 본 할 일 2종류 가운데 1종류가 끝났습니다.'),
+      section.getByText('이번 로그인에서 본 할 일 2종류 가운데 1종류가 끝났습니다.'),
     ).toBeDefined();
     const progress = section.getByRole('progressbar', { name: '할 일 처리 정도' });
     expect(progress.getAttribute('value')).toBe('1');
     expect(progress.getAttribute('max')).toBe('2');
   });
 
-  it('그 뒤에 새로 생긴 할 일은 처음 본 수에 넣지 않는다', async () => {
-    sessionStorage.setItem(
-      `kasl-dashboard-start:${session().loginAt}`,
-      '["access-review-due","other"]',
-    );
-    const backend = createBackend(routes([alert(), DORMANT_ALERT]));
+  it('그 뒤에 새로 생긴 할 일도 수에 넣어, 할 일이 남았는데 막대가 가득 차지 않는다', async () => {
+    const key = `kasl-dashboard-start:${session().loginAt}`;
+    sessionStorage.setItem(key, '["other"]');
+    const backend = createBackend(routes([DORMANT_ALERT]));
     mountApp(backend.client, '/');
     await heading('대시보드');
 
     const section = within(await screen.findByRole('region', { name: '할 일' }));
     expect(
-      section.getByText('이번 로그인에서 처음 본 할 일 2종류 가운데 1종류가 끝났습니다.'),
+      section.getByText('이번 로그인에서 본 할 일 2종류 가운데 1종류가 끝났습니다.'),
     ).toBeDefined();
-    expect(section.getByRole('progressbar').getAttribute('max')).toBe('2');
+    const progress = section.getByRole('progressbar');
+    expect(progress.getAttribute('value')).toBe('1');
+    expect(progress.getAttribute('max')).toBe('2');
+    // 새로 생긴 것도 기억해 두어야 처리한 뒤에 끝난 것으로 센다
+    await waitFor(() => {
+      expect(sessionStorage.getItem(key)).toBe('["other","dormant-accounts"]');
+    });
   });
 
-  it('처음 본 할 일을 이번 로그인 동안 기억한다', async () => {
+  it('본 할 일을 이번 로그인 동안 기억한다', async () => {
     const backend = createBackend(routes([alert(), DORMANT_ALERT]));
     mountApp(backend.client, '/');
     await heading('대시보드');
@@ -835,7 +856,7 @@ describe('사이트 공개 준비', () => {
     launchStep({
       code: 'policy-contacts',
       order: 400,
-      label: '개인정보 처리방침에 적는 정보',
+      label: '개인정보 처리방침에 기재하는 정보',
       duty: 'REQUIRED',
       basis: '개인정보 보호법 제30조 ① 제6호',
       link: 'policy-contacts',
@@ -875,8 +896,8 @@ describe('사이트 공개 준비', () => {
 
     const section = within(await screen.findByRole('region', { name: '사이트 공개 준비' }));
     expect(section.getByText('4단계 가운데 1단계 완료')).toBeDefined();
-    // 미룬 일이 없으면 있지도 않은 목록을 말하지 않는다
-    expect(section.queryByText(/미룬 일/)).toBeNull();
+    // 연기한 일이 없으면 있지도 않은 목록을 말하지 않는다
+    expect(section.queryByText(/연기한 일/)).toBeNull();
     const list = section.getByRole('list');
     expect(list.tagName).toBe('OL');
     const items = within(list).getAllByRole('listitem');
@@ -887,7 +908,7 @@ describe('사이트 공개 준비', () => {
     expect(items[1]?.textContent).toContain('권장');
     expect(items[2]?.textContent).toContain('법정 의무');
     expect(items[2]?.textContent).toContain('근거: 개인정보 보호법 제30조 ① 제6호');
-    expect(items[2]?.textContent).toContain('법이 정한 일이라 미룰 수 없습니다.');
+    expect(items[2]?.textContent).toContain('법이 정한 일이라 연기할 수 없습니다.');
     expect(
       within(items[2] as HTMLElement).queryByRole('button', { name: /나중에 하기/ }),
     ).toBeNull();
@@ -908,7 +929,7 @@ describe('사이트 공개 준비', () => {
     expect(todo.getByText('할 일 1건 + 사이트 공개 준비 2건')).toBeDefined();
   });
 
-  it('[나중에 하기]는 사유 없이 미루고 그 단계를 "미룬 일"로 옮기며 초점을 구역 제목으로 옮긴다', async () => {
+  it('[나중에 하기]는 사유 없이 미루고 그 단계를 "연기한 일"로 옮기며 초점을 구역 제목으로 옮긴다', async () => {
     const deferredSteps = STEPS.map((step) =>
       step.code === 'site-name'
         ? { ...step, deferred: { at: '2026-12-21T01:00:00Z', by: '김관리' } }
@@ -926,13 +947,88 @@ describe('사이트 공개 준비', () => {
     const region = await screen.findByRole('region', { name: '사이트 공개 준비' });
     fireEvent.click(within(region).getByRole('button', { name: '사이트 이름 나중에 하기' }));
 
-    await within(region).findByRole('heading', { name: '미룬 일' });
+    await within(region).findByRole('heading', { name: '연기한 일' });
     expect(
       backend.bodyOf('POST /api/admin/launch-checklist/steps/site-name/deferral'),
     ).toBeUndefined();
-    expect(within(region).getByText('2026. 12. 21. 김관리 님이 미룸')).toBeDefined();
+    expect(within(region).getByText('2026. 12. 21. 김관리 님이 연기함')).toBeDefined();
     expect(within(region).getByRole('button', { name: '사이트 이름 다시 할 일로' })).toBeDefined();
     expect(document.activeElement?.textContent).toBe('사이트 공개 준비');
+  });
+
+  it('미루거나 다시 할 일로 옮기면 최근 활동에 그 기록이 바로 보인다', async () => {
+    const open = launchChecklist(
+      [launchStep(), launchStep({ code: 'other', label: '다른 단계' })],
+      'site-name',
+    );
+    const deferred = launchChecklist([
+      launchStep({ deferred: { at: '2026-12-21T01:00:00Z', by: '김관리' } }),
+      launchStep({ code: 'other', label: '다른 단계' }),
+    ]);
+    const activity = (id: number, actionLabel: string) => ({
+      id,
+      occurredAt: '2026-12-21T01:00:00Z',
+      actorType: 'ADMIN',
+      actorLabel: '김관리',
+      action: 'launch-step',
+      actionLabel,
+      targetTypeName: null,
+    });
+    const recorded: unknown[] = [];
+    const backend = createBackend(
+      routes(open, {
+        'GET /api/admin/dashboard/recent-activity': () => json(200, [...recorded]),
+        'POST /api/admin/launch-checklist/steps/site-name/deferral': () => {
+          recorded.unshift(activity(1, '공개 준비 단계 연기함'));
+          return json(200, deferred);
+        },
+        'DELETE /api/admin/launch-checklist/steps/site-name/deferral': () => {
+          recorded.unshift(activity(2, '공개 준비 단계 다시 시작'));
+          return json(200, open);
+        },
+      }),
+    );
+    mountApp(backend.client, '/');
+    await heading('대시보드');
+    const recent = within(await screen.findByRole('region', { name: '최근 활동' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: '사이트 이름 나중에 하기' }));
+    expect(await recent.findByText('김관리 · 공개 준비 단계 연기함')).toBeDefined();
+
+    fireEvent.click(await screen.findByRole('button', { name: '사이트 이름 다시 할 일로' }));
+    expect(await recent.findByText('김관리 · 공개 준비 단계 다시 시작')).toBeDefined();
+  });
+
+  it('공개 준비 목록이 다시 맡아 사라진 할 일은 끝난 것으로 세지 않는다', async () => {
+    const training = alert({ kind: 'privacy-training-due', label: '개인정보취급자 교육' });
+    const open = launchChecklist([launchStep()], 'site-name');
+    const collapsed = launchChecklist([
+      launchStep({ deferred: { at: '2026-12-21T01:00:00Z', by: '김관리' } }),
+    ]);
+    let deferred = true;
+    const backend = createBackend(
+      routes(collapsed, {
+        [ALERTS]: () => json(200, deferred ? [training, alert()] : [alert()]),
+        'DELETE /api/admin/launch-checklist/steps/site-name/deferral': () => {
+          deferred = false;
+          return json(200, open);
+        },
+      }),
+    );
+    mountApp(backend.client, '/');
+    await heading('대시보드');
+    const section = within(await screen.findByRole('region', { name: '할 일' }));
+    expect(await section.findByText('개인정보취급자 교육')).toBeDefined();
+
+    const launch = await screen.findByRole('region', { name: /사이트 공개 준비: 연기한 일/ });
+    fireEvent.click(within(launch).getByRole('button'));
+    fireEvent.click(await screen.findByRole('button', { name: '사이트 이름 다시 할 일로' }));
+
+    await waitFor(() => {
+      expect(section.queryByText('개인정보취급자 교육')).toBeNull();
+    });
+    expect(await screen.findByRole('button', { name: '사이트 이름 나중에 하기' })).toBeDefined();
+    expect(section.queryByRole('progressbar')).toBeNull();
   });
 
   it('마지막 할 일을 미뤄 목록이 접히면 서버가 돌려준 할 일 알림도 함께 보이고, 끝났다고 하지 않는다', async () => {
@@ -964,7 +1060,7 @@ describe('사이트 공개 준비', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: '사이트 이름 나중에 하기' }));
 
-    await screen.findByRole('region', { name: '사이트 공개 준비: 미룬 일 1건' });
+    await screen.findByRole('region', { name: '사이트 공개 준비: 연기한 일 1건' });
     // 목록이 접힌 바로 그때 이미 새 알림이 있다
     expect(todo.getByText('1건')).toBeDefined();
     expect(todo.getByText('아래 할 일 목록의 건수')).toBeDefined();
@@ -1033,7 +1129,7 @@ describe('사이트 공개 준비', () => {
     expect(backend.count(LAUNCH)).toBe(0);
   });
 
-  it('남은 것이 미룬 일뿐이면 한 줄과 [펴기]만 보이고, 모두 끝내면 구역을 그리지 않는다', async () => {
+  it('남은 것이 연기한 일뿐이면 한 줄과 [펴기]만 보이고, 모두 끝내면 구역을 그리지 않는다', async () => {
     const onlyDeferred = launchChecklist([
       launchStep({ code: 'mail-check', state: 'DONE' }),
       launchStep({ deferred: { at: '2026-12-21T01:00:00Z', by: '김관리' } }),
@@ -1043,13 +1139,13 @@ describe('사이트 공개 준비', () => {
     await heading('대시보드');
 
     const region = within(
-      await screen.findByRole('region', { name: '사이트 공개 준비: 미룬 일 1건' }),
+      await screen.findByRole('region', { name: '사이트 공개 준비: 연기한 일 1건' }),
     );
     const expand = region.getByRole('button', { name: '펴기' });
     expect(expand.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(expand);
     const open = within(await screen.findByRole('region', { name: '사이트 공개 준비' }));
-    expect(open.getByRole('heading', { name: '미룬 일' })).toBeDefined();
+    expect(open.getByRole('heading', { name: '연기한 일' })).toBeDefined();
     cleanup();
     unmountAll();
 
@@ -1412,8 +1508,9 @@ describe('접속기록 점검', () => {
 
     expect(screen.getByText(/근무 시간 외 판정에서 제외한 계정이 2개 있습니다/)).toBeDefined();
     expect(
-      screen.getAllByText(/기관 전체의 근무 시간 외 판정이 꺼져 있습니다\(사유: 24시간 상담 운영\)/)
-        .length,
+      screen.getAllByText(
+        /모든 계정의 근무 시간 외 판정이 비활성화되어 있습니다\(사유: 24시간 상담 운영\)/,
+      ).length,
     ).toBeGreaterThan(0);
     expect(screen.getByText(/반복 실패, 대량 조회, 새 IP.*그대로 봅니다/)).toBeDefined();
     expect(screen.getByRole('link', { name: '근무 시간 기준' })).toBeDefined();
@@ -1620,7 +1717,7 @@ describe('정기 권한 점검', () => {
     expect(group('이글쓴').getByRole<HTMLInputElement>('radio', { name: '정지' }).disabled).toBe(
       false,
     );
-    expect(screen.getByText(/해마다 3월 1일, 9월 1일에 점검 알림이 뜹니다/)).toBeDefined();
+    expect(screen.getByText(/해마다 3월 1일, 9월 1일에 점검 알림이 표시됩니다/)).toBeDefined();
   });
 
   it('대상 계정이 가진 역할마다 메뉴×동작 표를 읽기 전용으로 보인다. 최고관리자는 표 대신 글로 적는다', async () => {
@@ -1692,7 +1789,7 @@ describe('정기 권한 점검', () => {
     await heading('정기 권한 점검');
     // 라디오가 보일 때 위의 구역은 이미 다 그려져 있다
     expect(screen.getByRole('region', { name: '역할별 권한' })).toBeDefined();
-    expect(screen.getByText(/해마다 3월 1일, 9월 1일에 점검 알림이 뜹니다/)).toBeDefined();
+    expect(screen.getByText(/해마다 3월 1일, 9월 1일에 점검 알림이 표시됩니다/)).toBeDefined();
     expect(group('이글쓴').getByRole('radio', { name: '유지' })).toBeDefined();
     expect(loadingShown()).toBe(false);
   });
@@ -2054,7 +2151,9 @@ describe('정기 권한 점검', () => {
       reason: '회계 연도에 맞춤',
       version: 3,
     });
-    expect(await screen.findByText(/해마다 4월 1일, 10월 1일에 점검 알림이 뜹니다/)).toBeDefined();
+    expect(
+      await screen.findByText(/해마다 4월 1일, 10월 1일에 점검 알림이 표시됩니다/),
+    ).toBeDefined();
   });
 });
 
@@ -2111,7 +2210,7 @@ describe('장기 미사용 계정', () => {
     mountApp(backend.client, '/reviews/dormant-accounts');
     await heading('장기 미사용 계정');
 
-    expect(screen.getByText(/자동 정지가 켜져 있습니다/)).toBeDefined();
+    expect(screen.getByText(/자동 정지가 활성화되어 있습니다/)).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: '정임시 관리' }));
     fireEvent.click(screen.getByRole('menuitem', { name: '계정 정지' }));
     const dialog = within(screen.getByRole('dialog', { name: '계정 정지' }));
@@ -2281,7 +2380,7 @@ describe('이행 점검', () => {
     expect(
       (await screen.findAllByText('내부 관리계획 이행 점검을 저장했습니다.')).length,
     ).toBeGreaterThan(0);
-    expect(screen.queryByRole('button', { name: '이행 점검 답 저장' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '이행 점검 답변 저장' })).toBeNull();
   };
 
   it('첫 화면은 마지막 점검일과 지난 점검 목록을 보이고, 점검은 [이행 점검 시작]으로 여는 화면에서 한다', async () => {
@@ -2312,7 +2411,7 @@ describe('이행 점검', () => {
       within(planGroup('사람과 권한')).getByRole('radio', { name: '모두 그렇습니다' }),
     ).toHaveProperty('checked', true);
 
-    fireEvent.click(within(planGroup('사람과 권한')).getByRole('button', { name: /답 삭제$/ }));
+    fireEvent.click(within(planGroup('사람과 권한')).getByRole('button', { name: /답변 삭제$/ }));
     fireEvent.click(back());
     await heading('내부 관리계획 이행 점검');
     expect(screen.queryByRole('alertdialog')).toBeNull();
@@ -2351,7 +2450,7 @@ describe('이행 점검', () => {
     ).toBe(false);
     expect(
       within(planGroup('관리자 화면 접속과 접속기록'))
-        .getByText('기관이 지급한 PC로만 접속하고 화면 잠금을 설정합니다.')
+        .getByText('회사가 지급한 PC로만 접속하고 화면 잠금을 설정합니다.')
         .closest('details'),
     ).toBeNull();
   });
@@ -2362,7 +2461,7 @@ describe('이행 점검', () => {
     fireEvent.click(
       within(planGroup('사람과 권한')).getByRole('radio', { name: '모두 그렇습니다' }),
     );
-    fireEvent.click(screen.getByRole('button', { name: '이행 점검 답 저장' }));
+    fireEvent.click(screen.getByRole('button', { name: '이행 점검 답변 저장' }));
     const errors = within(document.querySelector('[data-kasl-plan-errors]') as HTMLElement);
     expect(errors.getAllByRole('link')).toHaveLength(4);
     const first = within(planGroup('관리자 화면 접속과 접속기록')).getAllByRole('radio')[0];
@@ -2379,7 +2478,7 @@ describe('이행 점검', () => {
     await heading('내부 관리계획 이행 점검하기');
     fireEvent.change(screen.getByLabelText('점검일'), { target: { value: '2026-11-20' } });
     answerAllTrue();
-    fireEvent.click(screen.getByRole('button', { name: '이행 점검 답 저장' }));
+    fireEvent.click(screen.getByRole('button', { name: '이행 점검 답변 저장' }));
     await savedAndBack();
     expect(backend.bodyOf(PLAN)).toEqual({
       reviewedOn: '2026-11-20',
@@ -2397,7 +2496,7 @@ describe('이행 점검', () => {
     const files = () => within(planGroup('다운로드한 파일, 백업, 종이 문서'));
     fireEvent.click(files().getByRole('radio', { name: '그렇지 않은 것이 있습니다' }));
     const save = () => {
-      fireEvent.click(screen.getByRole('button', { name: '이행 점검 답 저장' }));
+      fireEvent.click(screen.getByRole('button', { name: '이행 점검 답변 저장' }));
     };
     save();
     const paper = () => files().getByRole('checkbox', { name: '11·13호 서류와 저장매체' });
@@ -2405,8 +2504,8 @@ describe('이행 점검', () => {
     expect(document.activeElement).toBe(files().getAllByRole('checkbox')[0]);
 
     fireEvent.click(paper());
-    expect(screen.getByText('고칠 것이 있습니다')).toBeDefined();
-    const due = () => files().getByLabelText(/언제까지 고칠까요/);
+    expect(screen.getByText('조치할 것이 있습니다')).toBeDefined();
+    const due = () => files().getByLabelText(/언제까지 조치할까요/);
     expect(due().getAttribute('min')).toBe('2026-11-20');
     expect(due().getAttribute('max')).toBe('2027-11-20');
     save();
@@ -2418,7 +2517,7 @@ describe('이행 점검', () => {
     expect(backend.count(PLAN)).toBe(0);
 
     fireEvent.change(memo, { target: { value: '서류함에 잠금장치가 없음' } });
-    fireEvent.change(files().getByRole('textbox', { name: /어떻게 고칠까요/ }), {
+    fireEvent.change(files().getByRole('textbox', { name: /어떻게 조치할까요/ }), {
       target: { value: '총무팀이 잠기는 서류함을 산다' },
     });
     fireEvent.change(due(), { target: { value: '2027-11-21' } });
@@ -2443,15 +2542,15 @@ describe('이행 점검', () => {
     });
   });
 
-  it('[답 삭제]는 묶음의 답과 적은 것을 지우고 다시 답할 칸으로 초점을 옮긴다', async () => {
+  it('[답변 삭제]는 묶음의 답과 적은 것을 지우고 다시 답할 칸으로 초점을 옮긴다', async () => {
     mountForm(() => json(200, PLAN_READY));
     await heading('내부 관리계획 이행 점검하기');
     const files = () => within(planGroup('다운로드한 파일, 백업, 종이 문서'));
     fireEvent.click(files().getByRole('radio', { name: '그렇지 않은 것이 있습니다' }));
     fireEvent.click(files().getByRole('checkbox', { name: /서류와 저장매체/ }));
-    fireEvent.click(files().getByRole('button', { name: /답 삭제$/ }));
+    fireEvent.click(files().getByRole('button', { name: /답변 삭제$/ }));
     expect(files().queryByRole('checkbox')).toBeNull();
-    expect(files().queryByRole('button', { name: /답 삭제$/ })).toBeNull();
+    expect(files().queryByRole('button', { name: /답변 삭제$/ })).toBeNull();
     await waitFor(() => {
       expect(document.activeElement).toBe(files().getAllByRole('radio')[0]);
     });
@@ -2498,7 +2597,7 @@ describe('이행 점검', () => {
     });
     await heading('내부 관리계획 이행 점검하기');
     answerAllTrue();
-    fireEvent.click(screen.getByRole('button', { name: '이행 점검 답 저장' }));
+    fireEvent.click(screen.getByRole('button', { name: '이행 점검 답변 저장' }));
     await waitFor(() => {
       expect(backend.count(PLAN_FORM)).toBe(2);
     });
@@ -2609,7 +2708,7 @@ describe('이행 점검', () => {
     await heading('내부 관리계획 이행 점검');
     const table = screen.getByRole('table', { name: /지난 이행 점검/ });
     expect(within(table).getByText('지키고 있음 17 · 미흡 1 · 해당 없음 0')).toBeDefined();
-    expect(within(table).getByRole('columnheader', { name: '고치기로 한 것' })).toBeDefined();
+    expect(within(table).getByRole('columnheader', { name: '조치하기로 한 것' })).toBeDefined();
     expect(within(table).getByText('조치 중 1')).toBeDefined();
     fireEvent.click(within(table).getByRole('link', { name: /이행 점검 자세히$/ }));
 
@@ -2634,7 +2733,7 @@ describe('이행 점검', () => {
     expect(screen.getAllByText('사유: 담당자 휴직')).toHaveLength(1);
   });
 
-  describe('지난 점검에서 고치기로 한 것의 조치', () => {
+  describe('지난 점검에서 조치하기로 한 것의 조치', () => {
     const DAY_MS = 24 * 60 * 60 * 1000;
     const day = (offset: number) =>
       new Date(Date.now() + offset * DAY_MS + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -2674,9 +2773,9 @@ describe('이행 점검', () => {
       mountPlan(() => json(200, form), { [ACTIONS]: () => json(201, {}) });
     const section = async () =>
       within(
-        (await screen.findByRole('heading', { name: '지난 이행 점검에서 고치기로 한 것' })).closest(
-          'section',
-        ) as HTMLElement,
+        (
+          await screen.findByRole('heading', { name: '지난 이행 점검에서 조치하기로 한 것' })
+        ).closest('section') as HTMLElement,
       );
 
     it('기한이 지난 것을 상태 글과 함께 보이고, [조치 완료 기록]은 한 일을 받아야 보내며 저장 뒤 구역 제목으로 초점을 옮긴다', async () => {
@@ -2746,7 +2845,7 @@ describe('이행 점검', () => {
       fireEvent.change(due, { target: { value: day(30) } });
       fireEvent.click(dialog.getByRole('button', { name: '기한 변경 기록' }));
       expect(
-        await actionFinished('11·13호 서류와 저장매체의 조치 기한을 바꿨습니다.'),
+        await actionFinished('11·13호 서류와 저장매체의 조치 기한을 변경했습니다.'),
       ).toBeDefined();
       expect(backend.bodyOf(ACTIONS)).toEqual({
         kind: 'DUE_CHANGED',
@@ -2779,16 +2878,16 @@ describe('이행 점검', () => {
       const backend = mountForm(() => json(200, followUpForm({})));
       await heading('내부 관리계획 이행 점검하기');
       const files = () => within(planGroup('다운로드한 파일, 백업, 종이 문서'));
-      expect(files().getByText(/에서 고치기로 한 것: 잠금장치 설치/)).toBeDefined();
+      expect(files().getByText(/에서 조치하기로 한 것: 잠금장치 설치/)).toBeDefined();
       answerAllTrue();
-      const memo = () => files().getByRole('textbox', { name: /어떻게 고쳤나요/ });
-      fireEvent.click(screen.getByRole('button', { name: '이행 점검 답 저장' }));
+      const memo = () => files().getByRole('textbox', { name: /어떻게 조치했나요/ });
+      fireEvent.click(screen.getByRole('button', { name: '이행 점검 답변 저장' }));
       expect(document.activeElement).toBe(memo());
       expect(memo().getAttribute('aria-invalid')).toBe('true');
       expect(backend.count(PLAN)).toBe(0);
 
       fireEvent.change(memo(), { target: { value: '잠금장치 설치함' } });
-      fireEvent.click(screen.getByRole('button', { name: '이행 점검 답 저장' }));
+      fireEvent.click(screen.getByRole('button', { name: '이행 점검 답변 저장' }));
       await savedAndBack();
       const sent = backend.bodyOf(PLAN) as { groups: { key: string }[] };
       expect(sent.groups.find((item) => item.key === 'files')).toEqual({
@@ -2803,16 +2902,16 @@ describe('이행 점검', () => {
     let fail = true;
     const backend = mountForm(() => (fail ? json(404, {}) : json(200, PLAN_READY)));
     await heading('내부 관리계획 이행 점검하기');
-    expect(screen.queryByRole('button', { name: '이행 점검 답 저장' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '이행 점검 답변 저장' })).toBeNull();
 
     const alert = await screen.findByText(/점검 항목을 불러오지 못해/);
     expect(alert.closest('[role="alert"]')).not.toBeNull();
-    expect(screen.queryByRole('button', { name: '이행 점검 답 저장' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '이행 점검 답변 저장' })).toBeNull();
     expect(backend.count(PLAN)).toBe(0);
 
     fail = false;
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
-    expect(await screen.findByRole('button', { name: '이행 점검 답 저장' })).toBeDefined();
+    expect(await screen.findByRole('button', { name: '이행 점검 답변 저장' })).toBeDefined();
   });
 
   it('지난 점검 기록이 늦게 와도 화면을 밀지 않게 모두 온 뒤 한 번에 보인다', async () => {
@@ -3589,7 +3688,7 @@ describe('개인정보 이용·제공 내역 통지', () => {
     expect(answer().checked).toBe(false);
 
     fireEvent.click(answer());
-    fireEvent.click(screen.getByRole('button', { name: '2026년의 답 저장' }));
+    fireEvent.click(screen.getByRole('button', { name: '2026년의 답변 저장' }));
 
     await waitFor(() => {
       expect(document.querySelector('[data-kasl-usage-notice-current]')).not.toBeNull();

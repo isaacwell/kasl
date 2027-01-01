@@ -48,9 +48,9 @@ public final class SiteCheckAll implements CommandAction {
             사용법: ./kasl check all [--only <단계>[,<단계>…]] [--strict]
               사이트 CI가 하는 것을 차례로 실행합니다: build(빌드와 테스트. 커밋된 생성 파일이 다시 만든 것과 다르면 실패), leaks(비밀 값 유출), code(정적 분석), image(이미지 빌드와 취약점 검사).
               build·leaks·code는 하나가 실패해도 끝까지 실행하고, image는 앞 단계가 실패하면 실행하지 않습니다. 하나라도 실패하면 1로 끝납니다.
-              leaks·code가 도구를 준비하지 못하면 건너뛴 검사로 적고 실패로 세지 않습니다(마지막 줄에 건너뛴 검사가 있다고 적습니다).
+              leaks·code가 도구를 준비하지 못하면 건너뛴 검사로 기록하고 실패로 세지 않습니다(마지막 줄에 건너뛴 검사가 있다고 표시합니다).
               --strict와 CI(CI=true)에서는 이것도 실패입니다.
-              --only로 단계를 고릅니다(CI의 작업마다 이것으로 부릅니다)""";
+              --only로 단계를 선택합니다(CI의 작업마다 이것으로 실행합니다)""";
 
     /** 도구를 준비하지 못해 건너뛴 검사(77)를 실패로 세지 않는 단계. */
     static final List<String> SKIPPABLE = List.of("leaks", "code");
@@ -208,7 +208,7 @@ public final class SiteCheckAll implements CommandAction {
         for (String part : value.split(",", -1)) {
             String name = part.strip();
             if (!STAGES.contains(name)) {
-                throw DevToolException.usage("모르는 단계입니다: " + name + " (쓸 수 있는 것: " + String.join(", ", STAGES) + ")\n"
+                throw DevToolException.usage("모르는 단계입니다: " + name + " (사용할 수 있는 것: " + String.join(", ", STAGES) + ")\n"
                         + USAGE);
             }
             wanted.add(name);

@@ -232,7 +232,7 @@ class MemberTermsCancelTest {
         outbox.deliverPending();
         assertThat(mails.all()).hasSize(1);
         MailMessage mail = mails.lastTo(MemberFixtures.email(EMAIL_NAME));
-        assertThat(mail.subject()).contains("바뀐 이용약관에 한 동의를 취소했습니다");
+        assertThat(mail.subject()).contains("변경된 이용약관에 한 동의를 취소했습니다");
         assertThat(mail.text()).contains("이용약관 버전 2에 한 동의를 취소", "전에 동의한 버전 1(", "회원 기능을 사용할 수 없습니다", "문의처",
                 "/terms")
                 .doesNotContain(VERIFICATION);
@@ -528,7 +528,7 @@ class MemberTermsCancelTest {
         assertThat(List.of(response.getStatus(), body.at("/errors/0/field")
                 .asString(), audited, agreement())).containsExactly(400, "verification", 0L, "2 1 false");
         assertThat(body.at("/errors/0/message")
-                .asString()).contains("번호를 지우고 방법만 입력해 주세요.");
+                .asString()).contains("번호를 삭제하고 방법만 입력해 주세요.");
         assertThat(body.toString()).doesNotContain(verification, "1234560", "5234560", "M12345678");
     }
 

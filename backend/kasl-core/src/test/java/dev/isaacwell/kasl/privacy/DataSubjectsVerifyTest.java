@@ -146,7 +146,7 @@ class DataSubjectsVerifyTest {
         }
 
         @Test
-        @DisplayName("다시 보이기 SQL에 필수 열이 없으면 거부한다")
+        @DisplayName("다시 표시 SQL에 필수 열이 없으면 거부한다")
         void verify_describeSqlWithoutDate_throws() {
             // Given
             DataSubjects subjects = createSubjects(DataSubjectKind.of("counsel", LABEL, DataSubjectSearch.sql(jdbc,
@@ -156,7 +156,7 @@ class DataSubjectsVerifyTest {
 
             // When, Then
             assertThatThrownBy(subjects::verify).isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("다시 보이기 SQL이 읽지 않는 필수 열: date");
+                    .hasMessageContaining("다시 표시 SQL이 읽지 않는 필수 열: date");
         }
 
         @Test

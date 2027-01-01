@@ -55,6 +55,7 @@ const FOLLOW_UP_LABEL = {
 const UNAVAILABLE_LABEL = {
   'not-admin': 'kasl.auditCheck.request.unavailable.notAdmin',
   self: 'kasl.auditCheck.request.unavailable.self',
+  'self-alone': 'kasl.auditCheck.request.unavailable.selfAlone',
   'account-missing': 'kasl.auditCheck.request.unavailable.accountMissing',
   'account-inactive': 'kasl.auditCheck.request.unavailable.accountInactive',
 } as const;
@@ -342,6 +343,7 @@ function ResultForm({ auditLogId }: { auditLogId: number }) {
             {...(index === 0 ? { inputRef: followUpRef } : {})}
             error={errors.followUps}
             errorAt={followUpErrorId}
+            announceError={index === 0}
             onChange={(checked) => {
               setFollowUps((current) => {
                 const next = new Set(current);

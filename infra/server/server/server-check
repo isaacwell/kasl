@@ -56,12 +56,35 @@ printable_lines() {
         printf '\n'
     done
 }
-# 작업 결과 파일 하나를 본다. 사용: job_status <작업> <이름>
+# 타이머가 처음 실행될 시각(epoch 초). 알 수 없으면 1로 끝난다. 사용: first_run_due <타이머> <system|user>
+# 타이머를 활성화한 시각(systemctl enable이 만든 링크의 시각. 다시 활성화해도 그대로다)부터 센다. LastTrigger는 쓰지 않는다: 한 번도 실행하지 않은
+# Persistent 타이머도 재부팅하면 활성화한 시각이 LastTrigger로 나온다
+first_run_due() {
+    local timer="$1" enabled calendar due
+    if [[ "$2" == user ]]; then
+        enabled="$(as_service stat -c %Y "$service_home/.config/systemd/user/timers.target.wants/$timer" 2>/dev/null)"
+        calendar="$(as_service systemctl --user cat "$timer" 2>/dev/null | sed -n 's/^OnCalendar=//p' | head -n 1)"
+    else
+        enabled="$(stat -c %Y "/etc/systemd/system/timers.target.wants/$timer" 2>/dev/null)"
+        calendar="$(systemctl cat "$timer" 2>/dev/null | sed -n 's/^OnCalendar=//p' | head -n 1)"
+    fi
+    [[ "$enabled" =~ ^[0-9]{1,12}$ && "$calendar" =~ ^[A-Za-z0-9*][A-Za-z0-9*:,./\ -]{0,99}$ ]] || return 1
+    due="$(TZ=Asia/Seoul systemd-analyze calendar --base-time="@$enabled" -- "$calendar" 2>/dev/null |
+        grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2} UTC$' | tail -n 1)"
+    [[ -n "$due" ]] && date -u -d "$due" +%s
+}
+# 작업 결과 파일 하나를 본다. 사용: job_status <작업> <이름> [<타이머> <system|user>]
+# 타이머를 주면 결과 파일이 없을 때 첫 실행 전인지 본다: 설치한 날에는 밤에 도는 작업의 결과가 없는 것이 정상이다.
+# 예정 시각 뒤 1시간까지는 기다린다(타이머의 무작위 지연과 실행 시간)
 # root 권한으로 읽지 않는다: 서비스 사용자 권한으로 내려서 한 번 읽고(kasl_site_read), 읽은 값만 본다.
 # 결과 파일을 다른 파일로 가는 링크로 바꿔 둬도 서비스 사용자가 원래 읽을 수 있는 것만 읽힌다
 job_status() {
-    local job="$1" label="$2" json result next last message
+    local job="$1" label="$2" json result next last message due
     json="$(kasl_site_read "$site_dir/status/$job.json" 2>/dev/null | head -c 65536 || true)"
+    if [[ -z "$json" && -n "${3:-}" ]] && due="$(first_run_due "$3" "$4")" && (($(date -u +%s) < due + 3600)); then
+        note "$label: 아직 실행하지 않았습니다. 첫 실행 예정: $(TZ=Asia/Seoul date -d "@$due" '+%Y-%m-%d %H:%M')(한국 시간). 그 뒤에 다시 점검하세요"
+        return
+    fi
     if [[ -z "$json" ]] || ! jq -e 'type == "object"' <<<"$json" >/dev/null 2>&1; then
         bad "$label: 결과 파일이 없거나 읽을 수 없습니다 ($job)"
         return
@@ -111,13 +134,13 @@ fi
 section "이 서버의 기록"
 # server-setup이 남긴 기록: 규모·방화벽 값의 원본이고 운영자 PC가 신원(사이트·별칭·운영 서버)을 대조한다.
 # 서비스 사용자(앱이 뚫리면 공격자)가 고칠 수 없어야 한다: root 소유, 0644
+declare -A setup_record=()
 setup_mode="$(stat -c '%U %a' "$KASL_SETUP_CONF" 2>/dev/null || true)"
 if [[ -z "$setup_mode" ]]; then
     bad "$KASL_SETUP_CONF 이 없습니다. server-setup을 다시 실행하세요(운영자 PC의 ./kasl ops install server-tools <별칭>)"
 elif [[ "$setup_mode" != "root 644" ]]; then
     bad "$KASL_SETUP_CONF 의 소유자·권한이 root 644가 아닙니다($setup_mode). server-setup을 다시 실행하세요"
 else
-    declare -A setup_record=()
     if (kasl_read_conf setup_record "$KASL_SETUP_CONF") >/dev/null 2>&1; then
         kasl_read_conf setup_record "$KASL_SETUP_CONF"
         if [[ "${setup_record[SITE]:-}" != "$site" ]]; then
@@ -146,7 +169,7 @@ elif role_output="$( (KASL_CONF_ROOT="$conf_copy" kasl_read_role_settings probe 
         ok "모든 역할이 권장 인프라입니다"
     else
         while IFS= read -r line; do
-            # EDGE=direct는 기관 것으로 바꾼 것이 아니라 고른 구성이다: 한계를 알림으로 낸다
+            # EDGE=direct는 자체 구성으로 바꾼 것이 아니라 고른 구성이다: 한계를 알림으로 낸다
             if [[ "$line" == "알림: EDGE=direct "* ]]; then
                 note "${line#알림: }"
             elif [[ "$line" == "알림: "* ]]; then
@@ -158,15 +181,15 @@ else
     bad "site.conf·server.conf의 역할·DB 설정이 올바르지 않습니다: $(printable <<<"${role_output#오류: }")"
     role_defaults
 fi
-# 기관 장비의 주소(EDGE_TRUSTED)가 지나치게 넓으면 알린다
+# 자체 장비의 주소(EDGE_TRUSTED)가 지나치게 넓으면 알린다
 if [[ -n "${db[PROXY_TRUSTED]:-}" ]]; then
     while IFS= read -r wide; do
-        [[ -z "$wide" ]] || warn "PROXY_TRUSTED의 $wide 는 /$KASL_EDGE_TRUSTED_WARN_PREFIX보다 넓습니다: 그 대역의 어느 주소든 방문자 IP 헤더를 지어낼 수 있습니다. 기관 프록시의 주소만 남기세요"
+        [[ -z "$wide" ]] || warn "PROXY_TRUSTED의 $wide 는 /$KASL_EDGE_TRUSTED_WARN_PREFIX보다 넓습니다: 그 대역의 어느 주소든 방문자 IP 헤더를 지어낼 수 있습니다. 자체 프록시의 주소만 남기세요"
     done < <(kasl_edge_trusted_wide "${db[PROXY_TRUSTED]}")
 fi
 if [[ -n "${db[EDGE_TRUSTED]:-}" ]]; then
     while IFS= read -r wide; do
-        [[ -z "$wide" ]] || warn "EDGE_TRUSTED의 $wide 는 /$KASL_EDGE_TRUSTED_WARN_PREFIX보다 넓습니다: 그 대역의 어느 주소든 방문자 IP 헤더를 지어낼 수 있습니다. 기관 장비의 주소만 남기세요"
+        [[ -z "$wide" ]] || warn "EDGE_TRUSTED의 $wide 는 /$KASL_EDGE_TRUSTED_WARN_PREFIX보다 넓습니다: 그 대역의 어느 주소든 방문자 IP 헤더를 지어낼 수 있습니다. 자체 장비의 주소만 남기세요"
     done < <(kasl_edge_trusted_wide "${db[EDGE_TRUSTED]}")
 fi
 
@@ -186,7 +209,7 @@ spring_bytes() {
 }
 section "업로드 한도"
 if [[ "${db[PROXY]}" == external ]]; then
-    printf '       기관 프록시(PROXY=external): 파일을 업로드하는 경로의 본문 한도를 앱의 요청 한도 이상으로 두었는지 기관이 확인해야 합니다\n'
+    printf '       자체 프록시(PROXY=external): 파일을 업로드하는 경로의 본문 한도를 앱의 요청 한도 이상으로 두었는지 운영 주체가 확인해야 합니다\n'
 else
     upload_mib="${db[UPLOAD_MAX_MIB]:-$KASL_UPLOAD_MAX_MIB_DEFAULT}"
     for caddyfile in Caddyfile Caddyfile.emergency; do
@@ -214,14 +237,14 @@ section "포트"
 listening="$(ss -H -lntu 2>/dev/null | awk '{print $1, $5}' | grep -vE ' (127\.|\[::1\]|10\.88\.)' || true)"
 wg_port="$(wg show wg0 listen-port 2>/dev/null || echo "")"
 unexpected="$(grep -vE "^udp .*:${wg_port:-51820}\$" <<<"$listening" | grep -vE '^tcp .*:22$' | grep -vE '^udp .*:(68|323)$' || true)"
-# 외부 진입·앞단 프록시를 기관 것으로 바꾸면 그 장비가 닿는 포트 하나를 연다(server.conf의 EDGE_LISTEN·PROXY_LISTEN)
+# 외부 진입·앞단 프록시를 자체 구성으로 바꾸면 그 장비가 닿는 포트 하나를 연다(server.conf의 EDGE_LISTEN·PROXY_LISTEN)
 role_listen="${db[EDGE_LISTEN]:-${db[PROXY_LISTEN]:-}}"
 if [[ -n "$role_listen" ]]; then
     unexpected="$(grep -vxF "tcp $role_listen" <<<"$unexpected" || true)"
     if [[ -n "${db[EDGE_LISTEN]:-}" ]]; then
-        printf '       기관 장비가 닿는 포트: %s (이 서버의 nftables와 리버스 프록시가 EDGE_TRUSTED에서 온 연결만 받습니다. 아래 "방화벽")\n' "$role_listen"
+        printf '       자체 장비가 닿는 포트: %s (이 서버의 nftables와 리버스 프록시가 EDGE_TRUSTED에서 온 연결만 받습니다. 아래 "방화벽")\n' "$role_listen"
     else
-        printf '       기관 프록시가 닿는 포트: %s (이 서버의 nftables와 게이트 컨테이너가 PROXY_TRUSTED에서 온 연결만 받습니다. 아래 "방화벽")\n' "$role_listen"
+        printf '       자체 프록시가 닿는 포트: %s (이 서버의 nftables와 게이트 컨테이너가 PROXY_TRUSTED에서 온 연결만 받습니다. 아래 "방화벽")\n' "$role_listen"
     fi
 fi
 # 앞단 장비 없이 받는 서버(EDGE=direct)는 80·443을 연다
@@ -231,7 +254,7 @@ if [[ "${db[EDGE]:-}" == direct ]]; then
     unexpected="$(grep -vE '^tcp .*:(80|443)$' <<<"$unexpected" || true)"
 fi
 if [[ -z "$unexpected" ]]; then
-    ok "바깥 주소에서 듣는 포트: WireGuard(${wg_port:-?})와 sshd${role_listen:+, 기관 장비용 $role_listen}${direct_listen}뿐입니다"
+    ok "바깥 주소에서 듣는 포트: WireGuard(${wg_port:-?})와 sshd${role_listen:+, 자체 장비용 $role_listen}${direct_listen}뿐입니다"
 else
     bad "예상하지 않은 포트가 열려 있습니다: $(tr '\n' ';' <<<"$unexpected")"
 fi
@@ -245,19 +268,36 @@ check_sshd() {
 check_sshd "permitrootlogin no"
 check_sshd "passwordauthentication no"
 check_sshd "kbdinteractiveauthentication no"
-if grep -qi '^pubkeyacceptedalgorithms .*sk-ssh-ed25519@openssh.com' <<<"$sshd_config" &&
-    ! grep -qiE '^pubkeyacceptedalgorithms .*(ssh-rsa|ecdsa-sha2|,ssh-ed25519|^pubkeyacceptedalgorithms ssh-ed25519)' <<<"$sshd_config"; then
-    ok "sshd: 보안 키 방식만 받습니다"
-else
-    bad "sshd: 보안 키 방식(sk-ssh-ed25519)만 받아야 합니다"
-fi
-grep -i '^allowgroups' <<<"$sshd_config" | sed 's/^/       WireGuard 밖에서 받는 그룹: /'
+check_sshd "allowgroups $KASL_NO_LOGIN_GROUP"
+# 클라우드가 sshd_config에 넣은 CA를 모든 계정에 적용하면 그 CA가 서명한 운영자 이름의 인증서로 들어올 수 있다
+check_sshd "trustedusercakeys none"
 # 운영자의 키는 root가 가진 폴더에서만 읽는다: 홈의 authorized_keys를 읽으면 기록 없이 키를 더할 수 있다
 check_sshd "authorizedkeysfile $KASL_OPERATOR_KEYS/%u"
 if [[ -z "$(kasl_sshd_keys_command)" ]] && grep -qix 'authorizedkeyscommand none' <<<"$sshd_config"; then
     ok "sshd: 등록한 키 파일 밖에서 키를 가져오지 않습니다"
 else
-    bad "sshd가 다른 명령으로 키를 가져옵니다(AuthorizedKeysCommand). 등록하지 않은 사람이 들어올 수 있습니다. EC2 Instance Connect면 지우세요: sudo apt-get purge ec2-instance-connect"
+    bad "sshd가 다른 명령으로 키를 가져옵니다(AuthorizedKeysCommand). 등록하지 않은 사람이 들어올 수 있습니다. EC2 Instance Connect면 삭제하세요: sudo apt-get purge ec2-instance-connect"
+fi
+
+# 접속 방식은 계정마다 다르므로 운영자마다 유효 설정을 되묻는다
+wg_peer_address="${setup_record[WG_ADDRESS]:-10.88.0.1}"
+wg_peer_address="${wg_peer_address%.*}.2"
+sshd_login_problems=0
+declare -A login_counts=([otp]=0 [security-key]=0)
+while IFS= read -r account; do
+    if [[ -z "$account" ]] || ! getent passwd "$account" >/dev/null; then
+        continue
+    fi
+    login="$(kasl_operator_login "$account")"
+    login_counts[$login]=$((login_counts[$login] + 1))
+    if ! differences="$(kasl_sshd_operator_problems "$account" "$wg_peer_address" "$KASL_HOME" 2>/dev/null)"; then
+        bad "sshd: 운영자 $account 이(가) 정해진 방식으로만 접속하는 설정이 아닙니다. 다르거나 없는 것: ${differences//$'\n'/, }. server-setup을 다시 실행하고 sshd_config.d의 다른 파일을 확인하세요"
+        sshd_login_problems=1
+    fi
+done < <(kasl_group_members "$KASL_OPERATOR_GROUP")
+if ((!sshd_login_problems)); then
+    ((login_counts[security-key] == 0)) || ok "sshd: 보안 키 방식의 운영자는 보안 키만 받습니다"
+    ((login_counts[otp] == 0)) || ok "sshd: OTP 방식의 운영자는 일반 키와 OTP를 모두 요구합니다"
 fi
 
 section "운영자 계정"
@@ -273,7 +313,7 @@ account_bad() {
 has_line() { grep -qxF -- "$1" <<<"$2"; }
 
 broken_records="$(kasl_operator_history_broken | grep -c .)"
-((broken_records == 0)) || account_bad "권한 부여 기록에 읽을 수 없는 줄이 ${broken_records}개 있습니다: $KASL_OPERATOR_HISTORY. 3년 동안 보관할 기록이므로 지우지 말고, 원인을 확인해 형식에 맞게 고치세요"
+((broken_records == 0)) || account_bad "권한 부여 기록에 읽을 수 없는 줄이 ${broken_records}개 있습니다: $KASL_OPERATOR_HISTORY. 3년 동안 보관할 기록이므로 삭제하지 말고, 원인을 확인해 형식에 맞게 수정하세요"
 # 계정이 없는데 말소를 기록하지 않은 사람
 while IFS= read -r account; do
     [[ -z "$account" ]] || getent passwd "$account" >/dev/null ||
@@ -299,19 +339,37 @@ while IFS=: read -r account _ uid _ _ _ shell; do
                     warn "운영자 $account의 사람 이름이 기록에 없습니다: sudo server-operators change $account --person \"<이름>\""
                 ;;
         esac
-        [[ -s "$KASL_OPERATOR_KEYS/$account" ]] || account_bad "운영자 $account의 SSH 키가 없습니다"
+        login="$(kasl_operator_login "$account")"
+        login_type="$(kasl_login_key_type "$login")"
+        if ! grep -qs "^$login_type " "$KASL_OPERATOR_KEYS/$account"; then
+            account_bad "운영자 $account의 SSH 키가 없습니다(접속 방식에 맞는 키: $login_type)"
+        elif grep -qv "^$login_type " "$KASL_OPERATOR_KEYS/$account"; then
+            warn "운영자 $account의 키 파일에 접속 방식과 다른 종류의 키가 있습니다. 그 키로는 접속할 수 없습니다. 제외하세요: sudo server-operators key remove $account <지문>"
+        fi
+        recorded_login="$(kasl_operator_recorded_value "$account" login)"
+        [[ "$login" == "${recorded_login:-security-key}" ]] ||
+            account_bad "운영자 $account의 접속 방식($login)이 기록(${recorded_login:-security-key})과 다릅니다. server-operators를 거치지 않고 그룹을 변경했는지 확인하세요"
+        if [[ "$login" == otp ]]; then
+            case "$(kasl_otp_state "$account")" in
+                pending) note "$account 이(가) OTP를 아직 등록하지 않았습니다" ;;
+                expired) warn "$account의 OTP 등록 번호의 유효 시간이 지났습니다: sudo server-operators otp reset $account" ;;
+                missing) account_bad "$account의 OTP 파일이 없거나 소유자·권한이 다릅니다. 이 운영자는 접속할 수 없습니다: sudo server-operators otp reset $account" ;;
+            esac
+        elif [[ -e "$KASL_OTP_DIR/$account" ]] || kasl_in_group "$account" "$KASL_OTP_PENDING_GROUP"; then
+            warn "보안 키 방식인 $account의 OTP 파일이나 그룹이 남아 있습니다. 접속에는 사용하지 않습니다. 삭제하세요: $KASL_OTP_DIR/$account, sudo gpasswd --delete $account $KASL_OTP_PENDING_GROUP"
+        fi
         grep -q "^$account|" <<<"$peers" || account_bad "운영자 $account의 WireGuard 피어가 없습니다"
         if has_line "$account" "$admin_names"; then
             case "$(kasl_password_state "$account")" in
                 temporary)
                     given_at="$(kasl_operator_history | jq -rs --arg account "$account" '[.[] | select(.account == $account and (.action | IN("add", "change", "password"))) | .at] | last // ""')"
                     [[ "$given_at" > "$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)" ]] ||
-                        warn "운영자 $account 이(가) 임시 비밀번호를 7일 넘게 바꾸지 않았습니다. 다시 정하세요: sudo server-operators password $account"
+                        warn "운영자 $account 이(가) 임시 비밀번호를 7일 넘게 변경하지 않았습니다. 다시 정하세요: sudo server-operators password $account"
                     ;;
                 none) warn "운영자 $account의 sudo 비밀번호가 없습니다: sudo server-operators password $account" ;;
             esac
         elif kasl_password_change_forced "$account"; then
-            account_bad "운영자 $account의 SSH가 막혀 있습니다(잠긴 비밀번호에 변경 표시가 남음): sudo server-operators change $account --access service"
+            account_bad "운영자 $account의 SSH 접속이 차단되어 있습니다(잠긴 비밀번호에 변경 표시가 남음): sudo server-operators change $account --access service"
         fi
     elif [[ "$recorded" == removed ]]; then
         account_bad "제외했는데 계정이 남아 있습니다: $account. 다시 실행하세요: sudo server-operators remove $account"
@@ -325,13 +383,27 @@ done < <(getent passwd)
 while IFS= read -r account; do
     [[ -z "$account" ]] || has_line "$account" "$operator_names" || account_bad "$KASL_ADMIN_GROUP 그룹에만 있는 계정입니다: $account"
 done <<<"$admin_names"
+for group in "$KASL_OTP_GROUP" "$KASL_OTP_PENDING_GROUP"; do
+    while IFS= read -r account; do
+        [[ -z "$account" ]] || has_line "$account" "$operator_names" || warn "$group 그룹에 운영자가 아닌 계정이 있습니다: $account"
+    done < <(kasl_group_members "$group")
+done
+# OTP를 확인하는 PAM 설정. 두 곳에 모두 있어야 한다: 하나가 없어지면 다른 하나를 쓰고, 둘 다 없으면 계정 비밀번호를 확인하는 기본 설정이 쓰인다
+for pam_file in "${KASL_OTP_PAM_FILES[@]}"; do
+    if ! cmp -s "$pam_file" "$KASL_HOME/host/etc/pam-kasl-sshd-otp" || [[ "$(stat -c '%U %a' "$pam_file" 2>/dev/null)" != "root 644" ]]; then
+        account_bad "OTP를 확인하는 PAM 설정($pam_file)이 없거나 다릅니다. 계정 비밀번호로 접속될 수 있습니다. server-setup을 다시 실행하세요"
+    fi
+done
+if [[ -e "$KASL_OTP_DIR" && "$(stat -c '%U %a' "$KASL_OTP_DIR")" != "root 700" ]]; then
+    account_bad "OTP의 비밀 값 폴더($KASL_OTP_DIR)의 소유자와 권한이 root 700이 아닙니다"
+fi
 for group in sudo admin; do
     members="$(kasl_group_members "$group" | tr '\n' ' ')"
     [[ -z "$members" ]] || account_bad "배포판의 $group 그룹에 계정이 있습니다: $members(sudo 권한은 server-operators로만 줍니다)"
 done
 while IFS= read -r account; do
     [[ -z "$account" ]] || ! has_line "$account" "$operator_names" ||
-        account_bad "운영자 $account 이(가) rescue 그룹에 있습니다. WireGuard 밖에서 들어올 수 있습니다: sudo gpasswd --delete $account rescue"
+        account_bad "운영자 $account 이(가) rescue 그룹에 있습니다. 비상 계정의 파일에 접근할 수 있습니다: sudo gpasswd --delete $account rescue"
 done < <(kasl_group_members rescue)
 # 비밀번호를 묻는 규칙이라도 정한 파일 밖에 있으면 기록 없이 준 권한이다
 while IFS= read -r line; do
@@ -350,14 +422,14 @@ for keys in "$KASL_OPERATOR_KEYS"/*; do
     [[ "$(stat -c '%U %a %F' "$keys")" == "root 644 regular file" ]] || account_bad "SSH 키 파일의 주인과 권한이 root 644가 아닙니다: $(printable <<<"$keys")"
 done
 repeated="$(cat "$KASL_OPERATOR_KEYS"/* 2>/dev/null | awk '{print $2}' | sort | uniq -d | wc -l)"
-((repeated == 0)) || account_bad "여러 계정에 등록된 SSH 키가 ${repeated}개 있습니다. 사람마다 다른 키를 써야 누가 들어왔는지 알 수 있습니다"
+((repeated == 0)) || account_bad "여러 계정에 등록된 SSH 키가 ${repeated}개 있습니다. 사람마다 다른 키를 사용해야 누가 들어왔는지 알 수 있습니다"
 
 # WireGuard
 if [[ "$(stat -c '%U %a' "$KASL_WG_CONF" 2>/dev/null)" != "root 600" ]]; then
     account_bad "$KASL_WG_CONF 의 주인과 권한이 root 600이 아닙니다"
 fi
 ! grep -qiE '^[[:space:]]*SaveConfig[[:space:]]*=[[:space:]]*true' "$KASL_WG_CONF" 2>/dev/null ||
-    account_bad "$KASL_WG_CONF 에 SaveConfig가 있습니다. 꺼질 때 파일이 덮여 운영자 표시가 사라집니다. 그 줄을 지우세요"
+    account_bad "$KASL_WG_CONF 에 SaveConfig가 있습니다. WireGuard를 종료할 때 파일이 덮어쓰여 운영자 표시가 사라집니다. 그 줄을 삭제하세요"
 while IFS='|' read -r account _ key ips; do
     [[ -n "$key" ]] || continue
     has_line "$account" "$operator_names" || account_bad "운영자가 아닌 WireGuard 피어가 있습니다: $(printable <<<"$account $ips")"
@@ -378,19 +450,19 @@ done < <(kasl_ready_admins)
 if ((ready_admins == 0)); then
     account_bad "들어와서 root 작업을 할 수 있는 운영자가 없습니다(키, WireGuard, 스스로 정한 sudo 비밀번호가 모두 있어야 합니다)"
 elif ((ready_admins == 1)); then
-    warn "root 작업을 할 수 있는 운영자가 한 명입니다. 보안 키를 잃으면 비상 접속만 남습니다. 한 명을 더 두세요: sudo server-operators add <계정>"
+    warn "root 작업을 할 수 있는 운영자가 한 명입니다. 보안 키나 휴대폰을 분실하면 비상 접속만 남습니다. 한 명을 더 두세요: sudo server-operators add <계정>"
 fi
 ((account_problems > 0)) || ok "운영자 $(grep -c . <<<"$operator_names")명의 계정, 권한, SSH 키, VPN, 기록이 서로 맞습니다"
-note "계정마다 한 사람만 쓰는지는 서버가 알 수 없습니다. 명단이 지금 담당자와 맞는지 확인하세요: sudo server-operators list"
+note "계정마다 한 사람만 사용하는지는 서버가 알 수 없습니다. 명단이 지금 담당자와 맞는지 확인하세요: sudo server-operators list"
 
-section "쓰지 않는 접속"
+section "사용하지 않는 접속"
 # 파일이 번들의 것이고, 실제로 띄운 로그인 셸과 로그인 셸이 아닌 셸 모두에서 값이 걸리는지 본다(다른 파일이 먼저 정했거나 덮는 경우를 잡는다)
 idle_seconds="$(sed -n 's/.*readonly TMOUT=\([0-9]*\).*/\1/p' "$KASL_HOME/host/etc/idle-timeout.sh")"
 idle_shell() { env -i HOME=/root TERM=dumb PATH="$PATH" bash "$@" -c 'readonly -p | grep " TMOUT="' </dev/null 2>/dev/null | sed -n 's/^declare -\([a-z]*\) TMOUT="\([0-9]*\)"$/\1 \2/p'; }
 if ! cmp -s "$KASL_IDLE_FILE" "$KASL_HOME/host/etc/idle-timeout.sh" || [[ "$(stat -c '%U %a' "$KASL_IDLE_FILE" 2>/dev/null)" != "root 644" ]]; then
-    bad "쓰지 않는 접속을 끊는 설정($KASL_IDLE_FILE)이 없거나 서버 도구 번들의 것과 다릅니다. server-setup을 다시 실행하세요"
+    bad "사용하지 않는 접속을 끊는 설정($KASL_IDLE_FILE)이 없거나 서버 도구 번들의 것과 다릅니다. server-setup을 다시 실행하세요"
 elif [[ "$(idle_shell -l -i)" != "r $idle_seconds" || "$(idle_shell -i)" != "r $idle_seconds" ]]; then
-    bad "쓰지 않는 접속을 끊는 설정이 셸에 적용되지 않습니다(/etc/profile.d, /etc/bash.bashrc). server-setup을 다시 실행하고, TMOUT을 정하는 다른 파일이 있는지 보세요"
+    bad "사용하지 않는 접속을 끊는 설정이 셸에 적용되지 않습니다(/etc/profile.d, /etc/bash.bashrc). server-setup을 다시 실행하고, TMOUT을 정하는 다른 파일이 있는지 보세요"
 else
     ok "서버의 셸: $((idle_seconds / 60))분 동안 입력이 없으면 닫힙니다(명령이 실행되는 동안은 재지 않습니다)"
 fi
@@ -401,25 +473,77 @@ nopasswd_findings="$(kasl_nopasswd_findings "$KASL_HOME/host/etc/sudoers-kasl")"
 if [[ -z "$nopasswd_findings" ]]; then
     ok "kasl 도구 규칙 밖의 비밀번호 없는 sudo가 없습니다"
 else
-    bad "kasl 도구 규칙 밖의 비밀번호 없는 sudo(NOPASSWD)가 있습니다. root 작업 운영자가 자기 계정으로 접속해 server-setup을 다시 실행하거나 그 규칙을 지우세요"
+    bad "kasl 도구 규칙 밖의 비밀번호 없는 sudo(NOPASSWD)가 있습니다. root 작업 운영자가 자기 계정으로 접속해 server-setup을 다시 실행하거나 그 규칙을 삭제하세요"
     printable_lines <<<"$nopasswd_findings" | sed 's/^/       /'
 fi
 # SSM 에이전트의 sudoers 파일: AWS 문서가 안내하는 대로 꺼져 있는지(주석 한 줄) 본다
 ssm_sudoers=/etc/sudoers.d/ssm-agent-users
 if [[ -e "$ssm_sudoers" ]]; then
     if [[ "$(cat "$ssm_sudoers" 2>/dev/null)" == "$KASL_SSM_SUDOERS_OFF" ]]; then
-        ok "SSM 에이전트의 sudoers 파일: 끈 모습 그대로입니다(ssm-user에 sudo가 없습니다. 비상 접속은 ssm-user로 들어와 su - rescue)"
+        ok "SSM 에이전트의 sudoers 파일: 비활성화된 상태입니다(ssm-user에 sudo가 없습니다. 비상 접속은 ssm-user로 들어와 su - rescue)"
     elif grep -qvE '^[[:space:]]*(#([^0-9]|$)|$)' "$ssm_sudoers" 2>/dev/null; then
         bad "SSM 에이전트의 sudoers 파일($ssm_sudoers)에 규칙이 있습니다. root 작업 운영자가 자기 계정으로 접속해 server-setup을 다시 실행하세요"
     else
-        warn "SSM 에이전트의 sudoers 파일($ssm_sudoers)이 AWS 문서의 끈 모습('$KASL_SSM_SUDOERS_OFF' 한 줄)과 다릅니다(규칙은 없습니다)"
-    fi
-    if [[ "$(passwd --status rescue 2>/dev/null | awk '{print $2}')" != P ]]; then
-        warn "rescue의 비밀번호가 없습니다: SSM 비상 접속에서 root가 될 길이 없습니다(su - rescue 뒤 sudo). passwd rescue"
+        warn "SSM 에이전트의 sudoers 파일($ssm_sudoers)이 AWS 문서의 비활성화된 형식('$KASL_SSM_SUDOERS_OFF' 한 줄)과 다릅니다(규칙은 없습니다)"
     fi
 elif id ssm-user >/dev/null 2>&1 || grep -q 'amazon-ssm-agent' < <(systemctl list-unit-files 2>/dev/null); then
-    warn "SSM 에이전트가 있는데 $ssm_sudoers 가 없습니다: 에이전트가 ssm-user를 만들 때 비밀번호 없는 sudo를 씁니다. root 작업 운영자가 자기 계정으로 접속해 server-setup을 다시 실행하세요"
+    warn "SSM 에이전트가 있는데 $ssm_sudoers 가 없습니다: 에이전트가 ssm-user를 만들 때 비밀번호 없는 sudo 규칙을 추가합니다. root 작업 운영자가 자기 계정으로 접속해 server-setup을 다시 실행하세요"
 fi
+
+section "비상 접속"
+# 운영자가 모두 들어오지 못할 때 쓰는 길이라, 막힌 것을 그때 알면 늦다. 서버 안에서 볼 수 있는 준비만 본다: 실제 접속은 사람이 확인한다
+case "$(kasl_password_state rescue)" in
+    ok) ok "비상 계정 rescue의 비밀번호가 있습니다" ;;
+    temporary) warn "비상 계정 rescue의 비밀번호가 다음 로그인 때 변경해야 하는 상태입니다. 지금 변경하세요: sudo passwd rescue" ;;
+    *) bad "비상 계정 rescue의 비밀번호가 없습니다: 비상 접속을 해도 root가 될 수 없습니다. 비밀번호를 정하고 서버 밖 비밀 값 보관소에 저장하세요: sudo passwd rescue" ;;
+esac
+# EC2는 SSM Session Manager로 들어온다: 에이전트가 실행 중이고 인스턴스에 SSM 권한이 있어야 한다
+check_emergency_ec2() {
+    local token role_status
+    if systemctl is-active --quiet snap.amazon-ssm-agent.amazon-ssm-agent.service 2>/dev/null ||
+        systemctl is-active --quiet amazon-ssm-agent.service 2>/dev/null; then
+        ok "SSM 에이전트가 실행 중입니다"
+    else
+        bad "SSM 에이전트가 실행 중이 아닙니다: Session Manager로 비상 접속할 수 없습니다. snap services amazon-ssm-agent로 상태를 확인하세요"
+    fi
+    # 인스턴스 역할이 있는지는 인스턴스 메타데이터(IMDSv2)가 안다. 역할의 자격 증명은 읽지 않는다
+    token="$(curl --silent --noproxy '*' --max-time 2 --request PUT --header 'X-aws-ec2-metadata-token-ttl-seconds: 60' \
+        http://169.254.169.254/latest/api/token 2>/dev/null)"
+    role_status="$(printf 'X-aws-ec2-metadata-token: %s\n' "$token" | curl --silent --noproxy '*' --max-time 2 --header @- \
+        --output /dev/null --write-out '%{http_code}' http://169.254.169.254/latest/meta-data/iam/info 2>/dev/null)"
+    case "$role_status" in
+        200) ok "인스턴스 역할이 연결되어 있습니다(역할에 AmazonSSMManagedInstanceCore 정책이 있는지는 AWS 관리 화면에서 확인합니다)" ;;
+        404) warn "인스턴스 역할이 없습니다: AmazonSSMManagedInstanceCore 정책이 있는 역할을 연결해야 Session Manager로 접속할 수 있습니다. 계정에 Systems Manager의 기본 호스트 관리 구성(Default Host Management Configuration)을 활성화했으면 역할이 없어도 됩니다" ;;
+        *) warn "인스턴스 역할을 확인하지 못했습니다(인스턴스 메타데이터가 응답하지 않습니다). AWS 관리 화면에서 확인하세요" ;;
+    esac
+    note "실제로 접속되는지는 서버 안에서 확인할 수 없습니다. 사이트를 공개하기 전과 재해 훈련 때 Session Manager로 접속해 su - rescue와 sudo까지 확인하세요"
+}
+# Lightsail은 22번을 잠시 열고 브라우저 SSH로 들어온다: ubuntu에 인증서로 접속하면 sshd가 su - rescue를 실행한다
+check_emergency_lightsail() {
+    local ca differences groups
+    if ca="$(ssh-keygen -l -f "$KASL_LIGHTSAIL_CA" 2>/dev/null)"; then
+        ok "브라우저 SSH의 인증서 CA 파일이 있습니다: $(awk '{print $2, $NF}' <<<"$ca" | printable)"
+    else
+        bad "브라우저 SSH의 인증서 CA 파일($KASL_LIGHTSAIL_CA)을 읽을 수 없습니다: 비상 접속을 할 수 없습니다. 파일을 확인하고 server-setup을 다시 실행하세요"
+    fi
+    if ! id ubuntu >/dev/null 2>&1; then
+        bad "클라우드의 기본 계정 ubuntu가 없습니다: 브라우저 SSH는 이 계정으로만 접속합니다"
+        return
+    fi
+    if differences="$(kasl_sshd_emergency_problems "$wg_peer_address" 2>/dev/null)"; then
+        ok "sshd: WireGuard 밖에서는 ubuntu만 인증서로 받고, 셸 대신 su - rescue를 실행합니다"
+    else
+        bad "sshd: 브라우저 SSH의 비상 접속 설정이 기준과 다릅니다. 다르거나 없는 것: ${differences//$'\n'/, }. server-setup을 다시 실행하세요"
+    fi
+    groups="$(id -Gn ubuntu)"
+    [[ "$groups" == ubuntu ]] || warn "ubuntu 계정에 다른 그룹이 있습니다: $groups. root 작업 운영자가 자기 계정으로 접속해 server-setup을 다시 실행하면 제외합니다"
+    warn "AWS 방화벽의 22번이 닫혀 있는지는 이 명령으로 확인할 수 없습니다. 평소에는 닫아 두고, 비상 접속을 할 때만 브라우저 SSH에 한해 여세요. 사이트를 공개하기 전에 브라우저 SSH로 접속해 rescue의 비밀번호와 sudo까지 확인하세요"
+}
+case "${setup_record[PROVIDER]:-}" in
+    ec2) check_emergency_ec2 ;;
+    lightsail) check_emergency_lightsail ;;
+    *) warn "서버의 기록에 클라우드 종류(PROVIDER)가 없어 비상 접속을 점검하지 못했습니다" ;;
+esac
 
 section "방화벽"
 if nft list table inet kasl >/dev/null 2>&1 && grep -q 'policy drop' < <(nft list chain inet kasl input); then
@@ -428,14 +552,14 @@ if nft list table inet kasl >/dev/null 2>&1 && grep -q 'policy drop' < <(nft lis
 else
     bad "nftables 규칙이 기준과 다릅니다(kasl 표, 기본 차단)"
 fi
-if systemctl is-enabled --quiet nftables; then ok "nftables가 부팅 때 켜집니다"; else bad "nftables가 부팅 때 켜지지 않습니다"; fi
-# 기관의 외부 접속 장비가 닿는 포트 (EDGE=external): 출발지를 막는 두 곳이 모두 server.conf의 EDGE_TRUSTED를 따르는지 본다.
+if systemctl is-enabled --quiet nftables; then ok "nftables가 부팅할 때 자동으로 시작됩니다"; else bad "nftables가 부팅할 때 자동으로 시작되지 않습니다"; fi
+# 자체 외부 접속 장비가 닿는 포트 (EDGE=external): 출발지를 막는 두 곳이 모두 server.conf의 EDGE_TRUSTED를 따르는지 본다.
 # ① nftables: 그 포트를 받는 규칙이 있고, 모두 출발지(ip saddr)를 건다 ② 앞단 프록시: 채운 Caddyfile이 같은 출발지만 앱에 넘긴다
 # 주소와 대역을 한 줄에 하나씩, /32를 떼고 정렬해 낸다(nft의 출력과 server.conf의 값을 글자로 비교한다)
 edge_sources() {
     tr -s ', ' '\n' | sed -e 's|/32$||' -e '/^$/d' | sort -u
 }
-# PROXY=external도 같다: 기관 프록시가 닿는 포트(PROXY_LISTEN)를 게이트 컨테이너(<사이트>-gate)가 소켓 유닛으로 받아
+# PROXY=external도 같다: 자체 프록시가 닿는 포트(PROXY_LISTEN)를 게이트 컨테이너(<사이트>-gate)가 소켓 유닛으로 받아
 # PROXY_TRUSTED 밖의 출발지를 막는다. nftables 규칙은 같은 server-setup --edge-listen·--edge-trusted로 쓴다
 gate_listen="${db[EDGE_LISTEN]:-}"
 gate_trusted="${db[EDGE_TRUSTED]:-}"
@@ -455,11 +579,11 @@ if [[ -n "$gate_listen" ]]; then
     edge_port="${gate_listen##*:}"
     edge_rules="$(nft list chain inet kasl input 2>/dev/null | grep -E "tcp dport $edge_port( |\$)" || true)"
     if [[ -z "$edge_rules" ]]; then
-        bad "nftables: 기관 장비용 포트($edge_port)를 받는 규칙이 없습니다. server-setup을 --edge-listen $gate_listen --edge-trusted $gate_trusted 와 함께 다시 실행하세요"
+        bad "nftables: 자체 장비용 포트($edge_port)를 받는 규칙이 없습니다. server-setup을 --edge-listen $gate_listen --edge-trusted $gate_trusted 와 함께 다시 실행하세요"
     elif grep -qv 'ip saddr ' <<<"$edge_rules"; then
-        bad "nftables: 기관 장비용 포트($edge_port)를 출발지 제한 없이 받는 규칙이 있습니다. 손으로 더한 규칙을 지우고 server-setup을 다시 실행하세요"
+        bad "nftables: 자체 장비용 포트($edge_port)를 출발지 제한 없이 받는 규칙이 있습니다. 직접 추가한 규칙을 삭제하고 server-setup을 다시 실행하세요"
     else
-        ok "nftables: 기관 장비용 포트($edge_port)는 출발지를 정한 규칙으로만 받습니다"
+        ok "nftables: 자체 장비용 포트($edge_port)는 출발지를 정한 규칙으로만 받습니다"
         rule_sources="$(grep -oE 'ip saddr (\{[^}]*\}|[0-9./]+)' <<<"$edge_rules" | sed -e 's/^ip saddr //' | tr -d '{}' | edge_sources)"
         if [[ "$rule_sources" == "$(edge_sources <<<"$gate_trusted")" ]]; then
             ok "nftables: 그 규칙의 출발지가 server.conf의 $gate_key와 같습니다"
@@ -474,9 +598,9 @@ if [[ -n "$gate_listen" ]]; then
         bad "$gate_label: 채운 $gate_file의 출발지 검사(${edge_caddy:-없음})가 server.conf의 $gate_key와 다릅니다. kasl-render $site 뒤 $site-$gate_unit 을 다시 시작하세요"
     fi
     if as_service systemctl --user is-active --quiet "$site-$gate_unit.socket"; then
-        ok "$site-$gate_unit.socket: 켜짐(기관 장비용 포트를 열어 $site-$gate_unit 에 넘깁니다)"
+        ok "$site-$gate_unit.socket: 켜짐(자체 장비용 포트를 열어 $site-$gate_unit 에 넘깁니다)"
     else
-        bad "$site-$gate_unit.socket: 꺼짐. kasl-shell --reason \"소켓 켜기\" -- systemctl --user enable --now $site-$gate_unit.socket"
+        bad "$site-$gate_unit.socket: 꺼짐. kasl-shell --reason \"소켓 활성화\" -- systemctl --user enable --now $site-$gate_unit.socket"
     fi
 elif [[ "${db[EDGE]:-}" == direct ]]; then
     # 앞단 장비 없이 받는 서버 (EDGE=direct): 80·443을 모두에게 열고, 서비스 사용자의 소켓 유닛이 그 포트를 열어 Caddy에 넘긴다
@@ -491,12 +615,12 @@ elif [[ "${db[EDGE]:-}" == direct ]]; then
         bad "서비스 사용자가 80·443을 열 수 없습니다. server-setup을 --edge-direct와 함께 다시 실행하세요"
     fi
     if as_service grep -q '^PublishPort=' "$service_home/.config/containers/systemd/$site-caddy.container" 2>/dev/null; then
-        bad "리버스 프록시: Caddy 유닛이 PublishPort로 포트를 엽니다: 방문자의 주소가 가려집니다. kasl-render $site 뒤 $site-caddy.socket을 켜세요"
+        bad "리버스 프록시: Caddy 유닛이 PublishPort로 포트를 엽니다: 방문자의 주소가 가려집니다. kasl-render $site 뒤 $site-caddy.socket을 활성화하세요"
     fi
     if as_service systemctl --user is-active --quiet "$site-caddy.socket"; then
         ok "$site-caddy.socket: 켜짐(80·443을 열어 Caddy에 넘깁니다)"
     else
-        bad "$site-caddy.socket: 꺼짐. kasl-shell --reason \"소켓 켜기\" -- systemctl --user enable --now $site-caddy.socket"
+        bad "$site-caddy.socket: 꺼짐. kasl-shell --reason \"소켓 활성화\" -- systemctl --user enable --now $site-caddy.socket"
     fi
     if as_service grep -q "^[[:space:]]*header_up $KASL_DIRECT_CLIENT_IP_HEADER {remote_host}" "$conf_dir/rendered/caddy/Caddyfile" 2>/dev/null; then
         ok "리버스 프록시: 방문자 IP는 TCP 연결의 주소입니다(방문자가 보낸 헤더를 믿지 않습니다, 채운 Caddyfile)"
@@ -529,7 +653,7 @@ fi
 printf '       서비스 사용자가 나갈 수 있는 포트: 443, %s (KASL 기본값)%s\n' "${KASL_EGRESS_STANDARD_PORTS// /, }" \
     "$([[ -n "${egress[EGRESS_EXTRA_PORTS]}" ]] && printf ', %s (운영자가 더함: server-setup --egress-port)' "${egress[EGRESS_EXTRA_PORTS]// /, }")"
 if [[ "${egress[TUNNEL_ADDR_SOURCE]}" == operator ]]; then
-    printf '       터널 주소(7844): %s (운영자가 바꾼 값: server-setup --tunnel-addr. KASL 기본값으로 되돌리려면 --tunnel-addr-default)\n' "$(printable <<<"${egress[TUNNEL_ADDR]}")"
+    printf '       터널 주소(7844): %s (운영자가 변경한 값: server-setup --tunnel-addr. KASL 기본값으로 되돌리려면 --tunnel-addr-default)\n' "$(printable <<<"${egress[TUNNEL_ADDR]}")"
 else
     printf '       터널 주소(7844): %s (KASL 기본값: Cloudflare 문서 "Tunnel with firewall")\n' "${egress[TUNNEL_ADDR]}"
 fi
@@ -549,14 +673,14 @@ for port in $gate_ports; do
     if kasl_in_list "$port" $KASL_EGRESS_STANDARD_PORTS ${egress[EGRESS_EXTRA_PORTS]}; then
         ok "아웃바운드 프록시가 잇는 포트 $port: 호스트 방화벽에서 열려 있습니다"
     else
-        bad "아웃바운드 프록시가 잇는 포트 $port(site.conf·server.conf의 SMTP·외부 DB·기관 clamd)가 호스트 방화벽에 없습니다: sudo server-setup … --egress-port $port"
+        bad "아웃바운드 프록시가 잇는 포트 $port(site.conf·server.conf의 SMTP·외부 DB·자체 clamd)가 호스트 방화벽에 없습니다: sudo server-setup … --egress-port $port"
     fi
 done
 rejects="$(journalctl -k --since -24h --no-pager -o cat 2>/dev/null | grep -c 'kasl-egress-reject' || true)"
 if [[ "${rejects:-0}" -gt 0 ]]; then
     warn "서비스 사용자의 바깥 연결이 24시간 동안 ${rejects}번 차단되었습니다(방화벽). 최근 것: $(journalctl -k --since -24h --no-pager -o cat 2>/dev/null | grep 'kasl-egress-reject' | tail -n 3 | grep -oE 'DST=[^ ]+|PROTO=[^ ]+|DPT=[^ ]+' | tr '\n' ' ' | printable)"
 else
-    ok "방화벽이 24시간 동안 막은 서비스 사용자의 바깥 연결 없음"
+    ok "방화벽이 24시간 동안 차단한 서비스 사용자의 바깥 연결 없음"
 fi
 if [[ "${db[EDGE]}" == recommended ]]; then
     # 터널은 아웃바운드 프록시를 지나지 않고 서비스 사용자(pasta)가 Cloudflare 터널 주소의 7844로 잇는다. 연결이 하나도 없으면 주소가 바뀌었을 수 있다
@@ -564,24 +688,24 @@ if [[ "${db[EDGE]}" == recommended ]]; then
     if [[ "${tunnel_links:-0}" -gt 0 ]]; then
         ok "터널: Cloudflare 7844로 연결 ${tunnel_links}개"
     else
-        bad "터널: Cloudflare 7844로 연결이 없습니다. $site-tunnel의 로그를 보고, Cloudflare가 터널 주소를 바꿨으면(Cloudflare 문서 \"Tunnel with firewall\") sudo server-setup … --tunnel-addr <주소,…>로 바꾸세요"
+        bad "터널: Cloudflare 7844로 연결이 없습니다. $site-tunnel의 로그를 보고, Cloudflare가 터널 주소를 변경했으면(Cloudflare 문서 \"Tunnel with firewall\") sudo server-setup … --tunnel-addr <주소,…>로 변경하세요"
     fi
 fi
 
 section "업데이트"
 if grep -q 'APT::Periodic::Unattended-Upgrade "1"' < <(apt-config dump 2>/dev/null); then
-    ok "자동 보안 업데이트가 켜져 있습니다"
+    ok "자동 보안 업데이트가 활성화되어 있습니다"
 else
-    bad "자동 보안 업데이트가 꺼져 있습니다"
+    bad "자동 보안 업데이트가 비활성화되어 있습니다"
 fi
-if systemctl is-enabled --quiet "kasl-reboot-if-needed@$site.timer"; then ok "재부팅 타이머(04:00)가 켜져 있습니다"; else bad "재부팅 타이머가 꺼져 있습니다"; fi
+if systemctl is-enabled --quiet "kasl-reboot-if-needed@$site.timer"; then ok "재부팅 타이머(04:00)가 활성화되어 있습니다"; else bad "재부팅 타이머가 비활성화되어 있습니다"; fi
 if [[ -e /var/run/reboot-required ]]; then warn "재부팅을 기다리는 업데이트가 있습니다"; else ok "재부팅 대기 없음"; fi
 
 section "서비스"
 if [[ -z "$service_uid" ]]; then
     bad "$service_user 사용자가 없습니다"
 else
-    if [[ -e "/var/lib/systemd/linger/$service_user" ]]; then ok "$service_user: linger 켜짐"; else bad "$service_user: linger가 꺼져 있습니다(재부팅 뒤 서비스가 시작되지 않습니다)"; fi
+    if [[ -e "/var/lib/systemd/linger/$service_user" ]]; then ok "$service_user: linger 켜짐"; else bad "$service_user: linger가 비활성화되어 있습니다(재부팅 뒤 서비스가 시작되지 않습니다)"; fi
     declare -A size_conf=()
     # shellcheck disable=SC2034  # 이름으로 넘겨 함수가 채운다(서브셸에서 값만 확인한다)
     declare -A probe_conf=()
@@ -597,8 +721,19 @@ else
     else
         bad "서버 규모를 읽지 못했습니다: $( (kasl_read_size probe_size) 2>&1 | printable)"
     fi
-    # DB 방식과 역할: 외부 PostgreSQL이면 DB 유닛, 기관 것으로 바꾼 역할이면 그 유닛·타이머가 이 서버에 없다
-    units=(app:APP_MEMORY imaging:IMAGING_MEMORY outbound:OUTBOUND_MEMORY)
+    # 앱 유닛의 상태와 방문자의 요청을 받는 유닛. 서비스 사용자의 폴더라 그 권한으로 읽는다. 읽지 못하면 앱 유닛 하나로 본다
+    read -r app_layout app_unit app_work < <(as_service env "KASL_CONF_ROOT=${conf_dir%/*}" bash -c 'source "$1"
+        work=idle
+        if kasl_work_running "$2"; then work=running; fi
+        printf "%s %s %s\n" "$(kasl_app_layout "$2")" "$(kasl_app_active_unit "$2")" "$work"' _ "$KASL_HOME/lib/common.sh" "$site" 2>/dev/null) || true
+    if [[ ! "${app_unit:-}" =~ ^$site-app(-blue|-green)?$ ]]; then
+        bad "앱 유닛의 상태를 읽지 못했습니다: $conf_dir/state"
+        app_layout=single
+        app_unit="$site-app"
+        app_work=idle
+    fi
+    # DB 방식과 역할: 외부 PostgreSQL이면 DB 유닛, 자체 구성으로 바꾼 역할이면 그 유닛·타이머가 이 서버에 없다
+    units=("${app_unit#"$site-"}:APP_MEMORY" imaging:IMAGING_MEMORY outbound:OUTBOUND_MEMORY)
     [[ "${db[PROXY]}" == recommended ]] && units+=(caddy:CADDY_MEMORY)
     [[ "${db[PROXY]}" == external ]] && units+=(gate:CADDY_MEMORY)
     [[ "${db[EDGE]}" == recommended ]] && units+=(tunnel:TUNNEL_MEMORY)
@@ -618,6 +753,36 @@ else
             bad "$unit: 메모리 상한이 없습니다"
         fi
     done
+    if [[ -r "$site_conf_file" ]]; then
+        strategy="$( (KASL_CONF_ROOT="$conf_copy" kasl_deploy_strategy "$site") 2>/dev/null | printable)"
+        [[ -z "$strategy" || "$strategy" == "$app_layout" ]] ||
+            warn "site.conf의 배포 방식($strategy)과 앱 유닛의 상태($app_layout)가 다릅니다. 점검 시간에 --maintenance로 배포하면 변경됩니다"
+    fi
+    if [[ "$app_layout" == blue-green ]]; then
+        color="${app_unit##*-}"
+        idle_unit="$site-app-$(kasl_slot_other "$color")"
+        printf '       무중단 배포: %s 앱이 방문자의 요청을 받습니다\n' "$color"
+        for unit in "$app_unit" "$idle_unit"; do
+            as_service test -r "$service_home/.config/containers/systemd/$unit.container" ||
+                bad "$unit: 유닛 파일이 없습니다. kasl-render $site 를 실행하세요"
+        done
+        idle_state="$(as_service systemctl --user is-active "$idle_unit.service" 2>/dev/null || true)"
+        case "$idle_state" in
+            active | activating | reloading | deactivating)
+                if [[ "$app_work" == running ]]; then
+                    printf '       배포나 복구가 실행 중입니다: %s 앱도 실행 중입니다\n' "$(kasl_slot_other "$color")"
+                else
+                    bad "$idle_unit.service: 배포 중이 아닌데 실행 중입니다(방문자의 요청을 받지 않고 메모리만 사용합니다). kasl-deploy converge $site 를 실행하세요"
+                fi
+                ;;
+            *) ok "$idle_unit.service: 중지됨(다음 배포에서 사용합니다)" ;;
+        esac
+        if as_service systemctl --user is-enabled --quiet "$site-app-active.service"; then
+            ok "$site-app-active.service: 부팅할 때 요청을 받는 앱을 시작합니다"
+        else
+            bad "$site-app-active.service가 비활성화되어 있습니다(재부팅 뒤 앱이 시작되지 않습니다). kasl-install-site $site 를 다시 실행하세요"
+        fi
+    fi
     timers=(host-watch)
     [[ "${db[PROXY]}" == recommended ]] && timers+=(log-preserve)
     [[ "${db[BACKUP]}" == recommended ]] && timers+=(backup)
@@ -625,10 +790,10 @@ else
     for timer in "${timers[@]}"; do
         if as_service systemctl --user is-active --quiet "$site-$timer.timer"; then ok "$site-$timer.timer: 켜짐"; else bad "$site-$timer.timer: 꺼짐"; fi
     done
-    if [[ -e "$site_dir/maint/on" ]]; then warn "점검 모드가 켜져 있습니다"; fi
+    if [[ -e "$site_dir/maint/on" ]]; then warn "점검 모드가 활성화되어 있습니다"; fi
     if [[ "${db[DB_MODE]}" == container ]]; then
         preload="$(as_service podman exec "$site-db" psql -U postgres -At -c 'show shared_preload_libraries' 2>/dev/null || true)"
-        if [[ "$preload" == *pgaudit* ]]; then ok "DB: pgaudit이 켜져 있습니다"; else warn "DB: pgaudit이 없습니다. 운영자가 kasl-db로 접속할 수 없습니다 (운영자 설명서 4장 \"DB 이미지 변경하기\"대로 --db-image로 배포하세요)"; fi
+        if [[ "$preload" == *pgaudit* ]]; then ok "DB: pgaudit이 활성화되어 있습니다"; else warn "DB: pgaudit이 없습니다. 운영자가 kasl-db로 접속할 수 없습니다 (운영자 설명서 \"배포\"의 \"DB 이미지 변경하기\"대로 --db-image로 배포하세요)"; fi
         # 배포 설정을 읽지 못했으면 역할의 이름을 모른다. 그 문제는 "역할" 절이 이미 알렸다
         # shellcheck disable=SC2016  # $1~$4는 안쪽 bash가 푼다
         if [[ -z "${db[DB_ROLE_OPS]:-}" ]]; then
@@ -638,10 +803,10 @@ else
             while IFS='|' read -r finding role; do
                 case "$finding" in
                     settings | rules) bad "DB: 접속 허용표가 KASL이 채우는 것과 다릅니다($finding). kasl-render $site 뒤 점검 시간에 다시 시작하세요: kasl-svc restart $site $site-db.service" ;;
-                    shared-password) warn "DB: 함께 쓰는 역할 ${db[DB_ROLE_OPS]}에 비밀번호가 있습니다. 없애세요: kasl-shell --reason \"비밀번호 없애기\" -- podman exec $site-db psql -U postgres -d $site -c \"ALTER ROLE ${db[DB_ROLE_OPS]} PASSWORD NULL\"" ;;
+                    shared-password) warn "DB: 함께 사용하는 역할 ${db[DB_ROLE_OPS]}에 비밀번호가 있습니다. 없애세요: kasl-shell --reason \"비밀번호 없애기\" -- podman exec $site-db psql -U postgres -d $site -c \"ALTER ROLE ${db[DB_ROLE_OPS]} PASSWORD NULL\"" ;;
                     leftover) bad "DB: root 작업 운영자가 아닌데 역할이 남아 있습니다: $role. 없애기: kasl-shell --reason \"남은 역할 없애기\" -- podman exec $site-db psql -U postgres -d $site -c \"DROP ROLE $role\"" ;;
                     too-much) bad "DB: 운영자의 역할에 읽기 밖의 권한이 있습니다: $role. 누가 왜 주었는지 확인하세요" ;;
-                    password) warn "DB: 운영자의 역할에 비밀번호가 있습니다: $role. TCP 접속이 막혀 쓸 수 없고, 그 운영자가 kasl-db를 다시 실행하면 지워집니다" ;;
+                    password) warn "DB: 운영자의 역할에 비밀번호가 있습니다: $role. TCP 접속이 차단되어 사용할 수 없고, 그 운영자가 kasl-db를 다시 실행하면 삭제됩니다" ;;
                 esac
             done < <(printable_lines <<<"$findings")
         else
@@ -649,14 +814,14 @@ else
         fi
     else
         # 앱과 같은 길로 외부 DB에 붙어 본다. 결과 줄([확인]·[경고]·[문제])을 그대로 보이고 세어 넣는다
-        printf '       외부 PostgreSQL: %s:%s, sslmode=%s, 덤프 %s (DB의 백업·감시·pgaudit은 DBA가 맡습니다)\n' \
+        printf '       외부 PostgreSQL: %s:%s, sslmode=%s, 덤프 %s (DB의 백업·감시·pgaudit은 DBA가 담당합니다)\n' \
             "${db[DB_HOST]}" "${db[DB_PORT]}" "${db[DB_SSLMODE]}" "${db[DB_DUMP]}"
         if (kasl_db_backup_settings db) >/dev/null 2>&1; then
             ok "외부 DB: DBA의 백업이 남는 날수(DB_BACKUP_KEEP_DAYS) ${db[DB_BACKUP_KEEP_DAYS]}일"
         else
             bad "외부 DB: $( (kasl_db_backup_settings db) 2>&1 | printable)"
         fi
-        [[ "${db[DB_SSLMODE]}" == require ]] && warn "외부 DB: sslmode=require는 서버를 확인하지 않습니다. verify-full로 바꾸세요"
+        [[ "${db[DB_SSLMODE]}" == require ]] && warn "외부 DB: sslmode=require는 서버를 확인하지 않습니다. verify-full로 변경하세요"
         while IFS= read -r line; do
             case "$line" in
                 "[확인] "*) ok "외부 DB: ${line#\[확인\] }" ;;
@@ -666,6 +831,21 @@ else
         done < <(as_service "$KASL_HOME/tools/kasl-db-check" "$site" 2>&1 | printable_lines)
     fi
 fi
+
+# 추가 호스트(EXTRA_HOSTS)의 컨테이너: 사이트가 직접 설치하고 운영하므로 상태만 표시한다
+declare -A extension=()
+if [[ -r "$site_conf_file" ]] && (kasl_read_conf extension "$site_conf_file") >/dev/null 2>&1; then
+    kasl_read_conf extension "$site_conf_file"
+fi
+read -r -a extra_hosts <<<"${extension[EXTRA_HOSTS]:-}"
+for entry in "${extra_hosts[@]}"; do
+    unit="$site-${entry#*=}"
+    unit="${unit%%:*}.service"
+    [[ "$unit" =~ ^$site-ext-[a-z0-9-]{1,30}\.service$ ]] || continue
+    state="$(as_service systemctl --user is-active "$unit" 2>/dev/null || true)"
+    printf '       추가 호스트 %s → %s: %s (사이트가 추가한 유닛, KASL이 보증하지 않음)\n' "$(printf '%s' "${entry%%=*}" | printable)" \
+        "$unit" "$(printf '%s' "${state:-확인하지 못함}" | printable)"
+done
 
 section "시간"
 if grep -q 'Leap status *: Normal' < <(chronyc tracking 2>/dev/null); then
@@ -677,6 +857,11 @@ fi
 section "디스크"
 percent="$(kasl_site_run df --output=pcent "$site_dir" 2>/dev/null | tail -n 1 | tr -dc '0-9')"
 if [[ -n "$percent" ]] && ((percent < 80)); then ok "디스크 사용률 ${percent}%"; else bad "디스크 사용률 ${percent:-?}% (기준 80%)"; fi
+# 사이트의 산출물 폴더(SITE_CACHE_VOLUMES): 용량 제한이 없으므로 사용량을 표시한다
+while IFS=$'\t' read -r used folder; do
+    [[ -n "$folder" ]] || continue
+    printf '       산출물 폴더 site-cache/%s: %s (백업하지 않음, 용량 제한 없음)\n' "$(basename "$folder")" "$used"
+done < <(kasl_site_run find "$site_dir/site-cache" -mindepth 1 -maxdepth 1 -type d -exec du -sh {} + 2>/dev/null | printable_lines)
 if grep -q . < <(swapon --show=NAME,SIZE --noheadings); then ok "스왑: $(swapon --show=NAME,SIZE --noheadings | tr -s ' ' | tr '\n' ' ')"; else bad "스왑이 없습니다"; fi
 if [[ "$(sysctl -n vm.swappiness)" == "10" ]]; then ok "vm.swappiness=10"; else bad "vm.swappiness가 10이 아닙니다"; fi
 job_status disk "디스크 점검"
@@ -688,13 +873,13 @@ if cmp -s /etc/sudoers.d/kasl "$KASL_HOME/host/etc/sudoers-kasl"; then
 else
     bad "sudo 규칙(/etc/sudoers.d/kasl)이 서버 도구 번들의 것과 다릅니다(server-setup을 다시 실행하세요)"
 fi
-job_status access-log-export "서버 접속기록 내보내기"
+job_status access-log-export "서버 접속기록 내보내기" "kasl-access-record-export@$site.timer" system
 # 서버에 두는 기간이 지났는데 서버 밖 저장소에 올라간 것이 확인되지 않아 남겨 둔 파일
 unconfirmed="$(kasl_site_run find "$site_dir/export/host" -maxdepth 1 -type f ! -name '.*' -mtime "+$((KASL_EXPORT_HOST_KEEP_DAYS - 1))" 2>/dev/null | wc -l)"
 if ((unconfirmed == 0)); then
     ok "export/host에 ${KASL_EXPORT_HOST_KEEP_DAYS}일이 지난 파일이 없습니다"
 else
-    warn "export/host에 ${KASL_EXPORT_HOST_KEEP_DAYS}일이 지났지만 업로드가 확인되지 않아 지우지 않은 파일이 ${unconfirmed}개 있습니다(감사 반출을 확인하세요. 확인 목록: backup/state/upload/host-confirmed)"
+    warn "export/host에 ${KASL_EXPORT_HOST_KEEP_DAYS}일이 지났지만 업로드가 확인되지 않아 삭제하지 않은 파일이 ${unconfirmed}개 있습니다(감사 반출을 확인하세요. 확인 목록: backup/state/upload/host-confirmed)"
 fi
 # 다시 적용 기록의 서버 밖 사본을 두는 날수: 서버에 두는 날수(kasl-render가 앱에 넣는 값)와 같다
 replay_days="$KASL_FILE_BACKUP_DAYS"
@@ -702,23 +887,23 @@ if [[ "${db[DB_MODE]}" == external && "${db[DB_BACKUP_KEEP_DAYS]:-}" =~ ^[1-9][0
     replay_days="${db[DB_BACKUP_KEEP_DAYS]}"
 fi
 if [[ "${db[AUDIT_UPLOAD]}" == recommended ]]; then
-    job_status audit-upload "감사 버킷 업로드"
+    job_status audit-upload "감사 버킷 업로드" "$site-audit-upload.timer" user
     # 서버의 자격 증명(Object 읽기·쓰기)으로는 버킷의 규칙을 볼 수 없다
     printf '       감사 버킷의 규칙은 서버에서 볼 수 없습니다. Cloudflare에서 확인하세요: audit/·host/·status/는 1096일 잠금과 1096일 뒤 삭제, replay/는 60일 잠금과 60일 뒤 삭제\n'
     if ((replay_days > KASL_FILE_BACKUP_DAYS)); then
         printf '       외부 DB의 백업이 더 오래 남으므로 replay/%s/의 %s일 잠금도 있어야 합니다\n' "$site" "$replay_days"
     fi
 else
-    printf '       감사 반출: 기관 도구(AUDIT_UPLOAD=external). export/audit·export/host·status는 지울 수 없는 저장소에 3년, replay는 %s일 두고 그 뒤 삭제하는지 기관이 확인해야 합니다\n' "$replay_days"
+    printf '       감사 반출: 자체 도구(AUDIT_UPLOAD=external). export/audit·export/host·status는 삭제할 수 없는 저장소에 3년, replay는 %s일 두고 그 뒤 삭제하는지 운영 주체가 확인해야 합니다\n' "$replay_days"
 fi
 
 section "방문자 접속 로그"
 if [[ "${db[PROXY]}" == external ]]; then
-    printf '       기관 프록시(PROXY=external)의 접속 로그입니다. 쿼리 문자열·쿠키 없이 남기고 3개월 뒤 지우는지 기관이 확인해야 합니다\n'
+    printf '       자체 프록시(PROXY=external)의 접속 로그입니다. 쿼리 문자열·쿠키 없이 남기고 3개월 뒤 삭제하는지 운영 주체가 확인해야 합니다\n'
 elif grep -q . < <(kasl_site_run find "$site_dir/logs/access" -maxdepth 1 -type f -mmin -1440 2>/dev/null); then
     ok "지난 하루 안에 쌓인 로그 파일이 있습니다"
 else
-    warn "지난 하루 안에 쌓인 방문자 접속 로그가 없습니다(방문이 없었거나 Caddy가 쓰지 못합니다)"
+    warn "지난 하루 안에 쌓인 방문자 접속 로그가 없습니다(방문이 없었거나 Caddy가 기록하지 못합니다)"
 fi
 if [[ "${db[PROXY]}" == recommended && ! "${db[ACCESS_LOG_KEEP_DAYS]:-}" =~ ^[1-9][0-9]{0,3}$ ]]; then
     bad "site.conf의 ACCESS_LOG_KEEP_DAYS(방문자 접속 로그를 두는 날수)가 없거나 올바르지 않습니다: ${db[ACCESS_LOG_KEEP_DAYS]:-없음}"
@@ -730,13 +915,13 @@ elif [[ "${db[PROXY]}" == recommended ]]; then
     old_logs="$(kasl_site_run find "$site_dir/logs/access" -maxdepth 1 -type f -mtime "+$((old_days - 1))" 2>/dev/null | wc -l)"
     if ((old_logs == 0)); then ok "보관 기간(${keep_days}일)이 지난 로그 파일이 없습니다"; else bad "보관 기간(${keep_days}일)이 지난 방문자 접속 로그가 ${old_logs}개 있습니다"; fi
     # 법적 보류의 "접속 로그 보전"을 매시 옮겨 적는다(log-preserve/access/, 접속 로그 파기 밖). 해제·만료되면 지운다
-    job_status log-preserve "접속 로그 보전"
+    job_status log-preserve "접속 로그 보전" "$site-log-preserve.timer" user
 fi
 
 section "국내 IP 목록"
-# 기관 도구(KR_IP=external)도 같은 결과 파일과 목록을 쓴다(docs/environment/roles/kr-ip.md)
+# 자체 도구(KR_IP=external)도 같은 결과 파일과 목록을 쓴다(docs/environment/roles/kr-ip.md)
 kr_label="국내 IP 목록 갱신"
-[[ "${db[KR_IP]}" == recommended ]] || kr_label="국내 IP 목록 갱신(기관 도구)"
+[[ "${db[KR_IP]}" == recommended ]] || kr_label="국내 IP 목록 갱신(자체 도구)"
 job_status kr-ip-ranges "$kr_label"
 if [[ -s "$site_dir/data/kr-ip-ranges" ]]; then
     ok "대역 수: $(kasl_site_run grep -cv '^#' -- "$site_dir/data/kr-ip-ranges" | tr -dc '0-9')"
@@ -746,16 +931,16 @@ fi
 
 section "백업"
 if [[ "${db[BACKUP]}" == recommended ]]; then
-    job_status backup "백업"
+    job_status backup "백업" "$site-backup.timer" user
 else
-    printf '       기관 백업(BACKUP=external). 날마다 끝나는지, 60일보다 오래된 사본이 없는지, 복원 훈련을 하는지 기관이 확인해야 합니다\n'
+    printf '       자체 백업(BACKUP=external). 날마다 끝나는지, 60일보다 오래된 사본이 없는지, 복원 훈련을 하는지 운영 주체가 확인해야 합니다\n'
 fi
 
 section "악성프로그램 검사"
 if [[ "${db[MALWARE_SCAN]}" == external ]]; then
-    # 기관 백신도 같은 결과 파일을 쓴다(앱이 늦은 검사와 탐지를 그것으로 안다, docs/environment/roles/malware-scan.md)
-    job_status signature-update "서명 업데이트(기관 백신)"
-    job_status malware-scan "전체 검사(기관 백신)"
+    # 자체 백신도 같은 결과 파일을 쓴다(앱이 늦은 검사와 탐지를 그것으로 안다, docs/environment/roles/malware-scan.md)
+    job_status signature-update "서명 업데이트(자체 백신)"
+    job_status malware-scan "전체 검사(자체 백신)"
     printf '\n문제 %d건, 경고 %d건\n' "$problems" "$warnings"
     exit $((problems == 0 ? 0 : 1))
 fi
@@ -764,8 +949,8 @@ if engine="$(clamdscan --version 2>/dev/null | head -n 1)" && [[ "$engine" == Cl
 else
     bad "clamd가 응답하지 않습니다"
 fi
-job_status signature-update "서명 업데이트"
-job_status malware-scan "전체 검사"
+job_status signature-update "서명 업데이트" "kasl-signature-update@$site.timer" system
+job_status malware-scan "전체 검사" "kasl-malware-scan@$site.timer" system
 clamd_property() { systemctl show clamav-daemon.service --property "$1" --value 2>/dev/null; }
 if [[ "$(clamd_property PrivateNetwork)" == "yes" ]]; then ok "clamd: 네트워크 없음"; else bad "clamd: PrivateNetwork=yes가 아닙니다"; fi
 if [[ "$(clamd_property ProtectSystem)" == "strict" ]]; then ok "clamd: 파일시스템 읽기 전용"; else bad "clamd: ProtectSystem=strict가 아닙니다"; fi
@@ -782,7 +967,7 @@ done
 recursion="$(awk '$1 == "MaxDirectoryRecursion" {print $2}' /etc/clamav/clamd.conf 2>/dev/null)"
 if [[ "$recursion" == 0 ]]; then ok "clamd: 폴더 깊이 제한 없음(MaxDirectoryRecursion 0)"; else bad "clamd: MaxDirectoryRecursion이 0이 아닙니다(${recursion:-없음, 기본값 15}). 더 깊은 폴더는 검사되지 않습니다"; fi
 stream_max="$(awk '$1 == "StreamMaxLength" {print $2}' /etc/clamav/clamd.conf 2>/dev/null)"
-app_stream="$(as_service cat "$service_home/.config/containers/systemd/$site-app.container" 2>/dev/null |
+app_stream="$(as_service cat "$service_home/.config/containers/systemd/${app_unit:-$site-app}.container" 2>/dev/null |
     sed -n 's/^Environment=KASL_FILES_CLAMD_STREAMMAXLENGTH=//p' | head -n 1 | printable)"
 if [[ -n "$stream_max" && "${stream_max%M}" == "${app_stream%MB}" ]]; then
     ok "clamd StreamMaxLength($stream_max)와 앱 설정($app_stream)이 같습니다"

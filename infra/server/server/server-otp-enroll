@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# server-otp-enroll — 실행한 본인의 OTP를 등록한다 (root로 실행되고 인자를 받지 않는다)
+# docs/manual/operator/02-server-setup.md "OTP 등록하기"
+#
+# OTP 방식의 운영자가 등록 번호로 접속하면 sshd가 이 명령만 실행한다(sshd-kasl.conf.in, sudoers-kasl). 서버를 만든 첫 운영자의 등록은 접속을
+# 좁히기 전의 server-setup이 부른다.
+#
+# - 대상은 sudo가 알려 준 실행자뿐이다. 다른 사람의 OTP를 등록하거나 다시 발급하는 것은 server-operators otp reset이다.
+# - 비밀 값은 서버가 만들고 이 화면에 한 번만 표시한다. 인자·환경 변수·기록·로그에 남기지 않는다. 앱의 번호로 확인한 뒤에만 저장한다.
+# - 순서: OTP 파일 교체 → 기록 → 등록 전 그룹에서 제외. 어디에서 멈춰도 다시 실행하면 처음부터 등록한다.
+set -euo pipefail
+
+# shellcheck source=../lib/common.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/common.sh"
+
+ATTEMPTS=5
+
+[[ $# -eq 0 ]] || kasl_usage "사용법: sudo server-otp-enroll (인자 없음. 실행한 본인의 OTP를 등록합니다)"
+[[ "$(id -u)" -eq 0 ]] || kasl_die "root로 실행하세요(sudo)"
+account="$(kasl_invoker)"
+if ! kasl_in_group "$account" "$KASL_OTP_PENDING_GROUP" || ! kasl_in_group "$account" "$KASL_OPERATOR_GROUP"; then
+    printf '등록할 OTP가 없습니다. 휴대폰을 변경했거나 분실했으면 root 작업 운영자에게 요청하세요: sudo server-operators otp reset %s\n' "$account"
+    exit 0
+fi
+server_address="$(sed -n 's/^Address = \(10\.88\.[0-9]*\.1\)\/24$/\1/p' "$KASL_WG_CONF" 2>/dev/null | head -n 1)"
+if [[ ! -t 0 || ! -t 1 ]]; then
+    printf 'OTP를 아직 등록하지 않았습니다. OTP 등록은 터미널에서 합니다. 다음 명령으로 접속하세요: ssh %s@%s\n' \
+        "$account" "${server_address:-<서버의 WireGuard 주소>}" >&2
+    exit 3
+fi
+# 접속을 좁히기 전(첫 server-setup)에는 등록 번호를 발급하지 않으므로 유효 시간을 보지 않는다
+if grep -qs '^AllowGroups ' "$KASL_SSHD_CONF" && [[ "$(kasl_otp_state "$account")" == expired ]]; then
+    kasl_die "등록 번호의 유효 시간(${KASL_OTP_REGISTRATION_HOURS}시간)이 지났습니다. root 작업 운영자에게 등록 번호를 다시 요청하세요: sudo server-operators otp reset $account"
+fi
+
+# 화면과 비밀 값의 정리. 대체 화면을 지원하지 않는 터미널에서는 화면과 scrollback을 지운다
+screen=0
+finish() {
+    if ((screen)); then
+        printf '\033[H\033[2J\033[3J' 2>/dev/null || true
+        tput rmcup 2>/dev/null || true
+        screen=0
+    fi
+}
+trap finish EXIT
+trap 'exit 1' HUP INT TERM
+
+# 비밀 값과 등록 번호의 지문. 등록하는 동안 다른 사람이 다시 발급하거나 제외했으면 그 결정이 우선한다. 나머지 줄은 보지 않는다: 접속을 시도할
+# 때마다 PAM 모듈이 바꾼다(RATE_LIMIT의 시각)
+file_print() { { sed -n -E '1p; /^[0-9]{8}$/p' "$KASL_OTP_DIR/$account" 2>/dev/null || true; } | sha256sum; }
+before="$(file_print)"
+secret="$(kasl_otp_secret)"
+name="$(hostname)"
+if [[ -r "$KASL_SETUP_CONF" ]]; then
+    declare -A setup=()
+    kasl_read_conf setup "$KASL_SETUP_CONF"
+    name="${setup[SITE]:-$name}-${setup[NAME]:-server}"
+fi
+
+# 입력한 번호가 맞으면 그 시간 단계를 낸다(앞뒤 한 단계까지). 비밀 값과 번호는 표준 입력으로만 넘긴다
+step_of() {
+    # shellcheck disable=SC2016  # 파이썬 코드다
+    printf '%s\n%s\n' "$secret" "$1" | python3 -I -c '
+import base64, hashlib, hmac, struct, sys, time
+key, code = base64.b32decode(sys.stdin.readline().strip()), sys.stdin.readline().strip()
+now = int(time.time()) // 30
+for step in (now, now - 1, now + 1):
+    digest = hmac.new(key, struct.pack(">Q", step), hashlib.sha1).digest()
+    offset = digest[-1] & 15
+    value = (struct.unpack(">I", digest[offset:offset + 4])[0] & 0x7FFFFFFF) % 1000000
+    if hmac.compare_digest("%06d" % value, code):
+        print(step)
+        sys.exit(0)
+sys.exit(1)'
+}
+show_qr() {
+    local qr rows needed
+    printf '\033[H\033[2J'
+    printf 'OTP 등록 (%s): 휴대폰의 인증 앱에서 계정을 추가하고 QR을 스캔합니다\n' "$account"
+    qr=""
+    if command -v qrencode >/dev/null; then
+        qr="$(printf 'otpauth://totp/%s:%s?secret=%s&issuer=%s' "$name" "$account" "$secret" "$name" | qrencode -t ANSIUTF8 -l L -m 1)" || qr=""
+    fi
+    rows="$(tput lines 2>/dev/null || echo 24)"
+    needed=$(($(grep -c '' <<<"$qr") + 4))
+    if [[ -z "$qr" ]]; then
+        show_text
+    elif ((rows < needed)); then
+        printf '\n터미널 창이 작아 QR을 표시할 수 없습니다. 창의 높이를 %s줄 이상으로 늘리고 Enter를 누르세요(지금 %s줄)\n' "$needed" "$rows"
+    else
+        printf '%s\n' "$qr"
+    fi
+}
+show_text() {
+    local spaced
+    # shellcheck disable=SC2001  # 네 글자마다 띄운다. 변수 치환으로는 되지 않는다
+    spaced="$(sed 's/..../& /g' <<<"$secret")"
+    printf '\n  인증 앱에서 "설정 키 입력"을 선택하고 다음 값을 입력합니다(시간 기준, 6자리)\n\n'
+    printf '    계정 이름  %s:%s\n    키         %s\n\n' "$name" "$account" "$spaced"
+}
+
+printf 'OTP를 등록합니다. 휴대폰에 인증 앱(Google Authenticator, Microsoft Authenticator, Aegis 등)을 준비하세요.\n'
+printf '다음 화면의 QR과 키는 지금 한 번만 표시됩니다. 사진을 찍거나 다른 곳에 저장하지 마세요. 이 값을 아는 사람은 이 계정의 번호를 만들 수 있습니다.\n'
+IFS= read -r -p "준비했으면 Enter를 누르세요 " _ || exit 1
+tput smcup 2>/dev/null || true
+screen=1
+show_qr
+step=""
+left="$ATTEMPTS"
+while ((left > 0)); do
+    IFS= read -r -p "앱의 6자리 번호를 입력하세요 (QR을 읽을 수 없으면 k): " code || break
+    code="${code//[[:space:]]/}"
+    case "$code" in
+        k | K)
+            printf '\033[H\033[2J'
+            show_text
+            ;;
+        "") show_qr ;;
+        *)
+            step="$(step_of "$code")" && break
+            step=""
+            left=$((left - 1))
+            ((left == 0)) || printf '번호가 맞지 않습니다. 휴대폰의 시각이 자동 설정인지 확인하고 새 번호를 입력하세요(남은 횟수 %s)\n' "$left"
+            ;;
+    esac
+done
+finish
+if [[ -z "$step" ]]; then
+    printf '오류: OTP를 등록하지 못했습니다.\n' >&2
+    if grep -qs '^AllowGroups ' "$KASL_SSHD_CONF"; then
+        printf '  5분 안에 같은 PC에서 다시 접속하면 등록 번호 없이 이 화면을 다시 실행합니다.\n' >&2
+        printf '  그 뒤에는 root 작업 운영자에게 등록 번호를 다시 요청하세요: sudo server-operators otp reset %s\n' "$account" >&2
+    fi
+    exit 1
+fi
+
+# 여기부터는 연결이 끊겨도 끝낸다
+trap '' HUP INT TERM PIPE
+exec 9>"$KASL_OPERATOR_STATE/lock"
+flock --wait 30 9 || kasl_die "server-operators가 실행 중이라 등록하지 못했습니다. 잠시 뒤 다시 접속하세요"
+if [[ "$(file_print)" != "$before" ]] || ! kasl_in_group "$account" "$KASL_OTP_PENDING_GROUP"; then
+    kasl_die "등록하는 동안 이 계정의 설정이 변경되었습니다. root 작업 운영자에게 확인하세요"
+fi
+# 방금 확인한 번호는 사용한 것으로 적는다(DISALLOW_REUSE)
+printf '%s\n" RATE_LIMIT 3 30\n" WINDOW_SIZE 3\n" DISALLOW_REUSE %s\n" TOTP_AUTH\n' "$secret" "$step" | kasl_otp_replace "$account" ||
+    kasl_die "OTP를 저장하지 못했습니다. 디스크의 상태를 확인하세요"
+secret=""
+access=service
+! kasl_in_group "$account" "$KASL_ADMIN_GROUP" || access=root
+kasl_operator_record otp-enroll "$account" "$access" otp "$(kasl_operator_recorded_value "$account" person)" "$account" "" "본인 등록" ||
+    kasl_die "기록하지 못해 등록을 마치지 않았습니다. 디스크의 상태를 확인하고 다시 등록하세요"
+gpasswd --delete "$account" "$KASL_OTP_PENDING_GROUP" >/dev/null || kasl_die "등록을 마치지 못했습니다. 다시 접속해 등록하세요"
+cat <<EOF
+
+OTP를 등록했습니다: $account
+다음 접속부터 SSH 키와 인증 앱의 번호가 모두 필요합니다. 방금 입력한 번호는 다시 사용할 수 없으므로 앱의 번호가 바뀐 뒤(최대 30초) 접속합니다.
+터미널에 등록 화면이 남아 있으면 이 창을 닫으세요.
+휴대폰을 변경하거나 분실하면 root 작업 운영자에게 요청합니다: sudo server-operators otp reset $account
+EOF

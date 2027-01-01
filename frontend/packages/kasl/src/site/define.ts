@@ -156,6 +156,12 @@ export function menuPagePaths(
  * 선택 모듈의 사이트 묶음(`member()`, `ai()`)도 자기 부품을 여기에 더한다. 자리의 순서는 화면 순서와 같다 (KWCAG 5.3.2).
  */
 export interface SiteLayoutParts {
+  /**
+   * 머리글의 사이트 이름 앞 (로고). 주면 기본의 대표 색 띠를 대신한다. 사이트 이름은 늘 글자로 남고 이 자리는 장식이라 화면 낭독기가 읽지
+   * 않는다(배치가 `aria-hidden`으로 감싼다). 첫 화면으로 가는 링크 안이므로 링크나 버튼을 넣지 않는다. 로고는 사이트에 하나라 사이트의
+   * 배치만 채우고, 모듈의 묶음에 있는 것은 그리지 않는다
+   */
+  brandMark?: ComponentType;
   /** 머리글의 오른쪽, 언어 전환 앞 (회원 링크 등) */
   headerEnd?: ComponentType;
   /**
@@ -187,12 +193,12 @@ export interface ContentEndProps {
 }
 
 /**
- * 선택 모듈의 사이트 묶음(`board()`, `member()`, `comment()`, `ai()`). 공개 라우트와 배치에 더할 부품을 함께 낸다.
+ * 선택 모듈의 사이트 묶음(`board()`, `member()`, `comment()`, `ai()`, `commerce()`). 공개 라우트와 배치에 더할 부품을 함께 낸다.
  * 관리자 화면은 여기에 없다: 관리자 진입 파일이 모듈 이름(`id`)으로 그 모듈의 관리자 번들을 따로 불러온다.
  */
 export interface SiteModule {
   /** 모듈 이름. 백엔드의 `kasl-<id>` 의존성과 같다(`checkKaslModules`) */
-  readonly id: 'board' | 'moderation' | 'member' | 'comment' | 'ai';
+  readonly id: 'board' | 'moderation' | 'member' | 'comment' | 'ai' | 'commerce';
   readonly routes: readonly PublicRoute[];
   readonly layout?: SiteLayoutParts;
   /**
@@ -200,6 +206,32 @@ export interface SiteModule {
    * 부품이 아니라 데이터라서 푸터와 사이트맵(`/site-map`)이 같은 목록을 그린다 (2.4.5)
    */
   readonly footerLinks?: readonly SiteMenuEntry[];
+}
+
+/** 내 정보의 사이트 구역이 받는 값 */
+export interface MemberSectionProps {
+  /**
+   * 저장한 결과를 알린다: 구역의 끝에 글로 남고 화면 낭독기가 읽는다. 누른 버튼이 저장한 뒤 사라지면 초점은 구역의 제목으로 옮겨 간다.
+   * 실패는 여기로 알리지 않는다: 누른 자리 가까이에 `role="alert"`로 남긴다
+   */
+  notify: (message: string) => void;
+}
+
+/**
+ * 회원의 내 정보(`/member/me`)에 사이트의 기능이 더하는 구역. 구역의 틀(제목, 결과를 알리는 자리, 초점)은 회원 모듈의 내 정보 화면이
+ * 그리고 `component`는 그 안쪽만 그린다: 제목을 다시 적지 않고, 안에 제목이 필요하면 `<h3>`부터 쓴다.
+ */
+export interface MemberSection {
+  /** 구역의 이름. 사이트 전체에서 하나뿐이다. 기능 이름으로 시작하면 겹치지 않는다(예: `question-notice`) */
+  readonly id: string;
+  /**
+   * 구역을 둘 탭: `profile`은 "기본 정보와 동의", `records`는 "문의와 기록"이고 KASL의 구역 뒤에 선언한 순서로 놓인다. 로그인 수단과 본인 확인이
+   * 있는 "로그인과 보안"과 "회원 탈퇴"에는 둘 수 없다
+   */
+  readonly tab: 'profile' | 'records';
+  readonly title: LocalizedText;
+  /** 구역의 안쪽. `lazyPage<MemberSectionProps>(…)`로 만들면 내 정보를 열 때 코드를 받는다 */
+  readonly component: ComponentType<MemberSectionProps>;
 }
 
 /**
@@ -211,6 +243,8 @@ export interface FeatureDefinition {
   /** 기능 폴더의 이름(`src/features/<id>`). 관리자 진입 파일이 이 이름으로 `admin/index.ts`를 찾는다 */
   readonly id: string;
   readonly routes: readonly PublicRoute[];
+  /** 회원의 내 정보에 더하는 구역. 회원 모듈(`member()`)이 있어야 한다 */
+  readonly memberSections?: readonly MemberSection[];
 }
 
 /** 푸터 */
@@ -281,6 +315,13 @@ export function defineFeature(feature: FeatureDefinition): FeatureDefinition {
     throw new Error(
       `기능 이름 "${feature.id}"을 쓸 수 없습니다. 기능 폴더의 이름과 같게, 소문자와 숫자, -만 쓰세요(첫 글자는 소문자나 숫자)`,
     );
+  }
+  for (const section of feature.memberSections ?? []) {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(section.id)) {
+      throw new Error(
+        `기능 ${feature.id}의 내 정보 구역 이름 "${section.id}"을 쓸 수 없습니다. 소문자와 숫자, -만 쓰세요(첫 글자는 소문자나 숫자)`,
+      );
+    }
   }
   return feature;
 }

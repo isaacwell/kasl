@@ -23,7 +23,7 @@ import dev.isaacwell.kasl.devtools.core.DevToolException;
  * 사이트의 권장 인프라 설정({@code deploy/site.conf}): 값과 조합을 본다. 파일은 새 사이트 생성기가 만든다(템플릿 원본은 KASL 저장소의
  * {@code tools/kasl-new-site/src/main/site-template/deploy/site.conf.tmpl}). 서버의 {@code kasl-render}({@code common.sh}의
  * {@code kasl_role_settings}·{@code kasl_db_settings})가 같은 규칙으로 다시 본다. 서버마다 다른 값({@code server.conf})은 서버에만 있어 여기서는 보지
- * 않는다. 다만 외부 진입을 기관 장비로 바꾼 사이트의 {@code EDGE_LISTEN}·{@code EDGE_TRUSTED}는 서버에 올리기 전에 볼 수 있다({@link #checkServerConf},
+ * 않는다. 다만 외부 진입을 자체 장비로 바꾼 사이트의 {@code EDGE_LISTEN}·{@code EDGE_TRUSTED}는 서버에 올리기 전에 볼 수 있다({@link #checkServerConf},
  * {@code ops check site-conf --server-conf}).
  */
 public final class SiteConf {
@@ -42,8 +42,23 @@ public final class SiteConf {
     /** DB 역할 이름의 접두어. 앱의 {@code DbRoles}와 서버의 {@code common.sh}({@code kasl_db_settings})와 같은 규칙이다. */
     private static final Pattern ROLE_PREFIX = Pattern.compile("^([a-z][a-z0-9_]{0,38}_)?$");
     /** 선택 모듈의 이름(백엔드 의존성 {@code kasl-<이름>}). */
-    public static final Set<String> MODULES = Set.of("board", "moderation", "member", "comment", "ai");
+    public static final Set<String> MODULES = Set.of("board", "moderation", "member", "comment", "ai",
+            "commerce");
     private static final Set<String> AI_KEYS = Set.of("admin", "visitor", "member");
+
+    /** 배포 방식의 이름. */
+    public static final String DEPLOY_STRATEGY_KEY = "DEPLOY_STRATEGY";
+
+    /** 무중단 배포({@code DEPLOY_STRATEGY=blue-green}). */
+    public static final String BLUE_GREEN = "blue-green";
+
+    /** 규모가 맞지 않는 서버에서 배포를 거부하는 문구(서버의 {@code common.sh}와 같다). */
+    public static final String BLUE_GREEN_NEEDS_LARGE = "DEPLOY_STRATEGY=blue-green은 메모리 8GB 이상(규모 large)의 서버에서만 사용할 수 있습니다."
+            + " 앱 둘을 함께 실행할 메모리가 필요합니다";
+
+    /** {@code DEPLOY_STRATEGY=blue-green}일 때 알리는 한 줄. */
+    public static final String BLUE_GREEN_NOTICE = BLUE_GREEN_NEEDS_LARGE
+            + ". 이 방식은 컨테이너 환경에서 검증했고 실제 서버에서는 확인하지 않았습니다: 운영 서버에 적용하기 전에 검증용 서버에서 확인하세요";
 
     /** 외부 PostgreSQL({@code DB_MODE=external})에서 DBA의 백업이 남는 최대 날수의 이름. 그 밖의 사이트는 적지 않는다. */
     public static final String DB_BACKUP_KEY = "DB_BACKUP_KEEP_DAYS";
@@ -52,9 +67,11 @@ public final class SiteConf {
      * {@code site.conf}에 둘 수 있는 이름(템플릿에 있는 것과, 외부 PostgreSQL일 때만 적는 {@link #DB_BACKUP_KEY}). 모르는 이름은 오타로 보고 거부한다(스위치를
      * 잘못 적으면 조용히 권장 인프라로 돈다).
      */
-    public static final Set<String> KEYS = Set.of("SITE", "SITE_DOMAIN", "MEDIA_DOMAIN", "DEPLOY_STRATEGY",
+    public static final Set<String> KEYS = Set.of("SITE", "SITE_DOMAIN", "MEDIA_DOMAIN", DEPLOY_STRATEGY_KEY,
             "PREVIOUS_MASTER_KEYS", "MODULES", "MEMBER_PREVIOUS_PEPPERS", "MEMBER_IDENTITY", "AI_PROVIDER", "AI_KEYS",
-            SiteSecrets.KEY, "BACKUP_STRATEGY", "DB_MODE",
+            ApiCallerNames.KEY, ApiCallerNames.ROTATING_KEY, InboundCallerNames.KEY,
+            InboundCallerNames.ROTATING_KEY, SiteSecrets.KEY, SiteCacheVolumes.KEY,
+            ExtraHosts.KEY, "BACKUP_STRATEGY", "DB_MODE",
             "DB_DUMP", "DB_ROLE_PREFIX", DB_BACKUP_KEY,
             "EDGE", "EDGE_CLIENT_IP_HEADER", "PROXY", "MALWARE_SCAN", "BACKUP", "AUDIT_UPLOAD", "KR_IP",
             "UPLOAD_MAX_MIB", "OUTBOUND_EXTRA", "ACCESS_LOG_KEEP_DAYS");
@@ -68,7 +85,7 @@ public final class SiteConf {
     /** 방문자 접속 로그 보관 날수의 상한. 앱의 {@code RetentionChoices.MAX_DAYS}와 서버의 {@code common.sh}와 같다. */
     public static final int ACCESS_LOG_MAX_DAYS = 3650;
 
-    /** 앱 설정의 기관의 법적 성격 질문 4. */
+    /** 앱 설정의 운영 주체의 법적 성격 질문 4. */
     public static final String APP_TELECOM_KEY = "kasl.legal.telecom-business";
 
     /** 앱 설정의 방문자 접속 로그 보관 날수. */
@@ -161,17 +178,17 @@ public final class SiteConf {
         }
         if (!problems.isEmpty()) {
             throw DevToolException.fail("오류: " + PATH + "에 문제가 있습니다:\n  [문제] " + String.join("\n  [문제] ", problems)
-                    + "\n  고친 뒤 ./kasl ops check site-conf로 확인하세요");
+                    + "\n  수정한 뒤 ./kasl ops check site-conf로 확인하세요");
         }
         return values;
     }
 
     /** {@code deploy/site.conf}가 없을 때의 안내(사이트 Gradle 플러그인의 빌드 검사와 같은 뜻). */
     public static String missingSiteConf() {
-        return PATH + "가 없습니다. 권장 인프라(kaslInfra=recommended)를 쓰는 사이트는 이 파일이 늘 있어야 합니다.\n"
-                + "  지웠다면: git restore " + PATH + "\n"
-                + "  kaslInfra를 none에서 recommended로 바꿨다면: 같은 버전의 새 사이트 생성기로 같은 사이트 코드·도메인의 사이트를 만들어"
-                + " 그 deploy/ 폴더를 옮기세요(사이트 가이드 \"새 사이트 만들기\")";
+        return PATH + "가 없습니다. 권장 인프라(kaslInfra=recommended)를 사용하는 사이트는 이 파일이 늘 있어야 합니다.\n"
+                + "  삭제했다면: git restore " + PATH + "\n"
+                + "  kaslInfra를 none에서 recommended로 변경했다면: 같은 버전의 새 사이트 생성기로 같은 사이트 코드·도메인의 사이트를 만들어"
+                + " 그 deploy/ 폴더를 복사하세요(사이트 가이드 \"새 사이트 만들기\")";
     }
 
     /** {@code 이름=값} 줄을 읽는다(주석과 빈 줄은 건너뛴다). 모양이 틀린 줄은 {@code problems}에 더한다. */
@@ -233,7 +250,7 @@ public final class SiteConf {
             if (!KEYS.contains(key)) {
                 problems.add(
                         "알 수 없는 이름: " + key
-                                + " (오타가 아닌지 확인하세요. 쓸 수 있는 이름은 사이트를 만들 때 생성기가 쓴 이 파일의 주석에 있습니다. 서버 규모(SERVER_SIZE)는 서버마다 deploy/servers/<별칭>.conf의 SIZE에 적습니다)");
+                                + " (오타가 아닌지 확인하세요. 사용할 수 있는 이름은 사이트를 만들 때 생성기가 작성한 이 파일의 주석에 있습니다. 서버 규모(SERVER_SIZE)는 서버마다 deploy/servers/<별칭>.conf의 SIZE에 기재합니다)");
             }
         }
         String site = get(values, "SITE");
@@ -252,12 +269,14 @@ public final class SiteConf {
         if (!get(values, "SITE_DOMAIN").isEmpty() && get(values, "SITE_DOMAIN").equals(get(values, "MEDIA_DOMAIN"))) {
             problems.add("MEDIA_DOMAIN은 SITE_DOMAIN과 다른 호스트여야 합니다");
         }
-        oneOf(values, "DEPLOY_STRATEGY", List.of("single"), "blue-green은 아직 구현하지 않았습니다", problems);
+        checkDeployStrategy(values, problems, notices);
         oneOf(values, "BACKUP_STRATEGY", List.of("daily"), "pitr은 아직 구현하지 않았습니다", problems);
         requireKeyLabels(values, "PREVIOUS_MASTER_KEYS", problems);
         for (String module : words(get(values, "MODULES"))) {
             if (!MODULES.contains(module)) {
-                problems.add("MODULES에 알 수 없는 모듈이 있습니다: " + module + " (쓸 수 있는 것: board moderation member comment ai)");
+                problems.add(
+                        "MODULES에 알 수 없는 모듈이 있습니다: " + module
+                                + " (사용할 수 있는 것: board moderation member comment ai commerce)");
             }
         }
         requireKeyLabels(values, "MEMBER_PREVIOUS_PEPPERS", problems);
@@ -266,32 +285,43 @@ public final class SiteConf {
                 .contains(identity)) {
             problems.add("MEMBER_IDENTITY는 yes 또는 no여야 합니다(본인인증 업체를 연동하지 않았으면 비우세요): " + identity);
         } else if (identity.equals("yes") && !words(get(values, "MODULES")).contains("member")) {
-            problems.add("MEMBER_IDENTITY=yes는 회원 모듈을 켠 사이트에서만 씁니다(MODULES에 member가 없습니다)");
+            problems.add("MEMBER_IDENTITY=yes는 회원 모듈을 활성화한 사이트에서만 사용합니다(MODULES에 member가 없습니다)");
         }
         String provider = get(values, "AI_PROVIDER");
         if (!provider.isEmpty() && !provider.equals("anthropic") && !provider.equals("openai")) {
-            problems.add("AI_PROVIDER는 anthropic 또는 openai여야 합니다(AI를 켜지 않았으면 비우세요): " + provider);
+            problems.add("AI_PROVIDER는 anthropic 또는 openai여야 합니다(AI를 사용하지 않으면 비우세요): " + provider);
         }
         for (String key : words(get(values, "AI_KEYS"))) {
             if (!AI_KEYS.contains(key)) {
-                problems.add("AI_KEYS는 admin, visitor, member를 공백으로 나눠 적으세요: " + key);
+                problems.add("AI_KEYS는 admin, visitor, member를 공백으로 나눠 기재하세요: " + key);
             }
+        }
+        String apiCallers = ApiCallerNames.problem(get(values, ApiCallerNames.KEY),
+                get(values, ApiCallerNames.ROTATING_KEY));
+        if (apiCallers != null) {
+            problems.add(apiCallers);
+        }
+        String inboundCallers = InboundCallerNames.problem(get(values, InboundCallerNames.KEY),
+                get(values, InboundCallerNames.ROTATING_KEY));
+        if (inboundCallers != null) {
+            problems.add(inboundCallers);
         }
         String siteSecrets = SiteSecrets.problem(get(values, SiteSecrets.KEY));
         if (siteSecrets != null) {
             problems.add(siteSecrets);
         }
+        checkExtensions(values, problems, notices);
         // 바깥 연결의 허용 목록에 더할 이름: 소문자 도메인만. 와일드카드·IP·포트·주소는 받지 않는다(서버의 kasl-render와 같은 규칙)
         List<String> extra = words(get(values, "OUTBOUND_EXTRA"));
         for (String name : extra) {
             if (!DOMAIN.matcher(name)
                     .matches()) {
-                problems.add("OUTBOUND_EXTRA에는 443으로 나갈 이름(소문자 도메인)만 공백으로 나눠 적으세요(와일드카드·IP·포트·*는 받지 않습니다): "
+                problems.add("OUTBOUND_EXTRA에는 443으로 나갈 이름(소문자 도메인)만 공백으로 나눠 기재하세요(와일드카드·IP·포트·*는 받지 않습니다): "
                         + shown(name));
             }
         }
         if (extra.size() > OUTBOUND_EXTRA_MAX) {
-            problems.add("OUTBOUND_EXTRA는 " + OUTBOUND_EXTRA_MAX + "개까지 적을 수 있습니다");
+            problems.add("OUTBOUND_EXTRA는 " + OUTBOUND_EXTRA_MAX + "개까지 기재할 수 있습니다");
         }
         if (backendModules != null) {
             checkModules(values, backendModules, problems);
@@ -303,7 +333,7 @@ public final class SiteConf {
     }
 
     /**
-     * 서버에 올릴 {@code server.conf}의 기관 장비 주소({@code EDGE_LISTEN}·{@code EDGE_TRUSTED})를 {@code site.conf}의 스위치와 비교한다. 서버의
+     * 서버에 올릴 {@code server.conf}의 자체 장비 주소({@code EDGE_LISTEN}·{@code EDGE_TRUSTED})를 {@code site.conf}의 스위치와 비교한다. 서버의
      * {@code kasl_role_settings}와 같은 규칙이고, 지나치게 넓은 대역은 알림(경고)으로 낸다. {@code server.conf}의 다른 값은 서버에서만 본다.
      *
      * @param values
@@ -326,20 +356,20 @@ public final class SiteConf {
             }
             String problem = trusted.isEmpty() ? null : EdgeTrusted.problem(trusted);
             if (trusted.isEmpty()) {
-                problems.add("EDGE=external에는 server.conf의 EDGE_TRUSTED(기관의 외부 접속 장비의 주소나 대역, 쉼표로 나눔."
-                        + " 그 밖의 출발지는 방화벽과 리버스 프록시가 막습니다)가 필요합니다: 없음");
+                problems.add("EDGE=external에는 server.conf의 EDGE_TRUSTED(자체 외부 접속 장비의 주소나 대역, 쉼표로 나눔."
+                        + " 그 밖의 출발지는 방화벽과 리버스 프록시가 차단합니다)가 필요합니다: 없음");
             } else if (problem != null) {
                 problems.add("EDGE_TRUSTED가 올바르지 않습니다: " + problem);
             } else {
                 for (String wide : EdgeTrusted.wide(trusted)) {
                     notices.add("경고: EDGE_TRUSTED의 " + wide + " 는 /" + EdgeTrusted.WARN_PREFIX
-                            + "보다 넓습니다: 그 대역의 어느 주소든 방문자 IP 헤더를 지어낼 수 있습니다. 기관 장비의 주소만 남기세요");
+                            + "보다 넓습니다: 그 대역의 어느 주소든 방문자 IP 헤더를 지어낼 수 있습니다. 자체 장비의 주소만 남기세요");
                 }
             }
         } else if (edgeExternal) {
             if (!listen.isEmpty() || !trusted.isEmpty()) {
                 problems.add("PROXY=external이면 EDGE_LISTEN·EDGE_TRUSTED를 두지 않습니다(리버스 프록시가 없습니다)."
-                        + " 기관 프록시가 닿을 주소는 PROXY_LISTEN, 믿을 기관 프록시는 PROXY_TRUSTED에 적습니다");
+                        + " 자체 프록시가 닿을 주소는 PROXY_LISTEN, 믿을 자체 프록시는 PROXY_TRUSTED에 기재합니다");
             }
             checkProxyServerConf(server, problems, notices);
         } else if (direct(values)) {
@@ -349,7 +379,7 @@ public final class SiteConf {
             }
         } else if (!listen.isEmpty() || !trusted.isEmpty()) {
             problems.add(
-                    "EDGE=recommended인데 server.conf에 EDGE_LISTEN·EDGE_TRUSTED가 있습니다(CDN·웹 방화벽을 바꿨으면 site.conf의 EDGE=external)");
+                    "EDGE=recommended인데 server.conf에 EDGE_LISTEN·EDGE_TRUSTED가 있습니다(CDN·웹 방화벽을 변경했으면 site.conf의 EDGE=external)");
         }
         return new Result(List.copyOf(problems), List.copyOf(notices));
     }
@@ -365,12 +395,12 @@ public final class SiteConf {
         Matcher matcher = LISTEN.matcher(listen);
         if (!matcher.matches() || Integer.parseInt(matcher.group(2)) > 65535) {
             problems.add(
-                    "PROXY=external에는 server.conf의 PROXY_LISTEN(기관 프록시가 닿을 이 서버의 주소:포트, 예: 192.0.2.5:8080)이 필요합니다: "
+                    "PROXY=external에는 server.conf의 PROXY_LISTEN(자체 프록시가 닿을 이 서버의 주소:포트, 예: 192.0.2.5:8080)이 필요합니다: "
                             + shown(listen));
         }
         if (trusted.isEmpty()) {
-            problems.add("PROXY=external에는 server.conf의 PROXY_TRUSTED(기관 프록시의 주소나 대역, 쉼표로 나눔."
-                    + " 그 밖의 출발지는 방화벽과 게이트 컨테이너가 막습니다)가 필요합니다: 없음");
+            problems.add("PROXY=external에는 server.conf의 PROXY_TRUSTED(자체 프록시의 주소나 대역, 쉼표로 나눔."
+                    + " 그 밖의 출발지는 방화벽과 게이트 컨테이너가 차단합니다)가 필요합니다: 없음");
             return;
         }
         String problem = EdgeTrusted.problem(trusted);
@@ -380,7 +410,7 @@ public final class SiteConf {
         }
         for (String wide : EdgeTrusted.wide(trusted)) {
             notices.add("경고: PROXY_TRUSTED의 " + wide + " 는 /" + EdgeTrusted.WARN_PREFIX
-                    + "보다 넓습니다: 그 대역의 어느 주소든 방문자 IP 헤더를 지어낼 수 있습니다. 기관 프록시의 주소만 남기세요");
+                    + "보다 넓습니다: 그 대역의 어느 주소든 방문자 IP 헤더를 지어낼 수 있습니다. 자체 프록시의 주소만 남기세요");
         }
     }
 
@@ -393,11 +423,11 @@ public final class SiteConf {
         }
         problems.add("MODULES(" + shown(String.join(" ", written)) + ")가 백엔드 의존성의 선택 모듈("
                 + shown(String.join(" ", backend)) + ")과 다릅니다. MODULES=" + String.join(" ", backend)
-                + "로 고치세요(빠뜨리면 운영에서 그 모듈의 비밀 값이 앱에 연결되지 않습니다)");
+                + "로 수정하세요(빠뜨리면 운영에서 그 모듈의 비밀 값이 앱에 연결되지 않습니다)");
     }
 
     /**
-     * 앞단의 업로드 한도({@code UPLOAD_MAX_MIB})의 모양과, 앱의 요청 한도보다 작지 않은지. 앞단이 권장 인프라의 Caddy가 아니면 그 값은 쓰이지 않으므로 기관 장비에 둘 한도를
+     * 앞단의 업로드 한도({@code UPLOAD_MAX_MIB})의 모양과, 앱의 요청 한도보다 작지 않은지. 앞단이 권장 인프라의 Caddy가 아니면 그 값은 쓰이지 않으므로 자체 장비에 둘 한도를
      * 알린다.
      */
     private static void checkUpload(Map<String, String> values, @Nullable String appMaxRequestSize,
@@ -410,12 +440,12 @@ public final class SiteConf {
         String appShown = APP_MAX_REQUEST_SIZE_KEY + "=" + appMaxRequestSize;
         if (app == null || app <= 0) {
             problems.add("앱의 요청 한도를 리버스 프록시 한도와 비교할 수 없습니다(" + appShown
-                    + "). 정수와 단위(B, KB, MB, GB)로 적은 양수여야 합니다");
+                    + "). 정수와 단위(B, KB, MB, GB)로 기재한 양수여야 합니다");
             return;
         }
         if (Role.EXTERNAL.equals(values.get(Role.PROXY.key()))) {
-            notices.add("리버스 프록시가 기관 것입니다(PROXY=external): 파일을 업로드하는 경로의 본문 한도를 앱의 요청 한도(" + appShown + ", "
-                    + app + "바이트) 이상으로 두세요. UPLOAD_MAX_MIB는 쓰이지 않습니다 (KASL 문서 docs/environment/roles/proxy.md)");
+            notices.add("리버스 프록시가 자체 구성입니다(PROXY=external): 파일을 업로드하는 경로의 본문 한도를 앱의 요청 한도(" + appShown + ", "
+                    + app + "바이트) 이상으로 두세요. UPLOAD_MAX_MIB는 사용되지 않습니다 (KASL 문서 docs/environment/roles/proxy.md)");
             return;
         }
         if (proxyMib == null) {
@@ -428,7 +458,7 @@ public final class SiteConf {
                     + "바이트)보다 작습니다: 큰 파일이 리버스 프록시에서 잘립니다. UPLOAD_MAX_MIB=" + needed + " 이상으로 늘리거나 앱의 한도를 줄이세요");
         }
         if (Role.EXTERNAL.equals(values.get(Role.EDGE.key()))) {
-            notices.add("외부 진입 장비가 기관 것입니다(EDGE=external): 그 장비도 파일을 업로드하는 경로의 본문을 " + proxyMib
+            notices.add("외부 진입 장비가 자체 구성입니다(EDGE=external): 그 장비도 파일을 업로드하는 경로의 본문을 " + proxyMib
                     + "MiB까지 통과시켜야 합니다 (KASL 문서 docs/environment/roles/edge.md)");
         }
     }
@@ -457,7 +487,7 @@ public final class SiteConf {
 
     /**
      * {@code ACCESS_LOG_KEEP_DAYS}(앞단이 방문자 접속 로그를 지우는 날수)가 앱의 값과 같은지. 다르면 처리방침의 기간과 실제 삭제가 어긋난다. 앞단이 권장 인프라의 Caddy가
-     * 아니면(PROXY=external) 기관 프록시가 지우므로 같은 날수로 지우는지 기관이 확인한다고 알린다.
+     * 아니면(PROXY=external) 자체 프록시가 지우므로 같은 날수로 지우는지 운영 주체가 확인한다고 알린다.
      *
      * @param values
      *            {@code site.conf}의 값
@@ -468,8 +498,8 @@ public final class SiteConf {
             List<String> notices) {
         String written = get(values, "ACCESS_LOG_KEEP_DAYS");
         if (written.isEmpty()) {
-            problems.add("ACCESS_LOG_KEEP_DAYS가 없습니다: 방문자 접속 로그를 지우는 날수를 application.yaml의 " + APP_ACCESS_LOG_KEY
-                    + "와 같게 적으세요(질문 4가 yes면 " + ACCESS_LOG_LEGAL_DAYS + ")");
+            problems.add("ACCESS_LOG_KEEP_DAYS가 없습니다: 방문자 접속 로그를 삭제하는 날수를 application.yaml의 " + APP_ACCESS_LOG_KEY
+                    + "와 같게 기재하세요(질문 4가 yes면 " + ACCESS_LOG_LEGAL_DAYS + ")");
             return;
         }
         if (!DAYS.matcher(written)
@@ -479,15 +509,15 @@ public final class SiteConf {
         }
         if (appDays == null) {
             problems.add("application.yaml의 " + APP_ACCESS_LOG_KEY + "를 읽을 수 없습니다(" + APP_TELECOM_KEY
-                    + "가 yes가 아니면 1~" + ACCESS_LOG_MAX_DAYS + "의 날수를 적어야 합니다)");
+                    + "가 yes가 아니면 1~" + ACCESS_LOG_MAX_DAYS + "의 날수를 기재해야 합니다)");
             return;
         }
         if (Integer.parseInt(written) != appDays) {
             problems.add("ACCESS_LOG_KEEP_DAYS(" + written + ")가 앱의 방문자 접속 로그 보관 날수(" + appDays
-                    + "일, 처리방침에 적히는 값)와 다릅니다. ACCESS_LOG_KEEP_DAYS=" + appDays + "로 고치세요");
+                    + "일, 처리방침에 기재되는 값)와 다릅니다. ACCESS_LOG_KEEP_DAYS=" + appDays + "로 수정하세요");
         }
         if ("external".equals(get(values, "PROXY"))) {
-            notices.add("PROXY=external: 방문자 접속 로그는 기관 프록시가 남기고 지웁니다. " + appDays + "일 뒤 지우는지 기관이 확인해야 합니다");
+            notices.add("PROXY=external: 방문자 접속 로그는 자체 프록시가 남기고 삭제합니다. " + appDays + "일 뒤 삭제하는지 운영 주체가 확인해야 합니다");
         }
     }
 
@@ -512,17 +542,17 @@ public final class SiteConf {
         return days <= BACKUP_MAX_DAYS ? days : null;
     }
 
-    /** 감사 저장소가 기관 것일 때의 알림. 다시 적용 기록의 보관 날수는 {@code kasl-render}가 앱에 넣는 값과 같다. */
+    /** 감사 저장소가 자체 구성일 때의 알림. 다시 적용 기록의 보관 날수는 {@code kasl-render}가 앱에 넣는 값과 같다. */
     private static String ownStoreNotice(int replayDays) {
         return "AUDIT_UPLOAD=external: 다시 적용 기록(replay/)은 " + replayDays
-                + "일 동안 지울 수 없게 두고 그 뒤 삭제하는지 기관이 확인하세요(처리방침에 그 날수가 적힙니다). 감사 로그·서버 접속기록·작업 결과는 3년 뒤 삭제해야 합니다";
+                + "일 동안 삭제할 수 없게 두고 그 뒤 삭제하는지 운영 주체가 확인하세요(처리방침에 그 날수가 기재됩니다). 감사 로그·서버 접속기록·작업 결과는 3년 뒤 삭제해야 합니다";
     }
 
     /**
      * 외부 PostgreSQL이면 {@code DB_BACKUP_KEEP_DAYS}(DBA의 백업이 남는 최대 날수)가 있고, 그 값과 파일 백업의 날수 가운데 큰 값이 앱의 값과 같은지. 다르면 처리방침의
-     * 파기 항목이 실제와 어긋난다. {@code BACKUP=external}이면 파일 백업의 날수를 KASL이 모르므로 DBA의 날수보다 짧지 않은지만 보고 나머지는 기관이 확인한다고 알린다. DBA의
+     * 파기 항목이 실제와 어긋난다. {@code BACKUP=external}이면 파일 백업의 날수를 KASL이 모르므로 DBA의 날수보다 짧지 않은지만 보고 나머지는 운영 주체가 확인한다고 알린다. DBA의
      * 날수가 60일보다 길면 감사 저장소의 기본 규칙(다시 적용 기록 60일)이 짧으므로 그 사이트의 잠금 규칙을 더하라고 알린다. 저장소의 규칙은 서버도 이 명령도 볼 수 없다.
-     * {@code AUDIT_UPLOAD=external}이면 기관의 저장소가 같은 날수 뒤에 지우는지 확인하라고 알린다: 처리방침에 그 날수가 적힌다.
+     * {@code AUDIT_UPLOAD=external}이면 자체 저장소가 같은 날수 뒤에 지우는지 확인하라고 알린다: 처리방침에 그 날수가 적힌다.
      *
      * @param values
      *            {@code site.conf}의 값
@@ -535,7 +565,7 @@ public final class SiteConf {
         boolean ownStore = Role.EXTERNAL.equals(get(values, "AUDIT_UPLOAD"));
         if (!Role.EXTERNAL.equals(get(values, "DB_MODE"))) {
             if (!written.isEmpty()) {
-                problems.add(DB_BACKUP_KEY + "는 DB_MODE=external일 때만 적습니다: 줄을 지우세요");
+                problems.add(DB_BACKUP_KEY + "는 DB_MODE=external일 때만 기재합니다: 줄을 삭제하세요");
             }
             if (ownStore) {
                 notices.add(ownStoreNotice(FILE_BACKUP_DAYS));
@@ -543,8 +573,8 @@ public final class SiteConf {
             return;
         }
         if (written.isEmpty()) {
-            problems.add(DB_BACKUP_KEY + "가 없습니다: 지운 데이터가 DBA의 백업에서 사라지기까지의 최대 날수를 DBA에게 받아 적으세요"
-                    + "(처리방침의 파기 항목에 적히는 날수와 대조합니다. DBA의 백업이 없으면 0)");
+            problems.add(DB_BACKUP_KEY + "가 없습니다: 삭제한 데이터가 DBA의 백업에서 사라지기까지의 최대 날수를 DBA에게 받아 기재하세요"
+                    + "(처리방침의 파기 항목에 기재되는 날수와 대조합니다. DBA의 백업이 없으면 0)");
             return;
         }
         Integer dbDays = backupDays(written);
@@ -562,24 +592,24 @@ public final class SiteConf {
         }
         if (appDays == null) {
             problems.add("application.yaml의 " + APP_BACKUP_KEY + "를 읽을 수 없습니다(0~" + BACKUP_MAX_DAYS
-                    + "의 날수를 적어야 합니다)");
+                    + "의 날수를 기재해야 합니다)");
             return;
         }
         if (Role.EXTERNAL.equals(get(values, "BACKUP"))) {
             if (appDays < dbDays) {
                 problems.add(DB_BACKUP_KEY + "(" + dbDays + ")가 application.yaml의 " + APP_BACKUP_KEY + "(" + appDays
-                        + ", 처리방침에 적히는 값)보다 깁니다. 기관의 파일 백업 날수와 비교해 큰 값으로 고치고 처리방침과 이용약관의 새 버전을 시행하세요");
+                        + ", 처리방침에 기재되는 값)보다 깁니다. 운영 주체의 파일 백업 날수와 비교해 큰 값으로 수정하고 처리방침과 이용약관의 새 버전을 시행하세요");
             }
-            notices.add("BACKUP=external: 업로드 파일의 백업이 남는 날수는 기관이 압니다. " + APP_BACKUP_KEY + "(" + appDays
-                    + ")가 그 날수와 " + DB_BACKUP_KEY + "(" + dbDays + ") 가운데 큰 값인지 기관이 확인해야 합니다");
+            notices.add("BACKUP=external: 업로드 파일의 백업이 남는 날수는 운영 주체가 압니다. " + APP_BACKUP_KEY + "(" + appDays
+                    + ")가 그 날수와 " + DB_BACKUP_KEY + "(" + dbDays + ") 가운데 큰 값인지 운영 주체가 확인해야 합니다");
             return;
         }
         int expected = Math.max(FILE_BACKUP_DAYS, dbDays);
         if (appDays != expected) {
             problems.add(DB_BACKUP_KEY + "(" + dbDays + ")와 파일 백업 " + FILE_BACKUP_DAYS + "일 가운데 큰 값은 " + expected
                     + "인데 application.yaml의 " + APP_BACKUP_KEY + "는 " + appDays
-                    + "입니다. 처리방침에 적힌 기간과 실제 백업이 어긋납니다: application.yaml을 " + expected
-                    + "로 고치고 처리방침과 이용약관의 새 버전을 시행하세요");
+                    + "입니다. 처리방침에 기재된 기간과 실제 백업이 어긋납니다: application.yaml을 " + expected
+                    + "로 수정하고 처리방침과 이용약관의 새 버전을 시행하세요");
         }
     }
 
@@ -616,6 +646,45 @@ public final class SiteConf {
         }
     }
 
+    /** 배포 방식의 값과 조합(서버의 {@code common.sh}의 {@code kasl_deploy_settings}와 같은 규칙과 문구). 서버 규모는 서버의 값이라 여기서는 알리기만 한다. */
+    private static void checkDeployStrategy(Map<String, String> values, List<String> problems, List<String> notices) {
+        String strategy = get(values, DEPLOY_STRATEGY_KEY);
+        if (!strategy.equals("single") && !strategy.equals(BLUE_GREEN)) {
+            problems.add("DEPLOY_STRATEGY는 single 또는 blue-green이어야 합니다: " + shown(strategy));
+        } else if (strategy.equals(BLUE_GREEN)) {
+            if (external(values, Role.PROXY)) {
+                problems.add(
+                        "DEPLOY_STRATEGY=blue-green은 PROXY=recommended일 때만 사용할 수 있습니다(권장 인프라의 리버스 프록시가 두 앱 사이를 전환합니다)");
+            }
+            notices.add(BLUE_GREEN_NOTICE);
+        }
+    }
+
+    /** 사이트가 추가하는 쓰기 폴더와 호스트. 지정했으면 KASL이 보증하지 않는 것을 알린다. */
+    private static void checkExtensions(Map<String, String> values, List<String> problems, List<String> notices) {
+        String volumes = get(values, SiteCacheVolumes.KEY);
+        String volumeProblem = SiteCacheVolumes.problem(volumes);
+        if (volumeProblem != null) {
+            problems.add(volumeProblem);
+        } else if (!words(volumes).isEmpty()) {
+            notices.add(SiteCacheVolumes.NOTICE);
+        }
+        String hosts = get(values, ExtraHosts.KEY);
+        String hostProblem = ExtraHosts.problem(hosts, get(values, "SITE_DOMAIN"), get(values, "MEDIA_DOMAIN"),
+                getOr(values, Role.EDGE.key(), Role.RECOMMENDED), getOr(values, Role.PROXY.key(), Role.RECOMMENDED));
+        if (hostProblem != null) {
+            problems.add(hostProblem);
+        } else if (!words(hosts).isEmpty()) {
+            notices.add(ExtraHosts.NOTICE);
+        }
+    }
+
+    /** 소문자 도메인인지. */
+    static boolean isDomain(String value) {
+        return DOMAIN.matcher(value)
+                .matches();
+    }
+
     private static void checkDb(Map<String, String> values, List<String> problems) {
         String mode = getOr(values, "DB_MODE", "container");
         String dump = getOr(values, "DB_DUMP", "kasl");
@@ -625,7 +694,7 @@ public final class SiteConf {
         if (!dump.equals("kasl") && !dump.equals("dba")) {
             problems.add("DB_DUMP는 kasl 또는 dba여야 합니다: " + dump);
         } else if (mode.equals("container") && dump.equals("dba")) {
-            problems.add("DB_MODE=container에서는 DB_DUMP=kasl만 쓸 수 있습니다");
+            problems.add("DB_MODE=container에서는 DB_DUMP=kasl만 사용할 수 있습니다");
         }
         String prefix = getOr(values, "DB_ROLE_PREFIX", "");
         if (!ROLE_PREFIX.matcher(prefix)
@@ -652,7 +721,7 @@ public final class SiteConf {
         }
         boolean edgeExternal = external(values, Role.EDGE);
         if (external(values, Role.PROXY) && !edgeExternal) {
-            problems.add("PROXY=external은 EDGE=external일 때만 쓸 수 있습니다(Cloudflare 터널은 권장 인프라의 리버스 프록시를 전제로 합니다)");
+            problems.add("PROXY=external은 EDGE=external일 때만 사용할 수 있습니다(Cloudflare 터널은 권장 인프라의 리버스 프록시를 전제로 합니다)");
         }
         String header = get(values, "EDGE_CLIENT_IP_HEADER");
         if (direct(values)) {
@@ -664,10 +733,10 @@ public final class SiteConf {
         } else if (edgeExternal && !HEADER.matcher(header)
                 .matches()) {
             problems.add(
-                    "EDGE=external에는 EDGE_CLIENT_IP_HEADER(CDN·웹 방화벽 장비가 방문자 IP를 넣는 헤더 이름)가 필요합니다: " + shown(header));
+                    "EDGE=external에는 EDGE_CLIENT_IP_HEADER(CDN·웹 방화벽 장비가 방문자 IP를 추가하는 헤더 이름)가 필요합니다: " + shown(header));
         } else if (!edgeExternal && !header.isEmpty()) {
             problems.add(
-                    "EDGE=recommended인데 EDGE_CLIENT_IP_HEADER가 있습니다(권장 인프라는 CF-Connecting-IP를 씁니다. CDN·웹 방화벽을 바꿨으면 EDGE=external)");
+                    "EDGE=recommended인데 EDGE_CLIENT_IP_HEADER가 있습니다(권장 인프라는 CF-Connecting-IP를 사용합니다. CDN·웹 방화벽을 변경했으면 EDGE=external)");
         }
         for (Role role : Role.values()) {
             if (external(values, role)) {
@@ -688,7 +757,7 @@ public final class SiteConf {
     private static void requireKeyLabels(Map<String, String> values, String name, List<String> problems) {
         List<String> labels = words(get(values, name));
         if (!get(values, name).matches("[a-z0-9 ]*")) {
-            problems.add(name + "에는 예전 키의 라벨(소문자와 숫자. 예: 변경한 날짜 20261224)을 공백으로 나눠 적으세요");
+            problems.add(name + "에는 예전 키의 라벨(소문자와 숫자. 예: 변경한 날짜 20261224)을 공백으로 나눠 기재하세요");
         } else if (Set.copyOf(labels)
                 .size() != labels.size()) {
             problems.add(name + "에 같은 라벨이 두 번 있습니다");
@@ -699,7 +768,7 @@ public final class SiteConf {
             List<String> problems) {
         String value = get(values, key);
         if (!allowed.contains(value)) {
-            problems.add(key + "에는 " + String.join(" 또는 ", allowed) + "만 쓸 수 있습니다"
+            problems.add(key + "에는 " + String.join(" 또는 ", allowed) + "만 사용할 수 있습니다"
                     + (reason == null ? "" : "(" + reason + ")")
                     + ": " + shown(value));
         }
@@ -714,7 +783,7 @@ public final class SiteConf {
         return value.isEmpty() ? fallback : value;
     }
 
-    private static List<String> words(String value) {
+    static List<String> words(String value) {
         return value.isBlank()
                 ? List.of()
                 : List.of(value.strip()

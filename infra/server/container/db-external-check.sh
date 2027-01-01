@@ -122,7 +122,7 @@ SELECT CASE WHEN count(*) = 0 THEN 'ok' ELSE 'bad' END,
          WHERE r.rolname = '@PREFIX@ops' AND pg_catalog.has_schema_privilege(r.oid, n.oid, 'USAGE')) x
 UNION ALL
 SELECT CASE WHEN count(*) = 0 THEN 'ok' ELSE 'bad' END,
-       '@PREFIX@ops: 데이터를 고칠 수 없습니다(읽기만)' || CASE WHEN count(*) = 0 THEN ''
+       '@PREFIX@ops: 데이터를 수정할 수 없습니다(읽기만)' || CASE WHEN count(*) = 0 THEN ''
            ELSE '가 아닙니다(' || count(*) || '개에 쓰기 권한이 있습니다: ' || min(x.name) || ' 등. 현재 버전의 bootstrap.sql을 다시 실행하세요)' END
   FROM (SELECT n.nspname || '.' || c.relname AS name
           FROM pg_catalog.pg_roles r

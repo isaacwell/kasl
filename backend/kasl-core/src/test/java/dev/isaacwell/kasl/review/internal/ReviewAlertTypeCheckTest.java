@@ -117,7 +117,7 @@ class ReviewAlertTypeCheckTest {
                     .hasMessageContaining("counsel-waiting")
                     .hasMessageContaining(CounselAlert.class.getName() + ".WAITING")
                     .hasMessageContaining(Type.class.getName())
-                    .hasMessageContaining("다른 이름을 쓰세요");
+                    .hasMessageContaining("다른 이름을 사용하세요");
         }
 
         @Test

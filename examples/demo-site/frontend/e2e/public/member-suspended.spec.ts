@@ -20,7 +20,7 @@ import {
 
 const TITLE = '이용이 정지된 계정';
 const openButton = (page: Page) =>
-  main(page).getByRole('button', { name: '내가 쓴 글·댓글 삭제, 회원 탈퇴' });
+  main(page).getByRole('button', { name: '내가 작성한 글·댓글 삭제, 회원 탈퇴' });
 const dialog = (page: Page) => page.getByRole('alertdialog');
 
 async function login(page: Page, patch: FakeWorldPatch): Promise<void> {
@@ -43,7 +43,7 @@ async function openScreen(page: Page, patch: FakeWorldPatch = {}): Promise<void>
 test('키보드만으로 자기 글을 지우고 탈퇴한다', async ({ page }) => {
   await login(page, { memberStatus: 'SUSPENDED' });
   await expect(main(page).getByRole('alert').filter({ hasText: '정지된 계정' })).toContainText(
-    '정지된 동안에도 내가 쓴 글과 댓글을 삭제하거나 탈퇴할 수 있습니다.',
+    '정지된 동안에도 내가 작성한 글과 댓글을 삭제하거나 탈퇴할 수 있습니다.',
   );
   await tabTo(page, openButton(page));
   await page.keyboard.press('Enter');
@@ -56,7 +56,7 @@ test('키보드만으로 자기 글을 지우고 탈퇴한다', async ({ page })
   await page.keyboard.press('Enter');
   await expect(main(page)).toContainText('삭제할 수 있는 글이나 댓글이 없습니다.');
   await expect(liveRegion(page)).toContainText('삭제했습니다.');
-  await expect(main(page).getByRole('heading', { name: '내가 쓴 글과 댓글' })).toBeFocused();
+  await expect(main(page).getByRole('heading', { name: '내가 작성한 글과 댓글' })).toBeFocused();
 
   // 글이 많아도 맨 위의 링크로 탈퇴 구역에 바로 간다
   await tabTo(page, main(page).getByRole('link', { name: '회원 탈퇴로 바로 가기' }));

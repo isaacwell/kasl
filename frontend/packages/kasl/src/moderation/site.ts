@@ -1,15 +1,27 @@
 import { kaslI18n } from '../i18n/messages/index.ts';
-import { noticeBoxClass, privacyClassNames } from '../site-ui/classes.ts';
-import { LoadFailed, Loading, NotFoundPage, linkClass } from '../site-ui/parts.tsx';
+import {
+  alertClass,
+  dialogClassNames,
+  fieldClassNames,
+  formReplyClassNames,
+  noticeBoxClass,
+  privacyClassNames,
+} from '../site-ui/classes.ts';
+import {
+  LoadFailed,
+  Loading,
+  NotFoundPage,
+  inputClass,
+  linkClass,
+  primaryButtonClass,
+  subtleButtonClass,
+} from '../site-ui/parts.tsx';
 import type { SiteModule } from '../site/define.ts';
 import { TERMS_PATH, createTermsRoutes } from '../site/Terms.tsx';
-import {
-  COPYRIGHT_PATH,
-  type CopyrightPageClassNames,
-  type CopyrightPageOptions,
-  createCopyrightRoutes,
-} from './CopyrightPage.tsx';
-import { reportI18n } from './messages/index.ts';
+import type { CopyrightPageClassNames, CopyrightPageOptions } from './CopyrightPage.tsx';
+import { reportShellI18n } from './messages/shell.ts';
+import type { ReportObjectionClassNames } from './ReportObjectionPage.tsx';
+import { COPYRIGHT_PATH, createCopyrightRoutes, createReportObjectionRoutes } from './routes.tsx';
 
 /*
  * `@isaacwell/kasl/moderation/site`: 신고 모듈(선택 모듈 `kasl-moderation`)의 사이트 묶음.
@@ -34,8 +46,31 @@ export const copyrightClassNames: CopyrightPageClassNames = {
   link: linkClass,
 };
 
+/** 조치에 대한 의견 제출 화면의 기본 모양. 게시자의 조치 안내(`AuthorMeasureNotice`)와 그 대화상자에도 넘길 수 있다 */
+export const reportObjectionClassNames: ReportObjectionClassNames = {
+  root: formReplyClassNames.root,
+  title: formReplyClassNames.title,
+  lead: formReplyClassNames.lead,
+  ...fieldClassNames,
+  input: inputClass,
+  button: primaryButtonClass,
+  secondaryButton: subtleButtonClass,
+  actions: 'flex flex-wrap items-center gap-x-4 gap-y-2',
+  notice: noticeBoxClass,
+  alert: alertClass,
+  ...dialogClassNames,
+};
+
 /** `moderation()`의 옵션: "저작권 보호 안내" 화면의 옵션을 바꾼다. 불러오는 중·실패 표시는 이용약관도 같은 것을 쓴다 */
-export type ModerationSiteOptions = Partial<CopyrightPageOptions>;
+export interface ModerationSiteOptions extends Partial<CopyrightPageOptions> {
+  /**
+   * 조치에 대한 게시자의 의견 제출 화면의 주소(언어 접두어 제외). 서버 설정 `kasl.report.objection.page-path`와 같은 글자로 정한다.
+   * 없으면 화면을 만들지 않고, 게시자에게는 문의처를 안내한다
+   */
+  objectionPath?: string;
+  /** 의견 제출 화면의 모양 */
+  objectionClassNames?: ReportObjectionClassNames;
+}
 
 /** 신고 모듈의 사이트 묶음 */
 export function moderation(options: ModerationSiteOptions = {}): SiteModule {
@@ -53,13 +88,20 @@ export function moderation(options: ModerationSiteOptions = {}): SiteModule {
         failed: options.failed ?? LoadFailed,
         classNames: options.classNames ?? copyrightClassNames,
       }),
+      ...(options.objectionPath === undefined
+        ? []
+        : createReportObjectionRoutes({
+            path: options.objectionPath,
+            loading: options.loading ?? Loading,
+            classNames: options.objectionClassNames ?? reportObjectionClassNames,
+          })),
     ],
     // 데이터로 두어 푸터와 사이트맵(`/site-map`)에 함께 나온다. 처리방침 링크만 굵게 두고 이용약관 링크는 굵게 하지 않는다
     footerLinks: [
       {
         id: 'copyright',
         path: COPYRIGHT_PATH,
-        label: reportI18n.text('kasl.report.copyright.title'),
+        label: reportShellI18n.text('kasl.report.copyright.title'),
       },
       { id: 'terms', path: TERMS_PATH, label: kaslI18n.text('kasl.terms.title') },
     ],

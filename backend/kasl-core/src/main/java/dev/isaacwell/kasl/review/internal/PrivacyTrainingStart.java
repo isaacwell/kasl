@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 새 관리자가 첫 교육을 받을 시기. 법령에 정한 날수는 없고 기관이 고른다.
+ * 새 관리자가 첫 교육을 받을 시기. 법령에 정한 날수는 없고 운영 주체가 고른다.
  */
 public enum PrivacyTrainingStart {
 

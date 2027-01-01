@@ -7,6 +7,7 @@ export {
   type ApiClientOptions,
   type RequestOptions,
   type ApiHandlers,
+  type DownloadOptions,
   type DownloadedFile,
   CSRF_COOKIE,
   CSRF_COOKIE_DEV,
@@ -19,6 +20,8 @@ export {
   filenameFromDisposition,
   readCookie,
 } from './client.ts';
+// 받은 파일을 브라우저의 저장으로 넘긴다
+export { saveBlob } from './save-blob.ts';
 export {
   type ApiErrorKind,
   type FieldError,

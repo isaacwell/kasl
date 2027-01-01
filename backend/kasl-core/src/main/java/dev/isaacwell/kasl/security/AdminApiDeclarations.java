@@ -1,6 +1,8 @@
 package dev.isaacwell.kasl.security;
 
 import dev.isaacwell.kasl.core.ModuleApi;
+import dev.isaacwell.kasl.inbound.internal.InboundCallRules;
+import dev.isaacwell.kasl.security.internal.PublicWriteRules;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
 import java.util.ArrayList;
@@ -24,8 +26,12 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
  * <li>모든 {@code /api/admin/**} 핸들러에는 {@link RequiresPermission}, {@link SuperAdminOnly}, {@link AuthenticatedOnly} 중
  * 정확히 하나가 있어야 한다. 예외 목록({@link PublicEndpointRegistry})에 등록한 API(로그인 등)만 선언 없이 둔다.
  * <li>{@link RequiresPermission}의 메뉴 키와 동작은 등록된 관리자 메뉴에 있어야 한다.
- * <li>{@code /api/public/**}의 핸들러는 GET만 받는다. 쓰기는 예외 목록에 등록한 것만 된다.
- * <li>세 영역({@code public}, {@code admin}, {@code member}) 밖의 {@code /api/**} 핸들러는 둘 수 없다(어차피 404로 막힌다).
+ * <li>{@code /api/public/**}의 핸들러는 GET만 받는다. 쓰기는 코어·모듈이 예외 목록에 등록한 것과, 사이트가 {@code /api/public/site/} 아래에서
+ * {@link PublicWrite}로 연 것만 된다. {@link PublicWrite}의 한도와 받는 값의 형식도 여기서 검사한다.
+ * <li>사이트의 핸들러는 {@code /api} 밖에서 GET만 받는다. 그 밖의 메소드는 필터가 405로 막는다.
+ * <li>{@code /api/inbound/**}의 핸들러는 외부 서버가 호출하는 주소({@code @InboundCall})만 둔다. 사이트와 모듈의 규칙이 같다.
+ * <li>네 영역({@code public}, {@code admin}, {@code member}, {@code inbound}) 밖의 {@code /api/**} 핸들러는 둘 수 없다(어차피 404로
+ * 막힌다).
  * </ul>
  *
  * <p>
@@ -100,6 +106,9 @@ public final class AdminApiDeclarations {
                 check(pattern, methods, handler, registry, menus, violations);
             }
         }
+        violations.addAll(PublicWriteRules.findViolations(mapping.getHandlerMethods(),
+                AdminApiDeclarations::isCoreHandler));
+        violations.addAll(InboundCallRules.findViolations(mapping.getHandlerMethods()));
         return violations.stream()
                 .sorted()
                 .toList();
@@ -109,6 +118,12 @@ public final class AdminApiDeclarations {
             PublicEndpointRegistry registry, @Nullable Map<String, Set<PermissionAction>> menus,
             List<String> violations) {
         if (!isUnder(pattern, API)) {
+            // Spring의 오류 처리기(/error)처럼 메소드를 정하지 않은 남의 핸들러는 사이트가 고칠 수 없다. 필터가 똑같이 막는다
+            if (isSiteHandler(handler) && !readsOnly(methods)) {
+                violations.add(pattern + " " + describe(handler) + ": /api 밖의 주소는 GET만 받습니다(다른 메소드는 405로 차단됩니다). "
+                        + "조회라면 @GetMapping으로 변경하고, 쓰기라면 관리자는 /api/admin, 회원은 /api/member로 옮기세요. 비회원이 개인정보를 보내는 쓰기는 공개 폼(PublicForm)으로, 그 밖의 쓰기는 "
+                        + "/api/public/site/ 아래의 @PublicWrite로 만듭니다");
+            }
             return;
         }
         if (isUnder(pattern, ADMIN_API)) {
@@ -117,15 +132,20 @@ public final class AdminApiDeclarations {
                 checkMenu(pattern, handler, menus, violations);
             }
         } else if (isUnder(pattern, PUBLIC_API)) {
-            if (!READ_METHODS.containsAll(methods) || methods.isEmpty()) {
-                if (!isRegistered(pattern, methods, registry)) {
-                    violations.add(pattern + " " + describe(handler) + ": /api/public은 GET만 받습니다. 메소드를 GET으로 정하거나, "
-                            + "쓰기 API라면 코어·모듈의 예외 목록(PublicEndpointProvider)에 등록하세요");
+            if (!readsOnly(methods)) {
+                // @PublicWrite가 붙은 핸들러의 자리와 메소드는 PublicWriteRules가 본다
+                if (PublicWriteRules.declarationOf(handler) == null && !isRegistered(pattern, methods, registry)) {
+                    violations.add(pattern + " " + describe(handler)
+                            + ": /api/public은 GET만 받습니다. 조회라면 메소드를 GET으로 정하세요. "
+                            + (isSiteHandler(handler)
+                                    ? "비회원이 개인정보를 보내는 쓰기는 공개 폼(PublicForm)으로 만들고, 그 밖의 쓰기는 /api/public/site/ 아래로 이동하고 @PublicWrite를 붙이세요"
+                                    : "쓰기 API라면 코어·모듈의 예외 목록(PublicEndpointProvider)에 등록하세요"));
                 }
             }
-        } else if (!isUnder(pattern, MEMBER_API)) {
+        } else if (!isUnder(pattern, MEMBER_API) && !isUnder(pattern, RequestPaths.INBOUND_API)) {
+            // /api/inbound의 처리기는 InboundCallRules가 확인한다
             violations.add(pattern + " " + describe(handler)
-                    + ": /api/public, /api/admin, /api/member 밖의 /api 주소는 404로 막힙니다");
+                    + ": /api/public, /api/admin, /api/member, /api/inbound 밖의 /api 주소는 404로 차단됩니다");
         }
     }
 
@@ -186,6 +206,23 @@ public final class AdminApiDeclarations {
             }
         }
         return true;
+    }
+
+    private static boolean readsOnly(Set<RequestMethod> methods) {
+        return !methods.isEmpty() && READ_METHODS.containsAll(methods);
+    }
+
+    /** 코어·선택 모듈과 Spring이 아닌 코드의 핸들러인지. */
+    private static boolean isSiteHandler(HandlerMethod handler) {
+        return !isCoreHandler(handler) && !handler.getBeanType()
+                .getName()
+                .startsWith("org.springframework.");
+    }
+
+    private static boolean isCoreHandler(HandlerMethod handler) {
+        return handler.getBeanType()
+                .getName()
+                .startsWith(PublicEndpointRegistry.ALLOWED_PACKAGE + ".");
     }
 
     private static boolean isUnder(String pattern, String prefix) {

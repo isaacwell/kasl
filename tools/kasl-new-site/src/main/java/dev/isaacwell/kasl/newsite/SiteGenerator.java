@@ -12,7 +12,7 @@ import java.util.Map;
  * 파일마다 하는 일:
  * <ul>
  * <li>경로의 {@code __package__}를 패키지 폴더로 바꾸고, {@code .tmpl}이면 {@code {{이름}}}을 채우고 접미어를 뗀다({@link TemplateRenderer})
- * <li>줄 끝을 맞추고({@link TextFiles}), 관리 사본이면 첫 줄에 표시를 넣는다({@link ManagedFiles})
+ * <li>줄 끝을 맞추고({@link TextFiles}), KASL이 관리하는 파일이면 첫 줄에 표시를 넣는다({@link ManagedFiles})
  * <li>첫 줄이 {@code #!}인 파일에 실행 비트를 준다
  * </ul>
  *

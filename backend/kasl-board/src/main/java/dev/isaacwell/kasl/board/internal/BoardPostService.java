@@ -12,6 +12,7 @@ import dev.isaacwell.kasl.board.BoardDtos.BoardPostSitemapItem;
 import dev.isaacwell.kasl.board.BoardDtos.BoardPostSummary;
 import dev.isaacwell.kasl.board.BoardDtos.BoardPostTranslation;
 import dev.isaacwell.kasl.board.BoardFeature;
+import dev.isaacwell.kasl.board.BoardPosts;
 import dev.isaacwell.kasl.board.DeclaredBoards;
 import dev.isaacwell.kasl.core.ConflictException;
 import dev.isaacwell.kasl.core.InvalidInputException;
@@ -59,7 +60,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 공개용 메소드는 사이트 설정에 있는 게시판({@link DeclaredBoards})의, 공개 상태({@code PUBLISHED})이고 요청한 언어인 글만 돌려준다. 임시·예약·숨김·휴지통 글과 설정에서 빠진
  * 게시판의 글은 "없음"이다. 첫 HTML과 sitemap도 이 메소드를 쓴다.
  */
-public class BoardPostService {
+public class BoardPostService implements BoardPosts {
 
     /** 공개 목록의 순서: 상단 고정 먼저, 그다음 게시 시각의 내림차순. */
     private static final Sort PUBLIC_ORDER = Sort.by(Sort.Order.desc("pinned"), Sort.Order.desc("publishedAt"),
@@ -112,6 +113,12 @@ public class BoardPostService {
     }
 
     // ---- 공개용 ----
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<BoardPostSummary> findPublished(String slug, Locale locale, PageRequestParams page) {
+        return findPublished(locale, slug, null, null, page);
+    }
 
     /**
      * 공개 목록: 그 언어의 공개 글을 상단 고정 먼저, 그다음 게시 시각의 내림차순으로. 검색은 제목과 본문의 글자를 본다.

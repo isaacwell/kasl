@@ -60,13 +60,13 @@ test('설명을 요청한 이미지가 다른 관리자의 할 일과 목록에 
   await editorArea(page).click();
   await page.keyboard.type('나무 심기 행사를 알립니다.');
   await toolbar(page).getByRole('button', { name: '이미지', exact: true }).click();
-  const insert = page.getByRole('dialog', { name: '이미지 넣기' });
+  const insert = page.getByRole('dialog', { name: '이미지 추가' });
   await insert
     .locator('input[type="file"]')
     .setInputFiles({ name: 'plaza.png', mimeType: 'image/png', buffer: png(640, 480) });
   await expect(insert.getByText(/plaza\.png, 가로 640px/)).toBeVisible();
   await insert.getByLabel('설명 요청').check();
-  await insert.getByRole('button', { name: '넣기' }).click();
+  await insert.getByRole('button', { name: '추가' }).click();
   await expect(insert).toBeHidden();
   await saveButton(page).click();
   await expect(h1(page, '행사 안내 편집')).toBeVisible();

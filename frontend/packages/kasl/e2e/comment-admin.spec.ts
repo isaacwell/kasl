@@ -14,7 +14,7 @@ import { chooseOption } from './select-helpers.ts';
 
 /*
  * 댓글 모듈(선택 모듈 `kasl-comment`)의 관리자 화면: 댓글 관리(`/comments`: 승인 대기, 상세, 글별 댓글)와
- * 댓글 설정(`/comment-settings`: 댓글을 쓸 수 있는 사람·검토 방식, 금지어, 막은 방문자).
+ * 댓글 설정(`/comment-settings`: 댓글을 작성할 수 있는 사람·검토 방식, 금지어, 막은 방문자).
  * 가짜 서버의 처음 상태(`fake-comment.ts`): 견본 게시물 1번에 공개 댓글 셋, 승인을 기다리는 댓글 하나(금지어 "광고"), 금지어 하나.
  */
 test.use({ baseURL: LOCALHOST });

@@ -92,6 +92,17 @@ export interface KaslHandle {
   prefix: string;
   /** 이 라우트를 제공하는 언어. 없으면 켠 언어 전부 */
   locales?: readonly string[];
+  /** 화면의 코드를 나중에 받는 라우트(`lazyPage`)의 받기. 첫 화면과 미리 만드는 HTML은 이것이 끝난 뒤에 그린다 */
+  preload?: () => Promise<void>;
+}
+
+/** 맞은 라우트 가운데 화면의 코드를 나중에 받는 것의 받기. 없으면 undefined */
+export function routePreload(
+  matches: readonly { route: { handle?: unknown } }[],
+): KaslHandle['preload'] {
+  return matches
+    .map((match) => (match.route.handle as Partial<KaslHandle> | undefined)?.preload)
+    .findLast((preload) => preload !== undefined);
 }
 
 export function isDataTitle(title: RouteTitle): title is DataTitle<never> {

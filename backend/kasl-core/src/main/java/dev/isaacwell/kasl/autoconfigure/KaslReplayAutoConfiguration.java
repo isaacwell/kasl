@@ -71,7 +71,7 @@ public class KaslReplayAutoConfiguration {
         // 조건으로 거르지 않는다: DB 연결을 찾지 못해 표시가 조용히 빠지면 그 뒤의 다시 적용이 막히지 않는다.
         JdbcClient client = jdbcClient.getIfAvailable();
         if (client == null) {
-            throw new IllegalStateException("앱 가동 표시를 적을 DB 연결(JdbcClient)이 없습니다");
+            throw new IllegalStateException("앱 가동 표시를 기록할 DB 연결(JdbcClient)이 없습니다");
         }
         return new ReplayAppStartMarker(new ReplayRuns(client), new TransactionTemplate(transactionManager), clock);
     }

@@ -60,6 +60,31 @@ describe('Breadcrumb', () => {
       expect(screen.getByText('Annual meeting').getAttribute('aria-current')).toBe('page');
     });
 
+    it('주소 없는 중간 항목은 링크의 색과 밑줄이 없는 글자이고, 지금 페이지로 읽히지 않는다', () => {
+      render(
+        <MemoryRouter>
+          <Breadcrumb
+            items={[
+              { label: 'Home', href: '/' },
+              { label: 'Programs' },
+              { label: 'Classes', to: '/classes' },
+              { label: 'Drawing' },
+            ]}
+          />
+        </MemoryRouter>,
+      );
+
+      const group = screen.getByText('Programs');
+      expect(group.tagName).toBe('SPAN');
+      expect(group.hasAttribute('aria-current')).toBe(false);
+      const classes = group.className.split(' ');
+      expect(classes).not.toContain('underline');
+      expect(classes).not.toContain('text-link');
+      // 굵은 글자는 지금 페이지의 표시다
+      expect(classes).not.toContain('font-bold');
+      expect(screen.getByRole('link', { name: 'Classes' }).className).toContain('underline');
+    });
+
     it('사이의 화살표는 장식이라 읽히지 않는다', () => {
       render(
         <MemoryRouter>

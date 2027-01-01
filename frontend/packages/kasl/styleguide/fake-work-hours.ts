@@ -253,7 +253,7 @@ export function routeWorkHours(
     if (version === undefined) throw notFound();
     if (version.source === 'CONFIG' || Date.parse(version.effectiveFrom) <= Date.now()) {
       throw conflict(
-        '이미 적용된 근무 시간 기준은 삭제할 수 없습니다. 지난 기록의 근무 시간 외 판정이 바뀌지 않게 하기 위해서입니다. 바꾸려면 새 기준을 추가해 주세요.',
+        '이미 적용된 근무 시간 기준은 삭제할 수 없습니다. 지난 기록의 근무 시간 외 판정이 변경되지 않게 하기 위해서입니다. 바꾸려면 새 기준을 추가해 주세요.',
       );
     }
     state.versions.splice(index, 1);

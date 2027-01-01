@@ -96,7 +96,7 @@ class MemberTwoStepTest {
     /** 2단계 로그인을 켠 회원의 로그인된 브라우저. 메일의 시간당 한도에 걸리지 않게 두 시간 뒤로 옮겨 둔다. */
     private AdminBrowser createTwoStepMember(String name) {
         AdminBrowser member = createMember(name);
-        assertThat(turn(member, name, true)).as("2단계 로그인 켜기의 결과")
+        assertThat(turn(member, name, true)).as("2단계 로그인 활성화의 결과")
                 .isEqualTo("200 ");
         afterMailLimit();
         return member;
@@ -433,8 +433,8 @@ class MemberTwoStepTest {
             turn(member, "setting-notice", false);
 
             // Then
-            assertThat(subjectsTo("setting-notice")).anyMatch(subject -> subject.contains("2단계 로그인을 켰습니다"))
-                    .anyMatch(subject -> subject.contains("2단계 로그인을 껐습니다"));
+            assertThat(subjectsTo("setting-notice")).anyMatch(subject -> subject.contains("2단계 로그인을 활성화했습니다"))
+                    .anyMatch(subject -> subject.contains("2단계 로그인을 비활성화했습니다"));
             assertThat(auditDetails("member.two-step.enable", "endedSessions")).containsExactly("0");
             assertThat(auditDetails("member.two-step.disable", "by")).containsExactly("member");
             String details = String.join("\n", MemberFixtures.superuser()
@@ -468,7 +468,7 @@ class MemberTwoStepTest {
             return mails.to(MemberFixtures.email(name))
                     .stream()
                     .filter(mail -> mail.subject()
-                            .contains("2단계 로그인을 켰습니다"))
+                            .contains("2단계 로그인을 활성화했습니다"))
                     .map(MailMessage::text)
                     .collect(Collectors.joining());
         }
@@ -526,8 +526,8 @@ class MemberTwoStepTest {
             assertThat(results).containsExactly("400 code-expired", "400 code-expired");
             assertThat(List.of(enabled(MemberFixtures.memberId(MemberFixtures.email("direction-off"))), enabled(
                     MemberFixtures.memberId(MemberFixtures.email("direction-on"))))).containsExactly(false, true);
-            assertThat(subjectsTo("direction-off")).anyMatch(subject -> subject.contains("2단계 로그인을 끄는 인증 코드"));
-            assertThat(subjectsTo("direction-on")).anyMatch(subject -> subject.contains("2단계 로그인을 켜는 인증 코드"));
+            assertThat(subjectsTo("direction-off")).anyMatch(subject -> subject.contains("2단계 로그인을 비활성화하는 인증 코드"));
+            assertThat(subjectsTo("direction-on")).anyMatch(subject -> subject.contains("2단계 로그인을 활성화하는 인증 코드"));
         }
 
         @Test
@@ -1886,7 +1886,7 @@ class MemberTwoStepTest {
                     .isNull()).isEqualTo("200 true");
             assertThat(List.of(auditDetails("member.two-step.disable", "by"), auditDetails("member.two-step.disable",
                     "verification"))).containsExactly(List.of("admin"), List.of("신분증으로 대면 확인"));
-            assertThat(subjectsTo("off-done")).anyMatch(subject -> subject.contains("사이트 관리자가 2단계 로그인을 껐습니다"));
+            assertThat(subjectsTo("off-done")).anyMatch(subject -> subject.contains("사이트 관리자가 2단계 로그인을 비활성화했습니다"));
             assertThat(mails.lastTo(MemberFixtures.email("off-done"))
                     .text()).contains("관리자에게 요청한 적이 없다면", "연결된 소셜 계정과 패스키", "개인정보 보호책임자 연락처")
                     .doesNotContain("본인이 한 일이 아니면");
@@ -1918,7 +1918,7 @@ class MemberTwoStepTest {
                             + detail.path("text")
                                     .asString())
                     .toList();
-            assertThat(shown).contains("끈 사람=관리자", "관리자가 본인을 확인한 방법=신분증으로 대면 확인");
+            assertThat(shown).contains("비활성화한 사람=관리자", "관리자가 본인을 확인한 방법=신분증으로 대면 확인");
         }
     }
 }

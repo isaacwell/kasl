@@ -19,6 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 import dev.isaacwell.kasl.devtools.core.Cleanups;
 import dev.isaacwell.kasl.devtools.core.Context;
 import dev.isaacwell.kasl.devtools.core.DevToolException;
+import dev.isaacwell.kasl.devtools.core.WorkTreeId;
 import dev.isaacwell.kasl.devtools.core.Workspace;
 import dev.isaacwell.kasl.newsite.text.GuideText;
 
@@ -39,7 +40,7 @@ class ServicesTest {
     class ForSiteTest {
 
         @Test
-        @DisplayName("사이트 코드는 application.yaml의 kasl.site.code에서 읽고 이미지는 도구의 목록, 경로는 사이트 저장소의 기본값을 쓴다")
+        @DisplayName("사이트 코드는 application.yaml의 kasl.site.code에서 읽고 이미지는 도구의 목록, 경로는 사이트 프로젝트의 기본값을 쓴다")
         void forSite_applicationYaml_usesSiteDefaults(@TempDir Path root) throws IOException {
             // Given
             Path yaml = root.resolve("backend/src/main/resources/application.yaml");
@@ -71,8 +72,8 @@ class ServicesTest {
             // Then
             assertThat(settings.pgpassFile()).isEqualTo(root.resolve("build/e2e-real/.demoe2e.pgpass"));
             assertThat(settings.mailImage()).isEqualTo("x@sha256:1");
-            assertThat(settings.dbContainer()).isEqualTo("demoe2e-dev-db");
-            assertThat(settings.dbVolume()).isEqualTo("demoe2e-dev-db-data");
+            assertThat(settings.dbContainer()).isEqualTo("demoe2e-" + WorkTreeId.of(root) + "-dev-db");
+            assertThat(settings.dbVolume()).isEqualTo("demoe2e-" + WorkTreeId.of(root) + "-dev-db-data");
         }
 
         @Test
@@ -103,7 +104,7 @@ class ServicesTest {
 
             // Then
             assertThat(lines).containsExactly(
-                    "# 개발용 컨테이너(start --no-app, start, dev)가 만든 파일. 개발 PC에서 앱에 주는 환경 변수다. 저장소에 넣지 않는다.",
+                    "# 개발용 컨테이너(start --no-app, start, dev)가 만든 파일. 개발 PC에서 앱에 주는 환경 변수다. 저장소에 추가하지 않는다.",
                     "KASL_ENVIRONMENT=development",
                     "SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:15432/demo?currentSchema=site",
                     "SPRING_DATASOURCE_USERNAME=app", "SPRING_DATASOURCE_PASSWORD=apppw", "KASL_MIGRATE_PASSWORD=migpw",

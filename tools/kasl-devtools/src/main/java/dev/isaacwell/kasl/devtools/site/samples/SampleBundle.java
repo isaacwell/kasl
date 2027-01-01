@@ -44,7 +44,7 @@ public final class SampleBundle {
         Map<String, byte[]> files = new TreeMap<>();
         try (InputStream in = SampleBundle.class.getResourceAsStream(RESOURCE)) {
             if (in == null) {
-                throw new IllegalStateException("견본이 jar에 없습니다: " + RESOURCE);
+                throw new IllegalStateException("샘플이 jar에 없습니다: " + RESOURCE);
             }
             try (ZipInputStream zip = new ZipInputStream(in)) {
                 for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {

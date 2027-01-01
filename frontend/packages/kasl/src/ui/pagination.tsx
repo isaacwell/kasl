@@ -10,10 +10,11 @@ import { ChevronLeftIcon, ChevronRightIcon } from './icons.tsx';
  * - 지금 쪽은 대표 색으로 채우고(바탕과 3:1, 채움 자체가 표시) 굵게 쓴다. 상태는 `aria-current="page"`가 전한다.
  *   Windows 대비 테마에서는 채우지 않고(글자는 Canvas 위의 CanvasText) 2px Highlight 테두리와 굵은 글자로 보인다. Highlight 위의
  *   HighlightText는 대비가 팔레트에 달리기 때문이다(관리자 메뉴의 지금 위치와 같은 규칙).
+ *   인쇄할 때도 배경이 찍히지 않으므로 글자색 2px 테두리로 보인다.
  * - 이전·다음은 화살표 아이콘이고 이름("이전 쪽")은 headless 부품의 `aria-label`이다. 갈 곳이 없으면 `aria-disabled`로 남고
  *   글자색만 바뀐다(테두리 없는 버튼의 쓸 수 없는 모양).
  */
-export const PAGE_LINK_CLASS = `text-text hover:not-aria-[current=page]:not-aria-disabled:not-disabled:kasl-overlay-fill not-forced-colors:aria-[current=page]:bg-primary-fill not-forced-colors:aria-[current=page]:text-on-primary-fill not-forced-colors:aria-[current=page]:hover:bg-primary-fill rounded-control inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center border border-transparent px-1 text-sm font-medium tabular-nums aria-[current=page]:font-bold forced-colors:aria-[current=page]:border-2 forced-colors:aria-[current=page]:border-primary ${QUIET_DISABLED_CLASS}`;
+export const PAGE_LINK_CLASS = `text-text hover:not-aria-[current=page]:not-aria-disabled:not-disabled:kasl-overlay-fill not-forced-colors:aria-[current=page]:bg-primary-fill not-forced-colors:aria-[current=page]:text-on-primary-fill not-forced-colors:aria-[current=page]:hover:bg-primary-fill rounded-control inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center border border-transparent px-1 text-sm font-medium tabular-nums aria-[current=page]:font-bold forced-colors:aria-[current=page]:border-2 forced-colors:aria-[current=page]:border-primary print:aria-[current=page]:border-2 print:aria-[current=page]:border-current ${QUIET_DISABLED_CLASS}`;
 
 /** 쪽 이동의 목록·칸·생략 표시. 감싸는 `nav`의 자리(여백, 정렬)는 놓는 곳이 정한다 */
 export const PAGINATION_CLASS_NAMES = {

@@ -298,7 +298,7 @@ public class PolicyDocuments {
             case PREVIOUS -> sanitizer.sanitize(current.orElseThrow()
                     .bodyHtml());
         };
-        // 도우미가 만든 항목의 요약값: 그 뒤에 손으로 고치지 않은 항목을 "직접 고친 항목"으로 보지 않는다. 복사한 초안은 시행 중인 버전의 요약값을 이어받는다
+        // 도우미가 만든 항목의 요약값: 그 뒤에 손으로 고치지 않은 항목을 "직접 수정한 항목"으로 보지 않는다. 복사한 초안은 시행 중인 버전의 요약값을 이어받는다
         @Nullable
         Map<String, String> generated = switch (source) {
             case ANSWERS -> PolicySections.hashes(body.html());
@@ -328,7 +328,7 @@ public class PolicyDocuments {
     }
 
     /**
-     * 초안의 항목들(제목 h2마다)과 지금의 사실·답으로 다시 만든 모습. 도우미의 "바뀌는 항목만 선택해 넣기"가 쓴다. 항목은 본문 차례이고, 템플릿에만 있는 항목(사이트 설정이 바뀌어 새로 생긴 조
+     * 초안의 항목들(제목 h2마다)과 지금의 사실·답으로 다시 만든 모습. 도우미의 "변경되는 항목만 선택해 반영"이 쓴다. 항목은 본문 차례이고, 템플릿에만 있는 항목(사이트 설정이 바뀌어 새로 생긴 조
      * 등)은 넣을 자리에 끼운다. 템플릿의 항목과는 제목으로, 없으면 번호를 뗀 제목으로 맞춘다. 지금의 템플릿에 없는 항목은 다시 만들 수 없다({@code regeneratedHtml}이
      * {@code null}). 도우미가 만들었던 것인지 관리자가 더한 것인지는 {@link PolicySectionState}로 나눈다.
      *
@@ -469,8 +469,8 @@ public class PolicyDocuments {
 
     /**
      * 초안의 항목 하나를 지금의 사실과 초안 작성 도우미의 답으로 다시 만든다. 저장한 본문에서 그 제목의 항목만 바꾸고 나머지는 그대로 둔다. 초안에 없는 템플릿의 항목이면 템플릿 차례의 자리에 넣는다.
-     * 관리자가 고친 항목의 번호는 지킨다. 다시 만든 항목의 요약값을 적어 두어, 그 뒤에 손으로 고치지 않았으면 "직접 고친 항목"으로 보지 않는다. 감사 로그에 항목 제목과 직접 고친 항목이었는지, 새로
-     * 넣었는지를 남긴다.
+     * 관리자가 고친 항목의 번호는 지킨다. 다시 만든 항목의 요약값을 적어 두어, 그 뒤에 손으로 고치지 않았으면 "직접 수정한 항목"으로 보지 않는다. 감사 로그에 항목 제목과 직접 수정한 항목이었는지,
+     * 새로 넣었는지를 남긴다.
      *
      * @throws ConflictException
      *             초안이 아닐 때, 화면이 읽은 뒤에 다른 사람이 먼저 고쳤을 때
@@ -617,7 +617,7 @@ public class PolicyDocuments {
     }
 
     /**
-     * 초안의 본문 전체를 초안 작성 도우미의 답과 지금의 사실로 만든 본문으로 바꾼다. 화면이 바뀌는 차이를 보이고 확인을 받은 뒤 부른다. 항목마다의 요약값을 새로 적어 "직접 고친 항목"을 다시 가린다.
+     * 초안의 본문 전체를 초안 작성 도우미의 답과 지금의 사실로 만든 본문으로 바꾼다. 화면이 바뀌는 차이를 보이고 확인을 받은 뒤 부른다. 항목마다의 요약값을 새로 적어 "직접 수정한 항목"을 다시 가린다.
      * 본문이 모두 지금의 사실로 만든 것이므로 초안의 설정 요약도 지금 값으로 적는다.
      *
      * @throws ConflictException
@@ -1303,6 +1303,16 @@ public class PolicyDocuments {
     @Transactional(readOnly = true)
     public Optional<PolicyDocument> scheduled(PolicyKind kind) {
         return repository.findByStatus(kind, PolicyStatus.SCHEDULED)
+                .stream()
+                .findFirst();
+    }
+
+    /**
+     * 그 종류의 초안. 초안과 시행 예정은 합쳐서 한 종류에 하나만 있다.
+     */
+    @Transactional(readOnly = true)
+    public Optional<PolicyDocument> draft(PolicyKind kind) {
+        return repository.findByStatus(kind, PolicyStatus.DRAFT)
                 .stream()
                 .findFirst();
     }

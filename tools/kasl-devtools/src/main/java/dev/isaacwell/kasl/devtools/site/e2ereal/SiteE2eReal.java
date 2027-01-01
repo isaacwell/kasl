@@ -19,7 +19,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -35,6 +34,7 @@ import dev.isaacwell.kasl.devtools.core.Exit;
 import dev.isaacwell.kasl.devtools.core.FileOps;
 import dev.isaacwell.kasl.devtools.core.FrontendModules;
 import dev.isaacwell.kasl.devtools.core.HostLocks;
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.LogLeaks;
 import dev.isaacwell.kasl.devtools.core.Os;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
@@ -42,12 +42,11 @@ import dev.isaacwell.kasl.devtools.core.Podman;
 import dev.isaacwell.kasl.devtools.core.Ports;
 import dev.isaacwell.kasl.devtools.core.SiteCode;
 import dev.isaacwell.kasl.devtools.core.Proc;
-import dev.isaacwell.kasl.devtools.core.ProcResult;
 import dev.isaacwell.kasl.devtools.core.RunningProc;
 import dev.isaacwell.kasl.devtools.core.SetupLinkNotice;
 import dev.isaacwell.kasl.devtools.core.Sink;
 import dev.isaacwell.kasl.devtools.core.Tools;
-import dev.isaacwell.kasl.devtools.site.rundev.RunDev;
+import dev.isaacwell.kasl.devtools.core.WorkTreeId;
 import dev.isaacwell.kasl.devtools.site.rundev.RunDevCommand;
 import dev.isaacwell.kasl.devtools.site.services.ServicesCommand;
 import dev.isaacwell.kasl.devtools.site.services.ServicesSettings;
@@ -58,7 +57,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * 것이다.
  *
  * <pre>
- *   ./kasl test e2e [-- &lt;playwright 인자&gt;]       실행하고 → 확인하고(Chromium, Firefox) → 중지한다(실패해도 중지한다)
+ *   ./kasl test e2e [--only-browser=&lt;엔진&gt;] [-- &lt;playwright 인자&gt;]       실행하고 → 확인하고(Chromium, Firefox) → 중지한다(실패해도 중지한다)
  * </pre>
  *
  * <p>
@@ -67,7 +66,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  *
  * <p>
  * 하는 일: ① 개발용 컨테이너({@code start --no-app}의 코드, 사이트 코드 {@code <사이트 코드 앞 13자>e2e}, 빈 포트) ② 실행
- * jar({@code ./gradlew bootJar}: 프론트 빌드를 포함한다) ③ {@code --kasl.mode=migrate} ④ 앱 기동(개발 환경,
+ * jar({@code ./gradlew bootDevJar}: 프론트 빌드를 포함한다) ③ {@code --kasl.mode=migrate} ④ 앱 기동(개발 환경,
  * {@code http://localhost:<빈 포트>}) ⑤ 서버 명령 {@code issue-reset-link}로 첫 관리자의 설정 링크 발급(파일로만 넘긴다) ⑥
  * Playwright({@code frontend/playwright.real.config.ts}) ⑦ 로그 누출 검사(앱 기록에 E2E가 알린 값이나 개인정보·비밀 값의 모양이 나오면 실패,
  * {@link LogLeaks}) ⑧ 정리.
@@ -76,7 +75,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * <li>인증을 우회하지 않는다. 첫 관리자는 설정 링크와 Playwright의 가상 인증기로 패스키를 등록해 로그인한다.
  * <li>메일은 밖으로 나가지 않는다. 앱이 SMTP로 보낸 것을 개발용 컨테이너의 mailpit이 받고 테스트가 {@code KASL_E2E_MAIL_URL}로 꺼낸다. IP별 횟수 제한은 끈다(모든 테스트가
  * 한 IP에서 로그인한다).
- * <li>이 명령이 만든 것만 지운다: 개발용 컨테이너 코드가 만든 {@code <코드>e2e-dev-*} 컨테이너와 볼륨, {@code build/e2e-real/}, 띄운 앱 프로세스.
+ * <li>이 명령이 만든 것만 지운다: 개발용 컨테이너 코드가 만든 {@code <코드>e2e-<작업 트리 id>-dev-*} 컨테이너와 볼륨, {@code build/e2e-real/}, 띄운 앱 프로세스.
  * <li>포트는 고정하지 않는다. 비어 있는 것(18600부터)을 골라 {@code build/e2e-real/stack.env}에 적는다.
  * <li>중단(Ctrl+C)되어도 내린다.
  * <li>브라우저는 이 PC에 받지 않는다. OS와 관계없이 Playwright 공식 컨테이너 이미지의 브라우저로 돈다({@link BrowserContainer}): Playwright 테스트 러너는 이
@@ -90,6 +89,12 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
 public final class SiteE2eReal {
 
     static final String USAGE = E2eRealCommand.TEST_USAGE;
+
+    /**
+     * 개발용 실행 jar({@code ./gradlew bootDevJar})가 있는 폴더. 배포하는 실행 jar({@code backend/build/libs})에 개발 전용 의존성(모의 결제 등)을 더한
+     * 것이라, 이미지를 만드는 명령이 잘못 사용하지 않게 폴더가 다르다.
+     */
+    public static final String DEV_LIBS = "backend/build/dev-libs";
 
     /** 작업 트리마다 하나인 잠금의 이름 앞부분(뒤는 작업 트리 id). */
     static final String LOCK_PREFIX = "test-e2e-";
@@ -136,6 +141,7 @@ public final class SiteE2eReal {
 
     /** 띄우기 전에 필요한 것(podman·node, 사이트 코드, 프론트 의존성, 브라우저 컨테이너)을 차례로 확인하고 돌린다. */
     static int main(Context context, List<String> args) throws InterruptedException {
+        List<String> playwrightArgs = playwrightArgs(args);
         Tools.require("podman");
         Tools.require("node");
         String code = siteCode(context.root());
@@ -150,7 +156,7 @@ public final class SiteE2eReal {
             throw DevToolException.fail(problem);
         }
         BrowserContainer.ensureImage(context);
-        return e2e.runAll(args);
+        return e2e.runAll(playwrightArgs);
     }
 
     /** 사이트 코드({@code application.yaml}의 {@code kasl.site.code}, {@link SiteCode}). 없거나 모양이 틀리면 멈춘다. */
@@ -168,29 +174,33 @@ public final class SiteE2eReal {
         return siteCode.substring(0, Math.min(13, siteCode.length())) + "e2e";
     }
 
-    int runAll(List<String> args) throws InterruptedException {
+    /**
+     * @param playwrightArgs
+     *            {@link #playwrightArgs}가 만든 인자
+     */
+    int runAll(List<String> playwrightArgs) throws InterruptedException {
         // 같은 작업 트리에서 두 번 겹치면 앞 실행의 앱과 데이터를 지우게 되므로 늦게 시작한 쪽이 멈춘다(다른 작업 트리와는 이름이 달라 막지 않는다)
-        if (!HostLocks.holdUntilExit(LOCK_PREFIX + RunDev.checkoutHash(root))) {
+        if (!HostLocks.holdUntilExit(LOCK_PREFIX + WorkTreeId.of(root))) {
             throw DevToolException.fail(BUSY);
         }
-        List<String> playwrightArgs = !args.isEmpty() && args.getFirst()
-                .equals("--") ? args.subList(1, args.size()) : args;
         // 중단(Ctrl+C)되어도 앱과 컨테이너가 남지 않게 내린다
         Cleanups.Registration interrupted = context.cleanups()
                 .register("E2E 정리", this::down);
         // 앞선 실행이 강제로 끝나 남긴 앱·컨테이너·데이터와 브라우저 컨테이너를 먼저 치운다(그 실행의 정리가 돌지 못했다)
         if (hasLeftovers()) {
-            out.println("앞선 실행이 남긴 E2E 앱과 데이터를 지웁니다.");
+            out.println("앞선 실행이 남긴 E2E 앱과 데이터를 삭제합니다.");
             down();
         }
         BrowserContainer.removeOrphans(context);
         int status = Exit.OK;
+        boolean tested = false;
         try {
             up();
         } catch (DevToolException e) {
             status = report(e);
         }
         if (status == Exit.OK) {
+            tested = true;
             try {
                 status = playwright(playwrightArgs);
             } catch (DevToolException e) {
@@ -204,6 +214,12 @@ public final class SiteE2eReal {
         }
         interrupted.close();
         down();
+        if (tested) {
+            List<String> skipped = enginesNotRun(playwrightArgs);
+            if (!skipped.isEmpty()) {
+                out.println("실행하지 않은 브라우저 엔진: " + String.join(", ", skipped));
+            }
+        }
         return status;
     }
 
@@ -244,7 +260,7 @@ public final class SiteE2eReal {
                 .mergeStderr()
                 .run()
                 .ok()) {
-            throw DevToolException.fail("부트스트랩 SQL을 꺼내지 못했습니다: " + bootstrapLog);
+            throw DevToolException.fail("부트스트랩 SQL을 추출하지 못했습니다: " + bootstrapLog);
         }
         Path servicesLog = stateDir.resolve("dev-services.log");
         if (!services(servicesLog, "up")) {
@@ -289,12 +305,11 @@ public final class SiteE2eReal {
                 .getOrDefault("KASL_DEV_MAIL_UI", "")));
         deleteJsonFiles(authDir);
         Path issueLog = stateDir.resolve("issue-reset-link.log");
-        ProcResult issued = runJar(List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + baseUrl,
-                "--username=" + BOOTSTRAP_USERNAME, "--reason=E2E 첫 관리자 설정")).capture()
-                .stderr(Sink.file(issueLog))
-                .run();
-        List<String> links = setupLinks(issued.stdout(), baseUrl);
-        if (!issued.ok() || links.isEmpty()) {
+        List<String> links = LinkIssue.run(
+                runJar(List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + baseUrl,
+                        "--username=" + BOOTSTRAP_USERNAME, "--reason=E2E 첫 관리자 설정")),
+                LinkIssue.setupLink(baseUrl), issueLog);
+        if (links.isEmpty()) {
             throw DevToolException.fail("설정 링크를 발급하지 못했습니다: " + issueLog);
         }
         FileOps.writePrivate(linkFile, String.join("\n", links) + "\n");
@@ -315,28 +330,13 @@ public final class SiteE2eReal {
     /** up이 끝날 때의 안내. 설정 링크의 위치는 사이트 루트 기준({@code ./kasl}을 실행하는 곳)이다. */
     String upNotice(String baseUrl, boolean windows) {
         GuideText guide = new GuideText().blank()
-                .line("E2E용 사이트를 실행했습니다. 테스트가 끝나면 멈추고 지웁니다.")
+                .line("E2E용 사이트를 실행했습니다. 테스트가 끝나면 중지하고 삭제합니다.")
                 .blank()
                 .item("사이트", baseUrl + "/")
                 .item("관리자 화면", baseUrl + ADMIN_PATH);
         SetupLinkNotice.addTo(guide, root.relativize(linkFile), windows);
         return guide.blank()
                 .toString();
-    }
-
-    /**
-     * {@code issue-reset-link}의 출력에서 줄 첫머리에 있는 설정 링크({@code <주소>/…#…}, 빈칸 앞까지).
-     */
-    static List<String> setupLinks(String output, String baseUrl) {
-        Pattern link = Pattern.compile("^" + Pattern.quote(baseUrl) + "/\\S*#\\S*");
-        List<String> found = new ArrayList<>();
-        for (String line : output.split("\n", -1)) {
-            Matcher matcher = link.matcher(line);
-            if (matcher.find()) {
-                found.add(matcher.group());
-            }
-        }
-        return found;
     }
 
     /**
@@ -354,17 +354,72 @@ public final class SiteE2eReal {
                 "KASL_E2E_STATE_DIR=" + stateDir, "KASL_E2E_MAIL_URL=" + mailUrl);
     }
 
-    /** 늘 돌리는 기본 엔진. */
-    static final List<String> DEFAULT_PROJECTS = List.of("--project=chromium", "--project=firefox");
+    /** Playwright 설정의 엔진(프로젝트 이름). */
+    static final List<String> ENGINES = List.of("chromium", "firefox", "webkit");
+
+    /** {@code --only-browser}가 없을 때 실행하는 엔진. */
+    static final List<String> DEFAULT_ENGINES = List.of("chromium", "firefox");
+
+    private static final String ONLY_BROWSER = "--only-browser";
+    private static final String PROJECT = "--project";
 
     /**
-     * Playwright 인자: {@link #DEFAULT_PROJECTS} 뒤에 준 인자를 붙인다. 인자를 주어도 기본 엔진을 빼지 않는다. {@code --project}가 하나도 없으면
-     * Playwright가 WebKit을 포함한 모든 프로젝트를 돌리기 때문이다.
+     * 명령의 인자를 Playwright 인자로 옮긴다: 실행할 엔진의 {@code --project} 뒤에 나머지 인자를 붙인다.
+     *
+     * <p>
+     * {@code --only-browser=<엔진>}이 없으면 {@link #DEFAULT_ENGINES}를 항상 앞에 둔다. {@code --project}가 하나도 없으면 Playwright가
+     * WebKit을 포함한 모든 프로젝트를 실행하기 때문이고, 그래서 {@code -- --project=webkit}은 기본 엔진에 WebKit을 추가하는 뜻이다. 그 뜻을 바꾸지 않으려고 엔진 하나만
+     * 실행하는 옵션을 따로 둔다.
+     *
+     * @throws DevToolException
+     *             모르는 엔진이거나 {@code --only-browser}와 {@code --project}를 함께 주었을 때(사용법 오류)
      */
     static List<String> playwrightArgs(List<String> args) {
-        List<String> result = new ArrayList<>(DEFAULT_PROJECTS);
-        result.addAll(args);
+        int separator = args.indexOf("--");
+        List<String> own = separator < 0 ? args : args.subList(0, separator);
+        List<String> rest = new ArrayList<>(separator < 0 ? List.of() : args.subList(separator + 1, args.size()));
+        String only = null;
+        List<String> before = new ArrayList<>();
+        for (String arg : own) {
+            if (arg.equals(ONLY_BROWSER) || arg.startsWith(ONLY_BROWSER + "=")) {
+                String engine = arg.substring(Math.min(arg.length(), ONLY_BROWSER.length() + 1));
+                if (only != null || !ENGINES.contains(engine)) {
+                    throw DevToolException.usage(ONLY_BROWSER + "=에는 " + String.join(", ", ENGINES)
+                            + " 가운데 하나를 지정하세요");
+                }
+                only = engine;
+            } else {
+                before.add(arg);
+            }
+        }
+        rest.addAll(0, before);
+        if (only != null && rest.stream()
+                .anyMatch(arg -> arg.equals(PROJECT) || arg.startsWith(PROJECT + "="))) {
+            throw DevToolException.usage(ONLY_BROWSER + "와 " + PROJECT + "는 함께 지정할 수 없습니다");
+        }
+        List<String> result = new ArrayList<>();
+        for (String engine : only == null ? DEFAULT_ENGINES : List.of(only)) {
+            result.add(PROJECT + "=" + engine);
+        }
+        result.addAll(rest);
         return result;
+    }
+
+    /** {@link #playwrightArgs}가 만든 인자로 실행하지 않는 엔진. 확인하지 않은 엔진을 통과한 것으로 여기지 않게 끝에 표시한다. */
+    static List<String> enginesNotRun(List<String> playwrightArgs) {
+        List<String> skipped = new ArrayList<>(ENGINES);
+        for (int i = 0; i < playwrightArgs.size(); i++) {
+            String arg = playwrightArgs.get(i);
+            if (arg.startsWith(PROJECT + "=")) {
+                skipped.remove(arg.substring(PROJECT.length() + 1));
+            } else if (arg.equals(PROJECT)) {
+                // --project 뒤에는 이름을 여럿 둘 수 있다
+                for (int j = i + 1; j < playwrightArgs.size() && ENGINES.contains(playwrightArgs.get(j)); j++) {
+                    skipped.remove(playwrightArgs.get(j));
+                }
+            }
+        }
+        return skipped;
     }
 
     int playwright(List<String> args) {
@@ -373,7 +428,7 @@ public final class SiteE2eReal {
         }
         List<String> command = new ArrayList<>(List.of("node", "node_modules/@playwright/test/cli.js", "test",
                 "--config", "playwright.real.config.ts"));
-        command.addAll(playwrightArgs(args));
+        command.addAll(args);
         BrowserContainer browsers = BrowserContainer.start(context, root.resolve("frontend"), "frontend");
         int status = Proc.of(command)
                 .dir(root.resolve("frontend"))
@@ -427,23 +482,23 @@ public final class SiteE2eReal {
         FileOps.deleteRecursively(authDir);
         FileOps.deleteRecursively(stateDir.resolve("uploads"));
         services(null, "down", "--purge");
-        out.println("사이트를 중지하고 E2E 데이터를 지웠습니다: " + site);
+        out.println("사이트를 중지하고 E2E 데이터를 삭제했습니다: " + site);
     }
 
     private void build() {
         if (context.flag("KASL_E2E_SKIP_BUILD")) {
             if (jarPath() == null) {
-                throw DevToolException.fail("실행 jar가 없습니다(./gradlew bootJar)");
+                throw DevToolException.fail("실행 jar가 없습니다(./gradlew bootDevJar)");
             }
             return;
         }
         out.println("실행 jar 만들기(프론트 빌드 포함)…");
         Path log = stateDir.resolve("bootjar.log");
-        if (!gradle("bootJar").stdout(Sink.file(log))
+        if (!gradle("bootDevJar").stdout(Sink.file(log))
                 .mergeStderr()
                 .run()
                 .ok()) {
-            throw DevToolException.fail("bootJar 실패: " + log);
+            throw DevToolException.fail("bootDevJar 실패: " + log);
         }
     }
 
@@ -495,7 +550,7 @@ public final class SiteE2eReal {
     private Proc runJar(List<String> args) {
         Path jar = jarPath();
         if (jar == null) {
-            throw DevToolException.fail("실행 jar가 없습니다(./gradlew bootJar)");
+            throw DevToolException.fail("실행 jar가 없습니다(./gradlew bootDevJar)");
         }
         return Proc.javaJar(jar, args)
                 .env(appEnv(readLines(servicesState()), site, stateDir));
@@ -520,10 +575,10 @@ public final class SiteE2eReal {
         return env;
     }
 
-    /** {@code backend/build/libs}의 실행 jar({@code -plain.jar}가 아닌 것). 여럿이면 이름 순으로 첫째. */
+    /** {@link #DEV_LIBS}의 실행 jar({@code -plain.jar}가 아닌 것). 여럿이면 이름 순으로 첫째. */
     @Nullable
     Path jarPath() {
-        return jarIn(root.resolve("backend/build/libs"));
+        return jarIn(root.resolve(DEV_LIBS));
     }
 
     public static @Nullable Path jarIn(Path libs) {

@@ -98,7 +98,7 @@ public class MemberSocials {
             if (!provider.key()
                     .matches("[a-z][a-z0-9-]{0,29}")) {
                 throw new IllegalStateException(
-                        "소셜 로그인 제공자의 이름(key)은 소문자로 시작하고 소문자, 숫자, 붙임표만 30자까지 쓸 수 있습니다: " + provider.key());
+                        "소셜 로그인 제공자의 이름(key)은 소문자로 시작하고 소문자, 숫자, 붙임표만 30자까지 사용할 수 있습니다: " + provider.key());
             }
             if (this.providers.put(provider.key(), provider) != null) {
                 throw new IllegalStateException("같은 이름의 소셜 로그인 제공자가 두 번 등록됐습니다: " + provider.key());

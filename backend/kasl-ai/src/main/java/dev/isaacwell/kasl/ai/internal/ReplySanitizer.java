@@ -114,7 +114,7 @@ public final class ReplySanitizer {
 
     private static IllegalStateException invalid(String value) {
         return new IllegalStateException(ALLOWED_LINKS_PROPERTY + "의 값이 올바른 형식이 아닙니다: \"" + value
-                + "\". https://example.org 또는 https://example.org/docs처럼 스킴과 호스트(와 경로 접두어)로 적으세요");
+                + "\". https://example.org 또는 https://example.org/docs처럼 스킴과 호스트(와 경로 접두어)로 지정하세요");
     }
 
     private static int port(String scheme, int port) {

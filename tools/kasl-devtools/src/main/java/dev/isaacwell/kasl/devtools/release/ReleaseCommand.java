@@ -329,7 +329,7 @@ public final class ReleaseCommand implements CommandAction {
             Path nodeModules = root.resolve("frontend/node_modules");
             Path dist = root.resolve("frontend/dist");
             if (Files.exists(nodeModules) || Files.exists(dist)) {
-                out.println(GuideText.fold("남아 있는 frontend/node_modules·frontend/dist를 지웁니다(릴리스는 깨끗한 설치로만 만듭니다)"));
+                out.println(GuideText.fold("남아 있는 frontend/node_modules·frontend/dist를 삭제합니다(릴리스는 깨끗한 설치로만 만듭니다)"));
                 out.flush();
                 FileOps.deleteRecursively(nodeModules);
                 FileOps.deleteRecursively(dist);
@@ -369,7 +369,7 @@ public final class ReleaseCommand implements CommandAction {
 
         Path temp = AppImage.tempDir(root, "release-");
         context.cleanups()
-                .register("릴리스 빌드 문맥 지우기", () -> FileOps.deleteRecursively(temp));
+                .register("릴리스 빌드 문맥 삭제", () -> FileOps.deleteRecursively(temp));
         ReleaseResources.Choice containerfile = AppImage.build(containers, root, jar, platform, image,
                 temp.resolve("app"), context.err());
         AppImage.deleteIfExists(archive);
@@ -410,7 +410,7 @@ public final class ReleaseCommand implements CommandAction {
         }
 
         List<String> lines = new ArrayList<>();
-        lines.add("# ./kasl release build가 쓴 기록. 이미지 파일과 함께 옮기고 배포 기록과 함께 보관한다.");
+        lines.add("# ./kasl release build가 작성한 기록. 이미지 파일과 함께 이동하고 배포 기록과 함께 보관한다.");
         lines.add("SITE=" + site);
         lines.add("TAG=" + tag);
         lines.add("COMMIT=" + commit);
@@ -460,7 +460,7 @@ public final class ReleaseCommand implements CommandAction {
                 .line("이어서 할 일")
                 .text("1. 이미지와 화면 패키지의 취약점을 검사합니다.")
                 .command(" ./kasl release scan " + archiveName)
-                .text("2. 이미지 파일들과 기록을 운영자 PC로 옮깁니다. 컨테이너 없이 배포하면 jar도 옮깁니다.")
+                .text("2. 이미지 파일들과 기록을 운영자 PC로 복사합니다. 컨테이너 없이 배포하면 jar도 복사합니다.")
                 .text("3. 운영자 PC에서 이미지를 불러옵니다.")
                 .command(" ./kasl release load " + archive.getFileName()));
         out.flush();
@@ -526,7 +526,7 @@ public final class ReleaseCommand implements CommandAction {
         // 태그·작업 트리 확인이나 빌드를 건너뛴 릴리스(검사용)는 배포에 쓰지 않는다. 기록에 그 줄이 없어도 거부한다
         List<String> reasons = new ArrayList<>();
         if (release.testBuild()) {
-            reasons.add("DIRTY·SKIP_BUILD·SKIP_IMAGE_SBOM이 0이 아니거나, FRONTEND_CLEAN이 1이 아니거나, SBOM이 빠졌습니다");
+            reasons.add("DIRTY·SKIP_BUILD·SKIP_IMAGE_SBOM이 0이 아니거나, FRONTEND_CLEAN이 1이 아니거나, SBOM이 누락되었습니다");
         }
         for (ReleaseExtension extension : extensions) {
             String reason = extension.testBuildReason(release);

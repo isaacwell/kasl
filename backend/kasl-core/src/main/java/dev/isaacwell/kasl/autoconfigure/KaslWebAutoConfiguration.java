@@ -2,6 +2,7 @@ package dev.isaacwell.kasl.autoconfigure;
 
 import dev.isaacwell.kasl.audit.AuditActorProvider;
 import dev.isaacwell.kasl.audit.internal.AuditContextProvider;
+import dev.isaacwell.kasl.autoconfigure.internal.ResponseSendingGuard;
 import dev.isaacwell.kasl.core.internal.KaslErrorController;
 import dev.isaacwell.kasl.core.internal.KaslExceptionHandler;
 import dev.isaacwell.kasl.core.internal.NulRejectingStringDeserializer;
@@ -19,12 +20,14 @@ import java.util.TimeZone;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.webmvc.autoconfigure.error.ErrorMvcAutoConfiguration;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.Ordered;
@@ -60,7 +63,7 @@ class KaslWebAutoConfiguration {
                 .map(IpRange::parse)
                 .toList();
         if (trusted.isEmpty() && properties.environment() == KaslEnvironment.PRODUCTION) {
-            throw new IllegalStateException("kasl.proxy.trusted-addresses가 없습니다. 운영 환경에서는 앞단 프록시의 고정 주소를 적어야 합니다"
+            throw new IllegalStateException("kasl.proxy.trusted-addresses가 없습니다. 운영 환경에서는 앞단 프록시의 고정 주소를 지정해야 합니다"
                     + "(개발 PC와 테스트는 kasl.environment=development로 두세요, " + KaslFilesAutoConfiguration.ENVIRONMENT_DOC
                     + ")");
         }
@@ -81,6 +84,15 @@ class KaslWebAutoConfiguration {
         registration.setEnabled(properties.environment() == KaslEnvironment.PRODUCTION);
         registration.addUrlPatterns("/*");
         return registration;
+    }
+
+    /**
+     * 앱을 종료할 때 처리를 마친 요청의 응답이 전송된 뒤에 웹 서버를 중지한다. 정상 종료를 사용하지 않는 앱({@code server.shutdown=immediate})에서는 기다리지 않는다.
+     */
+    @Bean
+    @ConditionalOnProperty(name = "server.shutdown", havingValue = "graceful", matchIfMissing = true)
+    ResponseSendingGuard responseSendingGuard(ApplicationContext context) {
+        return new ResponseSendingGuard(context);
     }
 
     /**

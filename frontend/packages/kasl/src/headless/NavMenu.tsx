@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { focusByCode } from './a11y/focus.tsx';
+import { EARLY_PRESS } from './early-press.ts';
 
 /** 메뉴 항목 하나. `children`이 있으면 펼침 버튼이 되고, 없으면 링크다. */
 export interface NavMenuItem {
@@ -45,6 +46,8 @@ export interface NavMenuProps {
   items: readonly NavMenuItem[];
   /** 라우터 링크를 쓰려면 넘긴다. 기본은 `<a>` */
   renderLink?: (props: NavMenuLinkProps, item: NavMenuItem) => ReactNode;
+  /** 펼침 버튼의 이름 뒤에 둘 표시(화살표 등). 장식이라 `aria-hidden`인 것을 준다: 펼친 상태는 `aria-expanded`가 알린다 */
+  buttonIcon?: ReactNode;
   classNames?: NavMenuClassNames;
 }
 
@@ -56,9 +59,9 @@ export interface NavMenuProps {
  * - 하위 메뉴가 있는 1단계 항목은 `aria-expanded` 버튼이다. 하나를 펼치면 다른 것은 접힌다.
  * - 키보드: Tab은 순서대로, 1단계에서 좌·우 화살표와 Home·End, 펼친 하위 메뉴에서 위·아래 화살표,
  *   Esc는 접고 그 버튼으로 돌아간다. 초점이나 누름이 메뉴 밖으로 나가면 접힌다.
- * - 지금 위치는 `aria-current="page"`로 알린다. 모양(굵기·밑줄)은 사이트가 이 속성에 입힌다 (5.4.1).
+ * - 지금 위치는 `aria-current="page"`로, 지금 위치가 든 묶음의 버튼은 `aria-current="true"`(와 `data-current`)로 알린다. 모양(굵기·밑줄)은 사이트가 이 속성에 입힌다 (5.4.1).
  */
-export function NavMenu({ label, items, renderLink, classNames = {} }: NavMenuProps) {
+export function NavMenu({ label, items, renderLink, buttonIcon, classNames = {} }: NavMenuProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const baseId = useId();
@@ -180,6 +183,7 @@ export function NavMenu({ label, items, renderLink, classNames = {} }: NavMenuPr
           }
           const open = openId === item.id;
           const submenuId = `${baseId}-${item.id}`;
+          const inBranch = item.children?.some(isCurrentBranch) === true;
           return (
             <li key={item.id} className={classNames.item}>
               <button
@@ -188,12 +192,15 @@ export function NavMenu({ label, items, renderLink, classNames = {} }: NavMenuPr
                 aria-controls={submenuId}
                 className={classNames.button}
                 data-kasl-nav-button={item.id}
-                data-current={item.children?.some(isCurrentBranch) === true ? '' : undefined}
+                {...EARLY_PRESS}
+                aria-current={inBranch ? 'true' : undefined}
+                data-current={inBranch ? '' : undefined}
                 onClick={() => {
                   setOpenId(open ? null : item.id);
                 }}
               >
                 {item.label}
+                {buttonIcon}
               </button>
               <div id={submenuId} hidden={!open} data-kasl-nav-submenu="">
                 {renderNested(item.children ?? [])}

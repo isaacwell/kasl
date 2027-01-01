@@ -43,6 +43,7 @@ import {
 } from './SuspendedSelfService.tsx';
 import { TermsAgreementField } from './terms-parts.tsx';
 import { setMemberHint, useMember } from './MemberSession.tsx';
+import { safeNext } from './safe-next.ts';
 import { TwoStepLogin, type TwoStepWaiting } from './two-step-login.tsx';
 import { ProvisionNoticeList } from './provision-parts.tsx';
 import {
@@ -74,6 +75,12 @@ import {
   fieldErrors,
   newPasswordError,
 } from './parts.tsx';
+import {
+  ExtensionRow,
+  extensionError,
+  extensionInput,
+  extensionOutput,
+} from './extension-fields.tsx';
 import type {
   MemberExtensionOption,
   MemberExtensionValue,
@@ -239,33 +246,6 @@ export function SubmitButton({
  */
 export function withNext(path: string, next: string | null): string {
   return next === null ? path : `${path}?next=${encodeURIComponent(next)}`;
-}
-
-/** 주소를 풀어 볼 때 쓰는 출처. 브라우저 밖(첫 HTML을 만들 때)에서는 어느 사이트도 아닌 이름을 쓴다 */
-const NEXT_BASE = 'https://kasl.invalid';
-
-/**
- * 로그인한 뒤 돌아갈 주소(`/member/login?next=…`). 회원 전용 화면이 401을 받으면 이 주소로 보낸다.
- * 이 사이트 안의 경로만 받는다: 다른 사이트로 보내는 주소(`//host`, `https:`, 역슬래시)는 버린다.
- * 제어 문자와 공백이 든 값도 버린다: 브라우저는 주소를 풀 때 탭·개행을 지우므로 `/\t/evil`이 `//evil`이 된다.
- * 마지막으로 주소를 실제로 풀어 출처가 그대로인지 본다. 버린 값이면 `null`이고 부른 쪽은 기본 주소로 간다.
- */
-export function safeNext(next: string | null): string | null {
-  if (next === null || !/^\/(?![/\\])[^\\]*$/.test(next)) return null;
-  for (const char of next) {
-    const code = char.charCodeAt(0);
-    if (code <= 0x20 || code === 0x7f) return null;
-  }
-  const origin =
-    typeof location !== 'undefined' && location.origin.startsWith('http')
-      ? location.origin
-      : NEXT_BASE;
-  try {
-    if (new URL(next, origin).origin !== origin) return null;
-  } catch {
-    return null;
-  }
-  return next;
 }
 
 /** 공개 화면의 로그인 링크(댓글의 로그인 안내)를 눌러 온 이동인지 */
@@ -661,8 +641,8 @@ type JoinValues = Record<string, string | boolean>;
 const consentName = (item: string) => `consent:${item}`;
 
 /**
- * 회원이라는 사실만으로 민감정보가 드러나는 기관의 별도 동의 (서버 `MemberConsents.SENSITIVE_MEMBERSHIP`).
- * 그런 기관이면 가입 옵션에 이 항목이 오고, 가입할 때 꼭 받는다
+ * 회원이라는 사실만으로 민감정보가 드러나는 사이트의 별도 동의 (서버 `MemberConsents.SENSITIVE_MEMBERSHIP`).
+ * 그런 사이트이면 가입 옵션에 이 항목이 오고, 가입할 때 꼭 받는다
  */
 export const SENSITIVE_MEMBERSHIP = 'sensitive-membership';
 
@@ -709,7 +689,9 @@ function joinInitialValues(options: MemberSignupOptions): JoinValues {
   values[TERMS_FIELD] = false;
   for (const consent of options.consents) values[consentName(consent.item)] = false;
   for (const extension of options.extensions) {
-    for (const field of extension.fields) values[extensionName(extension.key, field.name)] = '';
+    for (const field of extension.fields) {
+      values[extensionName(extension.key, field.name)] = extensionInput(field, null);
+    }
   }
   return values;
 }
@@ -722,8 +704,11 @@ function extensionValue(
   values: JoinValues,
 ): MemberExtensionValue | null {
   const filled = extension.fields
-    .map((field) => [field.name, text(values[extensionName(extension.key, field.name)]).trim()])
-    .filter(([, value]) => value !== '');
+    .map((field) => [
+      field.name,
+      extensionOutput(field, values[extensionName(extension.key, field.name)], null),
+    ])
+    .filter(([, value]) => value !== null);
   return filled.length === 0 && !extension.requiredAtSignup
     ? null
     : (Object.fromEntries(filled) as MemberExtensionValue);
@@ -735,6 +720,7 @@ function validateJoin(
   t: Translate,
   guardian: GuardianMode,
   fixedAge: boolean | undefined,
+  locale: string,
 ): FormErrors<JoinValues> {
   const errors: Record<string, string> = {};
   if (text(values['nickname']).trim() === '') {
@@ -773,9 +759,10 @@ function validateJoin(
     const value = extensionValue(extension, values);
     for (const field of extension.fields) {
       const name = extensionName(extension.key, field.name);
-      if (field.required && text(values[name]).trim() === '') {
-        errors[name] = t('kasl.member.error.fieldRequired', { label: field.label });
-      }
+      // 가입 때 꼭 받지 않는 부가 정보도 하나라도 적었으면 저장에 필요한 칸을 채워야 한다
+      const required = field.required || (value !== null && field.requiredToSave);
+      const error = extensionError(field, values[name], required, locale, t);
+      if (error !== undefined) errors[name] = error;
     }
     // 민감정보 칸은 별도 동의가 있어야 받는다
     const sensitiveFilled = extension.fields.some(
@@ -926,7 +913,7 @@ function JoinForm({
   const guardian = guardianModeOf(context, signupOptions, ageOver14 !== undefined);
   const form = useForm<JoinValues>({
     initialValues: { ...joinInitialValues(signupOptions), ...saved },
-    validate: (values) => validateJoin(signupOptions, values, t, guardian, ageOver14),
+    validate: (values) => validateJoin(signupOptions, values, t, guardian, ageOver14, locale),
     onSubmit: async (values) => {
       try {
         await onSubmit(toJoinFields(signupOptions, values, locale, ageOver14));
@@ -1023,16 +1010,11 @@ function JoinForm({
             )}
           </legend>
           {extension.fields.map((item) => (
-            <TextRow
+            <ExtensionRow
               key={item.name}
-              label={
-                item.sensitive
-                  ? t('kasl.member.signup.extension.sensitiveField', { label: item.label })
-                  : item.label
-              }
-              autoComplete="off"
+              field={item}
               required={item.required}
-              {...textField(extensionName(extension.key, item.name))}
+              binding={form.field(extensionName(extension.key, item.name))}
               classNames={classNames}
             />
           ))}

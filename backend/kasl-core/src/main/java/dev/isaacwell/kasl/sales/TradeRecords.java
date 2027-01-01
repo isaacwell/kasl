@@ -5,6 +5,7 @@ import dev.isaacwell.kasl.audit.AuditChannel;
 import dev.isaacwell.kasl.audit.AuditEntry;
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.core.InvalidInputException;
+import dev.isaacwell.kasl.core.ModuleApi;
 import dev.isaacwell.kasl.i18n.KstTime;
 import dev.isaacwell.kasl.retention.HoldSnapshotSource;
 import dev.isaacwell.kasl.retention.MemberAuthored;
@@ -12,8 +13,14 @@ import dev.isaacwell.kasl.retention.RetentionHoldOperations;
 import dev.isaacwell.kasl.retention.RetentionHoldType;
 import dev.isaacwell.kasl.retention.RetentionHolds;
 import dev.isaacwell.kasl.sales.internal.TradeRecordRepository;
-import dev.isaacwell.kasl.sales.internal.TradeRecordRepository.Expired;
+import dev.isaacwell.kasl.sales.internal.TradeRecordRepository.Candidate;
+import dev.isaacwell.kasl.security.ClientAddress;
+import dev.isaacwell.kasl.security.RateLimitExceededException;
+import dev.isaacwell.kasl.security.RateLimitPolicy;
+import dev.isaacwell.kasl.security.RateLimitResult;
+import dev.isaacwell.kasl.security.RateLimiter;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -24,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -47,6 +55,15 @@ public class TradeRecords {
     /** 전화번호로 보는 가장 짧은 숫자의 수. 짧은 글이 우연히 맞는 일이 없게 한다. */
     private static final int MIN_PHONE_DIGITS = 8;
 
+    /** 한 거래의 기록으로 함께 보이는 가장 많은 수. 거래 번호를 겹치지 않게 정하지 않은 사이트에서 화면이 끝없이 길어지지 않게 한다. */
+    private static final int MAX_RELATED = 100;
+
+    /**
+     * 구매자의 조회를 방문자 하나(IPv6는 /64 대역)에 허용하는 횟수. 거래 번호나 연락처를 변경하며 맞혀 보는 시도를 차단한다. 구매자가 자기 기록 몇 건을 거듭 여는 데에는 넉넉하다.
+     */
+    private static final RateLimitPolicy BUYER_LOOKUP = RateLimitPolicy.of("trade-record-buyer", 20, Duration
+            .ofMinutes(10));
+
     private static final Logger log = LoggerFactory.getLogger(TradeRecords.class);
 
     private static final String SOURCE = "source";
@@ -63,6 +80,8 @@ public class TradeRecords {
 
     private final TransactionTemplate transaction;
 
+    private final RateLimiter rateLimiter;
+
     private final Clock clock;
 
     /**
@@ -76,17 +95,20 @@ public class TradeRecords {
      *            감사 로그
      * @param transaction
      *            트랜잭션
+     * @param rateLimiter
+     *            구매자의 조회 횟수를 제한한다
      * @param clock
      *            현재 시각의 출처
      */
     public TradeRecords(List<TradeRecordSource> sources, TradeRecordRepository repository,
             RetentionHoldOperations holds,
-            AuditLog auditLog, TransactionTemplate transaction, Clock clock) {
+            AuditLog auditLog, TransactionTemplate transaction, RateLimiter rateLimiter, Clock clock) {
         this.sources = List.copyOf(sources);
         this.repository = repository;
         this.holds = holds;
         this.auditLog = auditLog;
         this.transaction = transaction;
+        this.rateLimiter = rateLimiter;
         this.clock = clock;
     }
 
@@ -152,7 +174,8 @@ public class TradeRecords {
 
     /**
      * 구매자 본인에게 보여 줄 자기 기록. 가입하지 않은 구매자의 "주문 내역" 화면이, 원래 표에서 식별 정보를 분리한 뒤에도 기록을 보여 줄 때 부른다(전자상거래법 시행령 제6조 ② 1호). 거래 번호와
-     * 주문할 때 적은 연락처가 모두 맞아야 돌려준다. 사이트는 이 조회의 횟수를 제한한다: 거래 번호를 바꿔 가며 맞춰 보지 못하게 한다.
+     * 주문할 때 적은 연락처가 모두 맞아야 돌려준다. 맞는 기록이 여럿이면 먼저 분리한 것이다({@link #findAllForBuyer}가 모두 돌려준다). 조회 횟수는 방문자의 주소마다 제한한다: 거래
+     * 번호를 변경하며 맞혀 보지 못하게 한다. 맞는 기록이 있는지와 관계없이 집계한다.
      *
      * @param sourceKey
      *            거래 기록의 이름({@link TradeRecordSource#key()})
@@ -160,30 +183,74 @@ public class TradeRecords {
      *            거래 번호
      * @param contact
      *            구매자가 적은 전자우편주소나 전화번호. 전화번호는 숫자만 비교한다
+     * @param client
+     *            조회를 요청한 방문자의 주소({@code ClientIpResolver}가 판정한다)
+     * @throws RateLimitExceededException
+     *             그 주소의 조회가 한도를 넘었을 때. 응답은 429다
      */
-    public Optional<StoredTradeRecord> findForBuyer(String sourceKey, String reference, String contact) {
+    public Optional<StoredTradeRecord> findForBuyer(String sourceKey, String reference, String contact,
+            ClientAddress client) {
+        return findAllForBuyer(sourceKey, reference, contact, client).stream()
+                .findFirst();
+    }
+
+    /**
+     * 구매자 본인에게 보여 줄, 거래 번호가 같은 자기 기록 모두. 분리한 뒤의 청약철회나 불만을 별도 기록으로 넘기는 사이트가 쓴다. 조건과 주의할 점은 {@link #findForBuyer}와 같다:
+     * 연락처가 맞는 기록만 돌려준다.
+     *
+     * @param sourceKey
+     *            거래 기록의 이름({@link TradeRecordSource#key()})
+     * @param reference
+     *            거래 번호
+     * @param contact
+     *            구매자가 적은 전자우편주소나 전화번호
+     * @param client
+     *            조회를 요청한 방문자의 주소
+     * @return 먼저 분리한 것부터. 없으면 빈 목록
+     * @throws RateLimitExceededException
+     *             그 주소의 조회가 한도를 넘었을 때
+     */
+    public List<StoredTradeRecord> findAllForBuyer(String sourceKey, String reference, String contact,
+            ClientAddress client) {
+        RateLimitResult limit = rateLimiter.hit(BUYER_LOOKUP, client.rateLimitKey());
+        if (!limit.allowed()) {
+            throw new RateLimitExceededException(limit);
+        }
         String entered = contact.strip();
         String digits = digits(entered);
         if (entered.isEmpty()) {
-            return Optional.empty();
+            return List.of();
         }
         return repository.findByReference(sourceKey, reference.strip())
                 .stream()
                 .filter(record -> entered.equalsIgnoreCase(record.email())
                         || (digits.length() >= MIN_PHONE_DIGITS && digits.equals(digits(record.phone()))))
-                .findFirst();
+                .toList();
+    }
+
+    /** 거래 번호가 같은 다른 기록(먼저 끝난 것부터, {@value #MAX_RELATED}건까지). 관리자 화면이 한 거래의 기록을 함께 보일 때 쓴다. */
+    @ModuleApi
+    public List<StoredTradeRecord> related(StoredTradeRecord record) {
+        return repository.findRelated(record, MAX_RELATED);
     }
 
     private static String digits(@Nullable String phone) {
         return phone == null ? "" : phone.replaceAll("[^0-9]", "");
     }
 
-    /** 법적 보류가 걸려 기간이 지나도 지우지 않는 기록인지. */
+    /** 법적 보류가 걸려 기간이 지나도 지우지 않는 기록인지. 넘긴 쪽과 거래 번호가 같은 다른 기록에 보류가 걸려 있어도 그렇다. */
     public boolean held(StoredTradeRecord record) {
-        return holds.heldIds(HOLD_TYPE)
-                .contains(record.id())
-                || heldSources().getOrDefault(record.sourceKey(), Set.of())
-                        .contains(record.sourceId());
+        Set<Long> held = holds.heldIds(HOLD_TYPE);
+        Map<String, Set<Long>> heldSources = heldSources();
+        return repository.findByReference(record.sourceKey(), record.reference())
+                .stream()
+                .anyMatch(related -> held(related.id(), related.sourceKey(), related.sourceId(), held, heldSources));
+    }
+
+    private static boolean held(long id, String sourceKey, long sourceId, Set<Long> held,
+            Map<String, Set<Long>> heldSources) {
+        return held.contains(id) || heldSources.getOrDefault(sourceKey, Set.of())
+                .contains(sourceId);
     }
 
     private static String checked(String query) {
@@ -209,6 +276,14 @@ public class TradeRecords {
         });
     }
 
+    /** 넘긴 쪽과 거래 번호가 같은 기록은 한 거래의 것이다. */
+    private record Trade(String sourceKey, String reference) {
+
+        static Trade of(Candidate record) {
+            return new Trade(record.sourceKey(), record.reference());
+        }
+    }
+
     private void purgeSeparated() {
         transaction.executeWithoutResult(status -> {
             if (holds.autoDeletionPaused()) {
@@ -216,12 +291,16 @@ public class TradeRecords {
             }
             Set<Long> held = holds.heldIds(HOLD_TYPE);
             Map<String, Set<Long>> heldSources = heldSources();
-            List<Long> ids = repository.expired(KstTime.today(clock))
-                    .stream()
-                    .filter(record -> !held.contains(record.id()))
-                    .filter(record -> !heldSources.getOrDefault(record.sourceKey(), Set.of())
-                            .contains(record.sourceId()))
-                    .map(Expired::id)
+            List<Candidate> candidates = repository.expiredAndRelated(KstTime.today(clock));
+            // 보류가 걸린 거래에서 뒤에 생긴 일의 기록은 번호가 다르므로 거래 번호로 함께 남긴다
+            Set<Trade> heldTrades = candidates.stream()
+                    .filter(record -> held(record.id(), record.sourceKey(), record.sourceId(), held, heldSources))
+                    .map(Trade::of)
+                    .collect(Collectors.toSet());
+            List<Long> ids = candidates.stream()
+                    .filter(Candidate::expired)
+                    .filter(record -> !heldTrades.contains(Trade.of(record)))
+                    .map(Candidate::id)
                     .toList();
             recordPurge(HOLD_TYPE, repository.delete(ids));
         });
@@ -249,6 +328,10 @@ public class TradeRecords {
     private void store(TradeRecordSource source, List<SeparatedTradeRecord> records, @Nullable AuditActor actor) {
         if (records.isEmpty()) {
             return;
+        }
+        if (TradeRecordSource.withoutBuyer(source)) {
+            throw new IllegalStateException("거래 기록 '" + source.key()
+                    + "'은 구매자 정보가 없는 표시·광고 기록으로 등록했는데 분리할 기록을 넘겼습니다. 구매자 정보가 있으면 items()에 항목을 지정하세요");
         }
         for (SeparatedTradeRecord record : records) {
             if (!source.kinds()

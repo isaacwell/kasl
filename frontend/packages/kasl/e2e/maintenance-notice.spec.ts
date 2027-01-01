@@ -57,18 +57,18 @@ test.describe('시스템 점검 예정 안내', () => {
         - textbox "끝 예정 날짜 (필수)"
         - textbox "끝 예정 시각 (필수)"
       - group "내용":
-        - paragraph: /방문자에게 그대로 보이는 짧은 설명/
+        - paragraph: /방문자에게 그대로 표시되는 짧은 설명/
         - textbox "내용(한국어)"
         - textbox "내용(영어)"
       - paragraph:
-        - strong: 저장해도 사이트가 점검 모드로 바뀌지 않습니다.
-        - text: 점검 시각이 되면 운영 담당자가 서버에서 점검 모드를 켜야 합니다.
+        - strong: 저장해도 사이트가 점검 모드로 변경되지 않습니다.
+        - text: 점검 시각이 되면 운영 담당자가 서버에서 점검 모드를 활성화해야 합니다.
       - button "저장"
     `);
     // 안내는 알림 영역이 아니라 저장 단추의 설명이다: 단추에 초점이 가면 함께 읽힌다
     const save = main(page).getByRole('button', { name: '저장' });
     await expect(save).toHaveAccessibleDescription(
-      '저장해도 사이트가 점검 모드로 바뀌지 않습니다. 점검 시각이 되면 운영 담당자가 서버에서 점검 모드를 켜야 합니다.',
+      '저장해도 사이트가 점검 모드로 변경되지 않습니다. 점검 시각이 되면 운영 담당자가 서버에서 점검 모드를 활성화해야 합니다.',
     );
     await expect(main(page).getByRole('alert')).toHaveCount(0);
     await expect(banner(page)).toHaveCount(0);

@@ -107,7 +107,7 @@ public class AdminBootstrap implements SmartInitializingSingleton {
             }
             if (COMMON_USERNAMES.contains(username)) {
                 throw new IllegalStateException("kasl.admin.bootstrap-username에 흔한 이름(" + username
-                        + ")은 쓸 수 없습니다. 추측하기 어려운 이름으로 정하세요");
+                        + ")은 사용할 수 없습니다. 추측하기 어려운 이름으로 정하세요");
             }
         }
         this.users = users;

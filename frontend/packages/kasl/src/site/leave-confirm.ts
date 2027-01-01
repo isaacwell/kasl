@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useBlocker } from 'react-router';
-import { type LeaveBlockerProps, useAddLeaveGuard } from './LeaveDialog.tsx';
+import { type LeaveBlockerProps, leaveMessageOf, useAddLeaveGuard } from './LeaveDialog.tsx';
 import { hasMemberHint, isSessionEndWindowOpen } from './member-hint.ts';
 
 export interface LeaveConfirmOptions {
@@ -36,6 +36,9 @@ export function useLeaveConfirm(
   const [signedIn] = useState(hasMemberHint);
   const allowed = useRef(false);
   const add = useAddLeaveGuard();
+  const allowNext = useCallback(() => {
+    allowed.current = true;
+  }, []);
   useEffect(() => {
     if (!active) {
       allowed.current = false;
@@ -60,13 +63,11 @@ export function useLeaveConfirm(
         !allowed.current &&
         !isSessionEndWindowOpen() &&
         !(keptAfterSession && signedIn && !hasMemberHint()),
+      allowNext,
       Blocker: LeaveBlocker,
     });
-  }, [add, active, message, keptAfterSession, signedIn]);
+  }, [add, active, message, keptAfterSession, signedIn, allowNext]);
 
-  const allowNext = useCallback(() => {
-    allowed.current = true;
-  }, []);
   return { allowNext };
 }
 
@@ -78,15 +79,15 @@ function LeaveBlocker({ guards, ask }: LeaveBlockerProps) {
   );
   useEffect(() => {
     if (blocker.state !== 'blocked') return undefined;
-    const messages = guards.filter((guard) => guard.blocks()).map((guard) => guard.message);
+    const blocking = guards.filter((guard) => guard.blocks());
     // 묻는 사이에 잃을 내용이 없어졌다(저장이 끝났다): 물음을 거두고 이 화면에 그대로 있는다
-    if (messages.length === 0) {
+    if (blocking.length === 0) {
       blocker.reset();
       return undefined;
     }
     // 대화상자가 떠 있는 동안 이 화면이 사라지면 물음도 거둔다
     return ask({
-      message: [...new Set(messages)].join(' '),
+      message: leaveMessageOf(blocking),
       onLeave: () => {
         blocker.proceed();
       },

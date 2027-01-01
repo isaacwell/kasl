@@ -16,6 +16,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import java.util.regex.Pattern;
+import java.util.regex.Matcher;
 
 import org.jspecify.annotations.Nullable;
 
@@ -37,6 +39,11 @@ import dev.isaacwell.kasl.repotools.taskqueue.TaskLogs;
  * 클래스는 대기열의 계획({@link Scheduler})을 찍고 그 계산대로 작업을 시작하며 결과·요약을 맡는다.
  */
 final class CheckAllRun {
+
+    /** 요약에 적는 실패한 단위 테스트의 최대 수. */
+    private static final int MAX_FAILED_TESTS = 50;
+
+    private static final Pattern FAILED_TEST = Pattern.compile("(\\S.* > .*\\S) FAILED");
 
     /**
      * 한 번의 실행에 필요한 값.
@@ -93,6 +100,7 @@ final class CheckAllRun {
     private final Map<String, Long> seconds = new HashMap<>();
     private final Map<String, List<String>> stepSkips = new HashMap<>();
     private final Map<String, List<String>> stepFlaky = new HashMap<>();
+    private final Map<String, List<String>> stepFailedTests = new HashMap<>();
     private boolean failed;
     private int executed;
     private @Nullable String stopReason;
@@ -105,7 +113,7 @@ final class CheckAllRun {
     private @Nullable String prepResult;
     private long prepSeconds;
     private String prepParts = "";
-    private Stages.PrepareParts parts = new Stages.PrepareParts(false, false, false, false);
+    private Stages.PrepareParts parts = new Stages.PrepareParts(false, false, false, false, false, false);
 
     CheckAllRun(Settings settings, StageTable table, PrintStream out, Cleanups cleanups) {
         this.settings = settings;
@@ -409,6 +417,7 @@ final class CheckAllRun {
         } else {
             executed++;
             stepFlaky.put(step, rerunLines(lines, FailedRerun.FLAKY));
+            stepFailedTests.put(step, failedTests(lines));
             result.put(step, failureResult(lines));
             failed = true;
             out.printf("== %s 실패 (%d초, 기록: %s)%n", step, elapsed, log);
@@ -473,6 +482,19 @@ final class CheckAllRun {
         for (String line : TaskLogs.tail(log)) {
             out.println(line);
         }
+    }
+
+    /**
+     * Gradle이 실패한 테스트마다 찍는 줄({@code <클래스> > <테스트> FAILED})에서 이름. 작업의 실패 줄({@code > Task … FAILED})은 빼고, 같은 이름은 한 번만
+     * 적는다.
+     */
+    static List<String> failedTests(List<String> lines) {
+        return lines.stream()
+                .map(FAILED_TEST::matcher)
+                .filter(Matcher::matches)
+                .map(matcher -> matcher.group(1))
+                .distinct()
+                .toList();
     }
 
     static List<String> readLines(Path log) {
@@ -549,6 +571,22 @@ final class CheckAllRun {
             for (String line : resources.summary(order, settings.logs()
                     .resolve(ResourceLog.FILE))) {
                 out.println(line);
+            }
+        }
+        // 실패한 뒤에도 다른 모듈의 출력이 이어져 기록의 끝에 이름이 없을 수 있다. CI에서는 기록 파일을 바로 열 수 없으므로 요약에 적는다
+        List<String> failedTests = new ArrayList<>();
+        for (String step : Stages.ALL) {
+            for (String line : stepFailedTests.getOrDefault(step, List.of())) {
+                failedTests.add(step + ": " + line);
+            }
+        }
+        if (!failedTests.isEmpty()) {
+            out.printf("%n실패한 단위 테스트 %d개:%n", failedTests.size());
+            failedTests.stream()
+                    .limit(MAX_FAILED_TESTS)
+                    .forEach(line -> out.println("  " + line));
+            if (failedTests.size() > MAX_FAILED_TESTS) {
+                out.printf("  … 외 %d개%n", failedTests.size() - MAX_FAILED_TESTS);
             }
         }
         List<String> flaky = new ArrayList<>();

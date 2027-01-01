@@ -1,5 +1,5 @@
 # @SITE@-log-preserve.timer — 매시 (방문자 접속 로그의 보전)
-# 앞단 프록시가 Caddy일 때만 이 서버에 방문자 접속 로그가 있다(PROXY=external이면 기관 웹서버의 로그를 기관이 보전한다)
+# 앞단 프록시가 Caddy일 때만 이 서버에 방문자 접속 로그가 있다(PROXY=external이면 자체 웹서버의 로그를 운영 주체가 보전한다)
 # kasl-render-if: PROXY=recommended
 [Unit]
 Description=KASL @SITE@ 접속 로그 보전 (매시 35분)

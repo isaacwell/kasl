@@ -32,10 +32,10 @@ export const enSales: Dictionary<typeof koSales> = {
     'Enter it if buyers send returns or complaints to a place other than the business address. If left empty, only the business address is shown.',
   'kasl.businessInfo.field.phone': 'Phone number',
   'kasl.businessInfo.field.phone.help':
-    'The number buyers call with questions. Ask the department that handles customer questions. For example, 02-0000-0000',
+    'The number buyers call with questions. The contact form on the site may also show it as another way to reach you. Ask the department that handles customer questions. For example, 02-0000-0000',
   'kasl.businessInfo.field.email': 'Email address',
   'kasl.businessInfo.field.email.help':
-    'The address buyers write to with questions. Ask the department that handles customer questions. For example, help@example.org',
+    'The address buyers write to with questions. The contact form on the site may also show it as another way to reach you. Ask the department that handles customer questions. For example, help@example.org',
   'kasl.businessInfo.field.registrationNumber': 'Business registration number',
   'kasl.businessInfo.field.registrationNumber.help':
     'The 10-digit number on the business registration certificate. A link to the Fair Trade Commission page for this number is shown with it so that visitors can check the seller.',
@@ -121,6 +121,11 @@ export const enSales: Dictionary<typeof koSales> = {
   'kasl.tradeRecords.field.bases': 'Retention period and basis',
   'kasl.tradeRecords.field.expiresOn': 'Destruction due',
   'kasl.tradeRecords.notCollected': 'No value kept',
+  'kasl.tradeRecords.noName': 'Not collected',
+  'kasl.tradeRecords.related.title': 'Other records with the same trade number',
+  'kasl.tradeRecords.related.description':
+    'Records created later for the same trade, such as a withdrawal or complaint handled after the first record was separated. Open a record to check that the buyer is the same.',
+  'kasl.tradeRecords.related.open': 'Open {kinds} (completed {date})',
   'kasl.tradeRecords.open': 'Open record',
   'kasl.tradeRecords.detail.title': 'Contents of the trade record',
   'kasl.tradeRecords.close': 'Close',

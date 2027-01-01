@@ -62,6 +62,17 @@ export interface PopupZoneEditPageProps {
   locales: readonly string[];
 }
 
+/** 다 입력한 날짜인지. 입력하는 중의 값으로 종료 날짜를 맞추지 않는다 */
+function isDate(value: string): boolean {
+  return kstToEpochMs(value, '00:00') !== null;
+}
+
+/** 종료 날짜를 정하기 전에 채워 두는 날짜: 시작 날짜와 같은 날. 시작이 지난 날이면 저장하자마자 종료되지 않게 오늘로 한다 */
+function suggestedEndDate(startDate: string): string {
+  const today = koreanToday();
+  return startDate < today ? today : startDate;
+}
+
 /** 팝업존 공지 만들기(`/popup-zone/new`)와 편집(`/popup-zone/:id`). 공지와 그 이미지의 미리보기를 함께 불러온 뒤 폼을 그린다 */
 export function PopupZoneEditPage({ locales }: PopupZoneEditPageProps) {
   const reloadLatest = useReloadLatest();
@@ -188,6 +199,8 @@ function PopupZoneForm({
     fields: ['title', 'text', 'image', 'href', 'placement', 'locale', 'startsAt', 'endsAt'],
   });
   const leave = useLeaveGuard(dirty);
+  /** 종료 날짜를 직접 정했는지. 이미 저장된 종료 날짜도 정한 것이다. 정하기 전에는 시작 날짜를 따라간다 */
+  const [endDateChosen, setEndDateChosen] = useState(item !== null && item.endsAt !== null);
   // 새 공지는 오늘 0시부터 게시하도록 채워 둔다
   const starts =
     item === null ? { date: koreanToday(), time: '00:00' } : instantToKst(item.startsAt);
@@ -430,7 +443,12 @@ function PopupZoneForm({
                   value: startsAt.value,
                   error: startsAt.error,
                   inputRef: startsAt.inputRef,
-                  onChange: edited(startsAt.onChange),
+                  onChange: edited((next: string) => {
+                    startsAt.onChange(next);
+                    if (endsMode.value === 'date' && !endDateChosen && isDate(next)) {
+                      endsAt.onChange(suggestedEndDate(next));
+                    }
+                  }),
                 }}
                 time={{
                   label: t('kasl.popupZone.field.startsAtTime'),
@@ -446,8 +464,13 @@ function PopupZoneForm({
                 value={endsMode.value}
                 onChange={edited((next: string) => {
                   endsMode.onChange(next);
-                  // 끝나는 때를 정하면 시각은 그날 끝(23:59)으로 채워 둔다
-                  if (next === 'date' && endsAtTime.value === '') endsAtTime.onChange('23:59');
+                  if (next !== 'date') return;
+                  // 끝나는 때를 정하면 시작과 같은 날의 끝(23:59)으로 채워 둔다
+                  if (endsAtTime.value === '') endsAtTime.onChange('23:59');
+                  if ((!endDateChosen || endsAt.value === '') && isDate(startsAt.value)) {
+                    endsAt.onChange(suggestedEndDate(startsAt.value));
+                    setEndDateChosen(false);
+                  }
                 })}
                 options={[
                   { value: 'none', label: t('kasl.popupZone.field.endsMode.none') },
@@ -462,7 +485,10 @@ function PopupZoneForm({
                     value: endsAt.value,
                     error: endsAt.error,
                     inputRef: endsAt.inputRef,
-                    onChange: edited(endsAt.onChange),
+                    onChange: edited((next: string) => {
+                      endsAt.onChange(next);
+                      setEndDateChosen(true);
+                    }),
                   }}
                   time={{
                     label: t('kasl.popupZone.field.endsAtTime'),

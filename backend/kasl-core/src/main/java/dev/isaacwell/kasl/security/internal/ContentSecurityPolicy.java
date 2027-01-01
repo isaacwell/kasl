@@ -178,7 +178,7 @@ public final class ContentSecurityPolicy {
             if (!allowed.matcher(source)
                     .matches()) {
                 throw new IllegalArgumentException(property + "에 받을 수 없는 값이 있습니다: " + source
-                        + " (https://host[:port] 형식의 출처만 더할 수 있습니다. 'unsafe-inline', 'unsafe-eval', *, https:, data: 같은 값은 "
+                        + " (https://host[:port] 형식의 출처만 추가할 수 있습니다. 'unsafe-inline', 'unsafe-eval', *, https:, data: 같은 값은 "
                         + "정책을 풀어 버리므로 받지 않습니다. 하위 도메인 와일드카드는 style-src, img-src, font-src, connect-src에만 "
                         + "https://*.example.com처럼 라벨이 둘 이상 남을 때 받습니다)");
             }

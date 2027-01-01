@@ -56,7 +56,7 @@ final class Checker {
      * 컨테이너에 넣는 저장소의 폴더·파일(저장소 루트에 대한 상대 경로). {@link #src}는 이 안만 준다. 부트스트랩 SQL은 서버 도구 번들이 아니라 저장소에서 돌린 restore가 찾는 위치다.
      */
     static final List<String> SOURCES = List.of("infra/server",
-            "backend/kasl-core/src/main/resources/db/bootstrap/bootstrap.sql");
+            "backend/kasl-core/src/main/resources/db/bootstrap/bootstrap.sql", OperatorChecks.DRIVE);
 
     private final Context context;
     private final PrintStream out;

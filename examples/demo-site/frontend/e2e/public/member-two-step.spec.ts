@@ -90,8 +90,8 @@ test('내 정보에서 비밀번호와 인증 코드를 확인해 켜고 끈다'
   await expect(h1(page, '내 정보')).toBeVisible();
   await openMeTab(page, '로그인과 보안');
   for (const [button, state] of [
-    ['2단계 로그인 켜기', '상태: 사용 중'],
-    ['2단계 로그인 끄기', '상태: 사용 안 함'],
+    ['2단계 로그인 활성화', '상태: 사용 중'],
+    ['2단계 로그인 비활성화', '상태: 사용 안 함'],
   ] as const) {
     await section(page).getByRole('button', { name: button }).click();
     await section(page)
@@ -115,7 +115,7 @@ test('켠 회원은 지금 이메일의 코드를 확인한 뒤에 새 주소로
   await expect(h1(page, '내 정보')).toBeVisible();
   await openMeTab(page, '로그인과 보안');
   const email = main(page).getByRole('region', { name: '이메일 변경' });
-  await expect(email).toContainText('운영자가 회원 본인인지 확인하고 2단계 로그인을 끄면');
+  await expect(email).toContainText('운영자가 회원 본인인지 확인하고 2단계 로그인을 비활성화하면');
   await email.getByRole('button', { name: '새 이메일 주소로 변경' }).click();
   await email.getByLabel(/^새 이메일/).fill('moved@example.com');
   await email.getByLabel(/^현재 비밀번호/).fill(MEMBER.password);
@@ -171,7 +171,7 @@ for (const theme of ['light', 'dark'] as const) {
     await main(page).getByRole('button', { name: '확인하고 로그인' }).click();
     await expect(h1(page, '내 정보')).toBeVisible();
     await openMeTab(page, '로그인과 보안');
-    await section(page).getByRole('button', { name: '2단계 로그인 끄기' }).click();
+    await section(page).getByRole('button', { name: '2단계 로그인 비활성화' }).click();
     await expect(section(page).getByLabel(/^현재 비밀번호/)).toBeVisible();
     await expectNoViolations(page);
   });

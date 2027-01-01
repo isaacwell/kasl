@@ -194,12 +194,12 @@ final class KeePassExport {
                     titleColumn = headerNames.indexOf(TITLE);
                     passwordColumn = headerNames.indexOf(PASSWORD);
                     if (groupColumn < 0 || titleColumn < 0 || passwordColumn < 0) {
-                        throw malformed("머리 줄에 Group·Title·Password 칸이 없습니다");
+                        throw malformed("머리 줄에 Group·Title·Password 열이 없습니다");
                     }
                     header = false;
                 } else {
                     if (column + 1 != headerNames.size()) {
-                        throw malformed("칸 수가 머리 줄과 다른 줄이 있습니다");
+                        throw malformed("열 수가 머리 줄과 다른 줄이 있습니다");
                     }
                     byte[] password = rowPassword == null ? new byte[0] : rowPassword;
                     String path = withoutRoot(rowGroup);
@@ -303,6 +303,6 @@ final class KeePassExport {
     }
 
     private static DevToolException malformed(String why) {
-        return DevToolException.fail("오류: keepassxc-cli가 낸 CSV의 모양이 예상과 다릅니다(" + why + "). 서버에는 아무것도 넣지 않았습니다");
+        return DevToolException.fail("오류: keepassxc-cli가 출력한 CSV의 형식이 예상과 다릅니다(" + why + "). 서버에는 아무것도 저장하지 않았습니다");
     }
 }

@@ -907,12 +907,12 @@ describe('ReorderList', () => {
 
     expect(order()).toEqual(['a', 'e', 'n']);
     expect(onMove).toHaveBeenLastCalledWith(['a', 'e', 'n']);
-    expect(live()).toBe('Events: 3개 중 2번째로 옮겼습니다.');
+    expect(live()).toBe('Events: 3개 중 2번째로 이동했습니다.');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Events 위로' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'About 아래로' }));
     expect(order()).toEqual(['e', 'a', 'n']);
-    expect(live()).toBe('About: 3개 중 2번째로 옮겼습니다.');
+    expect(live()).toBe('About: 3개 중 2번째로 이동했습니다.');
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'About 아래로' }));
   });
 
@@ -956,7 +956,7 @@ describe('ReorderList', () => {
     fireEvent.dragOver(item('a'), { dataTransfer });
     fireEvent.drop(item('a'), { dataTransfer });
     expect(order()).toEqual(['e', 'a', 'n']);
-    expect(live()).toBe('Events: 3개 중 1번째로 옮겼습니다.');
+    expect(live()).toBe('Events: 3개 중 1번째로 이동했습니다.');
   });
 });
 
@@ -1100,6 +1100,39 @@ describe('대화상자', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('ReasonDialog: 사유가 상대방에게 표시되는지를 주면 공용 도움말이 그 사실을 알린다', () => {
+    const helpOf = (visibility?: 'recipient' | 'internal') => {
+      const { unmount } = render(
+        <ReasonDialog
+          open
+          title="신청 반려"
+          description="신청을 반려합니다."
+          confirmLabel="반려"
+          reasonExample="예: 정원이 찼습니다."
+          {...(visibility === undefined ? {} : { reasonVisibility: visibility })}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+        />,
+      );
+      const ids = screen.getByRole('textbox', { name: /^사유/ }).getAttribute('aria-describedby');
+      const text = (ids ?? '')
+        .split(' ')
+        .map((id) => document.getElementById(id)?.textContent ?? '')
+        .join(' ');
+      unmount();
+      return text;
+    };
+
+    expect(helpOf()).toContain('감사 로그에 남습니다.');
+    expect(helpOf()).not.toContain('상대방');
+    expect(helpOf('recipient')).toContain('상대방에게 그대로 표시되고');
+    expect(helpOf('recipient')).toContain('다른 사람의 개인정보');
+    expect(helpOf('internal')).toContain('상대방에게는 표시되지 않습니다');
+    for (const each of [undefined, 'recipient', 'internal'] as const) {
+      expect(helpOf(each)).toContain('예: 정원이 찼습니다.');
+    }
+  });
+
   it('ReasonDialog: 사유가 없으면 칸 옆에 오류를 보이고 초점을 칸으로 옮긴다', () => {
     const onConfirm = vi.fn();
     render(
@@ -1232,7 +1265,7 @@ describe('탭과 상태 화면', () => {
       <ErrorState error={new ApiError('not-found', 404, {})} onRetry={onRetry} />,
     );
     expect(screen.getByText('찾을 수 없습니다')).toBeDefined();
-    expect(screen.getByText(/휴지통으로 옮겨졌을 수 있습니다/)).toBeDefined();
+    expect(screen.getByText(/휴지통으로 이동되었을 수 있습니다/)).toBeDefined();
     expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
 
     rerender(<ErrorState error={new ApiError('forbidden', 403, {})} onRetry={onRetry} />);
@@ -1291,7 +1324,7 @@ describe('ThemeSelect', () => {
 
     expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
     expect(localStorage.getItem('kasl-admin-contrast')).toBe('more');
-    expect(live()).toBe('선명하게 보기를 켰습니다.');
+    expect(live()).toBe('선명하게 보기를 활성화했습니다.');
 
     fireEvent.click(sharper);
     expect(document.documentElement.hasAttribute('data-contrast')).toBe(false);

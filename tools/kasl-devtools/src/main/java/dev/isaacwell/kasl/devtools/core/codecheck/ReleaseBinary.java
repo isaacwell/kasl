@@ -155,7 +155,7 @@ public record ReleaseBinary(String url, String sha256) {
         } catch (InterruptedException e) {
             Thread.currentThread()
                     .interrupt();
-            throw DevToolException.fail("받기를 멈췄습니다: " + url);
+            throw DevToolException.fail("다운로드를 중단했습니다: " + url);
         }
     }
 

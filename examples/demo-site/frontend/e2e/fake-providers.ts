@@ -13,15 +13,18 @@ import type { components } from '../src/generated/site-api.ts';
  *   `/example-posts/tags`(태그 목록), `/example-posts/tags/:tag`(태그별 목록, `page`는 언제나. 둘 다 noindex)
  * - `ExampleOrderedPublicPages`: `/example-ordered`
  * - `ExamplePagePublicPages`: `/example-page`
- * - 첫 화면 `/`: 팝업존의 초기 데이터만 넘기는 제공자(섞인 페이지)
- * - `/contact`: 폼 정의의 초기 데이터만 넘기는 제공자.
+ * - 첫 화면 `/`: 팝업존과 최근 공지사항의 초기 데이터만 넘기는 제공자(섞인 페이지)
+ * - `/contact`, `/seminar`: 폼 정의의 초기 데이터만 넘기는 제공자.
+ * - 코어의 `PrivacyRequestPublicPages`: `/privacy-request`(기한과 보관 기간의 초기 데이터만)
  * - 코어의 `PolicyPublicPages`: `/privacy`(시행 중인 처리방침), `/privacy/:version`(이전 버전·예고 중인 버전),
  *   `/privacy/:version/comparison`(직전 버전과의 비교)
  * - 코어의 `TermsPublicPages`: `/terms`(시행 중인 이용약관), `/terms/:version`(이전 버전·예고 중인 버전),
  *   `/terms/:version/comparison`(직전 버전과의 비교). 회원 가입이나 신고 대상(댓글, 회원 글)이 있는 사이트만
- * - 회원 모듈의 `MemberOnlyPages`: `/member-posts`와 글 쓰기·상세·수정(데모의 `MemberPostFeature`가 등록)
+ * - `OpenPostPublicPages`: `/open-posts`(가짜 API에 글이 없어 늘 빈 목록), `/open-posts/:id`(늘 404). 글이 있는 화면은 실제 서버 E2E가 확인한다
+ * - 회원 모듈의 `MemberOnlyPages`: `/open-posts/new`와 `/open-posts/mine…`(데모의 `OpenPostFeature`가 등록), `/member-posts`와 글 쓰기·상세·수정(데모의 `MemberPostFeature`가 등록)
  * - 회원 모듈의 `MemberSocialCallbackPages`: `/member/social/callback/:provider`(가짜 API의 테스트용 제공자 `fake`만 HTML 템플릿, 그 밖은 404)
  * - 신고 모듈의 `CopyrightPublicPages`: `/copyright`(저작권 보호 안내, 초기 데이터는 수령인 `/api/public/copyright-agent`)
+ * - 신고 모듈의 `ReportObjectionPages`: `/report-objection`(의견 제출을 설정하지 않은 상태와 같이 늘 404)
  * - 선택 모듈의 `BoardPublicPages`: `/boards/:slug`(목록: `board`·`page`는 언제나, `category`·`q`는 있을 때만, `withPaging`), `/boards/:slug/:id`
  */
 
@@ -173,20 +176,42 @@ const examplePage: FakePageProvider = {
   },
 };
 
-/** 첫 화면: 본문은 프리렌더 파일이고, 팝업존의 공지만 초기 데이터로 넘긴다 */
+/** 첫 화면: 본문은 프리렌더 파일이고, 팝업존의 공지와 공지사항 게시판의 최근 글을 초기 데이터로 넘긴다 */
 const home: FakePageProvider = {
   patterns: ['/'],
   async page(request): Promise<FakePage | null> {
-    const url = request.apiUrl('/api/public/popup-zone', { placement: 'CONTENT' });
-    return { initialData: [{ url, data: await request.fetchApi(url) }] };
+    const popups = request.apiUrl('/api/public/popup-zone', { placement: 'CONTENT' });
+    const notices = request.apiUrl('/api/public/board-posts', {
+      board: 'notice',
+      page: '1',
+      size: '5',
+    });
+    return {
+      initialData: [
+        { url: popups, data: await request.fetchApi(popups) },
+        { url: notices, data: await request.fetchApi(notices) },
+      ],
+    };
   },
 };
 
-/** 문의하기: 본문은 프리렌더 파일이고, 폼 정의만 초기 데이터로 넘긴다 */
-const contact: FakePageProvider = {
-  patterns: ['/contact'],
+/** 공개 폼이 있는 화면: 본문은 프리렌더 파일이고, 폼 정의만 초기 데이터로 넘긴다 */
+const formPage = (path: string, form: string): FakePageProvider => ({
+  patterns: [path],
   async page(request): Promise<FakePage | null> {
-    const url = request.apiUrl('/api/public/forms/contact');
+    const url = request.apiUrl(`/api/public/forms/${form}`);
+    return { initialData: [{ url, data: await request.fetchApi(url) }] };
+  },
+});
+
+const contact = formPage('/contact', 'contact');
+const seminar = formPage('/seminar', 'seminar');
+
+/** 코어의 개인정보 요구 화면(`PrivacyRequestPublicPages`): 본문은 프리렌더 파일이고, 기한과 보관 기간만 초기 데이터로 넘긴다 */
+const privacyRequest: FakePageProvider = {
+  patterns: ['/privacy-request'],
+  async page(request): Promise<FakePage | null> {
+    const url = request.apiUrl('/api/public/privacy-requests/profile');
     return { initialData: [{ url, data: await request.fetchApi(url) }] };
   },
 };
@@ -200,7 +225,7 @@ const wa = (value: number) => ([2, 4, 5, 9].includes(value % 10) ? '와' : '과'
 
 /** 비교 화면의 첫 HTML 안내 (`*.public.comparison-text`) */
 const COMPARISON_TEXT = {
-  ko: '아래 두 버전의 본문이 어떻게 다른지 표로 비교합니다. 표가 보이지 않으면 두 버전을 각각 열어 확인해 주세요.',
+  ko: '아래 두 버전의 본문이 어떻게 다른지 표로 비교합니다. 표가 표시되지 않으면 두 버전을 각각 열어 확인해 주세요.',
   en: 'A table compares the text of the two versions below. If you cannot see the table, please open each version.',
 };
 
@@ -452,9 +477,9 @@ const COPYRIGHT = {
     address: '우편물을 받을 주소: ',
     preparing: '수령인 정보를 준비하고 있습니다.',
     takedown:
-      '중단을 요청하려면 복제·전송 중단 요청서(저작권법 시행규칙 별지 제40호서식)에 권리자임을 소명하는 자료와 본인임을 확인할 수 있는 자료를 붙여 수령인에게 보내 주세요(저작권법 시행령 제40조). 요청을 받으면 바로 중단하고 요청하신 분과 글을 올린 분에게 알립니다(저작권법 제103조 제2항).',
+      '중단을 요청하려면 복제·전송 중단 요청서(저작권법 시행규칙 별지 제40호서식)에 권리자임을 소명하는 자료와 본인임을 확인할 수 있는 자료를 붙여 수령인에게 보내 주세요(저작권법 시행령 제40조). 요청을 받으면 바로 중단하고 요청하신 분과 글을 등록한 분에게 알립니다(저작권법 제103조 제2항).',
     resume: (days: number) =>
-      `글을 올린 분은 중단 통보를 받은 날부터 ${days}일 안에 복제·전송 재개 요청서(「저작권법 시행규칙」 별지 제43호서식)에 정당한 권리가 있음을 소명하는 자료를 붙여 재개를 요청할 수 있습니다(저작권법 제103조 제3항, 같은 법 시행령 제42조).`,
+      `글을 등록한 분은 중단 통보를 받은 날부터 ${days}일 안에 복제·전송 재개 요청서(「저작권법 시행규칙」 별지 제43호서식)에 정당한 권리가 있음을 소명하는 자료를 붙여 재개를 요청할 수 있습니다(저작권법 제103조 제3항, 같은 법 시행령 제42조).`,
     warning:
       '정당한 권리 없이 복제·전송의 중단이나 재개를 요구하면 그로 인한 손해를 배상해야 합니다(저작권법 제103조 제6항).',
   },
@@ -572,12 +597,44 @@ const boards: FakePageProvider = {
   },
 };
 
+/** 조치에 대한 의견 제출(`ReportObjectionPages`). 관리자가 의견을 받는 방법을 설정하지 않은 기본 상태와 같이 늘 404다 */
+const reportObjection: FakePageProvider = {
+  patterns: ['/report-objection'],
+  page: () => Promise.resolve(null),
+};
+
+/** 비회원에게 공개하는 회원 글의 견본. 화면의 조회와 같은 주소로 빈 목록을 넣는다 */
+const openPosts: FakePageProvider = {
+  patterns: ['/open-posts', '/open-posts/:id'],
+  page: (request) => {
+    if (request.pattern !== '/open-posts') return Promise.resolve(null);
+    const empty: Schemas['PageResponseOpenPostItem'] = {
+      items: [],
+      page: request.pageNumber,
+      size: 20,
+      totalItems: 0,
+      totalPages: 0,
+    };
+    const url = request.apiUrl('/api/public/open-posts', { page: String(request.pageNumber) });
+    return Promise.resolve({ initialData: [{ url, data: empty }] });
+  },
+};
+
 /**
  * 회원만 보는 화면 (`MemberOnlyPages`): 내용도 초기 데이터도 없는 HTML 템플릿이다.
  * 글이 있는지 없는지도 여기서는 답하지 않는다(없는 글의 주소도 같은 HTML 템플릿). 제목은 라우트 목록의 것을 쓴다.
  */
 const memberOnly: FakePageProvider = {
-  patterns: ['/member-posts', '/member-posts/new', '/member-posts/:id', '/member-posts/:id/edit'],
+  patterns: [
+    '/member-posts',
+    '/member-posts/new',
+    '/member-posts/:id',
+    '/member-posts/:id/edit',
+    '/open-posts/new',
+    '/open-posts/mine',
+    '/open-posts/mine/:id',
+    '/open-posts/mine/:id/edit',
+  ],
   page: () => Promise.resolve({}),
 };
 
@@ -594,12 +651,16 @@ const socialCallback: FakePageProvider = {
 export const demoPageProviders: FakePageProvider[] = [
   home,
   memberOnly,
+  openPosts,
   socialCallback,
   contact,
+  seminar,
+  privacyRequest,
   privacy,
   childPrivacy,
   terms,
   copyright,
+  reportObjection,
   boards,
   examplePosts,
   exampleOrdered,

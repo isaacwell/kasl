@@ -32,6 +32,7 @@ import dev.isaacwell.kasl.devtools.core.Cleanups;
 import dev.isaacwell.kasl.devtools.core.Context;
 import dev.isaacwell.kasl.devtools.core.DevToolException;
 import dev.isaacwell.kasl.devtools.core.Exit;
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
 import dev.isaacwell.kasl.devtools.core.Tools;
 import dev.isaacwell.kasl.devtools.core.Workspace;
@@ -79,7 +80,24 @@ class E2eRealTest {
             Path jar = E2eReal.demoJar(root);
 
             // Then
-            assertThat(jar).isEqualTo(root.resolve("examples/demo-site/backend/build/libs/demo-site-0.2.0.jar"));
+            assertThat(jar).isEqualTo(root.resolve("examples/demo-site/backend/build/dev-libs/demo-site-0.2.0.jar"));
+        }
+
+        @Test
+        @DisplayName("판매하는 구성의 jar는 기본 구성의 jar를 덮어쓰지 않는 곳에 둔다")
+        void keepSellingJar_defaultJarRebuilt_keepsSellingBuild(@TempDir Path root) throws IOException {
+            // Given
+            Files.writeString(root.resolve("gradle.properties"), "version=0.2.0\n");
+            Path jar = E2eReal.demoJar(root);
+            Files.createDirectories(jar.getParent());
+            Files.writeString(jar, "판매하는 사이트");
+
+            // When
+            E2eReal.keepSellingJar(root);
+            Files.writeString(jar, "기본 구성");
+
+            // Then
+            assertThat(Files.readString(E2eReal.sellingJar(root))).isEqualTo("판매하는 사이트");
         }
 
         @Test
@@ -145,32 +163,13 @@ class E2eRealTest {
     class LinksTest {
 
         @Test
-        @DisplayName("설정 링크는 줄 맨 앞의 그 주소로 시작하고 #이 있는 것만 고른다(grep -o)")
-        void links_setupLink_onlyMatchingLines() {
-            // Given
-            String output = """
-                    설정 링크를 발급했다
-                    http://localhost:18400/kasl-admin/setup#token=abc 30분
-                      http://localhost:18400/x#y
-                    http://localhost:18401/x#y
-                    http://localhost:18400/nohash
-                    """;
-
-            // When
-            List<String> links = E2eReal.links(output, E2eReal.setupLinkPattern("http://localhost:18400"));
-
-            // Then
-            assertThat(links).containsExactly("http://localhost:18400/kasl-admin/setup#token=abc");
-        }
-
-        @Test
         @DisplayName("확인 링크는 maintenance-preview 주소만 고른다")
         void links_previewLink_onlyPreviewPath() {
             // Given
             String output = "http://localhost:1/kasl-admin#a\nhttp://localhost:1/maintenance-preview#t=1\r\n";
 
             // When
-            List<String> links = E2eReal.links(output, E2eReal.previewLinkPattern("http://localhost:1"));
+            List<String> links = LinkIssue.links(output, E2eReal.previewLinkPattern("http://localhost:1"));
 
             // Then
             assertThat(links).containsExactly("http://localhost:1/maintenance-preview#t=1");
@@ -571,7 +570,7 @@ class E2eRealTest {
             JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
             assertThat(compiler.run(null, null, null, "-d", classes.toString(), source.toString())).isZero();
             Path jar = E2eReal.demoJar(root);
-            Files.createDirectories(root.resolve("examples/demo-site/backend/build/libs"));
+            Files.createDirectories(root.resolve("examples/demo-site/backend/build/dev-libs"));
             Manifest manifest = new Manifest();
             manifest.getMainAttributes()
                     .put(Attributes.Name.MANIFEST_VERSION, "1.0");
@@ -701,6 +700,21 @@ class E2eRealTest {
             } finally {
                 cleanups.runAll();
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("firstFailure 테스트")
+    class FirstFailureTest {
+
+        @Test
+        @DisplayName("나머지 구성이 통과해도 먼저 실패한 구성의 종료 코드를 유지하고, 뒤의 구성만 실패하면 그 종료 코드로 끝난다")
+        void firstFailure_anyVariantFails_isKept() {
+            // When & Then
+            assertThat(E2eRealCommand.firstFailure(1, 0)).isEqualTo(1);
+            assertThat(E2eRealCommand.firstFailure(0, 2)).isEqualTo(2);
+            assertThat(E2eRealCommand.firstFailure(1, 2)).isEqualTo(1);
+            assertThat(E2eRealCommand.firstFailure(0, 0)).isZero();
         }
     }
 }

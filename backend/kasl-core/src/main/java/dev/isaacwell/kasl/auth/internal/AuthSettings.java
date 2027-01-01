@@ -160,7 +160,7 @@ public record AuthSettings(String baseUrl, String adminPath, String rpId, Set<St
         String path = uri.getPath();
         if ((path != null && !path.isEmpty() && !path.equals("/")) || uri.getQuery() != null
                 || uri.getFragment() != null) {
-            throw new IllegalStateException(property + "에는 경로를 적지 않습니다: " + uri);
+            throw new IllegalStateException(property + "에는 경로를 지정하지 않습니다: " + uri);
         }
         int port = uri.getPort();
         boolean defaultPort = port == -1 || (https && port == 443) || (!https && port == 80);

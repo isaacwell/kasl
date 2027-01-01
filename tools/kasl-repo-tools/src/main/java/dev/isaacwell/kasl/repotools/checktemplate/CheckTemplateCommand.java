@@ -48,6 +48,7 @@ import dev.isaacwell.kasl.devtools.core.Section;
 import dev.isaacwell.kasl.devtools.core.Sink;
 import dev.isaacwell.kasl.devtools.core.Skips;
 import dev.isaacwell.kasl.devtools.core.Tools;
+import dev.isaacwell.kasl.repotools.CheckoutId;
 import dev.isaacwell.kasl.repotools.overlaydemo.OverlayDemo;
 import dev.isaacwell.kasl.devtools.core.Workspace;
 import dev.isaacwell.kasl.devtools.site.init.InitCommand;
@@ -69,7 +70,8 @@ import dev.isaacwell.kasl.repotools.newsite.RepoSiteTemplate;
  *
  * 단계. 번호는 이름이고 실행 순서는 {@code Run.steps()}에 있다.
  * <ol>
- * <li>① 관리 사본의 원본(템플릿 원본의 Gradle wrapper, new-feature 스킬), Gradle 데몬 설정이 저장소와 같은지, 데모 사이트와 템플릿이 함께 쓰는 프론트 파일이 같은지
+ * <li>① KASL이 관리하는 파일의 원본(템플릿 원본의 Gradle wrapper, new-feature 스킬), Gradle 데몬 설정이 저장소와 같은지, 데모 사이트와 템플릿이 함께 쓰는 프론트 파일이
+ * 같은지
  * <li>①-2 KASL 버전 번호가 저장소의 모든 곳에서 같은지({@link KaslVersions})
  * <li>①-3 템플릿 지문을 직전 릴리스와 비교한다. 바뀌었는데 이 버전의 업그레이드 안내가 없으면 실패한다({@link Skeleton}). 릴리스한 버전이 없으면 지금 지문을 적고 건너뛴다
  * <li>② 코어 프론트 패키지를 npm pack으로 패키지 파일로 만든다(build/npm)
@@ -79,7 +81,7 @@ import dev.isaacwell.kasl.repotools.newsite.RepoSiteTemplate;
  * 오류(2)다. 기본값으로 만든 두 사이트의 관리자 주소가 /mgr- + 16진수 24자리(96비트)이고 서로 다른지도 본다
  * <li>③-3 따옴표·#·:이 든 사이트 이름을 채운 결과가 JSON·YAML·타입스크립트·마크다운으로 그대로 읽히는지
  * <li>③-4 관리자 주소와 첫 관리자 아이디 없이 만든 사이트: 자리 표시를 {@code site init}이 이 PC에서 채우고, 다시 부르면 할 일이 없다고 알리는지
- * <li>④ 만든 결과: 채우지 못한 자리, 있어야 할 파일과 없어야 할 파일({@link #ABSENT}), 실행 권한, 관리 사본이 이 버전의 원본과 같은지. 견본 사이트는 infra의
+ * <li>④ 만든 결과: 채우지 못한 자리, 있어야 할 파일과 없어야 할 파일({@link #ABSENT}), 실행 권한, KASL이 관리하는 파일이 이 버전의 원본과 같은지. 견본 사이트는 infra의
  * 기본값(recommended)과 {@code ci=github}로 만든다. 다른 CI 값의 파일 구성과 바꾸기는 생성기·{@code upgrade}의 단위 테스트가 본다
  * <li>④-2 권장 인프라를 쓰지 않는 구성(infra=none): 견본 사이트와 다른 파일이 gradle.properties(kaslInfra=none), README.md(처음 한 번의 안내),
  * deploy/의 파일뿐인지, deploy/가 없는지, 생성기가 운영 환경 조건 문서를 안내하는지. 나머지 파일이 같으므로 ⑦ 같은 무거운 단계는 견본 사이트에서 한 번만 돌리고 ⑧-4에서
@@ -87,8 +89,8 @@ import dev.isaacwell.kasl.repotools.newsite.RepoSiteTemplate;
  * <li>④-3 한국어와 영어로 운영하는 구성(site_locales=ko,en): 견본 사이트와 다른 파일이 언어 설정과 사전({@link #ENGLISH_FILES})뿐인지. 빌드는 ⑧-5에서 이 파일들을
  * 견본 사이트에 잠시 넣어 본다
  * <li>⑤ KASL 모듈과 Gradle 플러그인을 폴더 저장소(build/repo)에 배포한다
- * <li>⑤-2 만든 사이트의 {@code ./kasl upgrade --check}(관리 사본)와 {@code site init}(채울 자리 없음), 생성기가 만든 {@code deploy/site.conf}와
- * 서버 파일을 보는 {@code ops check site-conf}(MODULES가 백엔드 의존성과 다르면 실패)
+ * <li>⑤-2 만든 사이트의 {@code ./kasl upgrade --check}(KASL이 관리하는 파일)와 {@code site init}(채울 자리 없음), 생성기가 만든
+ * {@code deploy/site.conf}와 서버 파일을 보는 {@code ops check site-conf}(MODULES가 백엔드 의존성과 다르면 실패)
  * <li>⑥ 만든 사이트의 잠금 파일을 README "처음 한 번"의 명령 {@code ./kasl update dependency-locks}로 만든다
  * <li>⑦ 만든 사이트에서 ./gradlew build: 백엔드(포맷 검사, 컴파일, 플러그인이 더한 계약 테스트 5개), 프론트(npm ci, 타입·린트·KASL 기본 테스트·빌드), 프론트 산출물을 넣은
  * 실행 jar
@@ -133,7 +135,7 @@ public final class CheckTemplateCommand implements Command {
     public static final String CODE_PREFIX = "tplchk";
     /**
      * 견본 사이트의 코드: {@code tplchk<실행 id>}(12글자. 사이트 코드는 16글자까지, 사이트의 test e2e는 앞 13글자에 e2e를 붙인다). 컨테이너와 볼륨 이름이 이 코드로
-     * 시작한다({@code <코드>-dev-db} 등).
+     * 시작한다({@code <코드>-<작업 트리 id>-dev-db} 등).
      */
     static final String CODE = CODE_PREFIX + RunId.current();
     static final String SITE_NAME = "데모상사";
@@ -144,12 +146,12 @@ public final class CheckTemplateCommand implements Command {
     static final int SITE_DAEMON_IDLE_MS = 60_000;
     static final String ADMIN_PATH = "/mgr-tplcheck";
     static final String ADMIN_USERNAME = "owner-tplcheck";
-    /** 견본 사이트의 기관의 종류. 기본값이 없어 늘 준다. */
+    /** 견본 사이트의 운영 주체의 종류. 기본값이 없어 늘 준다. */
     static final String ORGANIZATION = "legal_organization_type=commercial";
     /** 견본 사이트의 개인정보처리자 이름. 기본값이 없어 늘 준다. */
     static final String PROCESSOR = "legal_processor_name=주식회사 " + SITE_NAME;
     /**
-     * 견본 사이트가 늘 주는 답({@code 이름=값}): 기관의 법적 성격 질문 2~6, 보관 기간과 이유, CI. 묻지 않는 실행에서는 꼭 준다.
+     * 견본 사이트가 늘 주는 답({@code 이름=값}): 운영 주체의 법적 성격 질문 2~6, 보관 기간과 이유, CI. 묻지 않는 실행에서는 꼭 준다.
      */
     static final String[] RETENTION = SiteRequest.SAMPLE_CHOICES.entrySet()
             .stream()
@@ -469,7 +471,7 @@ public final class CheckTemplateCommand implements Command {
                         .run();
             }
             // 사이트의 명령이 없거나 실패해도(실행 스크립트가 도구를 받지 못하는 등) 이 검사의 개발용 컨테이너와 볼륨은 이름으로 지운다
-            List<String> left = new ArrayList<>(podman.containersWithPrefix(CODE + "-dev-"));
+            List<String> left = new ArrayList<>(podman.containersWithPrefix(devNames() + "-dev-"));
             if (!left.isEmpty()) {
                 List<String> rm = new ArrayList<>(List.of("rm", "--force", "--ignore", "--volumes", "--time", "10"));
                 rm.addAll(left);
@@ -477,7 +479,7 @@ public final class CheckTemplateCommand implements Command {
                         .quiet()
                         .run();
             }
-            podman.removeVolumeQuietly(CODE + "-dev-db-data");
+            podman.removeVolumeQuietly(devNames() + "-dev-db-data");
         }
 
         /**
@@ -638,7 +640,7 @@ public final class CheckTemplateCommand implements Command {
         // ---- ① ----
 
         private void stepCopies() {
-            step("① 관리 사본의 원본과 데모 사이트가 함께 쓰는 파일이 같은지");
+            step("① KASL이 관리하는 파일의 원본과 데모 사이트가 함께 쓰는 파일이 같은지");
             Path template = RepoSiteTemplate.directory(root);
             String prefix = root.relativize(template)
                     .toString()
@@ -878,7 +880,7 @@ public final class CheckTemplateCommand implements Command {
                 if (status != 4) {
                     tail(log, 3);
                     fail("나쁜 값: " + shown + " 를 검증 오류로 거부하지 않았습니다(종료 코드 " + status + ", 기대 4)");
-                } else if (!Logs.containsText(log, value.message())) {
+                } else if (!Logs.containsFoldedText(log, value.message())) {
                     tail(log, 3);
                     fail("나쁜 값: " + shown + " 의 오류에 '" + value.message() + "'가 없습니다(다른 이유로 실패했습니다)");
                 } else if (Files.exists(rejected)) {
@@ -911,7 +913,7 @@ public final class CheckTemplateCommand implements Command {
                 tail(log, 3);
                 fail("--yes에서 site_domain이 빠졌는데 사용법 오류(2)가 아닙니다");
             }
-            // 기관의 종류에는 기본값이 없다: --yes로 빠뜨리면 사용법 오류다
+            // 운영 주체의 종류에는 기본값이 없다: --yes로 빠뜨리면 사용법 오류다
             FileOps.deleteRecursively(rejected);
             List<String> noOrganization = new ArrayList<>(sets("site_code=okcode", "site_domain=sample.example.org",
                     PROCESSOR));
@@ -933,7 +935,7 @@ public final class CheckTemplateCommand implements Command {
                 tail(log, 3);
                 fail("--yes에서 legal_processor_name이 빠졌는데 사용법 오류(2)가 아닙니다");
             }
-            // 권장 인프라를 쓰지 않으면 백업 날수에도 기본값이 없다(기관의 백업 방식이 정한다)
+            // 권장 인프라를 쓰지 않으면 백업 날수에도 기본값이 없다(자체 백업 방식이 정한다)
             FileOps.deleteRecursively(rejected);
             List<String> noBackup = new ArrayList<>(sets("site_code=okcode", "site_domain=sample.example.org",
                     ORGANIZATION, PROCESSOR, "infra=none"));
@@ -944,7 +946,7 @@ public final class CheckTemplateCommand implements Command {
                 tail(log, 3);
                 fail("--yes에서 infra=none인데 legal_backup_retention_days가 빠졌는데 사용법 오류(2)가 아닙니다");
             }
-            // 기관의 법적 성격의 나머지 질문에도 기본값이 없다: 빠진 질문을 한 번에 모두 알린다
+            // 운영 주체의 법적 성격의 나머지 질문에도 기본값이 없다: 빠진 질문을 한 번에 모두 알린다
             FileOps.deleteRecursively(rejected);
             List<String> noLegal = new ArrayList<>(sets("site_code=okcode", "site_domain=sample.example.org",
                     ORGANIZATION, PROCESSOR));
@@ -958,11 +960,11 @@ public final class CheckTemplateCommand implements Command {
             for (String name : List.of("legal_child_protection", "legal_sensitive_membership",
                     "legal_telecom_business", "legal_damage_guarantee", "legal_ciso",
                     "legal_preventive_measure_operator")) {
-                legalRejected &= Logs.containsText(log, name + ": [기관의 법적 성격");
+                legalRejected &= Logs.containsText(log, name + ": [운영 주체의 법적 성격");
             }
             if (!legalRejected) {
                 tail(log, 3);
-                fail("--yes에서 기관의 법적 성격 질문 2~7이 빠졌는데 모두 알리는 사용법 오류(2)가 아닙니다");
+                fail("--yes에서 운영 주체의 법적 성격 질문 2~7이 빠졌는데 모두 알리는 사용법 오류(2)가 아닙니다");
             }
             // 보관 기간에도 묻지 않을 때의 기본값이 없다(권장값과 제안 이유를 아무도 보지 않은 채 쓰지 않아야 한다)
             FileOps.deleteRecursively(rejected);
@@ -1031,7 +1033,7 @@ public final class CheckTemplateCommand implements Command {
             if (!failed) {
                 print("관리자 주소의 기본값: 사이트 2개를 기본값으로 만들어 모두 /mgr- + 16진수 24자리(96비트)이고 서로 다릅니다");
                 print("첫 관리자 아이디의 기본값: 모두 owner- + 16진수 8자리이고 application.yaml의 bootstrap-username에 들어갑니다");
-                print("사용법 오류: 모르는 이름(kasl_version 포함), 빠진 도메인·기관의 종류·처리자 이름·(infra=none의) 백업 날수·보관 기간·CI는 종료 코드 2");
+                print("사용법 오류: 모르는 이름(kasl_version 포함), 빠진 도메인·운영 주체의 종류·처리자 이름·(infra=none의) 백업 날수·보관 기간·CI는 종료 코드 2");
             }
             if (!Logs.hasLine(site.resolve("backend/src/main/resources/application.yaml"),
                     "    bootstrap-username: \"" + ADMIN_USERNAME + "\"")) {
@@ -1232,7 +1234,7 @@ public final class CheckTemplateCommand implements Command {
             if (!renovate.ok()) {
                 fail("renovate.json이 자동 병합을 켭니다");
             }
-            // 관리 사본: 이 버전의 원본(템플릿 원본 + 표시 줄)과 바이트까지 같아야 한다(upgrade --check와 같은 기준)
+            // KASL이 관리하는 파일: 이 버전의 원본(템플릿 원본 + 표시 줄)과 바이트까지 같아야 한다(upgrade --check와 같은 기준)
             List<SiteFile> managed = ManagedFiles.expected(RepoSiteTemplate.load(root), version, SiteCi.GITHUB);
             List<String> differ = new ArrayList<>();
             for (SiteFile file : managed) {
@@ -1242,9 +1244,9 @@ public final class CheckTemplateCommand implements Command {
                 }
             }
             if (differ.isEmpty()) {
-                print("관리 사본 " + managed.size() + "개: 이 버전의 원본과 같습니다");
+                print("KASL이 관리하는 파일 " + managed.size() + "개: 이 버전의 원본과 같습니다");
             } else {
-                fail("관리 사본이 이 버전의 원본과 다릅니다: " + String.join(", ", differ));
+                fail("KASL이 관리하는 파일이 이 버전의 원본과 다릅니다: " + String.join(", ", differ));
             }
             print("파일 " + countFiles(site) + "개");
         }
@@ -1396,7 +1398,7 @@ public final class CheckTemplateCommand implements Command {
                 printAll(Logs.tail(log, 1));
             } else {
                 tail(log, 30);
-                fail("./kasl upgrade --check: 만든 사이트의 관리 사본이 이 버전의 원본과 다릅니다 (기록: " + log + ")");
+                fail("./kasl upgrade --check: 만든 사이트의 KASL이 관리하는 파일이 이 버전의 원본과 다릅니다 (기록: " + log + ")");
             }
             Path initLog = work.resolve("site-init.log");
             if (toLog(siteKaslDev("site", "init"), initLog).ok() && Logs.containsText(initLog, "채울 자리가 없습니다")) {
@@ -1462,12 +1464,28 @@ public final class CheckTemplateCommand implements Command {
          */
         private void stepServerFile() throws IOException {
             Path servers = site.resolve("deploy/servers");
+            Path prepareLog = work.resolve("site-prepare-server.log");
+            Path script = servers.resolve("dev.user-data.sh");
+            // 지어낸 공개 키다(모양만 맞다). 서버 번호와 계정은 뒤의 ops add server가 이어 쓴다
+            String sshKey = "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAI" + "A".repeat(47)
+                    + "BHNzaDo=";
+            String wgKey = "AQ" + "A".repeat(41) + "=";
+            ProcResult prepared = toLog(siteKaslDev("ops", "prepare", "server", "dev", "--set", "FIRST_OPERATOR=kim",
+                    "--set", "FIRST_OPERATOR_SSH_KEY=" + sshKey, "--set", "FIRST_OPERATOR_WG_KEY=" + wgKey, "--set",
+                    "SERVER_NUMBER=7", "--yes"), prepareLog);
+            if (prepared.ok() && Logs.hasLine(script, "SERVER_NUMBER=\"7\"")
+                    && Logs.hasLine(script, "WG_PORT=\"51820\"")) {
+                print("./kasl ops prepare server dev --set …: 받은 서버 도구 번들의 시작 스크립트를 채웁니다");
+            } else {
+                tail(prepareLog, 20);
+                fail("./kasl ops prepare server (기록: " + prepareLog + ")");
+            }
             Path addLog = work.resolve("site-add-server.log");
             Path checkLog = work.resolve("site-servers-check.log");
             ProcResult added = toLog(siteKaslDev("ops", "add", "server", "dev", "--set", "PRODUCTION=no", "--set",
-                    "SIZE=standard", "--set", "PROVIDER=lightsail", "--set", "WG_ADDRESS=10.88.7.1", "--set",
-                    "SSH_USER=kim", "--yes"), addLog);
+                    "SIZE=standard", "--set", "PROVIDER=lightsail", "--yes"), addLog);
             if (added.ok() && Logs.hasLine(servers.resolve("dev.conf"), "WG_ADDRESS=10.88.7.1")
+                    && Logs.hasLine(servers.resolve("dev.conf"), "SSH_USER=kim")
                     && toLog(siteKaslDev("ops", "check", "site-conf"), checkLog).ok()
                     && Logs.containsText(checkLog, "deploy/servers/dev.conf: 문제 없음")) {
                 print("./kasl ops add server dev --set …: 서버 파일을 만들고 ./kasl ops check site-conf가 함께 봅니다");
@@ -1603,7 +1621,7 @@ public final class CheckTemplateCommand implements Command {
                     Files.deleteIfExists(target);
                 }
             }
-            print("템플릿의 생성 파일이 바뀌었습니다. 커밋에 넣으세요:");
+            print("템플릿의 생성 파일이 변경되었습니다. 커밋에 추가하세요:");
             for (String file : shown) {
                 print("  " + file);
             }
@@ -1988,9 +2006,9 @@ public final class CheckTemplateCommand implements Command {
 
         private void stepStart() throws IOException, InterruptedException {
             step("⑩ 빈 사이트 기동 (./kasl start → 첫 HTML → stop → start → stop → reset. 사이트 고유 관리자 주소)");
-            // ⑦의 빌드가 화면까지 넣은 jar를 쓴다(--skip-build는 jar에 화면이 있는지도 본다)
+            // ⑦은 배포하는 jar만 만든다. 여기서 개발용 jar(bootDevJar)를 만들고, 다음 start와 ⑩-2의 E2E가 그것을 쓴다
             Path startLog = work.resolve("start.log");
-            if (!toLog(siteKaslDev("start", "--skip-build"), startLog).ok()) {
+            if (!toLog(siteKaslDev("start"), startLog).ok()) {
                 tail(startLog, 30);
                 fail("./kasl start (기록: " + startLog + ")");
                 throw finishNow();
@@ -2026,7 +2044,7 @@ public final class CheckTemplateCommand implements Command {
             }
             Path refusedLog = work.resolve("reset-refused.log");
             ProcResult refused = toLog(siteKaslDev("reset"), refusedLog);
-            if (refused.ok() || !Logs.containsText(refusedLog, "실행 중이라 데이터를 지울 수 없습니다")) {
+            if (refused.ok() || !Logs.containsText(refusedLog, "실행 중이라 데이터를 삭제할 수 없습니다")) {
                 tail(refusedLog, 10);
                 fail("실행 중인데 ./kasl reset이 거부하지 않았습니다 (종료 코드 " + refused.exitCode() + ", 기록: " + refusedLog
                         + ")");
@@ -2090,7 +2108,7 @@ public final class CheckTemplateCommand implements Command {
         private void stepSiteE2e() throws IOException {
             step("⑩-2 사이트의 실제 서버 E2E 템플릿 (./kasl test e2e: 첫 관리자, 첫 화면, 관리자 로그인, 팝업존, axe)과 공개 준비를 끝까지");
             // 타입 검사와 린트는 ⑦의 npm run check가 이미 했다(tsconfig·eslint에 e2e/가 들어 있다). 여기서는 만든 사이트의 스크립트로
-            // 실제로 띄워 Chromium·Firefox로 돌린다(jar는 ⑦이 만든 것을 쓴다). 브라우저는 사이트의 test e2e가 실행하는 브라우저 컨테이너다:
+            // 실제로 띄워 Chromium·Firefox로 돌린다(jar는 ⑩이 만든 것을 쓴다). 브라우저는 사이트의 test e2e가 실행하는 브라우저 컨테이너다:
             // 만든 사이트의 Playwright 버전이 그 이미지와 다르면 test e2e가 멈춘다(여기서도 실패로 본다)
             Path playwright = site.resolve("frontend/node_modules/@playwright/test/package.json");
             Path log = work.resolve("site-e2e.log");
@@ -2132,7 +2150,7 @@ public final class CheckTemplateCommand implements Command {
             ProcResult result = toLog(siteKaslDev("upgrade"), log);
             if (result.ok() && Logs.containsText(log, "== KASL " + version)
                     && Logs.hasLine(properties, marker.strip())) {
-                print("upgrade: 0.0.1 → " + version + "의 안내를 보이고 통과해 kaslUpgradedVersion을 " + version + "으로 바꿨습니다");
+                print("upgrade: 0.0.1 → " + version + "의 안내를 보이고 통과해 kaslUpgradedVersion을 " + version + "으로 변경했습니다");
             } else {
                 tail(log, 30);
                 fail("upgrade가 이 버전의 안내(== KASL " + version + ")를 보이고 통과해 kaslUpgradedVersion을 바꾸지 않았습니다(종료 코드 "
@@ -2143,9 +2161,14 @@ public final class CheckTemplateCommand implements Command {
 
         // ---- ⑪ ----
 
+        /** 견본 사이트의 개발용 컨테이너·볼륨 이름의 접두어(사이트의 개발용 명령이 정하는 것과 같다). */
+        private String devNames() {
+            return CheckoutId.names(CODE, site);
+        }
+
         private List<String> containerRun(List<String> unitFlags, String... args) {
             List<String> command = new ArrayList<>(List.of("run", "--name", APP_CONTAINER, "--network",
-                    "container:" + CODE + "-dev-db"));
+                    "container:" + devNames() + "-dev-db"));
             command.addAll(unitFlags);
             command.addAll(List.of("--memory", "1g", "--env-file", state.toString(), "--env",
                     "SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:5432/" + CODE + "?currentSchema=site", "--env",
@@ -2691,7 +2714,7 @@ public final class CheckTemplateCommand implements Command {
             }
             for (List<String> feature : NEW_FEATURES) {
                 siteKasl("new-" + feature.get(0), "new", "feature", feature.get(0), "--type", feature.get(1));
-                if (Logs.contains(work.resolve("demo-new-" + feature.get(0) + ".log"), "견본의 이름이 남았습니다")) {
+                if (Logs.contains(work.resolve("demo-new-" + feature.get(0) + ".log"), "샘플의 이름이 남았습니다")) {
                     fail("./kasl new feature " + feature.get(0) + "가 견본의 이름을 남겼습니다");
                 }
             }
@@ -2706,7 +2729,7 @@ public final class CheckTemplateCommand implements Command {
                     "이미 있는 이름입니다")) {
                 fail("이미 있는 이름(greeting)의 ./kasl new feature가 거부되지 않았습니다 (기록: " + again + ")");
             }
-            // 등록: 명령이 알린 줄 그대로(사이트 선언의 features, 사전의 mergeMessages, KASL 기본 테스트의 sitePatterns)
+            // 등록: 명령이 알린 줄 그대로(사이트 선언의 features, 사전의 mergeMessages)
             Path front = site.resolve("frontend");
             OverlayDemo.replaceOnce(front.resolve("src/site.ts"), "import { i18n } from './i18n.ts';\n", """
                     import announcement from './features/announcement/index.ts';
@@ -2727,15 +2750,6 @@ public final class CheckTemplateCommand implements Command {
                     "koExamplePage, koAnnouncement, koBusinessArea, koGreeting)");
             OverlayDemo.replaceOnce(i18n, "enExamplePage)",
                     "enExamplePage, enAnnouncement, enBusinessArea, enGreeting)");
-            OverlayDemo.replaceOnce(front.resolve("test/kasl.test.ts"), "    '/example-page',\n", """
-                        '/example-page',
-                        '/announcements',
-                        '/announcements/:id',
-                        '/announcements/tags',
-                        '/announcements/tags/:tag',
-                        '/business-area',
-                        '/greeting',
-                    """);
             print("견본을 꺼내고(" + NEW_FEATURE_SAMPLE + ", git 제외) 세 유형의 새 기능을 만들어 등록했습니다(V4~V6, 같은 이름은 거부)");
         }
 
@@ -2808,7 +2822,7 @@ public final class CheckTemplateCommand implements Command {
             Path buildLog = work.resolve("demo-build.log");
             leakScanLines(buildLog, "견본을 얹은 사이트");
             printAll(Logs.grep(buildLog, "^BUILD "));
-            if (!Logs.containsText(buildLog, "생성 파일이 바뀌었습니다. 커밋에 넣으세요:")
+            if (!Logs.containsText(buildLog, "생성 파일이 변경되었습니다. 커밋에 추가하세요:")
                     || !Logs.containsText(buildLog, "frontend/src/generated/site-api.ts")) {
                 fail("견본을 얹은 사이트의 ./kasl build가 다시 만든 API 타입(site-api.ts)을 알리지 않았습니다 (기록: " + buildLog + ")");
             }

@@ -297,7 +297,7 @@ class CommentDeleteHoldTest {
         }
 
         @Test
-        @DisplayName("정지된 회원은 자기 댓글만 보고 지우며, 남의 댓글은 404이고 댓글 쓰기는 401이다")
+        @DisplayName("정지된 회원은 자기 댓글만 보고 지우며, 남의 댓글은 404이고 댓글 작성는 401이다")
         void deleteOwn_suspendedMember_deletesOnlyOwn() {
             // Given
             long postId = openPost("MEMBERS", "IMMEDIATE", "IMMEDIATE");
@@ -486,7 +486,7 @@ class CommentDeleteHoldTest {
     class DeleteMemberTest {
 
         @Test
-        @DisplayName("회원이 처리 중인 신고가 있는 자기 댓글을 지우면 응답과 내가 쓴 댓글 목록은 신고 없는 삭제와 같고 내용은 신고 상세에 남는다")
+        @DisplayName("회원이 처리 중인 신고가 있는 자기 댓글을 지우면 응답과 내가 작성한 댓글 목록은 신고 없는 삭제와 같고 내용은 신고 상세에 남는다")
         void deleteMember_underReport_looksDeletedToAuthor() {
             // Given
             long postId = openPost("MEMBERS", "IMMEDIATE", "APPROVAL");

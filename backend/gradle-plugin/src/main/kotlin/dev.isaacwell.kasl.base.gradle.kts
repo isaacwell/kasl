@@ -7,6 +7,7 @@ import dev.isaacwell.kasl.gradle.KaslVersions
 import dev.isaacwell.kasl.gradle.LogLeakScan
 import dev.isaacwell.kasl.gradle.NodeCaches
 import dev.isaacwell.kasl.gradle.TestJvms
+import dev.isaacwell.kasl.gradle.StartFailureSummary
 import dev.isaacwell.kasl.gradle.TestTmpScan
 import net.ltgt.gradle.errorprone.errorprone
 
@@ -156,6 +157,8 @@ tasks.withType<Test>().configureEach {
         showStandardStreams = false
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
+    // 앱이 시작하지 못한 원인을 작업의 끝에 모아 알린다
+    addTestListener(StartFailureSummary(path))
 }
 
 // 문구 사전 검사: messages/ 아래 .properties가 BOM 없는 UTF-8이고 \uXXXX 이스케이프가 없는지 본다.

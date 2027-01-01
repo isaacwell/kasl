@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useKaslT } from '../i18n/react.tsx';
 import { usePrefersReducedMotion } from './a11y/motion.ts';
+import { isDevelopment } from './development.ts';
 
 /** 스와이프로 보는 최소 거리(px) */
 const SWIPE_DISTANCE = 40;
@@ -23,7 +24,7 @@ export interface UseCarouselOptions {
   interval?: number;
   /**
    * 지금 잠시 멈춰 둘지. 슬라이드 안에서 펼친 내용을 읽는 동안처럼, 마우스·초점과 관계없이 멈춰야 할 때 준다
-   * (예: 팝업존의 "이미지 내용 글로 보기"를 펼친 동안). 정지 버튼의 상태(`stopped`)는 바꾸지 않는다
+   * (예: 팝업존의 이미지 내용의 글을 연 동안). 정지 버튼의 상태(`stopped`)는 바꾸지 않는다
    */
   hold?: boolean;
 }
@@ -159,6 +160,19 @@ export function useCarousel({
   };
 }
 
+/**
+ * 넘김 버튼에 보일 내용. 준 버튼만 글 대신 이것을 보인다. 버튼의 이름("자동 넘김 정지", "이전")은 부품이 지정하므로 아이콘에는
+ * `aria-hidden="true"`를 준다. 글을 넣으면 그 글이 이름에 들어 있어야 한다(아니면 개발 서버의 콘솔에 오류로 알린다)
+ */
+export interface CarouselButtonContents {
+  /** 자동으로 넘기는 동안: 누르면 정지한다 */
+  stop?: ReactNode;
+  /** 정지한 동안: 누르면 다시 넘긴다 */
+  start?: ReactNode;
+  previous?: ReactNode;
+  next?: ReactNode;
+}
+
 export interface CarouselClassNames {
   root?: string;
   controls?: string;
@@ -177,7 +191,98 @@ export interface CarouselProps<Item> {
   renderItem: (item: Item, index: number) => ReactNode;
   autoPlay?: boolean;
   interval?: number;
+  /** 정지·이전·다음 버튼의 내용(아이콘 등). 이름은 부품이 지정한다 */
+  buttons?: CarouselButtonContents;
   classNames?: CarouselClassNames;
+}
+
+/** 버튼의 보이는 글이 이름에 들어 있는지 볼 때, 빈칸의 차이는 보지 않는다 */
+const plain = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+/** 넘김 버튼 하나. 내용을 받으면 그것을 보이고, 이름은 그대로 `name`이다 */
+function ControlButton({
+  name,
+  children,
+  ...rest
+}: {
+  name: string;
+  children: ReactNode;
+  className: string | undefined;
+  onClick: () => void;
+  'aria-controls'?: string;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const custom = children !== undefined && children !== null;
+  useEffect(() => {
+    const button = ref.current;
+    if (!custom || button === null || !isDevelopment()) return;
+    // 보이는 글이 이름에 없으면 음성으로 조작하는 사람이 보이는 대로 불러도 버튼을 찾지 못한다 (KWCAG 6.5.3)
+    const shown = button.cloneNode(true) as HTMLElement;
+    for (const hidden of shown.querySelectorAll('[aria-hidden="true"], svg')) hidden.remove();
+    const text = plain(shown.textContent);
+    if (text === '' || plain(name).includes(text)) return;
+    console.error(
+      `[kasl] 넘김 버튼에 보이는 글 "${text}"이(가) 버튼의 이름 "${name}"에 들어 있지 않습니다. ` +
+        '보이는 글로 버튼을 찾는 사용자가 누를 수 없습니다. 아이콘만 넣거나 이름에 들어 있는 글을 사용하세요.',
+    );
+  }, [custom, name]);
+  return (
+    <button ref={ref} type="button" aria-label={custom ? name : undefined} {...rest}>
+      {custom ? children : name}
+    </button>
+  );
+}
+
+/** 정지(재생)·이전·다음 버튼과 순서 글. 캐러셀과 팝업존이 함께 쓴다 */
+export function CarouselControls({
+  carousel,
+  slidesId,
+  position,
+  buttons = {},
+  classNames,
+}: {
+  carousel: CarouselState;
+  slidesId: string;
+  position: string;
+  buttons: CarouselButtonContents | undefined;
+  classNames: Pick<CarouselClassNames, 'controls' | 'button' | 'position'>;
+}) {
+  const t = useKaslT();
+  return (
+    <div className={classNames.controls}>
+      <ControlButton
+        name={carousel.stopped ? t('kasl.carousel.start') : t('kasl.carousel.stop')}
+        className={classNames.button}
+        onClick={carousel.toggle}
+      >
+        {carousel.stopped ? buttons.start : buttons.stop}
+      </ControlButton>
+      <ControlButton
+        name={t('kasl.carousel.previous')}
+        aria-controls={slidesId}
+        className={classNames.button}
+        onClick={carousel.previous}
+      >
+        {buttons.previous}
+      </ControlButton>
+      <ControlButton
+        name={t('kasl.carousel.next')}
+        aria-controls={slidesId}
+        className={classNames.button}
+        onClick={carousel.next}
+      >
+        {buttons.next}
+      </ControlButton>
+      <p
+        className={classNames.position}
+        data-kasl-carousel-position=""
+        aria-live={carousel.live}
+        aria-atomic="true"
+      >
+        {position}
+      </p>
+    </div>
+  );
 }
 
 /**
@@ -187,6 +292,8 @@ export interface CarouselProps<Item> {
  * - 지금 슬라이드만 보이고 나머지는 `hidden`이라 초점이 가지 않는다. 순서는 "2 / 5" 글자로도 보인다.
  * - 스와이프도 되지만 같은 일을 버튼으로 할 수 있다 (KWCAG 6.5.1).
  * - 슬라이드가 하나뿐이면 버튼과 순서 표시를 그리지 않는다(넘길 것이 없다).
+ * - 감싼 요소의 `data-rotating`은 지금 자동으로 넘어가는 동안, `data-stopped`는 정지 버튼이 "시작"인 동안(사용자가 정지했거나 자동
+ *   넘김을 쓰지 않을 때) 있다. 마우스나 초점 때문에 잠시 멈춘 동안에는 둘 다 없다.
  */
 export function Carousel<Item>({
   label,
@@ -195,6 +302,7 @@ export function Carousel<Item>({
   renderItem,
   autoPlay,
   interval,
+  buttons,
   classNames = {},
 }: CarouselProps<Item>) {
   const t = useKaslT();
@@ -215,38 +323,17 @@ export function Carousel<Item>({
       aria-label={label}
       className={classNames.root}
       data-rotating={carousel.rotating ? '' : undefined}
+      data-stopped={carousel.stopped ? '' : undefined}
       {...carousel.containerProps}
     >
       {multiple && (
-        <div className={classNames.controls}>
-          <button type="button" className={classNames.button} onClick={carousel.toggle}>
-            {carousel.stopped ? t('kasl.carousel.start') : t('kasl.carousel.stop')}
-          </button>
-          <button
-            type="button"
-            aria-controls={slidesId}
-            className={classNames.button}
-            onClick={carousel.previous}
-          >
-            {t('kasl.carousel.previous')}
-          </button>
-          <button
-            type="button"
-            aria-controls={slidesId}
-            className={classNames.button}
-            onClick={carousel.next}
-          >
-            {t('kasl.carousel.next')}
-          </button>
-          <p
-            className={classNames.position}
-            data-kasl-carousel-position=""
-            aria-live={carousel.live}
-            aria-atomic="true"
-          >
-            {position(carousel.index)}
-          </p>
-        </div>
+        <CarouselControls
+          carousel={carousel}
+          slidesId={slidesId}
+          position={position(carousel.index)}
+          buttons={buttons}
+          classNames={classNames}
+        />
       )}
       <div id={slidesId} className={classNames.slides} {...carousel.swipeProps}>
         {items.map((item, index) => (

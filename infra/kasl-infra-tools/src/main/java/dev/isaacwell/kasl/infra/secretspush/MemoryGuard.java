@@ -83,9 +83,10 @@ final class MemoryGuard {
 
     static void require(List<String> problems) {
         if (!problems.isEmpty()) {
-            throw DevToolException.fail("오류: 보관소를 열기 전에 멈춥니다. 이 명령의 메모리를 디스크에 남기거나 다른 프로그램이 읽지 못하게 하는 JVM 옵션이 빠졌습니다: "
-                    + String.join(", ", problems)
-                    + ". ./kasl로 실행하고, JAVA_OPTS·KASL_DEV_OPTS에서 이 옵션을 바꾸지 마세요");
+            throw DevToolException
+                    .fail("오류: 보관소를 열기 전에 중단합니다. 이 명령의 메모리를 디스크에 남기거나 다른 프로그램이 읽지 못하게 하는 JVM 옵션이 누락되었습니다: "
+                            + String.join(", ", problems)
+                            + ". ./kasl로 실행하고, JAVA_OPTS·KASL_DEV_OPTS에서 이 옵션을 변경하지 마세요");
         }
     }
 }

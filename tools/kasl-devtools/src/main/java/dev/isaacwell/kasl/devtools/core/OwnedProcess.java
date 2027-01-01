@@ -216,7 +216,7 @@ public final class OwnedProcess {
                         + "\" | Select-Object ProcessId,CreationDate,CommandLine"
                 : "ps -o pid,lstart,args -p " + pid;
         return "기록과 시작 시각이 다른 프로세스가 같은 번호로 살아 있습니다(pid " + pid + ", 기록 " + pidFile
-                + "). 끄지 않고 기록도 남겨 둡니다. " + check + "로 확인해, 이 도구가 실행한 앱이면 직접 멈추고, 아니면 기록 파일만 지우세요";
+                + "). 중지하지 않고 기록도 남겨 둡니다. " + check + "로 확인해, 이 도구가 실행한 앱이면 직접 중지하고, 아니면 기록 파일만 삭제하세요";
     }
 
     /**

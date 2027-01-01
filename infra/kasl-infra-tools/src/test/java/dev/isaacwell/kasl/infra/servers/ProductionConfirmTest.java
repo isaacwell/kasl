@@ -79,7 +79,7 @@ class ProductionConfirmTest {
             // When, Then
             assertThatThrownBy(() -> ProductionConfirm.confirm(createContext(new ByteArrayOutputStream()),
                     createServer(true), "demo", "d", "배포합니다.", true, createInput(""), true))
-                    .hasMessageStartingWith("오류: 운영 서버(prod)에는 --yes를 쓸 수 없습니다");
+                    .hasMessageStartingWith("오류: 운영 서버(prod)에는 --yes를 사용할 수 없습니다");
             assertThatThrownBy(() -> ProductionConfirm.confirm(createContext(new ByteArrayOutputStream()),
                     createServer(true), "demo", "d", "배포합니다.", false, createInput("prod\n"), false))
                     .hasMessageStartingWith("오류: 운영 서버(prod)는 터미널에서 별칭을 입력해 확인해야 합니다");

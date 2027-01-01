@@ -13,6 +13,7 @@ import dev.isaacwell.kasl.test.TestHoldSnapshots;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -96,6 +97,41 @@ class RetentionTableCheckTest {
             assertThat(problems).singleElement()
                     .asString()
                     .contains("site.counsel", "RetentionTables.heldBy", "RetentionTables.notHeld");
+        }
+
+        @Test
+        @DisplayName("새 버전의 변경이 적용된 스키마의 선언 없는 테이블만 경고로 나누고, 다른 스키마의 것은 그대로 걸린다")
+        void check_newerSchema_separatesOnlyThatSchema() {
+            // Given
+            List<String> actual = createActual("site.future_note", "kasl.future_table");
+
+            // When
+            RetentionTableCheck.Outcome outcome = RetentionTableCheck.check(actual, List.of(), List.of(), List.of(),
+                    Map.of(), Set.of("site"));
+
+            // Then
+            assertThat(outcome.newerTables()).containsExactly("site.future_note");
+            assertThat(outcome.problems()).singleElement()
+                    .asString()
+                    .contains("kasl.future_table")
+                    .doesNotContain("site.future_note");
+        }
+
+        @Test
+        @DisplayName("새 버전의 스키마여도 선언했지만 없는 테이블과 두 번 선언한 테이블은 그대로 걸린다")
+        void check_newerSchemaWithOtherProblems_stillReports() {
+            // Given
+            List<RetentionTables> declared = List.of(RetentionTables.notHeld("설정 값", "site.missing"),
+                    RetentionTables.notHeld("시험", "site.twice"), RetentionTables.notHeld("시험", "site.twice"));
+
+            // When
+            RetentionTableCheck.Outcome outcome = RetentionTableCheck.check(createActual("site.twice"), declared,
+                    List.of(), List.of(), Map.of(), Set.of("site", "kasl", "kasl_audit", "kasl_retained"));
+
+            // Then
+            assertThat(outcome.problems()).hasSize(2)
+                    .anySatisfy(problem -> assertThat(problem).contains("site.missing", "DB에 없는"))
+                    .anySatisfy(problem -> assertThat(problem).contains("site.twice", "두 번"));
         }
 
         @Test
@@ -228,7 +264,8 @@ class RetentionTableCheckTest {
             // 코어의 테스트 자원에 있는 사이트 스키마 변경(테스트용 테이블)은 테스트가 선언한다
             List<RetentionTables> testSite = List.of(
                     RetentionTables.notHeld("시험용 테이블", "site.test_article", "site.test_note",
-                            "site.test_member_note", "site.test_member_memo", "site.test_order"));
+                            "site.test_member_note", "site.test_member_memo", "site.test_order",
+                            "site.test_counsel"));
 
             // When
             List<String> problems = RetentionTableCheck.findProblems(

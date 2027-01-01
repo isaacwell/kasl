@@ -28,6 +28,9 @@ public final class RequestPaths {
     /** 회원 API 영역. */
     public static final String MEMBER_API = "/api/member";
 
+    /** 외부 서버가 호출하는 API 영역. */
+    public static final String INBOUND_API = "/api/inbound";
+
     private static final String ATTRIBUTE = RequestPaths.class.getName() + ".resolved";
 
     private RequestPaths() {

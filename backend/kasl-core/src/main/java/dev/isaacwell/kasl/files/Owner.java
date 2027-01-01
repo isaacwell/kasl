@@ -24,7 +24,7 @@ public record Owner(String type, long id) {
     public Owner {
         if (!TYPE.matcher(type)
                 .matches()) {
-            throw new IllegalArgumentException("소유자 종류는 소문자로 시작하고 소문자, 숫자, 붙임표만 쓸 수 있습니다: " + type);
+            throw new IllegalArgumentException("소유자 종류는 소문자로 시작하고 소문자, 숫자, 붙임표만 사용할 수 있습니다: " + type);
         }
     }
 

@@ -27,7 +27,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * 운영자 정기 작업: 마지막 실시와 다음 기한, 기한 지남·문제 있음·기록 없음(한 주기 뒤), 기관 것으로 바꾼 백업 역할의 복원 연습, 결과 파일 폴더가 없는 구성.
+ * 운영자 정기 작업: 마지막 실시와 다음 기한, 기한 지남·문제 있음·기록 없음(한 주기 뒤), 자체 구성으로 바꾼 백업 역할의 복원 연습, 결과 파일 폴더가 없는 구성.
  */
 @KaslIntegrationTest(classes = TestApplication.class)
 class OperatorTasksTest {
@@ -180,7 +180,7 @@ class OperatorTasksTest {
         }
 
         @Test
-        @DisplayName("백업 역할을 기관 것으로 바꿨으면 기록이 없는 복원 연습은 보이지 않는다")
+        @DisplayName("백업 역할을 자체 구성으로 바꿨으면 기록이 없는 복원 연습은 보이지 않는다")
         void current_externalBackup_hidesRestoreDrill() {
             // Given
             OperatorTasks tasks = createTasks(List.of("backup"));

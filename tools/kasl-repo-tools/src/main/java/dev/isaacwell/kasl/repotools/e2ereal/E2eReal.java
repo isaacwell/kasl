@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
 import java.time.Instant;
@@ -22,7 +23,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
@@ -33,13 +33,13 @@ import dev.isaacwell.kasl.devtools.core.DevToolException;
 import dev.isaacwell.kasl.devtools.core.EnvFile;
 import dev.isaacwell.kasl.devtools.core.Exit;
 import dev.isaacwell.kasl.devtools.core.FileOps;
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.LogLeaks;
 import dev.isaacwell.kasl.devtools.core.Os;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
 import dev.isaacwell.kasl.devtools.core.Podman;
 import dev.isaacwell.kasl.devtools.core.Ports;
 import dev.isaacwell.kasl.devtools.core.Proc;
-import dev.isaacwell.kasl.devtools.core.ProcResult;
 import dev.isaacwell.kasl.devtools.core.RunningProc;
 import dev.isaacwell.kasl.devtools.core.SetupLinkNotice;
 import dev.isaacwell.kasl.devtools.core.Sink;
@@ -111,10 +111,10 @@ public final class E2eReal {
             "--kasl.legal.preventive-measure-operator=no");
 
     /**
-     * 넷째 구성의 설정: 데모를 물건과 디지털 콘텐츠를 판매하는 사이트로 실행한다. 판매 설정은 데모의 {@code application-selling.yaml}에 있다. 프론트는 다시 빌드하지 않는다:
-     * 데모의 빌드는 판매하는 사이트로도 실행할 수 있다(데모 {@code vite.config.ts}의 {@code sells}).
+     * 넷째 구성의 설정: 데모를 물건과 디지털 콘텐츠를 판매하는 사이트로 실행한다. 판매 설정은 데모의 {@code application-selling.yaml}에 있다. 주문·결제 화면과 상점은 판매하는
+     * 사이트의 프론트 빌드({@code npm run build:selling})에만 있어 이 구성은 따로 만든 jar({@link #sellingJar})로 실행한다.
      */
-    static final List<String> SELLING_ARGS = List.of("--spring.profiles.active=selling");
+    public static final List<String> SELLING_ARGS = List.of("--spring.profiles.active=selling");
 
     /**
      * 셋째 구성의 국내 IP 목록: 이 PC(헤더가 없는 요청)와 문서용 대역(RFC 5737) 하나. 다른 문서용 대역(198.51.100.0/24)은 목록에 없어 국외로 판정된다
@@ -139,7 +139,8 @@ public final class E2eReal {
     private final Path krIpRangesFile;
     private final Path authDir;
     private final Path leakMarkers;
-    private final Path jar;
+    private final Path defaultJar;
+    private final Path sellingJar;
     private final Path demoFrontend;
     private final String bootstrapUsername;
     private final PrintStream out;
@@ -174,7 +175,8 @@ public final class E2eReal {
         this.krIpRangesFile = stateDir.resolve("kr-ip-ranges");
         this.authDir = stateDir.resolve("auth");
         this.leakMarkers = stateDir.resolve(LogLeaks.MARKERS_FILE);
-        this.jar = demoJar(root);
+        this.defaultJar = demoJar(root);
+        this.sellingJar = sellingJar(root);
         this.demoFrontend = root.resolve("examples/demo-site/frontend");
         this.out = context.out();
         this.bootstrapUsername = bootstrapUsername(context.env("KASL_E2E_BOOTSTRAP_USERNAME"),
@@ -203,7 +205,7 @@ public final class E2eReal {
         return name;
     }
 
-    /** 데모 사이트의 실행 jar. 버전은 저장소의 {@code gradle.properties}의 {@code version}에서 읽는다. */
+    /** 데모 사이트의 개발용 실행 jar({@code bootDevJar}). 버전은 저장소의 {@code gradle.properties}의 {@code version}에서 읽는다. */
     public static Path demoJar(Path root) {
         Properties properties = new Properties();
         Path file = root.resolve("gradle.properties");
@@ -217,7 +219,32 @@ public final class E2eReal {
         if (version.isEmpty()) {
             throw DevToolException.fail("gradle.properties에 version이 없습니다: " + file);
         }
-        return root.resolve("examples/demo-site/backend/build/libs/demo-site-" + version + ".jar");
+        return root.resolve("examples/demo-site/backend/build/dev-libs/demo-site-" + version + ".jar");
+    }
+
+    /** 판매하는 사이트의 프론트 빌드를 넣은 실행 jar. Gradle의 결과 폴더에는 기본 구성의 jar가 남도록 따로 복사해 둔다. */
+    public static Path sellingJar(Path root) {
+        return root.resolve("build/e2e-selling")
+                .resolve(demoJar(root).getFileName());
+    }
+
+    /**
+     * 데모의 실행 jar를 두 번 만드는 명령의 순서: 판매하는 사이트의 것을 만들어 {@link #sellingJar}로 옮긴 뒤 기본 구성의 것을 만든다. 두 빌드가 같은 {@code dist/}에
+     * 기록하므로 기본 구성을 나중에 만들어, 화면 E2E가 읽는 {@code dist/}와 Gradle의 결과 폴더에 기본 구성이 남게 한다.
+     */
+    public static void keepSellingJar(Path root) {
+        Path kept = sellingJar(root);
+        try {
+            Files.createDirectories(kept.getParent());
+            Files.copy(demoJar(root), kept, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** 지금 구성이 실행하는 jar. */
+    private Path jar() {
+        return stackValue("KASL_E2E_VARIANT").equals("selling") ? sellingJar : defaultJar;
     }
 
     /** 이 작업 트리의 그 스택의 잠금을 프로세스가 끝날 때까지 잡는다. 다른 실행이 쥐고 있으면 멈춘다. 스택마다 잠금이 따로라 스택끼리는 서로 막지 않는다. */
@@ -263,7 +290,7 @@ public final class E2eReal {
      * Windows의 JDK는 다른 프로세스의 명령줄을 주지 않으므로 명령줄이 없어도 받아들인다.
      */
     Optional<ProcessHandle> appProcess() {
-        return OwnedProcess.find(pidFile, jar.toString());
+        return OwnedProcess.find(pidFile, jar().toString());
     }
 
     public boolean appRunning() {
@@ -275,7 +302,7 @@ public final class E2eReal {
     Proc jarProc(List<String> args) {
         // 이 도구를 돌리는 JDK의 java로 띄운다(데모 사이트도 같은 JDK 25로 돈다).
         // 실행 스크립트(kasl-repo)가 자기 명령에 주는 환경 변수는 앱에 넘기지 않는다
-        return Proc.javaJar(jar, args)
+        return Proc.javaJar(jar(), args)
                 .envRemove("KASL_DEV_ROOT")
                 .envRemove("KASL_DEV_LAUNCHED")
                 .env(appEnv(stateDir.resolve(SITE + ".env"), stateDir, bootstrapUsername));
@@ -355,7 +382,7 @@ public final class E2eReal {
         createDirectories(statusDir(stateDir));
         createDirectories(maintDir);
         // pid 파일의 프로세스가 살아 있는데 이 도구의 앱인지 확인하지 못하면 덮어쓰지 않는다: 덮어쓰면 그 앱을 다시 찾을 수 없다
-        if (OwnedProcess.lookup(pidFile, jar.toString())
+        if (OwnedProcess.lookup(pidFile, jar().toString())
                 .match() == OwnedProcess.Match.UNPROVEN) {
             throw DevToolException.fail(OwnedProcess.unprovenNotice(pidFile, OwnedProcess.recordedPid(pidFile)));
         }
@@ -416,7 +443,7 @@ public final class E2eReal {
             OwnedProcess.delete(pidFile);
             return;
         }
-        OwnedProcess.Lookup found = OwnedProcess.stop(pidFile, jar.toString(), APP_STOP_GRACE);
+        OwnedProcess.Lookup found = OwnedProcess.stop(pidFile, jar().toString(), APP_STOP_GRACE);
         if (found.match() == OwnedProcess.Match.UNPROVEN) {
             out.println(OwnedProcess.unprovenNotice(pidFile, found.pid()));
             out.flush();
@@ -427,8 +454,10 @@ public final class E2eReal {
 
     void build() {
         if (context.flag("KASL_E2E_SKIP_BUILD")) {
-            if (!Files.isReadable(jar)) {
-                throw DevToolException.fail("jar가 없습니다: " + jar);
+            for (Path jar : List.of(defaultJar, sellingJar)) {
+                if (!Files.isReadable(jar)) {
+                    throw DevToolException.fail("jar가 없습니다: " + jar);
+                }
             }
             return;
         }
@@ -446,8 +475,15 @@ public final class E2eReal {
                 .ok()) {
             throw DevToolException.fail("코어 프론트 빌드 실패: " + coreLog);
         }
-        Path demoLog = stateDir.resolve("frontend-demo-build.log");
-        if (!Proc.of(Tools.npm(), "--prefix", demoFrontend.toString(), "run", "build")
+        buildJar("build:selling", "-selling");
+        keepSellingJar(root);
+        buildJar("build", "");
+    }
+
+    /** 데모 프론트(그 npm 스크립트)와 그것을 넣은 실행 jar를 만든다. */
+    private void buildJar(String script, String logSuffix) {
+        Path demoLog = stateDir.resolve("frontend-demo-build" + logSuffix + ".log");
+        if (!Proc.of(Tools.npm(), "--prefix", demoFrontend.toString(), "run", script)
                 .stdout(Sink.file(demoLog))
                 .mergeStderr()
                 .run()
@@ -456,15 +492,15 @@ public final class E2eReal {
         }
         out.println("실행 jar 만들기…");
         out.flush();
-        Path bootJarLog = stateDir.resolve("bootjar.log");
+        Path bootJarLog = stateDir.resolve("bootjar" + logSuffix + ".log");
         if (!Proc.of(Tools.gradlew(root)
-                .toString(), "--no-daemon", "--quiet", ":demo-site:bootJar")
+                .toString(), "--no-daemon", "--quiet", ":demo-site:bootDevJar")
                 .dir(root)
                 .stdout(Sink.file(bootJarLog))
                 .mergeStderr()
                 .run()
                 .ok()) {
-            throw DevToolException.fail("bootJar 실패: " + bootJarLog);
+            throw DevToolException.fail("bootDevJar 실패: " + bootJarLog);
         }
     }
 
@@ -519,14 +555,13 @@ public final class E2eReal {
         // 첫 관리자의 설정 링크: 서버 명령의 표준 출력에서 링크 줄만 파일로 옮긴다(화면에 찍지 않는다)
         deleteMatching(authDir, "*.json");
         Path log = stateDir.resolve("issue-reset-link.log");
-        ProcResult result = jarProc(List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + baseUrl,
-                "--username=" + bootstrapUsername, "--reason=E2E 첫 관리자 설정")).capture()
-                .stderr(Sink.file(log))
-                .run();
-        List<String> links = links(result.stdout(), setupLinkPattern(baseUrl));
+        List<String> links = LinkIssue.run(
+                jarProc(List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + baseUrl,
+                        "--username=" + bootstrapUsername, "--reason=E2E 첫 관리자 설정")),
+                LinkIssue.setupLink(baseUrl), log);
         FileOps.writePrivate(linkFile, joinLines(links));
         registerLinkTokens(links);
-        if (!result.ok() || links.isEmpty()) {
+        if (links.isEmpty()) {
             throw DevToolException.fail("설정 링크를 발급하지 못했습니다: " + log);
         }
         GuideText guide = new GuideText().blank()
@@ -746,14 +781,13 @@ public final class E2eReal {
             writeString(maintMarker, maintMarkerLine(Instant.now(), ProcessHandle.current()
                     .pid()));
             Path log = stateDir.resolve("issue-preview-link.log");
-            ProcResult result = jarProc(List.of("--kasl.ops=issue-preview-link", "--kasl.site.base-url=" + baseUrl,
-                    "--kasl.maintenance.marker=" + maintMarker, "--reason=E2E 점검 중 확인", "--valid-for=30m")).capture()
-                    .stderr(Sink.file(log))
-                    .run();
-            List<String> links = links(result.stdout(), previewLinkPattern(baseUrl));
+            List<String> links = LinkIssue.run(
+                    jarProc(List.of("--kasl.ops=issue-preview-link", "--kasl.site.base-url=" + baseUrl,
+                            "--kasl.maintenance.marker=" + maintMarker, "--reason=E2E 점검 중 확인", "--valid-for=30m")),
+                    previewLinkPattern(baseUrl), log);
             FileOps.writePrivate(previewLinkFile, joinLines(links));
             registerLinkTokens(links);
-            if (!result.ok() || links.isEmpty()) {
+            if (links.isEmpty()) {
                 context.err()
                         .println("확인 링크를 발급하지 못했습니다: " + log);
                 return Exit.FAIL;
@@ -839,26 +873,9 @@ public final class E2eReal {
         return kept + "\nKASL_E2E_VARIANT=" + variant + "\n";
     }
 
-    /** 첫 관리자의 설정 링크({@code <주소>/…#<토큰>}). */
-    static Pattern setupLinkPattern(String baseUrl) {
-        return Pattern.compile("^" + Pattern.quote(baseUrl) + "/\\S*#\\S*");
-    }
-
     /** 점검 중 확인 링크({@code <주소>/maintenance-preview#<토큰>}). */
     static Pattern previewLinkPattern(String baseUrl) {
         return Pattern.compile("^" + Pattern.quote(baseUrl) + "/maintenance-preview#\\S*");
-    }
-
-    /** 줄마다 맨 앞에서 형식에 맞는 부분만 모은다. */
-    static List<String> links(String text, Pattern pattern) {
-        List<String> found = new ArrayList<>();
-        for (String line : text.split("\n", -1)) {
-            Matcher matcher = pattern.matcher(line.endsWith("\r") ? line.substring(0, line.length() - 1) : line);
-            if (matcher.find()) {
-                found.add(matcher.group());
-            }
-        }
-        return found;
     }
 
     /** 점검 표시 파일의 내용: {@code <UTC 시각(초까지)> e2e-<pid>}. */

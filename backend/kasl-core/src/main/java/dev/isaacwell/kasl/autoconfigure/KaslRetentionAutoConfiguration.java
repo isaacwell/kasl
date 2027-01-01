@@ -2,6 +2,8 @@ package dev.isaacwell.kasl.autoconfigure;
 
 import dev.isaacwell.kasl.audit.AuditLog;
 import dev.isaacwell.kasl.audit.internal.AuditContextProvider;
+import dev.isaacwell.kasl.db.KaslMigrator;
+import dev.isaacwell.kasl.db.internal.NewerSchema;
 import dev.isaacwell.kasl.files.FileVault;
 import dev.isaacwell.kasl.files.StoredFiles;
 import dev.isaacwell.kasl.forms.internal.FormSubmissionService;
@@ -26,6 +28,7 @@ import dev.isaacwell.kasl.replay.ReplayFinisher;
 import dev.isaacwell.kasl.retention.RestoredHoldGrace;
 import dev.isaacwell.kasl.retention.RetentionHoldOperations;
 import dev.isaacwell.kasl.retention.RetentionNoticeRecipient;
+import dev.isaacwell.kasl.retention.RetentionSchedule;
 import dev.isaacwell.kasl.retention.RetentionSettings;
 import dev.isaacwell.kasl.retention.RetentionSiteProfile;
 import dev.isaacwell.kasl.retention.RetentionTableCheck;
@@ -35,12 +38,15 @@ import dev.isaacwell.kasl.retention.internal.AccessResponseNoticeController;
 import dev.isaacwell.kasl.retention.internal.CoreHoldSnapshots;
 import dev.isaacwell.kasl.retention.internal.CoreHoldTargetSearches;
 import dev.isaacwell.kasl.retention.internal.HoldSnapshotRepository;
+import dev.isaacwell.kasl.retention.internal.NewerSchemaAlert;
+import dev.isaacwell.kasl.retention.internal.RetentionSchedules;
 import dev.isaacwell.kasl.retention.internal.RestoredHoldGraceRepository;
 import dev.isaacwell.kasl.retention.internal.RetentionHoldController;
 import dev.isaacwell.kasl.retention.internal.RetentionHoldNotices;
 import dev.isaacwell.kasl.retention.internal.RetentionHoldRepository;
 import dev.isaacwell.kasl.retention.internal.RetentionHoldTargets;
 import dev.isaacwell.kasl.retention.internal.RetentionPrivacyHoldLinks;
+import dev.isaacwell.kasl.retention.internal.RetentionTableCatalog;
 import dev.isaacwell.kasl.review.ReviewAlert;
 import dev.isaacwell.kasl.review.ReviewAlertProvider;
 import dev.isaacwell.kasl.review.internal.CoreReviewAlertType;
@@ -57,6 +63,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -71,6 +79,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import dev.isaacwell.kasl.i18n.TypeNameSource;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.core.annotation.Order;
 
@@ -87,6 +96,18 @@ import org.springframework.core.annotation.Order;
                 KaslSecurityAutoConfiguration.class, KaslSchedulingAutoConfiguration.class})
 @ConditionalOnBean({AuditLog.class, JdbcClient.class})
 class KaslRetentionAutoConfiguration {
+
+    private static final Logger LOG = LoggerFactory.getLogger(KaslRetentionAutoConfiguration.class);
+
+    /** 기한 삭제 선언의 실행. */
+    @Bean
+    RetentionSchedules retentionSchedules(ObjectProvider<RetentionSchedule> schedules, RetentionHoldOperations holds,
+            AuditLog auditLog, ObjectProvider<Settings> settings, JdbcClient jdbcClient,
+            PlatformTransactionManager transactionManager, Clock clock) {
+        return new RetentionSchedules(schedules.orderedStream()
+                .toList(), holds, auditLog, settings.getIfAvailable(), jdbcClient,
+                new TransactionTemplate(transactionManager), clock);
+    }
 
     @Bean
     RetentionHoldRepository retentionHoldRepository(JdbcClient jdbcClient) {
@@ -191,8 +212,8 @@ class KaslRetentionAutoConfiguration {
     }
 
     /**
-     * 처리방침 초안이 쓰는 사실: 열람 요구에 답변할 때 넣는 안내 문구를 어떻게 표시할지와, 기관이 고친 글. 기본 문구를 쓰면 글을 내지 않는다(처리방침에는 처리방침용 문장이 따로 있다). 설정 저장소가
-     * 없으면 정하지 않은 것으로 적는다.
+     * 처리방침 초안이 쓰는 사실: 열람 요구에 답변할 때 넣는 안내 문구를 어떻게 표시할지와, 운영 주체가 고친 글. 기본 문구를 쓰면 글을 내지 않는다(처리방침에는 처리방침용 문장이 따로 있다). 설정
+     * 저장소가 없으면 정하지 않은 것으로 적는다.
      */
     @Bean
     PolicyFactProvider retentionPolicyFacts(ObjectProvider<Settings> settings) {
@@ -253,8 +274,8 @@ class KaslRetentionAutoConfiguration {
     }
 
     /**
-     * 보류 화면의 운영 주체. 사이트가 {@link RetentionSiteProfile} 빈을 두면 그것, 없으면 기관의 법적 성격(설정 파일 {@code kasl.legal})의 질문 1을 따른다. 둘 다
-     * 없으면 {@code UNKNOWN}이다.
+     * 보류 화면의 운영 주체. 사이트가 {@link RetentionSiteProfile} 빈을 두면 그것, 없으면 운영 주체의 법적 성격(설정 파일 {@code kasl.legal})의 질문 1을 따른다.
+     * 둘 다 없으면 {@code UNKNOWN}이다.
      */
     static RetentionSiteProfile siteProfile(ObjectProvider<RetentionSiteProfile> profile,
             ObjectProvider<SiteLegalProfiles> legal) {
@@ -271,7 +292,7 @@ class KaslRetentionAutoConfiguration {
         return () -> kind;
     }
 
-    /** 기관의 종류(기관의 법적 성격 질문 1)를 보류 화면의 운영 주체로 바꾼다. */
+    /** 운영 주체의 종류(운영 주체의 법적 성격 질문 1)를 보류 화면의 운영 주체로 바꾼다. */
     static RetentionSiteProfile.OperatorKind operatorKind(OrganizationType type) {
         return switch (type) {
             case NONPROFIT -> RetentionSiteProfile.OperatorKind.NON_PROFIT;
@@ -280,7 +301,7 @@ class KaslRetentionAutoConfiguration {
     }
 
     /**
-     * 점검 알림: 기관의 법적 성격이 영리가 아닌데 형사소송법 제215조의2의 보전요청(근거 "법령상 보존 의무")으로 건 보류가 살아 있다. 지금 상태에서 셈한다.
+     * 점검 알림: 운영 주체의 법적 성격이 영리가 아닌데 형사소송법 제215조의2의 보전요청(근거 "법령상 보존 의무")으로 건 보류가 살아 있다. 지금 상태에서 셈한다.
      */
     @Bean
     ReviewAlertProvider retentionPreservationAlertProvider(RetentionHoldOperations holds) {
@@ -386,7 +407,8 @@ class KaslRetentionAutoConfiguration {
         }
 
         /**
-         * 실제 DB의 테이블과 테이블의 보관 성격 선언({@link RetentionTables})을 맞춰 보고, 선언 없는 테이블이 있으면 시작하지 않는다. 끄는 설정
+         * 실제 DB의 테이블과 테이블의 보관 성격 선언({@link RetentionTables})을 맞춰 보고, 선언 없는 테이블이 있으면 시작하지 않는다. DB의 스키마가 이 앱보다 새
+         * 버전이면({@link NewerSchema}) 새 버전이 추가한 테이블은 로그와 운영 알림으로 알리고 시작한다: 시작하지 않으면 되돌리기와 배포 중의 재부팅에서 사이트가 중단된다. 끄는 설정
          * {@code kasl.retention.table-check=false}는 개발 환경에서만 받는다: {@code kasl-test}가 여러 테스트 앱이 한 DB를 함께 쓰는 모듈의 테스트에서
          * 끄고, 사이트는 시작 계약 테스트({@code SiteStartupTest})가 같은 검사를 따로 돈다.
          */
@@ -394,29 +416,59 @@ class KaslRetentionAutoConfiguration {
         SmartInitializingSingleton retentionTableCheck(JdbcClient jdbcClient,
                 ObjectProvider<RetentionTables> declarations, ObjectProvider<RetentionHoldType> holdTypes,
                 ObjectProvider<ContentType<?>> contentTypes, ObjectProvider<MembersOnlyTables> membersOnly,
-                ObjectProvider<TradeRecordSource> tradeRecords, KaslProperties properties) {
+                ObjectProvider<TradeRecordSource> tradeRecords, ObjectProvider<RepeatedOpsAlerts> alerts,
+                ObjectProvider<Clock> clock, KaslProperties properties) {
             return () -> {
                 if (!properties.retention()
                         .tableCheck()) {
                     if (properties.environment() == KaslEnvironment.PRODUCTION) {
                         throw new IllegalStateException(
-                                "kasl.retention.table-check=false는 개발 환경에서만 쓸 수 있습니다: 운영에서는 테이블의 보관 성격 선언을 언제나 검사합니다");
+                                "kasl.retention.table-check=false는 개발 환경에서만 사용할 수 있습니다: 운영에서는 테이블의 보관 성격 선언을 언제나 검사합니다");
                     }
                     return;
                 }
-                List<String> problems = RetentionTableCheck.findProblems(
-                        jdbcClient, Stream.concat(declarations.orderedStream(),
-                                tradeRecords.orderedStream()
-                                        .map(TradeRecordSource::retentionTables))
-                                .toList(),
+                List<RetentionTables> declared = Stream.concat(declarations.orderedStream(),
+                        tradeRecords.orderedStream()
+                                .map(TradeRecordSource::retentionTables))
+                        .toList();
+                List<NewerSchema.Stage> newer = NewerSchema.find(jdbcClient, KaslMigrator.discoverModules());
+                RetentionTableCheck.Outcome outcome = RetentionTableCheck.check(
+                        RetentionTableCatalog.tables(jdbcClient), declared,
                         holdTypes.orderedStream()
                                 .toList(),
                         contentTypes.orderedStream()
                                 .toList(),
-                        membersOnlyTables(membersOnly));
+                        membersOnlyTables(membersOnly), newer.stream()
+                                .flatMap(stage -> stage.schemas()
+                                        .stream())
+                                .collect(Collectors.toSet()));
+                List<String> problems = outcome.problems();
                 if (!problems.isEmpty()) {
                     throw new IllegalStateException("테이블의 보관 성격 선언이 DB와 맞지 않습니다:\n  " + String.join("\n  ",
                             problems));
+                }
+                if (!outcome.newerTables()
+                        .isEmpty()) {
+                    new NewerSchemaAlert(alerts.getIfAvailable(), clock.getIfAvailable(Clock::systemUTC))
+                            .send(outcome.newerTables(), newer);
+                }
+                RetentionTableCheck.findTextColumnWarnings(jdbcClient, declared)
+                        .forEach(LOG::warn);
+            };
+        }
+
+        /**
+         * 기한 삭제 선언({@link RetentionSchedule})이 DB와 맞는지 확인하고, 맞지 않으면 시작하지 않는다. 선언이 없는 사이트에서는 아무것도 하지 않는다.
+         */
+        @Bean
+        SmartInitializingSingleton retentionScheduleCheck(RetentionSchedules schedules,
+                ObjectProvider<RetentionTables> declarations, MessageSource messages) {
+            return () -> {
+                List<String> problems = schedules.findProblems(declarations.orderedStream()
+                        .toList(), messages);
+                if (!problems.isEmpty()) {
+                    throw new IllegalStateException("기한 삭제 선언(RetentionSchedule)이 맞지 않습니다:\n  "
+                            + String.join("\n  ", problems));
                 }
             };
         }

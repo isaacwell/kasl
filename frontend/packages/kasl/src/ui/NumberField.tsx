@@ -49,7 +49,8 @@ export interface NumberFieldProps
  * 받지 않는 소수점·빼기 기호가 든 글("1.5", "-3")은 이 부품이 오류로 보이고 그 글 그대로 넘긴다. 화면은 저장할 때 정수인지
  * (`/^\d+$/` 등) 검사해 막는다.
  *
- * - 연도는 `grouping={false}`. 전화번호·우편번호·인증 코드처럼 셈하지 않는 숫자와 날짜·시각은 `TextField`다.
+ * - 저장할 때의 검사는 `numberErrorText(value, { min, max }, locale)`가 형식과 범위를 함께 본다. 범위의 도움말은 `numberRangeText`다.
+ * - 연도는 `grouping={false}`. 전화번호·우편번호·인증 코드처럼 셈하지 않는 숫자는 `TextField`, 날짜는 `DateField`다.
  * - 1~10명처럼 범위가 좁고 버튼으로 하나씩 늘리고 줄이는 것이 편한 수는 `Spinbutton`이다.
  */
 export function NumberField({

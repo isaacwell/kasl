@@ -301,9 +301,9 @@ class DispatcherTest {
 
             // Then
             assertThat(repoCode).isEqualTo(Exit.USAGE);
-            assertThat(inRepo.stderr()).isEqualTo("이 명령은 사이트 저장소에서 씁니다: ./kasl release\n");
+            assertThat(inRepo.stderr()).isEqualTo("이 명령은 사이트 프로젝트에서 사용합니다: ./kasl release\n");
             assertThat(siteCode).isEqualTo(Exit.USAGE);
-            assertThat(inSite.stderr()).isEqualTo("이 명령은 KASL 저장소에서 씁니다: ./kasl check deploy\n");
+            assertThat(inSite.stderr()).isEqualTo("이 명령은 KASL 저장소에서 사용합니다: ./kasl check deploy\n");
             assertThat(calls.calls()).isEmpty();
         }
 
@@ -326,7 +326,7 @@ class DispatcherTest {
             assertThat(runCode).isEqualTo(Exit.USAGE);
             assertThat(run.stderr()).startsWith("저장소 루트를 찾지 못했습니다.");
             assertThat(helpCode).isEqualTo(Exit.OK);
-            assertThat(help.stdout()).contains("저장소 밖이라 모든 명령을 보입니다", "build", "release");
+            assertThat(help.stdout()).contains("저장소 밖이라 모든 명령을 표시합니다", "build", "release");
             assertThat(listCode).isEqualTo(Exit.OK);
             assertThat(list.stdout()).contains("build", "release");
             assertThat(calls.calls()).isEmpty();
@@ -532,7 +532,7 @@ class DispatcherTest {
             // Then
             assertThat(code).isEqualTo(Exit.OK);
             assertThat(captured.stdout()).contains("test e2e       test e2e 설명\n",
-                    "test e2e       test e2e 설명  (사이트 저장소에서)\n", "release        release 설명  (사이트 저장소에서)\n",
+                    "test e2e       test e2e 설명  (사이트 프로젝트에서)\n", "release        release 설명  (사이트 프로젝트에서)\n",
                     "ops deploy     ops deploy 설명\n")
                     .doesNotContain("check expected");
         }
@@ -646,7 +646,7 @@ class DispatcherTest {
 
             // When, Then
             assertThatThrownBy(() -> new Dispatcher("./kasl", same)).isInstanceOf(IllegalArgumentException.class)
-                    .hasMessage("명령이 겹칩니다: test e2e (사이트 저장소)");
+                    .hasMessage("명령이 겹칩니다: test e2e (사이트 프로젝트)");
             assertThat(new Dispatcher("./kasl", differentKinds).commands()).hasSize(2);
         }
 

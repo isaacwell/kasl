@@ -383,6 +383,27 @@ class CheckAllRunTest {
         }
 
         @Test
+        @DisplayName("실패한 단위 테스트의 이름은 뒤의 출력에 밀려 기록의 끝에 없어도 요약에 적고, 작업의 실패 줄은 세지 않는다")
+        void run_failedUnitTests_listedInSummary(@TempDir Path dir) throws Exception {
+            // Given
+            List<String> lines = new ArrayList<>(List.of("> Task :kasl-core:test",
+                    "PostTest > save 테스트 > 저장한다 FAILED", "    java.lang.AssertionError at PostTest.java:10",
+                    "PostTest > save 테스트 > 저장한다 FAILED", "> Task :kasl-core:test FAILED"));
+            lines.addAll(Collections.nCopies(30, "다른 모듈의 출력"));
+            Fakes fakes = new Fakes().put("backend", print(1, lines.toArray(String[]::new)));
+
+            // When
+            Outcome outcome = run(dir, fakes, "--only", "backend");
+
+            // Then
+            assertThat(outcome.out()).contains("""
+
+                    실패한 단위 테스트 1개:
+                      backend: PostTest > save 테스트 > 저장한다
+                    """);
+        }
+
+        @Test
         @DisplayName("첫 실행의 오류 문구는 다시 돌린 출력에 밀려 기록의 끝에 없어도 화면에 찍는다")
         void run_firstErrorLines_arePrinted(@TempDir Path dir) throws Exception {
             // Given

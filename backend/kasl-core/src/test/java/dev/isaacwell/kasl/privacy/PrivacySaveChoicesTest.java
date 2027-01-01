@@ -31,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 정보주체 요구, 유출 사고, 제공 기록 화면이 고르게 하는 선택지는 모두 저장되고, 화면이 막은 선택지는 서버도 받지 않는다. 선택지의 표는 프론트의 {@code save-choices.test.ts}와 함께
- * 읽는 {@code frontend/packages/kasl/test/fixtures/save-choices.json}이다. 신고 대상 아님을 고를 수 있는 답이 있도록 민감정보를 다루지 않는 기관으로 둔다.
+ * 읽는 {@code frontend/packages/kasl/test/fixtures/save-choices.json}이다. 신고 대상 아님을 고를 수 있는 답이 있도록 민감정보를 다루지 않는 사이트으로 둔다.
  */
 @KaslIntegrationTest(classes = TestApplication.class, properties = "kasl.legal.sensitive-membership=no")
 class PrivacySaveChoicesTest {

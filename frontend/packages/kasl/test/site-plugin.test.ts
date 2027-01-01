@@ -14,6 +14,10 @@ import path from 'node:path';
 import { build, createServer } from 'vite';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { KaslCondition } from '../src/site/public.tsx';
+import { enAdmin } from '../src/admin/messages/en.ts';
+import type { koBoard } from '../src/board/messages/ko.ts';
+import { en } from '../src/i18n/messages/en.ts';
+import { ko } from '../src/i18n/messages/ko.ts';
 import { koDevGuide } from '../src/site-ui/messages/ko.dev-guide.ts';
 import {
   MODULE_IDS,
@@ -213,6 +217,39 @@ describe('kasl(): 사이트 선언 방식의 빌드', () => {
     expect(['admin', 'ui', 'routing', 'site', 'site-ui'].filter(usesClass)).toEqual([]);
     expect(usesClass('board/admin')).toBe(true);
     expect(adminStyles).toContain(`.${MODULE_ONLY_CLASS}`);
+  }, 120_000);
+
+  it('켜지 않은 언어의 문구는 묶음에 없고, 모듈의 공개 화면은 그 화면을 열 때 받는다', async () => {
+    await buildSite();
+    const assets = path.join(dist(), 'client/assets');
+    const code = (file: string) => readFileSync(path.join(assets, file), 'utf8');
+    const scripts = readdirSync(assets).filter((file) => file.endsWith('.js'));
+    const all = scripts.map(code).join('\n');
+
+    // 견본은 한국어만 켠다. 영어 문구는 공개 묶음에도 관리자 묶음에도 없고, 한국어 문구는 있다
+    const sentences = (messages: Readonly<Record<string, unknown>>) =>
+      Object.values(messages).filter(
+        (text): text is string =>
+          typeof text === 'string' && text.length > 25 && !/["'`{\\]/.test(text),
+      );
+    expect(sentences({ ...en, ...enAdmin }).length).toBeGreaterThan(100);
+    expect(sentences({ ...en, ...enAdmin }).filter((text) => all.includes(text))).toEqual([]);
+    expect(all).toContain(ko['kasl.route.loading']);
+
+    // 처음 받는 묶음: 진입 HTML에서 정적으로 이어진 파일
+    const first = new Set(
+      [...read('client/index.html').matchAll(/assets\/([\w.-]+\.js)/g)].map((match) => match[1]!),
+    );
+    for (const file of first) {
+      for (const match of code(file).matchAll(/(?:from|import)\s*["'`]\.\/([\w.-]+\.js)["'`]/g)) {
+        first.add(match[1]!);
+      }
+    }
+    const firstCode = [...first].map(code).join('\n');
+    const boardKey = 'kasl.board.public.categories' satisfies keyof typeof koBoard;
+    expect(all).toContain(boardKey);
+    expect(firstCode).not.toContain(boardKey);
+    expect(first.size).toBeLessThan(scripts.length);
   }, 120_000);
 
   it('정해진 자리의 파일이 기본값을 이긴다: 배치는 바꾸고, 토큰과 규칙은 기본값 뒤에 붙인다', async () => {

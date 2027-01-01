@@ -121,7 +121,7 @@ class CheckDeployRulesTest {
     class ShellScriptsTest {
 
         @Test
-        @DisplayName("어느 줄에든 셸 shebang이 있는 파일과 루트·템플릿의 실행 스크립트 kasl·gradlew를 정렬해 모으고 common.sh를 끝에 더한다")
+        @DisplayName("어느 줄에든 셸 shebang이 있는 파일과 루트·템플릿의 실행 스크립트 kasl·gradlew를 정렬해 모으고 서버 도구가 읽는 파일을 끝에 추가한다")
         void shellScripts_mixedFiles_returnsShellScriptsSorted(@TempDir Path root) throws IOException {
             // Given
             write(root.resolve("scripts/b-tool"), "#!/usr/bin/env bash\n");
@@ -139,7 +139,8 @@ class CheckDeployRulesTest {
             // Then
             assertThat(scripts).containsExactly("gradlew", "infra/server/tools/kasl-x", "kasl-repo", "scripts/a-tool",
                     "scripts/b-tool",
-                    "tools/kasl-new-site/src/main/site-template/kasl", "infra/server/lib/common.sh");
+                    "tools/kasl-new-site/src/main/site-template/kasl", "infra/server/lib/common.sh",
+                    "infra/server/lib/deploy-blue-green.sh");
         }
     }
 
@@ -535,7 +536,7 @@ class CheckDeployRulesTest {
         }
 
         @Test
-        @DisplayName("기관 프록시처럼 셋 다 없으면 문제가 없다")
+        @DisplayName("자체 프록시처럼 셋 다 없으면 문제가 없다")
         void accessLogPreserveProblems_allAbsent_reportsNoProblem(@TempDir Path dir) throws IOException {
             // Given
             Path out = out(dir, "# PROXY=external\n", false);
@@ -782,6 +783,42 @@ class CheckDeployRulesTest {
                 throw new AssertionError("저장소 루트를 찾지 못했습니다");
             }
             return dir;
+        }
+    }
+
+    @Nested
+    @DisplayName("Caddy의 전역 로그")
+    class CaddyGlobalLog {
+
+        private static final String WARNING = """
+                {"level":"warn","msg":"aborting with incomplete response","upstream":"demo-app:8080",\
+                "request":{"method":"GET","host":"example.or.kr","uri":"/a%s"%s}}
+                """;
+
+        @Test
+        @DisplayName("경로와 upstream만 있으면 통과한다")
+        void globalLogProblem_filteredWarning_returnsNull() {
+            // When, Then
+            assertThat(CaddyChecks.globalLogProblem(WARNING.formatted("", ""))).isNull();
+        }
+
+        @Test
+        @DisplayName("쿼리, 방문자 IP, 헤더가 있으면 알린다")
+        void globalLogProblem_personalData_returnsProblem() {
+            // When, Then
+            assertThat(CaddyChecks.globalLogProblem(WARNING.formatted("?q=lab-visitor-query", "")))
+                    .contains("lab-visitor-query");
+            assertThat(CaddyChecks.globalLogProblem(WARNING.formatted("", ",\"remote_ip\":\"192.0.2.7\"")))
+                    .contains("remote_ip");
+            assertThat(CaddyChecks.globalLogProblem(WARNING.formatted("", ",\"headers\":{}")))
+                    .contains("headers");
+        }
+
+        @Test
+        @DisplayName("연결이 끊긴 경고가 없으면 확인하지 못한 것으로 알린다")
+        void globalLogProblem_noWarning_returnsProblem() {
+            // When, Then
+            assertThat(CaddyChecks.globalLogProblem("")).contains("경고가 없거나");
         }
     }
 }

@@ -45,9 +45,9 @@ import org.springframework.transaction.annotation.Transactional;
  * 근무 시간 외 판정의 달력.
  *
  * <p>
- * 요일별 근무 시간과 판정에서 뺀 계정은 기관 근무 시간의 이력({@link WorkHours})에서, 휴일은 DB의 휴일 표({@code kasl.site_holiday})에서 읽는다. 표에는 KASL이
- * 「관공서의 공휴일에 관한 규정」의 규칙으로 계산해 넣는 공휴일·대체공휴일·선거일과 최고관리자가 화면에서 더한 기관 휴무일·임시공휴일·선거일이 있다. 접속기록 점검의 이상 징후와 감사 로그 조회의 "근무 시간
- * 외만"이 같은 기준을 쓴다.
+ * 요일별 근무 시간과 판정에서 뺀 계정은 근무 시간의 이력({@link WorkHours})에서, 휴일은 DB의 휴일 표({@code kasl.site_holiday})에서 읽는다. 표에는 KASL이 「관공서의
+ * 공휴일에 관한 규정」의 규칙으로 계산해 넣는 공휴일·대체공휴일·선거일과 최고관리자가 화면에서 더한 자체 휴무일·임시공휴일·선거일이 있다. 접속기록 점검의 이상 징후와 감사 로그 조회의 "근무 시간 외만"이 같은
+ * 기준을 쓴다.
  *
  * <p>
  * 오늘(한국 시간) 이전 날짜의 휴일은 관리자가 더한 그날에만 지울 수 있다: 잘못 더한 것은 바로잡되, 지난 기록의 근무 시간 외 판정을 뒤에 바꿔 이상 징후를 숨길 수 없게 한다. 예약
@@ -82,7 +82,7 @@ public class WorkCalendar {
 
     /**
      * @param workHours
-     *            기관 근무 시간의 이력과 판정에서 뺀 계정
+     *            근무 시간의 이력과 판정에서 뺀 계정
      * @param repository
      *            휴일 표
      * @param auditLog
@@ -102,7 +102,7 @@ public class WorkCalendar {
     }
 
     /**
-     * 근무 시간 외 기준: 기관 근무 시간의 이력(기록마다 그때의 기준), 휴일 표, 판정에서 뺀 계정. 어느 기준도 휴일을 근무 시간 외로 보지 않으면 휴일 목록이 비어 있다.
+     * 근무 시간 외 기준: 근무 시간의 이력(기록마다 그때의 기준), 휴일 표, 판정에서 뺀 계정. 어느 기준도 휴일을 근무 시간 외로 보지 않으면 휴일 목록이 비어 있다.
      */
     @Transactional(readOnly = true)
     public AuditLogQuery.OffHours offHours() {
@@ -129,7 +129,7 @@ public class WorkCalendar {
     }
 
     /**
-     * 휴일(기관 휴무일, 임시공휴일, 선거일)을 더한다. 이미 휴일인 날이면 거부한다.
+     * 휴일(자체 휴무일, 임시공휴일, 선거일)을 더한다. 이미 휴일인 날이면 거부한다.
      *
      * @throws InvalidInputException
      *             이름이나 종류가 틀렸거나, 날짜가 범위 밖이거나, 이미 휴일인 날일 때
@@ -215,7 +215,7 @@ public class WorkCalendar {
 
     /**
      * 그날이 기간의 말일을 다음 날로 미루는 날인지 (민법 제161조: 기간의 말일이 토요일 또는 공휴일이면 그 다음 날로 끝난다). 토요일·일요일과 휴일 표의 공휴일·대체공휴일·선거일·임시공휴일이 그렇다.
-     * 기관 휴무일은 공휴일이 아니라서 넣지 않는다. 근무 시간 외 판정의 설정(주말·공휴일을 근무 시간 외로 볼지)과 관계없다. 기관 등의 요청 기한에 쓴다.
+     * 자체 휴무일은 공휴일이 아니라서 넣지 않는다. 근무 시간 외 판정의 설정(주말·공휴일을 근무 시간 외로 볼지)과 관계없다. 기관 등의 요청 기한에 쓴다.
      */
     @Transactional(readOnly = true)
     public boolean isStatutoryHoliday(LocalDate day) {
@@ -225,6 +225,18 @@ public class WorkCalendar {
         return repository.findByDate(day)
                 .map(row -> row.kind() != HolidayKind.ORGANIZATION)
                 .orElse(false);
+    }
+
+    /**
+     * 그 해의 공휴일 가운데 규칙으로 계산할 수 없어 최고관리자가 등록한 날(임시공휴일, 선거일). 자체 휴무일은 공휴일이 아니라서 넣지 않는다.
+     */
+    @Transactional(readOnly = true)
+    public List<LocalDate> declaredPublicHolidays(int year) {
+        return repository.between(LocalDate.of(year, 1, 1), LocalDate.of(year, 12, 31))
+                .stream()
+                .filter(row -> row.source() == HolidaySource.ADMIN && row.kind() != HolidayKind.ORGANIZATION)
+                .map(Row::date)
+                .toList();
     }
 
     /**

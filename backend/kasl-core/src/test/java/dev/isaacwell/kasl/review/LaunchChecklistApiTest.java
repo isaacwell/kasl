@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -523,6 +524,29 @@ class LaunchChecklistApiTest {
     @Nested
     @DisplayName("deferral 테스트")
     class DeferralTest {
+
+        @Test
+        @DisplayName("목록 조회, 미루기, 되돌리기, 점검 알림은 요청마다 사이트 설정의 사실을 한 번만 모은다: 단계마다 다시 모으면 짧은 조회가 쌓여 대시보드가 느려진다")
+        void dashboard_eachRequest_collectsFactsOnce() {
+            // Given
+            AdminBrowser browser = admins.loginAsSuperAdmin();
+            List<Integer> counts = new ArrayList<>();
+            List<Supplier<MockHttpServletResponse>> requests = List.of(() -> browser.get(CHECKLIST),
+                    () -> browser.post("/api/admin/launch-checklist/steps/site-name/deferral"),
+                    () -> browser.delete("/api/admin/launch-checklist/steps/site-name/deferral"),
+                    () -> browser.get("/api/admin/dashboard/review-alerts"));
+
+            // When
+            for (Supplier<MockHttpServletResponse> request : requests) {
+                int before = facts.collected();
+                assertThat(request.get()
+                        .getStatus()).isEqualTo(200);
+                counts.add(facts.collected() - before);
+            }
+
+            // Then
+            assertThat(counts).containsExactly(1, 1, 1, 1);
+        }
 
         @Test
         @DisplayName("권장 단계를 미루면 미룬 사람·시각과 함께 남고 감사 기록이 남는다. 되돌리면 다시 할 일이다")

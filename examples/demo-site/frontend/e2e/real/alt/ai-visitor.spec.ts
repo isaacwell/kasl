@@ -97,7 +97,7 @@ test('대화: AI라는 안내와 개인정보 안내가 보이고, 개인정보�
     '/contact',
   );
   await expect(question(page)).toHaveAccessibleDescription(
-    /^Enter는 줄을 바꿉니다\. 보내려면 \[보내기\] 버튼을 누르세요\. 질문은 답변을 만들기 위해 외부 AI 서비스로 전송되므로, 이름·연락처·주민등록번호 같은 개인정보는 입력하지 마세요\./,
+    /^Enter를 누르면 줄이 바뀝니다\. 보내려면 \[보내기\] 버튼을 누르세요\. 질문은 답변을 만들기 위해 외부 AI 서비스로 전송되므로, 이름·연락처·주민등록번호 같은 개인정보는 입력하지 마세요\./,
   );
   await expect(question(page)).toHaveAccessibleDescription(/남은 질문: 3개\./);
 

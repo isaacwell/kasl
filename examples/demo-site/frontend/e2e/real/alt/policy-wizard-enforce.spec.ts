@@ -45,30 +45,32 @@ async function reviewPlan(page: Page): Promise<void> {
   expect.soft(height, `이행 점검 ${String(height)}px`).toBeLessThanOrEqual(HEIGHT_LIMIT.planReview);
 
   // 빈 채로 저장하면 서버에 보내지 않고 첫 묶음으로 간다
-  await page.getByRole('button', { name: '이행 점검 답 저장' }).click();
+  await page.getByRole('button', { name: '이행 점검 답변 저장' }).click();
   await expect(groups.first().getByRole('radio').first()).toBeFocused();
   for (const group of await groups.all()) {
     await group.getByRole('radio', { name: '모두 그렇습니다' }).check();
-    // 앞서 저장한 점검에서 고치기로 한 것이 남아 있으면 어떻게 고쳤는지도 적는다
-    for (const fixed of await group.getByRole('textbox', { name: /^어떻게 고쳤나요/ }).all()) {
-      await fixed.fill('E2E: 지난 점검에서 고치기로 한 것을 고침');
+    // 앞서 저장한 점검에서 조치하기로 한 것이 남아 있으면 어떻게 고쳤는지도 적는다
+    for (const fixed of await group.getByRole('textbox', { name: /^어떻게 조치했나요/ }).all()) {
+      await fixed.fill('E2E: 지난 점검에서 조치하기로 한 것을 고침');
     }
   }
   const access = page.getByRole('group', { name: '관리자 화면 접속과 접속기록', exact: true });
   await access.getByRole('radio', { name: '그렇지 않은 것이 있습니다' }).check();
   await access.getByRole('checkbox', { name: /^8호 / }).check();
   await access.getByRole('textbox', { name: /^무엇이 다른가요/ }).fill('E2E: 점검 순서가 없음');
-  await access.getByRole('textbox', { name: /^어떻게 고칠까요/ }).fill(action);
-  await access.getByLabel(/^언제까지 고칠까요/).fill(await page.getByLabel('점검일').inputValue());
+  await access.getByRole('textbox', { name: /^어떻게 조치할까요/ }).fill(action);
+  await access
+    .getByLabel(/^언제까지 조치할까요/)
+    .fill(await page.getByLabel('점검일').inputValue());
   await page.getByRole('textbox', { name: '종합 의견' }).fill(summary);
-  await page.getByRole('button', { name: '이행 점검 답 저장' }).click();
+  await page.getByRole('button', { name: '이행 점검 답변 저장' }).click();
   // 저장하면 첫 화면으로 돌아가 결과를 알린다
   await expect(h1(page, '내부 관리계획 이행 점검')).toBeVisible();
   await expect(notices(page)).toContainText('내부 관리계획 이행 점검을 저장했습니다.');
 
   // 조치 완료를 덧붙인다: 고치거나 지우지 않고 기록이 쌓인다
   const done = unique('점검 순서를 문서로 만듦');
-  const followUp = page.getByRole('region', { name: '지난 이행 점검에서 고치기로 한 것' });
+  const followUp = page.getByRole('region', { name: '지난 이행 점검에서 조치하기로 한 것' });
   await followUp.getByRole('button', { name: /^8호 .+: 조치 완료 기록$/ }).click();
   const record = page.getByRole('dialog', { name: '조치 완료 기록' });
   await record.getByRole('textbox', { name: /^한 일/ }).fill(done);

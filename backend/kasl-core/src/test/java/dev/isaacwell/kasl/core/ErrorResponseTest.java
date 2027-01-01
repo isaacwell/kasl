@@ -187,7 +187,7 @@ class ErrorResponseTest {
 
             // Then
             assertThat(List.of(range, items)).containsExactly("2자 이상 10자 이하로 입력해 주세요.",
-                    "2개까지 넣을 수 있습니다.");
+                    "2개까지 추가할 수 있습니다.");
         }
 
         @Test

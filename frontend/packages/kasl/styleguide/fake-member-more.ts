@@ -470,6 +470,8 @@ export function suspendedReply(
       } satisfies Api['MemberSuspendedContent'],
     };
   }
+  // 선택과 관계없이 남는 것을 선언한 기능이 없는 사이트를 흉내 낸다
+  if (method === 'GET' && rest === 'withdrawal-notices') return { status: 200, body: [] };
   const target = /^content\/member-post\/(\d+)$/.exec(rest);
   if (method === 'DELETE' && target !== null) {
     if (!own.some((post) => post.id === Number(target[1]))) throw notFound();
@@ -766,6 +768,20 @@ export function routeMemberMore(
         quotaBytes: state.upload?.quotaBytes ?? 0,
         maxFileBytes: state.upload?.maxFileBytes ?? 0,
         slots: state.upload === null ? [] : ['content'],
+        imageSlots:
+          state.upload === null
+            ? []
+            : [
+                {
+                  name: 'content',
+                  displayWidth: 760,
+                  storeWidth: 1520,
+                  maxHeight: null,
+                  aspect: null,
+                },
+              ],
+        // 문서 업로드를 켜지 않은 사이트
+        documents: null,
       } satisfies Api['MemberUploadUsage'],
     };
   }
@@ -842,6 +858,11 @@ export function routeMemberMore(
       .sort((a, b) => b.createdAt - a.createdAt)
       .map((post) => postItem(state, post, me));
     return { status: 200, body: paged(items, url) };
+  }
+  // 새 글 알림 설정 (`MemberPostNotices`)
+  if (path === `${base}/notice` && (method === 'GET' || method === 'PUT')) {
+    if (method === 'PUT') me.postNotice = body['notice'] === true;
+    return { status: 200, body: { notice: me.postNotice ?? false } };
   }
   const own = /^\/api\/member\/member-posts\/mine\/(\d+)$/.exec(path);
   if (own !== null && method === 'GET') {

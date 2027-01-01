@@ -10,7 +10,11 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.regex.Pattern;
+
+import org.jspecify.annotations.Nullable;
 
 import dev.isaacwell.kasl.repotools.linuxcheck.BoxIo;
 import dev.isaacwell.kasl.repotools.linuxcheck.BoxPath;
@@ -18,6 +22,8 @@ import dev.isaacwell.kasl.devtools.core.ProcResult;
 import dev.isaacwell.kasl.devtools.core.Sink;
 import dev.isaacwell.kasl.infra.site.InfraCommand;
 import dev.isaacwell.kasl.infra.site.SiteConf;
+import dev.isaacwell.kasl.infra.site.ApiCallerNames;
+import dev.isaacwell.kasl.infra.site.InboundCallerNames;
 import dev.isaacwell.kasl.infra.site.SiteSecrets;
 import dev.isaacwell.kasl.newsite.SiteFile;
 import dev.isaacwell.kasl.repotools.newsite.RepoSiteTemplate;
@@ -37,6 +43,8 @@ import dev.isaacwell.kasl.repotools.newsite.RepoSiteTemplate;
  * <li>②-8 예전 마스터 키
  * <li>②-9 사이트 기능의 비밀 값
  * <li>②-10 받는 파일의 종류, sudo로 부를 때의 경로 옵션, 유닛에 들어가는 값의 글자
+ * <li>②-11 무중단 배포({@link BlueGreenChecks})
+ * <li>②-12 사이트의 산출물 폴더와 추가 호스트({@link SiteExtensionChecks})
  * </ul>
  */
 final class RenderChecks {
@@ -65,6 +73,10 @@ final class RenderChecks {
         render();
         moduleSecrets();
         previousMasterKeys();
+        c.step("②-8-1 공개 API의 서버 호출자 (API_CALLERS)");
+        callers(ApiCallerNames.KEY, "kasl.security.rate-limit.callers.", ApiCallerNames::problem);
+        c.step("②-8-2 외부 서버를 확인하는 비밀 값 (INBOUND_CALLERS)");
+        callers(InboundCallerNames.KEY, "kasl.inbound.callers.", InboundCallerNames::problem);
         siteSecrets();
         externalDb();
         new RoleChecks(c).run();
@@ -72,6 +84,8 @@ final class RenderChecks {
         accessLogRetention();
         outbound();
         callerInput();
+        new BlueGreenChecks(c).render();
+        new SiteExtensionChecks(c).render();
     }
 
     /**
@@ -119,7 +133,7 @@ final class RenderChecks {
         Map<String, String> sudo = Map.of("SUDO_USER", "operator", "SUDO_UID", "20000");
         for (List<String> option : List.of(toOut, List.of("--deploy-dir", conf.resolve("deploy")
                 .toString()), List.of("--server-conf", serverConf.toString()))) {
-            expectCallerRejected(base, "sudo로 부른 " + option.getFirst(), "sudo로 실행할 때 쓸 수 없습니다", sudo, option);
+            expectCallerRejected(base, "sudo로 부른 " + option.getFirst(), "sudo로 실행할 때 사용할 수 없습니다", sudo, option);
         }
         // 사이트 이름만 준 호출(사이트 설치와 배포의 안쪽 호출)은 sudo 아래에서도 된다
         if (callerRender(base, sudo, List.of()) != 0 || !c.exists(base.resolve("xdg/containers/systemd/" + SITE
@@ -137,7 +151,7 @@ final class RenderChecks {
         for (String value : List.of("x EXTRA=1", "x\tEXTRA=1", "x\"", "x'", "x\\", "x%n", "$x", "`x`", "x@SITE@")) {
             reset.run();
             c.setConfValue(serverConf, "R2_AUDIT_BUCKET", value);
-            expectCallerRejected(base, "server.conf의 값 " + value, "R2_AUDIT_BUCKET에 쓸 수 없는 글자", Map.of(), toOut);
+            expectCallerRejected(base, "server.conf의 값 " + value, "R2_AUDIT_BUCKET에 사용할 수 없는 글자", Map.of(), toOut);
         }
         reset.run();
         if (callerRender(base, Map.of(), toOut) != 0) {
@@ -566,18 +580,25 @@ final class RenderChecks {
         return work.resolve(out + "/" + APP_UNIT);
     }
 
+    private static final Set<String> APP_UNIT_NAMES = Set.of(SITE + "-app.container", SITE + "-app-blue.container",
+            SITE + "-app-green.container");
+
     /** 앱이 아닌 Quadlet 유닛에 정규식에 맞는 줄이 있는가. */
     private boolean otherUnitsMention(String out, String regex) {
-        BoxPath app = unit(out);
-        for (BoxPath path : c.list(work.resolve(out + "/quadlet"))) {
-            if (!path.equals(app) && c.isFile(path) && c.grep(path, regex)) {
+        return otherUnitsMention(c, work.resolve(out + "/quadlet"), regex);
+    }
+
+    /** 무중단 배포이면 색 유닛 둘이 모두 앱이다. */
+    static boolean otherUnitsMention(Checker c, BoxPath quadlet, String regex) {
+        for (BoxPath path : c.list(quadlet)) {
+            if (!APP_UNIT_NAMES.contains(path.name()) && c.isFile(path) && c.grep(path, regex)) {
                 return true;
             }
         }
         return false;
     }
 
-    private static String secretLine(String name) {
+    static String secretLine(String name) {
         return "Secret=" + SITE + "." + name + ",type=mount,target=/run/kasl/secrets/" + name
                 + ",uid=10001,gid=10001,mode=0400";
     }
@@ -606,6 +627,65 @@ final class RenderChecks {
         c.setConfValue(siteConf, "PREVIOUS_MASTER_KEYS", "a a");
         expectRejected("겹치는 예전 키 라벨");
         c.setConfValue(siteConf, "PREVIOUS_MASTER_KEYS", "");
+    }
+
+    /**
+     * ②-8-1 공개 API의 서버 호출자와 ②-8-2 외부 서버를 확인하는 비밀 값. site.conf에 적은 이름마다 앱 유닛에만 Secret= 줄이 하나씩, 교체 중인 이름은 이전 값의 줄도 들어간다.
+     * 서버(common.sh)와 운영자 PC({@link ApiCallerNames}, {@link InboundCallerNames})가 같은 값에 같은 판정과 문구를 낸다.
+     */
+    private void callers(String key, String prefix, BiFunction<String, String, @Nullable String> problem) {
+        String rotatingKey = key + "_ROTATING";
+        String out = "out-" + key;
+        String pattern = prefix.replace(".", "\\.");
+        if (c.grep(unit("out"), pattern)) {
+            c.fail(key + "에 이름을 적지 않은 사이트의 앱 유닛에 호출자의 Secret= 줄이 있습니다");
+        }
+        long before = c.count(unit("out"), "^Secret=");
+        c.setConfValue(siteConf, key, "partner second");
+        c.setConfValue(siteConf, rotatingKey, "partner");
+        if (!renderQuietOut(out)) {
+            c.fail("kasl-render (" + key + ")");
+        }
+        BoxPath app = unit(out);
+        if (c.countLine(app, secretLine(prefix + "partner.secret")) == 1
+                && c.countLine(app, secretLine(prefix + "partner.previous-secret")) == 1
+                && c.countLine(app, secretLine(prefix + "second.secret")) == 1
+                && c.count(app, "^Secret=") == before + 3
+                && !otherUnitsMention(out, pattern)) {
+            c.say(key + ": 이름마다 앱 유닛에만 Secret= 줄이 있고, 교체 중인 이름만 이전 값의 줄이 있습니다");
+        } else {
+            c.fail(key + "의 Secret= 줄이 이름마다 앱 유닛에만 하나씩 있지 않습니다");
+        }
+        c.setConfValue(siteConf, key, "second");
+        expectRejected(key + "에 없는 이름의 교체");
+        c.setConfValue(siteConf, key, "");
+        c.setConfValue(siteConf, rotatingKey, "");
+        String longName = "a".repeat(30);
+        List<List<String>> values = List.of(List.of("", ""), List.of(" a  b2 ", " b2 "), List.of("a", "a"),
+                List.of("a b", "c"), List.of("a a", ""), List.of("a", "a a"), List.of("A", ""), List.of("a-b", ""),
+                List.of("a.b", ""), List.of("a,b", ""), List.of("a\tb", ""), List.of("a\nSecret=x", ""),
+                List.of("a", "*"), List.of("키", ""), List.of(longName, longName), List.of(longName + "a", ""),
+                List.of("", "a"));
+        int different = 0;
+        for (List<String> value : values) {
+            ProcResult result = c
+                    .proc("bash", "-c", "source \"$1\"; kasl_api_callers_problem \"$2\" \"$3\" \"$4\"", "api-callers",
+                            c.src("infra/server/lib/common.sh")
+                                    .toString(),
+                            value.get(0), value.get(1), key)
+                    .capture()
+                    .run();
+            String java = problem.apply(value.get(0), value.get(1));
+            String server = result.out()
+                    .strip();
+            if (result.ok() != (java == null) || !server.equals(java == null ? "" : java)) {
+                different++;
+                c.fail(key + "의 판정이 서버(common.sh: " + server + ")와 운영자 PC(" + java + ")에서 다릅니다");
+            }
+        }
+        if (different == 0) {
+            c.say(key + ": 서버와 운영자 PC의 판정과 문구가 같습니다(값 " + values.size() + "개)");
+        }
     }
 
     /**
@@ -797,6 +877,14 @@ final class RenderChecks {
         } else {
             c.fail("kasl_module_secrets ai: " + ai);
         }
+        // 주문·결제 모듈은 아는 이름이고 비밀 값이 없다(결제대행 업체의 키는 SITE_SECRETS)
+        c.setConfValue(siteConf, "MODULES", "member commerce");
+        if (renderQuietOut("out-commerce")) {
+            c.say("MODULES=member commerce: 모듈의 비밀 값 없이 만들어짐");
+        } else {
+            c.fail("kasl-render (MODULES=member commerce)");
+        }
+        c.setConfValue(siteConf, "MODULES", "");
     }
 
     /**
@@ -849,7 +937,7 @@ final class RenderChecks {
     static final String REPLAY_KEEP_ENV = "Environment=KASL_REPLAY_KEEPDAYS=";
 
     /**
-     * 외부 PostgreSQL의 백업 날수. 앱 유닛은 DBA의 날수와 파일 백업의 날수 가운데 큰 값을 받고, 파일 백업도 기관이 맡으면(그 날수를 모르므로) 받지 않는다. 컨테이너 DB의 앱 유닛에는
+     * 외부 PostgreSQL의 백업 날수. 앱 유닛은 DBA의 날수와 파일 백업의 날수 가운데 큰 값을 받고, 파일 백업도 운영 주체가 맡으면(그 날수를 모르므로) 받지 않는다. 컨테이너 DB의 앱 유닛에는
      * 없다. 외부 DB인데 값이 없거나 범위 밖이면 거부한다. {@code site.conf}가 외부 DB이고 {@code DB_BACKUP_KEEP_DAYS} 줄이 있을 때 부른다.
      */
     private void externalDbBackupDays() {
@@ -863,7 +951,7 @@ final class RenderChecks {
         if (!renderQuietOut("out-unknown")) {
             c.fail("kasl-render (DB_MODE=external BACKUP=external)");
         }
-        // 파일 백업을 기관이 맡아도 DB를 되돌릴 수 있는 기간은 DBA의 날수다
+        // 파일 백업을 운영 주체가 맡아도 DB를 되돌릴 수 있는 기간은 DBA의 날수다
         expectLines(work.resolve("out-unknown/" + APP_UNIT), REPLAY_KEEP_ENV + "90");
         if (c.grep(work.resolve("out/" + APP_UNIT), "^" + REPLAY_KEEP_ENV)) {
             c.fail("컨테이너 DB인데 앱 유닛에 다시 적용 기록의 날수가 있습니다(앱의 기본값을 씁니다)");

@@ -2,6 +2,7 @@ package dev.isaacwell.kasl.mail.internal;
 
 import com.google.errorprone.annotations.CompileTimeConstant;
 import dev.isaacwell.kasl.mail.MailBatchResult;
+import dev.isaacwell.kasl.mail.MailDelivery;
 import dev.isaacwell.kasl.mail.MailMessage;
 import java.sql.Array;
 import java.sql.SQLException;
@@ -322,6 +323,19 @@ public class MailOutboxRepository {
                 .param("id", batchId)
                 .update();
         return failed;
+    }
+
+    /** 메일 한 통의 결과. 없거나 지운 행이면 비어 있다. */
+    public Optional<MailDelivery> findDelivery(long id) {
+        return jdbcClient.sql("SELECT status, sent_at FROM kasl.mail_outbox WHERE id = :id")
+                .param("id", id)
+                .query((result, rowNumber) -> {
+                    Timestamp sentAt = result.getTimestamp(2);
+                    return new MailDelivery(MailDelivery.Status.valueOf(result.getString(1)), sentAt == null
+                            ? null
+                            : sentAt.toInstant());
+                })
+                .optional();
     }
 
     /** 묶음의 결과. 없는 묶음이면 비어 있다. */

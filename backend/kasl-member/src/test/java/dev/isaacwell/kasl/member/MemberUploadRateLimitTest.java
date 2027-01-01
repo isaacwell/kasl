@@ -22,6 +22,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -37,6 +38,7 @@ import org.springframework.mock.web.MockMultipartFile;
  * 회원 이미지 올리기의 횟수 제한과 동시 처리 제한. 실패한 올리기도 센다. 한도는 테스트를 짧게 하려고 낮췄다.
  */
 @KaslIntegrationTest(classes = MemberTestApplication.class, properties = {"kasl.member.upload.enabled=true",
+        "kasl.member.upload.documents.enabled=true",
         "kasl.member.upload.rate.member-per-minute=2",
         "kasl.member.upload.rate.ip-per-minute=3"})
 class MemberUploadRateLimitTest {
@@ -115,6 +117,29 @@ class MemberUploadRateLimitTest {
                 }
             }
         };
+    }
+
+    @Nested
+    @DisplayName("uploadDocument 테스트")
+    class UploadDocumentTest {
+
+        @Test
+        @DisplayName("문서와 이미지의 횟수를 합산해 회원별 분당 한도를 넘으면 429다")
+        void uploadDocument_afterImages_sharesLimit() {
+            // Given
+            AdminBrowser member = createMember("shared");
+            upload(member, TestImages.jpeg(64, 64));
+
+            // When
+            List<Integer> statuses = Stream.generate(() -> member.perform(multipart("/api/member/uploads/documents")
+                    .file(new MockMultipartFile("file", "회의록.txt", "text/plain", new byte[]{'a'})))
+                    .getStatus())
+                    .limit(2)
+                    .toList();
+
+            // Then
+            assertThat(statuses).containsExactly(201, 429);
+        }
     }
 
     @Nested

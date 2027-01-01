@@ -29,18 +29,22 @@ export const CORE_ENTRIES = [
   // AI 모듈: 방문자 AI(공개)와 관리자 화면(작성 보조, 번역 초안, 챗봇, 사용량)
   './ai',
   './ai/admin',
+  // 주문·결제 모듈: 구매자 화면(공개)과 관리자 화면(주문, 청약철회·환급)
+  './commerce',
+  './commerce/admin',
   // 사이트 선언과 기본 화면 레이아웃: `src/site.ts`, 기능의 `defineFeature`·`defineFeatureAdmin`, 기본 부품
   './site',
   './site/admin',
   './site-ui',
   // 기본 UI: headless 부품에 토큰으로 모양을 입힌 것. 관리자·공개 화면 공용
   './ui',
-  // 선택 모듈의 사이트 묶음: `defineSite({ modules: [board(), moderation(), member(), comment(), ai()] })`
+  // 선택 모듈의 사이트 묶음: `defineSite({ modules: [board(), moderation(), member(), comment(), ai(), commerce()] })`
   './board/site',
   './moderation/site',
   './member/site',
   './comment/site',
   './ai/site',
+  './commerce/site',
   // 테스트 묶음: `kaslSuites()`, 실제 서버 E2E 도우미, axe 접근성 검사
   './testing',
   './testing/axe',

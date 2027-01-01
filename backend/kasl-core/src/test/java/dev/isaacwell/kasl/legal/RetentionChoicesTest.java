@@ -204,7 +204,7 @@ class RetentionChoicesTest {
             if (refused) {
                 assertThat(thrown).isInstanceOf(IllegalStateException.class)
                         .hasMessageContaining("가운데 큰 값 = " + deployed + ")가 앱의 값")
-                        .hasMessageContaining("application.yaml을 " + deployed + "로 고치고");
+                        .hasMessageContaining("application.yaml을 " + deployed + "로 수정하고");
             } else {
                 assertThat(thrown).isNull();
             }
@@ -251,7 +251,7 @@ class RetentionChoicesTest {
             // When / Then
             assertThatThrownBy(() -> RetentionChoices.resolve(properties, false))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("처리 기록 이하로 고치세요");
+                    .hasMessageContaining("처리 기록 이하로 수정하세요");
         }
 
         @Test
@@ -279,7 +279,7 @@ class RetentionChoicesTest {
             // When / Then
             assertThatThrownBy(() -> RetentionChoices.resolve(properties, false))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("처리 기록 이하로 고치세요");
+                    .hasMessageContaining("처리 기록 이하로 수정하세요");
         }
 
         @Test

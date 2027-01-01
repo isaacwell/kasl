@@ -18,7 +18,7 @@ async function codeOf(email: string, subject: RegExp): Promise<string> {
   return codeIn(await latestMail(email, subject));
 }
 
-test('2단계 로그인 켜기 → 이메일 코드로 로그인 → 패스키 등록 → 이메일 변경 → 끄기', async ({
+test('2단계 로그인 활성화 → 이메일 코드로 로그인 → 패스키 등록 → 이메일 변경 → 끄기', async ({
   browser,
 }) => {
   test.setTimeout(180_000);
@@ -34,15 +34,15 @@ test('2단계 로그인 켜기 → 이메일 코드로 로그인 → 패스키 �
   await memberLogin(other, email);
   await expect(h1(other, '내 정보')).toBeVisible();
 
-  await twoStep(first).getByRole('button', { name: '2단계 로그인 켜기' }).click();
+  await twoStep(first).getByRole('button', { name: '2단계 로그인 활성화' }).click();
   await twoStep(first)
     .getByLabel(/^현재 비밀번호/)
     .fill(PASSWORD);
   await twoStep(first).getByRole('button', { name: '인증 코드 받기' }).click();
   await twoStep(first)
     .getByLabel(/^인증 코드/)
-    .fill(await codeOf(email, /2단계 로그인을 켜는 인증 코드/));
-  await twoStep(first).getByRole('button', { name: '2단계 로그인 켜기' }).click();
+    .fill(await codeOf(email, /2단계 로그인을 활성화하는 인증 코드/));
+  await twoStep(first).getByRole('button', { name: '2단계 로그인 활성화' }).click();
   await expect(twoStep(first)).toContainText('상태: 사용 중');
   expect(await meStatus(first)).toBe(200);
   expect(await meStatus(other)).toBe(401);
@@ -86,7 +86,7 @@ test('2단계 로그인 켜기 → 이메일 코드로 로그인 → 패스키 �
   await expect(h1(first, '내 정보')).toBeVisible();
 
   await openMeTab(first, '로그인과 보안');
-  await twoStep(first).getByRole('button', { name: '2단계 로그인 끄기' }).click();
+  await twoStep(first).getByRole('button', { name: '2단계 로그인 비활성화' }).click();
   await twoStep(first)
     .getByLabel(/^현재 비밀번호/)
     .fill(PASSWORD);

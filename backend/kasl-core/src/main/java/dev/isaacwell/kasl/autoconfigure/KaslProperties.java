@@ -113,6 +113,8 @@ import org.springframework.validation.annotation.Validated;
  *            DB 역할 이름 설정
  * @param retention
  *            자동 삭제 보류 설정
+ * @param inbound
+ *            외부 서버가 호출하는 주소의 설정
  */
 @ConfigurationProperties("kasl")
 @Validated
@@ -133,7 +135,41 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
         @DefaultValue @Valid Forms forms,
         @DefaultValue @Valid Access access, @DefaultValue @Valid AccountReview accountReview,
         @DefaultValue @Valid Review review, @DefaultValue @Valid Maintenance maintenance, @DefaultValue @Valid Db db,
-        @DefaultValue @Valid Retention retention) {
+        @DefaultValue @Valid Retention retention, @DefaultValue @Valid Inbound inbound) {
+
+    /**
+     * 외부 서버가 호출하는 주소({@code @InboundCall})의 설정.
+     *
+     * @param callers
+     *            호출자마다의 비밀 값({@code kasl.inbound.callers.<이름>}). 이름은 {@code @InboundCall}에 지정한 호출자의 이름과 같다
+     * @param eventRetention
+     *            이미 처리한 이벤트의 번호를 보관하는 기간(7~90일). 업체가 다시 보내는 기간보다 길어야 한다. 지난 뒤에 다시 온 이벤트는 서명 시각으로만 구분한다
+     */
+    public record Inbound(@DefaultValue Map<String, InboundCaller> callers,
+            @DefaultValue("30d") @NotNull @DurationMin(days = 7) @DurationMax(days = 90) Duration eventRetention) {
+    }
+
+    /**
+     * 외부 서버 하나와 나누어 가진 비밀 값. 값의 검사는 Bean Validation이 아니라 {@code InboundEndpoints}가 한다: Bean Validation의 실패 메시지는 입력값을
+     * 담으므로 비밀 값이 로그에 남을 수 있다.
+     *
+     * @param secret
+     *            비밀 값. 비밀 값 보관소에서 온다. 공백 없는 영문·숫자·기호 32자 이상이고, 업체가 발급한 값으로 선언했으면 16자 이상이다. 운영 환경에서는 꼭 있어야 하고, 개발 환경에서
+     *            없으면 그 주소는 503으로 답한다
+     * @param previousSecret
+     *            교체하는 동안 함께 받는 이전 비밀 값
+     */
+    public record InboundCaller(@Nullable String secret, @Nullable String previousSecret) {
+
+        /**
+         * 비밀 값이 로그에 찍히지 않게 가린다.
+         */
+        @Override
+        public String toString() {
+            return "InboundCaller[secret=" + (secret == null ? "없음" : "****") + ", previousSecret="
+                    + (previousSecret == null ? "없음" : "****") + "]";
+        }
+    }
 
     /**
      * 자동 삭제 보류 설정.
@@ -354,11 +390,14 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      *            값을 풀어 지금 키로 다시 잠그는 데 쓴다. 앱이 지워도 된다고 알린 뒤에 지운다
      * @param lostMasterKeyIds
      *            잃어버려 다시 넣을 수 없는 마스터 키의 지문(16진수 8자). 그 키로 잠근 값이 남아 있어도 앱이 시작한다. 값은 지우지 않고, 시작할 때마다 로그와 감사 기록에 남긴다
+     * @param cors
+     *            다른 출처의 브라우저 스크립트에 읽게 할 공개 조회 API
      */
     public record Security(@Nullable Boolean secureCookies, @DefaultValue @Valid Csp csp,
             @DefaultValue @Valid RateLimit rateLimit, @DefaultValue("4") @Min(1) @Max(64) int passwordHashConcurrency,
             @Nullable String masterKey, @DefaultValue Map<String, String> previousMasterKeys,
-            @DefaultValue List<@Pattern(regexp = "[0-9a-f]{8}") String> lostMasterKeyIds) {
+            @DefaultValue List<@Pattern(regexp = "[0-9a-f]{8}") String> lostMasterKeyIds,
+            @DefaultValue Cors cors) {
 
         /**
          * 마스터 키가 로그에 찍히지 않게 가린다. 라벨은 비밀이 아니다.
@@ -368,8 +407,19 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
             return "Security[secureCookies=" + secureCookies + ", csp=" + csp + ", rateLimit=" + rateLimit
                     + ", passwordHashConcurrency=" + passwordHashConcurrency + ", masterKey="
                     + (masterKey == null ? "없음" : "****") + ", previousMasterKeys=" + previousMasterKeys.keySet()
-                    + ", lostMasterKeyIds=" + lostMasterKeyIds + "]";
+                    + ", lostMasterKeyIds=" + lostMasterKeyIds + ", cors=" + cors + "]";
         }
+    }
+
+    /**
+     * 다른 출처의 브라우저 스크립트가 읽을 수 있는 공개 조회 API. 쿠키를 담지 않은 GET에만 적용한다. 둘 다 비워 두면(기본) 어느 출처에도 허용하지 않는다.
+     *
+     * @param allowedOrigins
+     *            허용 출처({@code https://partner.example.org}). 별표({@code *})와 경로가 있으면 시작하지 않는다
+     * @param paths
+     *            허용할 주소({@code /api/public/news}). 그 아래 주소({@code /api/public/news/3})를 포함한다
+     */
+    public record Cors(@DefaultValue List<String> allowedOrigins, @DefaultValue List<String> paths) {
     }
 
     /**
@@ -421,11 +471,49 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      *            검색 요청(검색어 {@code q}가 있는 공개 API)에서 IP 하나가 창 안에 부를 수 있는 횟수
      * @param searchWindow
      *            검색 한도의 창
+     * @param callers
+     *            따로 세는 서버 호출자({@code kasl.security.rate-limit.callers.<이름>}). 방문자 여러 명을 대신해 공개 API를 부르는 서버를 IP가 아니라
+     *            이름으로 센다. 이름은 소문자와 숫자 30자 이하다. 비워 두면 모든 호출을 IP로 센다
      */
     public record RateLimit(@DefaultValue("true") boolean enabled, @DefaultValue("300") @Min(1) int publicApiLimit,
             @DefaultValue("1m") @NotNull @DurationMin(seconds = 1) @DurationMax(days = 1) Duration publicApiWindow,
             @DefaultValue("30") @Min(1) int searchLimit,
-            @DefaultValue("1m") @NotNull @DurationMin(seconds = 1) @DurationMax(days = 1) Duration searchWindow) {
+            @DefaultValue("1m") @NotNull @DurationMin(seconds = 1) @DurationMax(days = 1) Duration searchWindow,
+            @DefaultValue Map<String, ApiCaller> callers) {
+    }
+
+    /**
+     * 공개 API를 부르는 서버 호출자 하나. 호출자는 요청 헤더 {@code X-Kasl-Api-Key}에 비밀 값을 담는다. 달라지는 것은 횟수 제한뿐이고 접근 권한은 늘지 않는다.
+     *
+     * <p>
+     * 값의 검사는 Bean Validation이 아니라 {@code ApiCallers}가 한다: Bean Validation의 실패 메시지는 입력값을 담으므로 비밀 값이 로그에 남을 수 있다.
+     *
+     * @param secret
+     *            비밀 값. 비밀 값 보관소에서 온다. 32자 이상이고 공백 없는 영문·숫자·기호여야 한다. 운영 환경에서는 꼭 있어야 하고, 개발 환경에서 없으면 그 호출자는 IP로 센다
+     * @param previousSecret
+     *            교체하는 동안 함께 받는 이전 비밀 값
+     * @param limit
+     *            창 안에 부를 수 있는 횟수(필수, 1~6000). 검색 요청도 여기에 함께 센다
+     * @param window
+     *            한도의 창(1분~하루)
+     * @param searchLimit
+     *            검색 요청의 한도(1~6000). 비우면 방문자의 {@code search-limit}과 같다
+     * @param searchWindow
+     *            검색 한도의 창(1분~하루)
+     */
+    public record ApiCaller(@Nullable String secret, @Nullable String previousSecret, @Nullable Integer limit,
+            @DefaultValue("1m") Duration window, @Nullable Integer searchLimit,
+            @DefaultValue("1m") Duration searchWindow) {
+
+        /**
+         * 비밀 값이 로그에 찍히지 않게 가린다.
+         */
+        @Override
+        public String toString() {
+            return "ApiCaller[secret=" + (secret == null ? "없음" : "****") + ", previousSecret="
+                    + (previousSecret == null ? "없음" : "****") + ", limit=" + limit + ", window=" + window
+                    + ", searchLimit=" + searchLimit + ", searchWindow=" + searchWindow + "]";
+        }
     }
 
     /**
@@ -509,7 +597,7 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      *            서버 작업이 결과 파일을 쓰는 폴더. 앱 컨테이너 안의 경로를 적는다(권장 인프라: {@code /data/status}, 서버의 {@code /srv/<사이트>/status}를 읽기
      *            전용으로 연결). 운영 환경에서는 꼭 있어야 한다
      * @param externalRoles
-     *            권장 인프라에서 기관 것으로 바꾼 역할({@code site.conf}의 스위치가 {@code external}인 것). 이름은 역할 문서의 이름({@code backup},
+     *            권장 인프라에서 자체 구성으로 바꾼 역할({@code site.conf}의 스위치가 {@code external}인 것). 이름은 역할 문서의 이름({@code backup},
      *            {@code audit-upload} 등)이고 권장 인프라의 앱 유닛이 넣는다. 이 역할의 결과 파일이 없는 것은 정상이라 "결과 없음"으로 알리지 않는다
      */
     public record Status(@Nullable Path dir,
@@ -534,15 +622,21 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      * @param signingKey
      *            서명된 임시 주소의 키(HMAC-SHA256). 비밀 값 보관소에서 온다({@code kasl.media.signing-key}, 환경 변수로는
      *            {@code KASL_MEDIA_SIGNING_KEY}). 운영 환경에서는 꼭 있어야 하고 32자 이상이어야 한다. 개발 환경은 고정된 기본값을 쓴다
+     * @param browserMaxAge
+     *            방문자의 브라우저가 공개 파일을 보관하는 시간. 기본 1일이고 줄이기만 할 수 있다(0~1일). 삭제하거나 비공개로 변경한 파일은 엣지 캐시에서 바로 지우지만 이미 본 사람의
+     *            브라우저에서는 지울 수 없어 이 시간까지 남는다. 줄이면 다시 방문한 사람이 같은 파일을 더 자주 받는다
      */
-    public record Media(@Nullable URI baseUrl, @Nullable String signingKey) {
+    public record Media(@Nullable URI baseUrl, @Nullable String signingKey,
+            @DefaultValue("1d") @NotNull @DurationMin(millis = 0) @DurationMax(days = 1) Duration browserMaxAge) {
 
         /**
          * 서명 키가 로그에 찍히지 않게 가린다.
          */
         @Override
         public String toString() {
-            return "Media[baseUrl=" + baseUrl + ", signingKey=" + (signingKey == null ? "없음" : "****") + "]";
+            return "Media[baseUrl=" + baseUrl + ", signingKey=" + (signingKey == null ? "없음" : "****")
+                    + ", browserMaxAge="
+                    + browserMaxAge + "]";
         }
     }
 
@@ -709,10 +803,25 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      * @param aiCrawlersEdgeSync
      *            AI 크롤러 설정이 바뀌면 운영자에게 앞단(CDN·WAF)의 AI 봇 설정을 맞추라고 알리고 [반영 완료]까지 점검 알림에 띄울지. 앞단에 그런 설정이 없는 사이트는 끈다. 꺼도
      *            robots.txt는 바로 바뀐다
+     * @param shareImage
+     *            메신저와 SNS에 공유한 주소의 미리 보기에 보일 사이트의 기본 그림({@code og:image}). 자기 이미지가 없는 화면(고정 페이지, 목록, 이미지 없는 글)에 쓴다. 적지
+     *            않으면 그런 화면에는 그림이 없다
      */
     public record Seo(@Nullable Boolean indexing, @DefaultValue("block") @NotNull AiCrawlerPolicy aiCrawlers,
             @DefaultValue("10m") @NotNull @DurationMin(seconds = 1) Duration sitemapCacheTtl,
-            @DefaultValue("true") boolean aiCrawlersEdgeSync) {
+            @DefaultValue("true") boolean aiCrawlersEdgeSync, @Nullable @Valid ShareImage shareImage) {
+    }
+
+    /**
+     * 사이트의 기본 공유 그림. 앱이 시작할 때 파일이 있는지와 켠 언어마다 대체 텍스트가 있는지 확인한다.
+     *
+     * @param path
+     *            그림의 주소. 프론트의 {@code public/}에 둔 PNG나 JPEG 파일이다(예: {@code public/share.png} → {@code /share.png}).
+     *            1200×630을 권한다
+     * @param alt
+     *            언어마다의 대체 텍스트(언어 표기 → 글). 켠 언어마다 적는다
+     */
+    public record ShareImage(@NotBlank String path, @DefaultValue Map<String, String> alt) {
     }
 
     /**
@@ -838,12 +947,16 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
      *            따로, 길게 둔다
      * @param allowMaintenance
      *            {@code -- kasl:maintenance-required} 표시가 있는 변경의 실행을 허용하고 잠금 대기 한도와 문장 실행 한도를 푼다. 배포 스크립트가 점검 모드에서만 켠다
+     * @param requireCompatibilityMark
+     *            적용할 파일마다 {@code -- kasl:compatible-with-previous-app: <이유>} 표시를 요구한다. 표시가 없는 파일이 있으면 아무것도 적용하지 않고
+     *            거부한다. 이전 앱을 중지하지 않는 무중단 배포에서 배포 스크립트만 활성화한다
      */
     public record Migrate(@Nullable String username, @Nullable String password,
             @DefaultValue("5s") @NotNull @DurationMin(millis = 1) Duration lockTimeout,
             @DefaultValue("60s") @NotNull @DurationMin(millis = 1) Duration statementTimeout,
             @DefaultValue("30m") @NotNull @DurationMin(millis = 1) Duration concurrentStatementTimeout,
-            @DefaultValue("false") boolean allowMaintenance) {
+            @DefaultValue("false") boolean allowMaintenance,
+            @DefaultValue("false") boolean requireCompatibilityMark) {
 
         /**
          * 접속할 계정: 정한 값, 없으면 사이트의 {@code migrator} 역할.
@@ -864,6 +977,7 @@ public record KaslProperties(@DefaultValue("app") @NotNull KaslMode mode, @Nulla
                     + ", lockTimeout="
                     + lockTimeout + ", statementTimeout=" + statementTimeout + ", concurrentStatementTimeout="
                     + concurrentStatementTimeout + ", allowMaintenance=" + allowMaintenance
+                    + ", requireCompatibilityMark=" + requireCompatibilityMark
                     + "]";
         }
     }

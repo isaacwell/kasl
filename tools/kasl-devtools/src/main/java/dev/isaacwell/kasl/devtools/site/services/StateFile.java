@@ -32,7 +32,7 @@ record StateFile(String site, String dbPort, String appPassword, String migrator
 
     List<String> lines() {
         List<String> lines = new ArrayList<>();
-        lines.add("# 개발용 컨테이너(start --no-app, start, dev)가 만든 파일. 개발 PC에서 앱에 주는 환경 변수다. 저장소에 넣지 않는다.");
+        lines.add("# 개발용 컨테이너(start --no-app, start, dev)가 만든 파일. 개발 PC에서 앱에 주는 환경 변수다. 저장소에 추가하지 않는다.");
         lines.add("KASL_ENVIRONMENT=development");
         lines.add("SPRING_DATASOURCE_URL=jdbc:postgresql://127.0.0.1:" + dbPort + "/" + site + "?currentSchema=site");
         lines.add("SPRING_DATASOURCE_USERNAME=app");

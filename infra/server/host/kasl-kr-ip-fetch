@@ -51,7 +51,7 @@ details="$(jq -n -c --argjson ranges "$new_count" --argjson previous "$old_count
 if ((old_count > 0)); then
     difference=$((new_count > old_count ? new_count - old_count : old_count - new_count))
     if ((difference * 100 > old_count * 5)); then
-        kasl_status_end "$site" "$job" rejected "대역 수가 5% 넘게 달라 목록을 바꾸지 않았습니다($old_count → $new_count)" 8d "$details"
+        kasl_status_end "$site" "$job" rejected "대역 수가 5% 넘게 달라 목록을 변경하지 않았습니다($old_count → $new_count)" 8d "$details"
         exit 0
     fi
 fi

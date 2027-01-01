@@ -1,6 +1,6 @@
 import { NOTICE_BODY_CLASS, ToneIcon } from '../ui/Alert.tsx';
 import { NewWindowLink } from '../headless/NewWindowLink.tsx';
-import { FieldErrorIcon } from '../ui/form.tsx';
+import { FieldErrorIcon, useMergedRef } from '../ui/form.tsx';
 import { usePublicCount } from '../ui/public-count.tsx';
 import {
   createElement,
@@ -22,12 +22,14 @@ import type {
 import { formatDateTime } from '../i18n/format.ts';
 import { useKaslT, useLocale } from '../i18n/react.tsx';
 import { useApiUrl, useLocalePath } from '../routing/RouterShell.tsx';
-import { FORM_REPLY_PATH } from './FormReply.tsx';
+import { FORM_REPLY_PATH } from './form-reply-routes.tsx';
 import { TransferNotice } from './TransferNotice.tsx';
 import { useLeaveConfirm } from './leave-confirm.ts';
 import { focusByCode } from '../headless/a11y/focus.tsx';
 import { announce } from '../headless/a11y/live-region.tsx';
 import { type FormErrors, unplacedFieldErrorText, useField, useForm } from '../headless/form.ts';
+import { dateErrorText, dateRangeText, useDateInput } from '../headless/date.ts';
+import { numberErrorText, numberRangeText, useNumberInput } from '../headless/number.ts';
 import { SelectCombobox } from '../headless/SelectCombobox.tsx';
 
 /** 폼 정의의 주소 (`GET`). 화면의 언어는 `useApiUrl()`로 붙인다 */
@@ -36,8 +38,9 @@ export const publicFormUrl = (key: string) => `/api/public/forms/${encodeURIComp
 /** 제출의 주소 (`POST`, CSRF 필요) */
 export const publicFormSubmitUrl = (key: string) => `${publicFormUrl(key)}/submissions`;
 
-/** 서버가 오류를 돌려주는 칸 이름: 항목은 `values.<이름>`, 동의는 `consent.collection`·`consent.transfer` */
+/** 서버가 오류를 돌려주는 칸 이름: 항목은 `values.<이름>`, 동의는 `consent.fourteenOrOlder`·`consent.collection`·`consent.transfer` */
 const VALUE_PREFIX = 'values.';
+const FOURTEEN_OR_OLDER = 'consent.fourteenOrOlder';
 const COLLECTION = 'consent.collection';
 const TRANSFER = 'consent.transfer';
 /** 정의에 없는 항목을 보냈을 때 서버가 쓰는 칸 이름. 화면의 폼 정의가 낡았다는 뜻이다 */
@@ -142,15 +145,33 @@ function ReplyLink({
 type Translate = ReturnType<typeof useKaslT>;
 
 function initialValues(form: PublicFormView): Values {
-  const values: Values = { [COLLECTION]: false, [TRANSFER]: false };
+  const values: Values = { [FOURTEEN_OR_OLDER]: false, [COLLECTION]: false, [TRANSFER]: false };
   for (const field of form.fields) {
     values[`${VALUE_PREFIX}${field.name}`] = field.type === 'CHECKBOX' ? false : '';
   }
   return values;
 }
 
+/** 날짜 항목이 받는 범위. 정의에 없는 쪽은 비운다 */
+const dateRangeOf = (field: PublicFormField) => ({
+  min: field.min ?? undefined,
+  max: field.max ?? undefined,
+});
+
+/** 수 항목이 받는 범위와 형식. 정수만 받고, 범위가 음수에서 시작할 때만 빼기 기호를 받는다 (`FormField.number`) */
+const numberRangeOf = (field: PublicFormField) => ({
+  min: field.min === null ? undefined : Number(field.min),
+  max: field.max === null ? undefined : Number(field.max),
+  negative: field.min?.startsWith('-') === true,
+});
+
 /** 보내기 전의 검사. 서버가 다시 검사하지만, 오고 가기 전에 칸 옆에서 바로 알린다 (KWCAG 7.3.1) */
-function validate(form: PublicFormView, values: Values, t: Translate): FormErrors<Values> {
+function validate(
+  form: PublicFormView,
+  values: Values,
+  t: Translate,
+  locale: string,
+): FormErrors<Values> {
   const errors: Record<string, string> = {};
   for (const field of form.fields) {
     const name = `${VALUE_PREFIX}${field.name}`;
@@ -169,6 +190,12 @@ function validate(form: PublicFormView, values: Values, t: Translate): FormError
             ? t('kasl.publicForm.error.choose', { label: field.label })
             : t('kasl.publicForm.error.required', { label: field.label });
       }
+    } else if (field.type === 'DATE' || field.type === 'NUMBER') {
+      const problem =
+        field.type === 'DATE'
+          ? dateErrorText(text, dateRangeOf(field), locale)
+          : numberErrorText(text, numberRangeOf(field), locale);
+      if (problem !== undefined) errors[name] = problem;
     } else if (text.length > field.maxLength) {
       errors[name] = t('kasl.publicForm.error.tooLong', {
         label: field.label,
@@ -180,6 +207,9 @@ function validate(form: PublicFormView, values: Values, t: Translate): FormError
     }
   }
   const contact = form.alternativeContact ?? '';
+  if (form.collectionConsentRequired && values[FOURTEEN_OR_OLDER] !== true) {
+    errors[FOURTEEN_OR_OLDER] = t('kasl.publicForm.error.fourteenOrOlder', { contact });
+  }
   if (form.collectionConsentRequired && values[COLLECTION] !== true) {
     errors[COLLECTION] = t('kasl.publicForm.error.collection', { contact });
   }
@@ -230,6 +260,7 @@ function toRequest(
     // 읽고 동의한 안내가 어느 처리방침의 것인지 함께 보낸다. 그사이 새 버전이 시행됐으면 서버가 다시 동의받게 한다
     consent: form.collectionConsentRequired
       ? {
+          fourteenOrOlder: values[FOURTEEN_OR_OLDER] === true,
           collection: values[COLLECTION] === true,
           transfer: form.transfer?.consentRequired === true && values[TRANSFER] === true,
           policyVersion: form.policyVersion,
@@ -245,6 +276,7 @@ function autoCompleteOf(field: PublicFormField): string | undefined {
   if (field.type === 'EMAIL') return 'email';
   if (field.type === 'PHONE') return 'tel';
   if (field.type === 'TEXT' && field.name === 'name') return 'name';
+  if (field.type === 'DATE' && field.name === 'birthDate') return 'bday';
   return undefined;
 }
 
@@ -261,8 +293,151 @@ interface FieldRowProps extends RowProps {
   field: PublicFormField;
 }
 
-/** 항목 하나: 레이블(보이는 글자) + 도움말 + 입력 + 칸 옆의 오류 문구 */
-function FieldRow({ field, value, error, onChange, inputRef, classNames }: FieldRowProps) {
+/**
+ * 레이블 끝의 표시. 필수는 색이나 기호만이 아니라 글자로 알린다 (5.4.1). 필수가 아닌 칸은 같은 자리에 "(선택)"을 붙인다.
+ * 예/아니요 칸(체크박스)은 체크하지 않은 것도 답이라 붙이지 않는다
+ */
+function markOf(field: PublicFormField, classNames: PublicFormClassNames, t: Translate): ReactNode {
+  if (field.required) {
+    return <span className={classNames.required}>{` (${t('kasl.a11y.required')})`}</span>;
+  }
+  return field.type === 'CHECKBOX' ? null : (
+    <span className={classNames.optional}>{` (${t('kasl.a11y.optional')})`}</span>
+  );
+}
+
+interface RangedRowProps extends FieldRowProps {
+  /** 받는 범위를 알리는 글. 항목의 도움말 뒤에 잇는다 */
+  range: string | undefined;
+  /** 칸이 스스로 찾은 형식 오류. 화면이나 서버의 오류가 먼저다 */
+  invalid: string | null;
+  /** 칸이 받지 않은 글자를 알리는 글 */
+  notice?: string | null;
+  control: (props: ReturnType<typeof useField>['controlProps']) => ReactNode;
+}
+
+/** 날짜·수 항목의 틀: 형식과 범위의 안내, 오류를 모두 칸의 설명으로 읽힌다 */
+function RangedRow({
+  field,
+  error,
+  classNames,
+  range,
+  invalid,
+  notice = null,
+  control,
+}: RangedRowProps) {
+  const t = useKaslT();
+  const noticeId = useId();
+  const help = [field.help, range].filter((each) => each !== null && each !== undefined).join(' ');
+  const shownError = error ?? invalid ?? undefined;
+  const { labelProps, controlProps, helpProps, errorProps } = useField({
+    error: shownError,
+    hasHelp: help !== '',
+    required: field.required,
+  });
+  return (
+    <div className={classNames.field}>
+      <label {...labelProps} className={classNames.label}>
+        {field.label}
+        {markOf(field, classNames, t)}
+      </label>
+      {help !== '' && (
+        <p {...helpProps} className={classNames.help}>
+          {help}
+        </p>
+      )}
+      {control({
+        ...controlProps,
+        'aria-describedby':
+          [notice === null ? undefined : noticeId, controlProps['aria-describedby']]
+            .filter((each) => each !== undefined)
+            .join(' ') || undefined,
+      })}
+      {notice !== null && (
+        <p id={noticeId} className={classNames.help}>
+          {notice}
+        </p>
+      )}
+      {shownError !== undefined && (
+        <p {...errorProps} className={classNames.error}>
+          <FieldErrorIcon />
+          {shownError}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** 날짜 항목 */
+function DateRow(props: FieldRowProps) {
+  const { field, value, onChange, inputRef, classNames } = props;
+  const locale = useLocale();
+  const range = dateRangeOf(field);
+  const date = useDateInput({ value: typeof value === 'string' ? value : '', onChange, ...range });
+  const ref = useMergedRef<HTMLInputElement>(inputRef, date.ref);
+  return (
+    <RangedRow
+      {...props}
+      range={dateRangeText(range, locale)}
+      invalid={date.invalid}
+      control={(controlProps) => (
+        <input
+          {...controlProps}
+          {...date.inputProps}
+          ref={ref}
+          name={field.name}
+          autoComplete={autoCompleteOf(field)}
+          className={classNames.input}
+        />
+      )}
+    />
+  );
+}
+
+/** 수 항목 */
+function NumberRow(props: FieldRowProps) {
+  const { field, value, onChange, inputRef, classNames } = props;
+  const locale = useLocale();
+  const { negative, ...range } = numberRangeOf(field);
+  const number = useNumberInput({
+    value: typeof value === 'string' ? value : '',
+    onChange,
+    negative,
+  });
+  const ref = useMergedRef<HTMLInputElement>(inputRef, number.ref);
+  return (
+    <RangedRow
+      {...props}
+      range={numberRangeText(range, locale)}
+      invalid={number.invalid}
+      notice={number.notice}
+      control={(controlProps) => (
+        <input
+          {...controlProps}
+          {...number.inputProps}
+          ref={ref}
+          type="text"
+          name={field.name}
+          // iOS의 숫자 자판에는 빼기 기호가 없다
+          // eslint-disable-next-line no-restricted-syntax -- NumberField와 같은 useNumberInput을 쓰되 모양은 사이트의 classNames로 입힌다
+          inputMode={negative ? 'text' : 'numeric'}
+          autoComplete="off"
+          className={classNames.input}
+        />
+      )}
+    />
+  );
+}
+
+/** 항목 하나 */
+function FieldRow(props: FieldRowProps) {
+  if (props.field.type === 'DATE') return <DateRow {...props} />;
+  if (props.field.type === 'NUMBER') return <NumberRow {...props} />;
+  return <TextRow {...props} />;
+}
+
+/** 글, 선택, 예/아니요 항목: 레이블(보이는 글자) + 도움말 + 입력 + 칸 옆의 오류 문구 */
+function TextRow({ field, value, error, onChange, inputRef, classNames }: FieldRowProps) {
   const t = useKaslT();
   const help = field.help ?? null;
   const { labelProps, controlProps, helpProps, errorProps } = useField({
@@ -296,13 +471,7 @@ function FieldRow({ field, value, error, onChange, inputRef, classNames }: Field
         {error}
       </p>
     );
-  // 필수는 색이나 기호만이 아니라 글자로 알린다 (5.4.1). 필수가 아닌 칸은 같은 자리에 "(선택)"을 붙인다. 예/아니요 칸(체크박스)은
-  // 체크하지 않은 것도 답이라 붙이지 않는다
-  const required = field.required ? (
-    <span className={classNames.required}>{` (${t('kasl.a11y.required')})`}</span>
-  ) : field.type === 'CHECKBOX' ? null : (
-    <span className={classNames.optional}>{` (${t('kasl.a11y.optional')})`}</span>
-  );
+  const required = markOf(field, classNames, t);
 
   if (field.type === 'CHECKBOX') {
     return (
@@ -421,6 +590,8 @@ interface ConsentRowProps extends RowProps {
   label: string;
   /** 무엇에 동의하는지 적은 안내의 id. 체크박스에 닿을 때 함께 읽는다 */
   noticeId?: string;
+  /** 왜 확인하는지와 체크할 수 없을 때 할 일. 체크박스 바로 아래에 보이고 함께 읽는다 */
+  help?: string;
 }
 
 /** 동의 체크박스 하나. 처음에는 꺼져 있다(미리 체크해 두지 않는다) */
@@ -428,6 +599,7 @@ function ConsentRow({
   name,
   label,
   noticeId,
+  help,
   value,
   error,
   onChange,
@@ -435,8 +607,9 @@ function ConsentRow({
   classNames,
 }: ConsentRowProps) {
   const t = useKaslT();
-  const { labelProps, controlProps, errorProps } = useField({
+  const { labelProps, controlProps, helpProps, errorProps } = useField({
     error,
+    hasHelp: help !== undefined,
     required: true,
   });
   return (
@@ -463,6 +636,11 @@ function ConsentRow({
           <span className={classNames.required}>{` (${t('kasl.a11y.required')})`}</span>
         </label>
       </div>
+      {help !== undefined && (
+        <p {...helpProps} className={classNames.help}>
+          {help}
+        </p>
+      )}
       {error !== undefined && (
         <p {...errorProps} className={classNames.error}>
           <FieldErrorIcon />
@@ -478,11 +656,13 @@ function ConsentRow({
  * 화면에는 서버가 준 정의를 이 부품에 넘기기만 한다. 모양은 `classNames`로 입힌다.
  *
  * 부품이 하는 일:
- * - 항목 여섯 종류(한 줄 글, 여러 줄 글, 이메일, 전화번호, 선택, 예/아니요)를 정의의 순서대로 그린다.
+ * - 항목 여덟 종류(한 줄 글, 여러 줄 글, 이메일, 전화번호, 선택, 예/아니요, 날짜, 수)를 정의의 순서대로 그린다.
  *   입력마다 보이는 레이블이 하나씩 있고, 필수는 글자로 알린다 (KWCAG 7.3.2).
  * - **개인정보 안내를 자동으로 넣는다**: 수집 항목·목적·보유 기간, 처리방침 링크. 시행 중인 처리방침에 이 양식의 정보가 해외로
  *   간다고 적혀 있으면 국외 이전 안내도 넣는다. 동의를 받는 폼이면 안내마다 동의 체크박스(처음에는 꺼져 있다)와, 동의하지 않을 때의
  *   다른 연락 방법을 보인다. 사이트 코드는 국외 이전을 적지 않는다: 관리자가 처리방침에 적은 답이 정한다.
+ * - 동의를 받는 폼이면 만 14세 이상인지 확인하는 필수 체크박스를 동의 앞에 둔다. 만 14세 미만의 동의는 법정대리인이 해야 하는데(개인정보 보호법
+ *   제22조의2 ①) 이 폼에는 그 절차가 없다. 왜 묻는지와 만 14세 미만이면 할 일을 체크박스 아래에 보인다. 끄는 방법은 두지 않는다.
  * - 양식을 연 사이 처리방침의 새 버전이 시행되면 바뀐 안내를 다시 읽어 와 다시 동의받는다. 입력한 값은 그대로 둔다.
  * - 오류는 칸 옆에 원인과 고칠 방법을 글자로 보이고, 첫 오류 칸으로 초점을 옮기며, 입력한 값은 그대로 둔다 (7.3.1).
  *   서버의 검증 오류(400, `values.<항목>`·`consent.*`)도 같은 자리에 보인다.
@@ -528,8 +708,8 @@ export function PublicForm({
   const state = useForm<Values>({
     initialValues: initialValues(definition),
     // 동의는 다시 누르면 된다: 동의만 하고 떠날 때는 묻지 않는다
-    confirmOnly: [COLLECTION, TRANSFER],
-    validate: (values) => validate(definition, values, t),
+    confirmOnly: [FOURTEEN_OR_OLDER, COLLECTION, TRANSFER],
+    validate: (values) => validate(definition, values, t, locale),
     onSubmit: async (values) => {
       setStale(null);
       try {
@@ -756,6 +936,16 @@ export function PublicForm({
             {locale !== 'ko' && ` ${t('kasl.publicForm.privacy.policyLanguage')}`}
           </p>
         </div>
+      )}
+      {definition.collectionConsentRequired && (
+        // 만 14세 미만은 동의하기 전에 알아야 하므로 동의 체크박스보다 앞에 둔다
+        <ConsentRow
+          name={FOURTEEN_OR_OLDER}
+          label={t('kasl.publicForm.consent.fourteenOrOlder')}
+          help={t('kasl.publicForm.consent.fourteenOrOlder.help', { contact: contact ?? '' })}
+          {...rowProps(FOURTEEN_OR_OLDER)}
+          classNames={classNames}
+        />
       )}
       {definition.collectionConsentRequired && (
         <ConsentRow

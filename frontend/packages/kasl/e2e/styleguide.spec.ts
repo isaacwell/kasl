@@ -393,7 +393,7 @@ test.describe('키보드 시나리오', () => {
     await page.keyboard.press('Enter');
     expect(await names()).toEqual(['소개', '행사', '공지사항', '오시는 길']);
     await expect(up).toBeFocused();
-    await expect(liveRegion(page)).toHaveText(/행사: 4개 중 2번째로 옮겼습니다/);
+    await expect(liveRegion(page)).toHaveText(/행사: 4개 중 2번째로 이동했습니다/);
 
     await page.keyboard.press('Enter');
     expect(await names()).toEqual(['행사', '소개', '공지사항', '오시는 길']);

@@ -6,6 +6,7 @@ import dev.isaacwell.kasl.db.KaslSchema;
 import dev.isaacwell.kasl.db.ModuleMigration;
 import dev.isaacwell.kasl.files.HtmlBodies;
 import dev.isaacwell.kasl.forms.EnforcedPrivacyPolicy;
+import dev.isaacwell.kasl.forms.PublicFormContacts;
 import dev.isaacwell.kasl.forms.internal.PublicForms;
 import dev.isaacwell.kasl.html.HtmlSanitizer;
 import dev.isaacwell.kasl.i18n.KaslLocales;
@@ -36,11 +37,13 @@ import dev.isaacwell.kasl.policy.internal.PolicyTemplates;
 import dev.isaacwell.kasl.policy.internal.SiteProcessingFacts;
 import dev.isaacwell.kasl.policy.internal.TermsPublicPages;
 import dev.isaacwell.kasl.privacy.DataSubjectKind;
+import dev.isaacwell.kasl.retention.RetentionSchedule;
 import dev.isaacwell.kasl.retention.RetentionTables;
 import dev.isaacwell.kasl.settings.SettingDefinitions;
 import dev.isaacwell.kasl.settings.Settings;
 import java.time.Clock;
 import java.time.Period;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.beans.factory.ObjectProvider;
@@ -51,6 +54,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplicat
 import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -101,9 +105,9 @@ public class KaslPolicyAutoConfiguration {
     /** 사이트 기능이 선언한 개인정보 처리({@link PersonalDataProcessing}): 처리방침의 표와 아동용 안내에 들어간다. */
     @Bean
     PolicyFactProvider siteProcessingFacts(ObjectProvider<PersonalDataProcessing> declarations,
-            MessageSource messages) {
+            MessageSource messages, Settings settings) {
         return new SiteProcessingFacts(declarations.orderedStream()
-                .toList(), messages);
+                .toList(), messages, settings);
     }
 
     /**
@@ -203,6 +207,15 @@ public class KaslPolicyAutoConfiguration {
     }
 
     /**
+     * 공개 폼이 다른 연락 방법으로 안내할 개인정보 보호책임자의 연락처. 처리방침에 공개하는 값이다.
+     */
+    @Bean
+    @Order(PublicFormContacts.PRIVACY_OFFICER_ORDER)
+    PublicFormContacts privacyOfficerFormContacts(PolicyContacts contacts) {
+        return contacts::formContact;
+    }
+
+    /**
      * 웹 서버가 뜨는 앱 모드의 API와 첫 HTML.
      */
     @Configuration(proxyBeanMethods = false)
@@ -215,16 +228,22 @@ public class KaslPolicyAutoConfiguration {
         @Bean
         SmartInitializingSingleton personalDataProcessingCheck(ObjectProvider<PersonalDataProcessing> declarations,
                 ObjectProvider<RetentionTables> tables, ObjectProvider<DataSubjectKind> kinds, MessageSource messages,
-                Environment environment) {
+                ObjectProvider<RetentionSchedule> schedules, Environment environment) {
             return () -> {
-                List<String> problems = PersonalDataProcessingCheck.findProblems(declarations.orderedStream()
-                        .toList(),
+                List<String> problems = new ArrayList<>(PersonalDataProcessingCheck.findProblems(
+                        declarations.orderedStream()
+                                .toList(),
                         tables.orderedStream()
                                 .toList(),
                         kinds.orderedStream()
                                 .toList(),
                         messages,
-                        PersonalDataProcessingCheck.acceptsChildren(environment.getProperty("kasl.member.under-14")));
+                        PersonalDataProcessingCheck.acceptsChildren(environment.getProperty("kasl.member.under-14"))));
+                problems.addAll(PersonalDataProcessingCheck.findRetentionProblems(declarations.orderedStream()
+                        .toList(),
+                        schedules.orderedStream()
+                                .toList(),
+                        messages));
                 if (!problems.isEmpty()) {
                     throw new IllegalStateException("사이트 기능의 개인정보 처리 내용이 다 선언되지 않았습니다:\n  "
                             + String.join("\n  ", problems));

@@ -39,7 +39,8 @@ public final class BoardCommentTargets {
      */
     public static CommentTarget target(ContentTypes contentTypes, JdbcClient jdbcClient, DeclaredBoards declared) {
         ContentType<?> posts = contentTypes.find(BoardFeature.POST_TYPE)
-                .orElseThrow(() -> new IllegalStateException("게시판 글의 콘텐츠 종류가 없습니다. 게시판 모듈(kasl-board)이 켜져 있는지 확인하세요"));
+                .orElseThrow(
+                        () -> new IllegalStateException("게시판 글의 콘텐츠 종류가 없습니다. 게시판 모듈(kasl-board)이 활성화되어 있는지 확인하세요"));
         return CommentTarget.of(posts)
                 .lookup(id -> lookup(jdbcClient, declared, id))
                 .defaults(CommentAudience.OFF, CommentReview.IMMEDIATE, CommentReview.APPROVAL)

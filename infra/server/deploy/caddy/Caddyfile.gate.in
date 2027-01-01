@@ -1,8 +1,8 @@
-# Caddyfile.gate — @SITE@ 기관 프록시가 닿는 게이트 (PROXY=external일 때만. 실제 서버 확인 전)
+# Caddyfile.gate — @SITE@ 자체 프록시가 닿는 게이트 (PROXY=external일 때만. 실제 서버 확인 전)
 # docs/environment/roles/proxy.md
 #
 # 하는 일은 둘뿐이다: 넘겨받은 호스트 소켓(@SITE@-gate.socket, fd 3)에서 듣고, TCP 연결의 출발지가 server.conf의 PROXY_TRUSTED
-# (기관 프록시의 주소) 밖이면 403, 안이면 요청을 그대로 앱에 넘긴다. 점검 모드·장애 안내·본문 한도·접속 로그는 기관 프록시가 한다
+# (자체 프록시의 주소) 밖이면 403, 안이면 요청을 그대로 앱에 넘긴다. 점검 모드·장애 안내·본문 한도·정적 파일의 압축·접속 로그는 자체 프록시가 한다
 # (docs/environment/roles/proxy.md "지켜야 할 약속"). 여기에 그런 처리를 더하지 않는다.
 {
 	# 관리 API를 열지 않는다. 설정을 바꾸면 유닛을 다시 시작한다
@@ -17,9 +17,22 @@
 		}
 		max_header_size 16KB
 	}
+	# 방문자의 쿼리, IP, 헤더를 journald에 남기지 않는다(Caddyfile.in의 같은 설정과 이유가 같다)
 	log {
 		output stderr
-		format json
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.* ""
+				request>headers delete
+				request>tls delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				resp_headers delete
+				user_id delete
+			}
+		}
 		level WARN
 	}
 }
@@ -30,7 +43,7 @@
 	}
 	header -Via
 
-	# 출발지(TCP 연결의 실제 주소. 헤더가 아니다)가 PROXY_TRUSTED 밖이면 앱에 넘기지 않는다: 앱은 기관 프록시가 넘긴 방문자 IP 헤더를
+	# 출발지(TCP 연결의 실제 주소. 헤더가 아니다)가 PROXY_TRUSTED 밖이면 앱에 넘기지 않는다: 앱은 자체 프록시가 넘긴 방문자 IP 헤더를
 	# 믿으므로, 이 포트에 다른 곳이 닿으면 그 헤더를 지어낼 수 있다
 	@untrusted_source not remote_ip @GATE_TRUSTED@
 	handle @untrusted_source {
@@ -38,7 +51,7 @@
 	}
 
 	handle {
-		# 요청을 고치지 않는다: 방문자 IP 헤더는 기관 프록시가 덮어쓴 값 그대로 간다. 본문 한도는 기관 프록시와 앱이 건다
+		# 요청을 고치지 않는다: 방문자 IP 헤더는 자체 프록시가 덮어쓴 값 그대로 간다. 본문 한도는 자체 프록시와 앱이 건다
 		reverse_proxy @SITE@-app:8080 {
 			transport http {
 				dial_timeout 3s
@@ -47,7 +60,7 @@
 		}
 	}
 
-	# 앱에 닿지 못하면 상태 코드만 낸다(502·504). 장애 안내로 바꾸는 것은 기관 프록시다
+	# 앱에 닿지 못하면 상태 코드만 낸다(502·504). 장애 안내로 바꾸는 것은 자체 프록시다
 	handle_errors {
 		respond {err.status_code}
 	}

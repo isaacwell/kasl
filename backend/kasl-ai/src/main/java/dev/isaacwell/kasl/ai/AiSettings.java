@@ -14,8 +14,8 @@ import java.util.List;
  * <p>
  * 횟수 한도는 최고관리자가 사유와 함께 <b>정해 둔 범위 안에서</b> 바꾼다(바꾼 기록은 설정 저장소의 감사 기록에 남는다). 처음 값은 설정 파일({@code kasl.ai.*})의 값이다: 그 값이 범위
  * 밖이면 앱이 시작하지 않는다. 한도는 관리자 한도와 방문자 한도 두 묶음 폼으로 사유 하나와 함께 저장한다. 방문자 AI를 끈 사이트
- * ({@code kasl.ai.visitor-assistant.enabled=false})는 방문자 한도 폼 대신 "방문자 AI가 꺼져 있습니다"를 보인다. 용어집은 번역 용어집 메뉴의 {@code UPDATE}
- * 권한으로 전용 화면({@code /ai/glossary})에서 바꾸고, 사이트 설정 화면에는 요약과 링크만 보인다.
+ * ({@code kasl.ai.visitor-assistant.enabled=false})는 방문자 한도 폼 대신 "방문자 AI가 비활성화되어 있습니다"를 보인다. 용어집은 번역 용어집 메뉴의
+ * {@code UPDATE} 권한으로 전용 화면({@code /ai/glossary})에서 바꾸고, 사이트 설정 화면에는 요약과 링크만 보인다.
  */
 public final class AiSettings {
 
@@ -129,7 +129,7 @@ public final class AiSettings {
     }
 
     /**
-     * 방문자 한도 폼. 방문자 AI를 끈 사이트는 폼 대신 "방문자 AI가 꺼져 있습니다"를 보인다.
+     * 방문자 한도 폼. 방문자 AI를 끈 사이트는 폼 대신 "방문자 AI가 비활성화되어 있습니다"를 보인다.
      *
      * @param visitorEnabled
      *            {@code kasl.ai.visitor-assistant.enabled}

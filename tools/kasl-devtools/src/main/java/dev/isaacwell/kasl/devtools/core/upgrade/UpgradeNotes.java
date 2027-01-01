@@ -180,7 +180,7 @@ public record UpgradeNotes(String version, List<String> intro, List<Item> items)
             case "exists", "absent", "gradle-min" -> 1;
             case "contains", "not-contains", "yaml-key" -> 2;
             case "json-value" -> 3;
-            default -> throw error(version, number, "모르는 검사: " + kind + " (쓸 수 있는 것: " + String.join(", ",
+            default -> throw error(version, number, "모르는 검사: " + kind + " (사용할 수 있는 것: " + String.join(", ",
                     CHECK_KINDS.stream()
                             .sorted()
                             .toList())

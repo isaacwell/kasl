@@ -356,6 +356,24 @@ export function useField({ id, error, hasHelp = false, required }: UseFieldOptio
 }
 
 /**
+ * 체크박스 묶음의 항목 하나가 받는 오류 속성. 오류는 묶음에서 한 번만 읽힌다: 오류가 났을 때 초점을 받는 항목(`announced`)만
+ * `aria-invalid`와 오류 문구의 연결을 갖고, 나머지는 모양만 바꾸는 `data-invalid`다(`styles/controls.css`). `group` 역할은
+ * `aria-invalid`를 받지 않아 묶음 자체에는 표시하지 못한다. 묶음의 `aria-describedby`에도 오류를 넣지 않는다: 초점이 묶음에
+ * 들어올 때 항목의 설명과 함께 두 번 읽힌다.
+ */
+export function groupedErrorProps(
+  errorId: string | undefined,
+  announced: boolean,
+): {
+  'aria-invalid'?: true;
+  'aria-describedby'?: string;
+  'data-invalid'?: '';
+} {
+  if (errorId === undefined) return {};
+  return announced ? { 'aria-invalid': true, 'aria-describedby': errorId } : { 'data-invalid': '' };
+}
+
+/**
  * 글자 수의 셈: UTF-16 단위(`String.length`). 서버의 셈(Java `String.length()`, Bean Validation `@Size`)과
  * 브라우저 `maxLength`가 같은 단위로 센다. 이모지처럼 두 단위인 글자는 2로 세어, 코드 포인트로 세는 서버 칸보다는
  * 엄격할 뿐 서버가 거부할 글을 통과시키지 않는다.

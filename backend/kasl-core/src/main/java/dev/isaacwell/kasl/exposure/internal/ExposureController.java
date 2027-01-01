@@ -133,10 +133,10 @@ public class ExposureController {
         return exposures.dismiss(admin, id, body.version(), body.note());
     }
 
-    /** 허용 값(기관 대표번호, 후원 계좌 등). 기관의 공개 정보다. */
+    /** 허용 값(대표번호, 후원 계좌 등). 운영 주체의 공개 정보다. */
     @GetMapping(BASE + "/allowed-values")
     @RequiresPermission(menu = MENU, action = PermissionAction.VIEW)
-    @NotPersonalData("기관이 공개해도 된다고 등록한 값(대표번호, 후원 계좌)뿐이다")
+    @NotPersonalData("운영 주체가 공개해도 된다고 등록한 값(대표번호, 후원 계좌)뿐이다")
     List<ExposureAllowedValue> exposureAllowedValues() {
         return exposures.allowedValues();
     }
@@ -209,7 +209,7 @@ public class ExposureController {
      * @param value
      *            값(숫자만 남긴다. 이메일은 소문자)
      * @param description
-     *            설명(예: 기관 대표번호)
+     *            설명(예: 대표번호)
      */
     public record ExposureAllowedValueRequest(@NotBlank @Size(max = 254) String value,
             @NotBlank @Size(max = 200) String description) {

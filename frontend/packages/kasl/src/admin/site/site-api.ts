@@ -234,7 +234,7 @@ export function redirectsUrl(q: string, page: number, size: number): string {
 export const MAINTENANCE_SCHEDULE_URL = '/api/admin/maintenance-schedule';
 export const MAINTENANCE_NOTICE_PATH = '/maintenance-notice';
 
-/* ---------- 기관의 법적 성격 ---------- */
+/* ---------- 운영 주체의 법적 성격 ---------- */
 
 export const LEGAL_PROFILE_URL = '/api/admin/legal-profile';
 /** 다른 화면(신고 처리, 댓글 설정, 유출 통지, 처리방침)이 안내 문구를 고르는 판단. 모든 관리자가 읽는다 */

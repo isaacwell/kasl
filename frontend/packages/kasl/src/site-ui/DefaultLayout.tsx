@@ -1,12 +1,15 @@
 import { type ComponentType, Fragment } from 'react';
 import { Link, Outlet } from 'react-router';
-import { LiveRegion, NavMenu, SkipLink, localize, useKaslT, useLocale } from '../headless/index.ts';
-import { useSite, useSiteMenu } from '../site/context.tsx';
+import { LiveRegion, SkipLink, localize, useKaslT, useLocale } from '../headless/index.ts';
+import { useSite } from '../site/context.tsx';
 import type { SiteLayoutParts } from '../site/define.ts';
 import { KaslNotices } from './KaslNotices.tsx';
 import { LanguageSwitch } from './LanguageSwitch.tsx';
+import { CollapsibleMenu } from './CollapsibleMenu.tsx';
+import { MainMenu } from './MainMenu.tsx';
 import { useSiteUiT } from './messages/index.ts';
 import { linkClass } from './parts.tsx';
+import { StickyHeader } from './StickyHeader.tsx';
 import { ContrastToggle, ThemeToggle } from './ThemeToggle.tsx';
 import { AccessibilityMark } from '../site/AccessibilityMark.tsx';
 import { BusinessInfo } from '../site/BusinessInfo.tsx';
@@ -23,6 +26,10 @@ export interface DefaultLayoutProps {
    * 선택 모듈이 더한 부품(회원 링크, 방문자 AI 등)은 그 뒤에 그대로 그려진다.
    */
   parts?: SiteLayoutParts;
+  /** 머리글을 창 위에 고정할지. 기본 참(좁거나 낮은 창에서는 고정하지 않는다, `StickyHeader`) */
+  stickyHeader?: boolean;
+  /** 좁은 화면(48rem 미만)에서 주 메뉴와 머리글 오른쪽의 것을 "메뉴" 버튼으로 접을지. 기본 참(`CollapsibleMenu`) */
+  collapseMenu?: boolean;
 }
 
 /** 한 자리에 모인 부품을 차례로 그린다: 사이트가 채운 것 → 모듈이 더한 것 */
@@ -47,23 +54,30 @@ function Slot({ parts }: { parts: readonly (ComponentType | undefined)[] }) {
  * - 테마 전환 메뉴(밝게·어둡게·기기 설정 + "선명하게")는 공개 다크 모드를 `system-with-toggle`로 켠 사이트만 보인다.
  *   그 밖의 사이트에는 "선명하게"(대비 높이기) 토글 버튼만 있다.
  * - 모양: 흰 머리글에 사이트 이름과 메뉴, 지금 위치는 링크 색·굵기·밑줄로. 본문은 넉넉한 위아래 여백, 푸터는 한 단 올린 바탕.
- * - 좁은 화면에서는 메뉴가 여러 줄로 내려온다(접는 메뉴를 쓰지 않는다: 항목이 늘면 `NavMenu`의 하위 메뉴로 묶는다).
+ * - 사이트 이름 앞의 대표 색 띠는 `parts.brandMark`로 로고로 바꾼다. 이름은 늘 글자다.
+ * - 머리글은 넓고 높은 창에서 스크롤해도 위에 남는다(`StickyHeader`, 끄려면 `stickyHeader={false}`).
+ * - 좁은 화면에서는 주 메뉴와 `headerEnd`·언어·화면 모드를 "메뉴" 버튼으로 접어 머리글이 한 줄이다(`CollapsibleMenu`). 접지 않으려면
+ *   `collapseMenu={false}`를 준다: 여러 줄로 내려온다.
  *
  * 바꾸는 법: 자리 채우기는 `./kasl site customize layout --wrap`, 통째로 바꾸기는 `--copy`
  * (둘 다 `src/ui/SiteLayout.tsx`를 만든다).
  */
-export function DefaultLayout({ parts = {} }: DefaultLayoutProps) {
+export function DefaultLayout({
+  parts = {},
+  stickyHeader = true,
+  collapseMenu = true,
+}: DefaultLayoutProps) {
   const { config, name, footer, moduleParts } = useSite();
   const t = useSiteUiT();
   const kaslT = useKaslT();
   const locale = useLocale();
   const to = useLocalePath();
-  const items = useSiteMenu();
   const slot = (key: 'headerEnd' | 'afterMain' | 'footerLinks' | 'end') => [
     parts[key],
     ...moduleParts.map((part) => part[key]),
   ];
   const siteName = localize(name, locale);
+  const BrandMark = parts.brandMark;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -71,44 +85,35 @@ export function DefaultLayout({ parts = {} }: DefaultLayoutProps) {
       <SkipLink targetId={MAIN_ID} className="site-skip-link">
         {kaslT('kasl.a11y.skipToMain')}
       </SkipLink>
-      <header className="border-line bg-surface border-b">
+      <StickyHeader sticky={stickyHeader} className="border-line bg-surface border-b">
         <div className="max-w-page mx-auto flex flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4 md:px-6">
-          <Link
-            to={to('/')}
-            className="rounded-control inline-flex min-h-11 items-center gap-2.5 text-xl font-extrabold tracking-tight"
-          >
-            {/* 장식: 사이트 이름 앞의 대표 색 띠 */}
-            <span aria-hidden="true" className="bg-primary h-6 w-1.5 rounded-full" />
-            {siteName}
-          </Link>
-          {items.length > 0 && (
-            <NavMenu
-              label={t('kasl.shell.nav.label')}
-              items={items}
-              renderLink={(props) => (
-                <Link
-                  to={props.href}
-                  aria-current={props['aria-current']}
-                  className={props.className}
-                  data-kasl-nav-item=""
-                >
-                  {props.children}
-                </Link>
+          <div className="flex">
+            <Link
+              to={to('/')}
+              className="rounded-control inline-flex min-h-11 items-center gap-2.5 text-xl font-extrabold tracking-tight"
+            >
+              {/* 장식: 사이트가 채운 로고, 없으면 대표 색 띠. 이름은 바로 뒤의 글자가 알린다 */}
+              {BrandMark === undefined ? (
+                <span aria-hidden="true" className="bg-primary h-6 w-1.5 shrink-0 rounded-full" />
+              ) : (
+                <span aria-hidden="true" className="flex shrink-0 items-center">
+                  <BrandMark />
+                </span>
               )}
-              classNames={{
-                list: 'flex flex-wrap gap-x-1 gap-y-1',
-                // 지금 위치는 색만이 아니라 굵기와 밑줄로도 알린다 (KWCAG 5.4.1)
-                link: 'rounded-control hover:kasl-overlay-fill hover:text-link aria-[current=page]:text-link inline-flex min-h-11 items-center px-3 font-medium decoration-2 underline-offset-8 transition-colors aria-[current=page]:font-bold aria-[current=page]:underline',
-              }}
-            />
-          )}
-          <div className="ms-auto flex flex-wrap items-center gap-x-3 gap-y-2 print:hidden">
-            <Slot parts={slot('headerEnd')} />
-            <LanguageSwitch />
-            {config.theme.dark === 'system-with-toggle' ? <ThemeToggle /> : <ContrastToggle />}
+              {siteName}
+            </Link>
           </div>
+          {/* 좁은 화면에서는 여기부터 "메뉴" 버튼으로 접는다. 넓은 화면에서는 감싼 요소가 없는 것과 같다 */}
+          <CollapsibleMenu collapse={collapseMenu}>
+            <MainMenu />
+            <div className="ms-auto flex flex-wrap items-center gap-x-3 gap-y-2 in-[.site-menu-panel]:max-md:ms-0 print:hidden">
+              <Slot parts={slot('headerEnd')} />
+              <LanguageSwitch />
+              {config.theme.dark === 'system-with-toggle' ? <ThemeToggle /> : <ContrastToggle />}
+            </div>
+          </CollapsibleMenu>
         </div>
-      </header>
+      </StickyHeader>
       <KaslNotices />
       <main
         id={MAIN_ID}

@@ -79,7 +79,7 @@ class CommentTermsUnagreedTest {
     class OpenTest {
 
         @Test
-        @DisplayName("내가 쓴 댓글의 목록이 보인다")
+        @DisplayName("내가 작성한 댓글의 목록이 보인다")
         void mine_beforeReagreement_listsOwnComments() {
             // Given
             Unagreed author = createUnagreedAuthor();

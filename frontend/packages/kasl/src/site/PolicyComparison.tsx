@@ -17,7 +17,7 @@ import {
   type PolicyPublicDocument,
   type PolicyPublicOptions,
   isVersion,
-} from './policy-public.tsx';
+} from './policy-routes.tsx';
 
 type Side = PublicPolicyComparisonView['target'];
 

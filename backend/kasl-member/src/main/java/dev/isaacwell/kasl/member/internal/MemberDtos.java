@@ -100,8 +100,33 @@ public final class MemberDtos {
      *            민감정보인지. 참이면 동의 없이 값을 보낼 수 없다
      * @param required
      *            비워 두면 가입할 수 없는지
+     * @param requiredToSave
+     *            이 부가 정보를 저장하려면 채워야 하는지. 가입할 때 꼭 받지 않는 부가 정보에서는 다른 칸을 적었을 때와 내 정보에서 고칠 때만 필수다
+     * @param type
+     *            입력 형식
+     * @param options
+     *            선택 칸에서 고르는 값. 다른 형식이면 비어 있다
+     * @param maxLength
+     *            글의 길이 한도. 없으면 {@code null}
+     * @param min
+     *            받는 가장 작은 수. 없으면 {@code null}
+     * @param max
+     *            받는 가장 큰 수. 없으면 {@code null}
      */
-    public record MemberExtensionField(String name, String label, boolean sensitive, boolean required) {
+    public record MemberExtensionField(String name, String label, boolean sensitive, boolean required,
+            boolean requiredToSave, MemberFieldType type, List<MemberExtensionChoice> options,
+            @Nullable Integer maxLength, @Nullable Long min, @Nullable Long max) {
+    }
+
+    /**
+     * 선택 칸에서 고르는 값 하나.
+     *
+     * @param value
+     *            요청과 응답에 쓰는 값(enum 상수의 이름)
+     * @param label
+     *            화면에 보일 이름
+     */
+    public record MemberExtensionChoice(String value, String label) {
     }
 
     /**
@@ -230,6 +255,23 @@ public final class MemberDtos {
      *            쓴 시각
      */
     public record MemberSuspendedContentItem(long id, String summary, Instant writtenAt) {
+    }
+
+    /**
+     * 탈퇴 화면에 표시할 기능의 안내.
+     *
+     * @param handler
+     *            기능의 이름({@code MemberContentHandler.key})
+     * @param name
+     *            화면에 표시하는 기능 이름
+     * @param text
+     *            안내 문구
+     * @param kept
+     *            회원의 선택과 관계없이 남는 것의 안내인지
+     * @param count
+     *            남는 것의 수. {@code kept}가 거짓이면 0
+     */
+    public record MemberWithdrawalNotice(String handler, String name, String text, boolean kept, long count) {
     }
 
     /**
@@ -452,6 +494,8 @@ public final class MemberDtos {
      *            선택 항목의 동의 상태
      * @param extensions
      *            사이트 부가 정보(이름 → 값, 없으면 {@code null})
+     * @param unreadableExtensions
+     *            저장된 값을 읽지 못한 부가 정보의 이름. {@code extensions}의 값은 {@code null}이지만 적지 않은 것이 아니다
      * @param policy
      *            처리방침 확인 상태
      * @param terms
@@ -467,7 +511,8 @@ public final class MemberDtos {
      */
     public record MemberMe(long id, String email, String nickname, String locale, MemberStatus status,
             Instant createdAt, @Nullable Instant lastLoginAt, List<MemberConsentState> consents,
-            Map<String, @Nullable Object> extensions, MemberPolicyState policy, MemberTermsState terms,
+            Map<String, @Nullable Object> extensions, List<String> unreadableExtensions, MemberPolicyState policy,
+            MemberTermsState terms,
             MemberSessionState session,
             @Nullable MemberChildState child, MemberTwoStepState twoStep, long version) {
 
@@ -867,6 +912,8 @@ public final class MemberDtos {
      *            선택 항목의 동의 상태
      * @param extensions
      *            사이트 부가 정보(이름 → 값, 없으면 {@code null})
+     * @param unreadableExtensions
+     *            저장된 값을 읽지 못한 부가 정보의 이름. {@code extensions}의 값은 {@code null}이지만 적지 않은 것이 아니다
      * @param version
      *            동시 수정을 막는 값
      * @param guardian
@@ -892,7 +939,8 @@ public final class MemberDtos {
             Instant statusChangedAt, @Nullable Instant lockedUntil, Instant emailVerifiedAt,
             Instant createdAt, @Nullable Instant lastLoginAt, @Nullable String policyVersion,
             MemberTermsAgreement terms, @Nullable Instant dormantNoticeAt, List<MemberConsentState> consents,
-            Map<String, @Nullable Object> extensions, long version, @Nullable MemberGuardianState guardian,
+            Map<String, @Nullable Object> extensions, List<String> unreadableExtensions, long version,
+            @Nullable MemberGuardianState guardian,
             AdminPurgeCheck purgeCheck, @Nullable Instant approvalExpiresAt, boolean guardianConsentAvailable,
             long guardianDeadlineMinutes, @Nullable Instant suspendedAt, boolean identityCheck,
             MemberTerminationPeriod termination, @Nullable Instant twoStepEnabledAt)

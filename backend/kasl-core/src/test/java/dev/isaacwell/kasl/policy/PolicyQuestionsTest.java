@@ -61,7 +61,7 @@ class PolicyQuestionsTest {
         return messages;
     }
 
-    /** 회원과 본인확인 업체를 켠 사이트의 사실. 기관 종류는 주어진 값. */
+    /** 회원과 본인확인 업체를 켠 사이트의 사실. 운영 주체의 종류는 주어진 값. */
     private static PolicyFacts createFacts(String organizationType) {
         return new PolicyFacts(List.of(() -> List.of(PolicyFact.of("module.member", "enabled"),
                 PolicyFact.of("member.identity.providers", "nice"), PolicyFact.of("member.identity.store", "DI"),
@@ -175,7 +175,7 @@ class PolicyQuestionsTest {
         }
 
         @Test
-        @DisplayName("칸이 없는 호는 초안에 문장이 들어가므로 채울 질문이 아니다: 기관에 관한 다섯 질문과 공유 질문만 남는다")
+        @DisplayName("칸이 없는 호는 초안에 문장이 들어가므로 채울 질문이 아니다: 운영 주체에 관한 다섯 질문과 공유 질문만 남는다")
         void missing_planWithoutAnswers_listsOnlyAskedQuestions() {
             // When
             List<String> missing = ids(missing(createCisoFacts("report"), Map.of()));
@@ -676,7 +676,7 @@ class PolicyQuestionsTest {
         }
 
         @Test
-        @DisplayName("내부 관리계획에서 묻는 것은 기관에 관한 다섯 질문과 처리방침과 함께 쓰는 질문뿐이고, 질문마다 칸은 하나다")
+        @DisplayName("내부 관리계획에서 묻는 것은 운영 주체에 관한 다섯 질문과 처리방침과 함께 쓰는 질문뿐이고, 질문마다 칸은 하나다")
         void view_internalPlan_asksPlanQuestions() {
             // Given
             Settings settings = mock(Settings.class);

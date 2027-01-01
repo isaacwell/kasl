@@ -3,6 +3,7 @@ package dev.isaacwell.kasl.member;
 import dev.isaacwell.kasl.member.internal.MemberStatus;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 
 /**
  * 회원이 쓴 콘텐츠를 가진 기능이 탈퇴 처리를 구현하는 자리.
@@ -83,6 +84,29 @@ public interface MemberContentHandler {
      * 회원에게 보이는 이 기능의 글 이름의 메시지 키("댓글", "동호회 게시글" 등). 켠 언어마다 문구가 있어야 한다.
      */
     String ownContentNameKey();
+
+    /**
+     * {@link #withdrawalNotices}가 돌려줄 수 있는 안내의 메시지 키 전부. 앱이 시작할 때 활성화한 언어마다 문구가 있는지 확인하고, 없으면 시작하지 않는다.
+     */
+    default Set<String> withdrawalNoticeKeys() {
+        return Set.of();
+    }
+
+    /**
+     * 이 회원의 탈퇴 화면에 표시할 이 기능의 안내. 내 정보의 탈퇴와 이용이 정지된 회원의 탈퇴 화면, 마지막 확인 대화상자에 표시된다.
+     *
+     * <p>
+     * 회원이 "모두 삭제"를 선택해도 남기는 내용이 있으면 반드시 {@link WithdrawalNotice#keptRegardless}로 알리고, {@link #detach}가 같은 내용을 남긴다. 회원
+     * 개인의 글이 아닌 것(단체의 이름으로 게시한 글 등)에만 사용한다: 회원 자신의 글은 본인이 삭제를 요구할 수 있다(개인정보 보호법 제36조). 읽기만 한다. 탈퇴하는 트랜잭션에서
+     * {@link #detach}보다 먼저 한 번 더 불린다(감사 기록의 건수).
+     *
+     * @param memberId
+     *            탈퇴하려는 회원
+     * @return 안내. 없으면 빈 목록
+     */
+    default List<WithdrawalNotice> withdrawalNotices(long memberId) {
+        return List.of();
+    }
 
     /**
      * 그 회원이 쓴 것 가운데 본인이 지울 수 있는 것을 최근 것부터 돌려준다. 이용이 정지되어 기능의 화면을 쓸 수 없는 회원이 로그인 화면에서 자기 글을 찾아 지우는 데 쓴다. 신고 조치나 개인정보 노출로

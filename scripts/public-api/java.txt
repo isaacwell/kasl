@@ -673,6 +673,9 @@ kasl-board dev.isaacwell.kasl.board.BoardFeature#POST_TYPE:java.lang.String stat
 kasl-board dev.isaacwell.kasl.board.BoardFeature#REDIRECT_SOURCE:java.lang.String static final
 kasl-board dev.isaacwell.kasl.board.BoardFeature#SETTINGS_MENU:java.lang.String static final
 kasl-board dev.isaacwell.kasl.board.BoardFeature#SLUG_PATTERN:java.lang.String static final
+kasl-board dev.isaacwell.kasl.board.BoardFeature#postsApiPath(java.lang.String):java.lang.String static
+kasl-board dev.isaacwell.kasl.board.BoardPosts interface
+kasl-board dev.isaacwell.kasl.board.BoardPosts#findPublished(java.lang.String,java.util.Locale,dev.isaacwell.kasl.core.PageRequestParams):dev.isaacwell.kasl.core.PageResponse<dev.isaacwell.kasl.board.BoardDtos.BoardPostSummary> abstract
 kasl-board dev.isaacwell.kasl.board.BoardService class
 kasl-board dev.isaacwell.kasl.board.BoardService#findAll():java.util.List<dev.isaacwell.kasl.board.BoardDtos.BoardAdminView>
 kasl-board dev.isaacwell.kasl.board.BoardService#findAllPublic(java.util.Locale):java.util.List<dev.isaacwell.kasl.board.BoardDtos.BoardView>
@@ -744,6 +747,674 @@ kasl-comment dev.isaacwell.kasl.comment.CommentableView#scope():java.lang.String
 kasl-comment dev.isaacwell.kasl.comment.CommentableView#scope:java.lang.String component
 kasl-comment dev.isaacwell.kasl.comment.CommentableView#title():java.lang.String
 kasl-comment dev.isaacwell.kasl.comment.CommentableView#title:java.lang.String component
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer class final
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#email():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#member(long,java.lang.String):dev.isaacwell.kasl.commerce.Buyer static
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#memberId():long
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#name():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#phone():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#withName(java.lang.String):dev.isaacwell.kasl.commerce.Buyer
+kasl-commerce dev.isaacwell.kasl.commerce.Buyer#withPhone(java.lang.String):dev.isaacwell.kasl.commerce.Buyer
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationChoice enum
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationChoice#IMMEDIATE_REFUND constant
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationChoice#PERIOD_END constant
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote interface
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote#options():java.util.List<? extends dev.isaacwell.kasl.commerce.CancellationQuote.Option> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote#subscriptionId():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation interface
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#cancelDayUsed():boolean abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#paidWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#periodDays():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#refundedWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#roundedUp():boolean abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Calculation#usedDays():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Option interface
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Option#calculation():java.util.Optional<? extends dev.isaacwell.kasl.commerce.CancellationQuote.Calculation> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Option#choice():dev.isaacwell.kasl.commerce.CancellationChoice abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Option#endsOn():java.time.LocalDate abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationQuote.Option#refundWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest class final
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest#byBuyer(dev.isaacwell.kasl.commerce.CancellationChoice):dev.isaacwell.kasl.commerce.CancellationRequest static
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest#bySeller(java.lang.String):dev.isaacwell.kasl.commerce.CancellationRequest static
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest#choice():dev.isaacwell.kasl.commerce.CancellationChoice
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest#reason():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest#requestedBy():dev.isaacwell.kasl.commerce.CancellationRequest.RequestedBy
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest.RequestedBy enum
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest.RequestedBy#BUYER constant
+kasl-commerce dev.isaacwell.kasl.commerce.CancellationRequest.RequestedBy#SELLER constant
+kasl-commerce dev.isaacwell.kasl.commerce.CycleUnit enum
+kasl-commerce dev.isaacwell.kasl.commerce.CycleUnit#MONTH constant
+kasl-commerce dev.isaacwell.kasl.commerce.CycleUnit#YEAR constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason enum
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#BUYER_PERIOD_END constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#BUYER_REFUND constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#MEMBER_LEFT constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#NO_CONSENT constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#PAYMENT_FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#SELLER constant
+kasl-commerce dev.isaacwell.kasl.commerce.EndReason#WITHDRAWAL constant
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund class final
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#amountWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#delayInterestWon():java.lang.Long
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#forOrder(long):dev.isaacwell.kasl.commerce.ManualRefund.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#method():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#orderId():long
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#reason():dev.isaacwell.kasl.commerce.RefundReason
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#reasonText():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund#refundedOn():java.time.LocalDate
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#amountWon(long):dev.isaacwell.kasl.commerce.ManualRefund.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#build():dev.isaacwell.kasl.commerce.ManualRefund
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#delayInterestWon(java.lang.Long):dev.isaacwell.kasl.commerce.ManualRefund.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#method(java.lang.String):dev.isaacwell.kasl.commerce.ManualRefund.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#reason(dev.isaacwell.kasl.commerce.RefundReason,java.lang.String):dev.isaacwell.kasl.commerce.ManualRefund.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.ManualRefund.Builder#refundedOn(java.time.LocalDate):dev.isaacwell.kasl.commerce.ManualRefund.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.NoConsentAction enum
+kasl-commerce dev.isaacwell.kasl.commerce.NoConsentAction#END constant
+kasl-commerce dev.isaacwell.kasl.commerce.NoConsentAction#KEEP_PRICE constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#amountWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#discount(java.lang.String,long):dev.isaacwell.kasl.commerce.OrderCharge static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#extra(java.lang.String,long):dev.isaacwell.kasl.commerce.OrderCharge static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#kind():dev.isaacwell.kasl.commerce.OrderChargeKind
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#labelKey():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderCharge#shipping(long):dev.isaacwell.kasl.commerce.OrderCharge static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeKind enum
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeKind#DISCOUNT constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeKind#EXTRA constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeKind#SHIPPING constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeView interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeView#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeView#kind():dev.isaacwell.kasl.commerce.OrderChargeKind abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderChargeView#labelKey():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuard interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuard#check(dev.isaacwell.kasl.commerce.OrderGuardContext):dev.isaacwell.kasl.commerce.OrderGuardResult abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardContext interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardContext#order():dev.isaacwell.kasl.commerce.OrderView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardContext#stage():dev.isaacwell.kasl.commerce.OrderGuardStage abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult#arguments():java.util.List<java.lang.Object>
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult#messageKey():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult#proceed():dev.isaacwell.kasl.commerce.OrderGuardResult static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult#refuse(java.lang.String,java.lang.Object...):dev.isaacwell.kasl.commerce.OrderGuardResult static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardResult#refused():boolean
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardStage enum
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardStage#CONFIRM constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderGuardStage#PAYMENT_APPROVAL constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#amountWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#builder(dev.isaacwell.kasl.legal.SalesKind,java.lang.String,long,int):dev.isaacwell.kasl.commerce.OrderLine.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#info():java.util.List<dev.isaacwell.kasl.commerce.OrderLineInfo>
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#kind():dev.isaacwell.kasl.legal.SalesKind
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#name():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#option():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#quantity():int
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#siteItemReference():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#supplyTerms():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#unitPriceWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#withdrawal():dev.isaacwell.kasl.commerce.WithdrawalTerms
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine#withdrawalDays():int
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#build():dev.isaacwell.kasl.commerce.OrderLine
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#info(java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#option(java.lang.String):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#siteItemReference(java.lang.String):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#supplyTerms(java.lang.String):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#withdrawal(dev.isaacwell.kasl.commerce.WithdrawalTerms):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLine.Builder#withdrawalDays(int):dev.isaacwell.kasl.commerce.OrderLine.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineInfo class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineInfo#labelKey():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineInfo#value():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#info():java.util.List<dev.isaacwell.kasl.commerce.OrderLineInfo> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#kind():dev.isaacwell.kasl.legal.SalesKind abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#name():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#option():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#quantity():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#seq():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#siteItemReference():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#suppliedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#supplyStartedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#supplyTerms():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#unitPriceWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#withdrawalDays():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#withdrawalTerms():dev.isaacwell.kasl.commerce.WithdrawalTerms abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderLineView#withdrawnQuantity():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#builder(dev.isaacwell.kasl.commerce.Buyer):dev.isaacwell.kasl.commerce.OrderRequest.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#buyer():dev.isaacwell.kasl.commerce.Buyer
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#charges():java.util.List<dev.isaacwell.kasl.commerce.OrderCharge>
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#lines():java.util.List<dev.isaacwell.kasl.commerce.OrderLine>
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#locale():java.util.Locale
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#payableUntil():java.time.Instant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#recipient():dev.isaacwell.kasl.commerce.Recipient
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#recurring():dev.isaacwell.kasl.commerce.RecurringTerms
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#returnCost():dev.isaacwell.kasl.commerce.ReturnCost
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#siteReference():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#subject():dev.isaacwell.kasl.commerce.OrderSubject
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest#totalWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#build():dev.isaacwell.kasl.commerce.OrderRequest
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#charge(dev.isaacwell.kasl.commerce.OrderCharge):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#line(dev.isaacwell.kasl.commerce.OrderLine):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#locale(java.util.Locale):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#payableUntil(java.time.Instant):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#recipient(dev.isaacwell.kasl.commerce.Recipient):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#recurring(dev.isaacwell.kasl.commerce.RecurringTerms):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#returnCost(dev.isaacwell.kasl.commerce.ReturnCost):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#siteReference(java.lang.String):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderRequest.Builder#subject(dev.isaacwell.kasl.commerce.OrderSubject):dev.isaacwell.kasl.commerce.OrderRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus enum
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#CANCELLED constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#COMPLETED constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#CONFIRMED constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#PENDING constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#VOID constant
+kasl-commerce dev.isaacwell.kasl.commerce.OrderStatus#active():boolean
+kasl-commerce dev.isaacwell.kasl.commerce.OrderSubject class final
+kasl-commerce dev.isaacwell.kasl.commerce.OrderSubject#of(java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.OrderSubject static
+kasl-commerce dev.isaacwell.kasl.commerce.OrderSubject#reference():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderSubject#type():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#confirmed(dev.isaacwell.kasl.commerce.OrderView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#refunded(dev.isaacwell.kasl.commerce.RefundView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#subscriptionEnded(dev.isaacwell.kasl.commerce.SubscriptionView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#voided(dev.isaacwell.kasl.commerce.OrderView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#withdrawalAccepted(dev.isaacwell.kasl.commerce.WithdrawalView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#withdrawalCancelled(dev.isaacwell.kasl.commerce.WithdrawalView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#withdrawalRejected(dev.isaacwell.kasl.commerce.WithdrawalView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderTransactionHandler#withdrawalRequested(dev.isaacwell.kasl.commerce.WithdrawalView):void default
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView interface
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#charges():java.util.List<? extends dev.isaacwell.kasl.commerce.OrderChargeView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#completedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#confirmationPath():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#confirmedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#cycleNo():java.util.Optional<java.lang.Integer> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#id():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#lines():java.util.List<? extends dev.isaacwell.kasl.commerce.OrderLineView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#memberId():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#orderNumber():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#paidWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#payableUntil():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#placedAt():java.time.Instant abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#recurring():java.util.Optional<dev.isaacwell.kasl.commerce.RecurringTerms> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#refundedWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#replacedBy():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#replaces():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#returnCost():java.util.Optional<dev.isaacwell.kasl.commerce.ReturnCost> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#siteReference():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#status():dev.isaacwell.kasl.commerce.OrderStatus abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#subject():java.util.Optional<dev.isaacwell.kasl.commerce.OrderSubject> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#subscriptionId():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#totalWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#voidCause():java.util.Optional<dev.isaacwell.kasl.commerce.VoidCause> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.OrderView#voidReason():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders interface
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#find(long):java.util.Optional<dev.isaacwell.kasl.commerce.OrderView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#findActive(dev.isaacwell.kasl.commerce.OrderSubject):java.util.Optional<dev.isaacwell.kasl.commerce.OrderView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#findByNumber(java.lang.String):java.util.Optional<dev.isaacwell.kasl.commerce.OrderView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#history(dev.isaacwell.kasl.commerce.OrderSubject):java.util.List<? extends dev.isaacwell.kasl.commerce.OrderView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#place(dev.isaacwell.kasl.commerce.OrderRequest):dev.isaacwell.kasl.commerce.OrderView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#replace(long,dev.isaacwell.kasl.commerce.OrderRequest,java.lang.String):dev.isaacwell.kasl.commerce.OrderView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#reportSupply(dev.isaacwell.kasl.commerce.SupplyReport):void abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Orders#voidPending(long,java.lang.String):void abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange class final
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#effectiveOn():java.time.LocalDate
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#forItem(java.lang.String,long,java.time.LocalDate,dev.isaacwell.kasl.commerce.NoConsentAction,java.lang.String):dev.isaacwell.kasl.commerce.PriceChange static
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#forSubscriptions(java.util.List<java.lang.Long>,long,java.time.LocalDate,dev.isaacwell.kasl.commerce.NoConsentAction,java.lang.String):dev.isaacwell.kasl.commerce.PriceChange static
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#newPriceWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#reason():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#siteItemReference():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#subscriptionIds():java.util.List<java.lang.Long>
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChange#withoutConsent():dev.isaacwell.kasl.commerce.NoConsentAction
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView interface
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#announcedAt():java.time.Instant abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#consentedCount():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#declinedCount():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#effectiveOn():java.time.LocalDate abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#id():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#newPriceWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#targetCount():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.PriceChangeView#withoutConsent():dev.isaacwell.kasl.commerce.NoConsentAction abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Recipient class final
+kasl-commerce dev.isaacwell.kasl.commerce.Recipient#address():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.Recipient#name():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.Recipient#of(java.lang.String,java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.Recipient static
+kasl-commerce dev.isaacwell.kasl.commerce.Recipient#phone():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms class final
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#builder(dev.isaacwell.kasl.commerce.CycleUnit,int,long):dev.isaacwell.kasl.commerce.RecurringTerms.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#cycleCount():int
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#cycleUnit():dev.isaacwell.kasl.commerce.CycleUnit
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#introCycles():int
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#introEndAction():dev.isaacwell.kasl.commerce.NoConsentAction
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms#regularPriceWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms.Builder#build():dev.isaacwell.kasl.commerce.RecurringTerms
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms.Builder#introCycles(int):dev.isaacwell.kasl.commerce.RecurringTerms.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.RecurringTerms.Builder#whenIntroEndsWithoutConsent(dev.isaacwell.kasl.commerce.NoConsentAction):dev.isaacwell.kasl.commerce.RecurringTerms.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin enum
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#AUTO_CANCEL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#MANUAL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#MODULE constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#PROVIDER_SIDE constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#code():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.RefundOrigin#of(java.lang.String):dev.isaacwell.kasl.commerce.RefundOrigin static
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason enum
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#AGREEMENT constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#AUTO_CANCEL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#MINOR_CANCEL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#MISMATCH constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#OTHER constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#PAYMENT_CANCEL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#SUBSCRIPTION_CANCEL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#SUPPLY_IMPOSSIBLE constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundReason#WITHDRAWAL constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest class final
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest#amountWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest#forOrder(long):dev.isaacwell.kasl.commerce.RefundRequest.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest#orderId():long
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest#reason():dev.isaacwell.kasl.commerce.RefundReason
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest#reasonText():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest.Builder#amountWon(long):dev.isaacwell.kasl.commerce.RefundRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest.Builder#build():dev.isaacwell.kasl.commerce.RefundRequest
+kasl-commerce dev.isaacwell.kasl.commerce.RefundRequest.Builder#reason(dev.isaacwell.kasl.commerce.RefundReason,java.lang.String):dev.isaacwell.kasl.commerce.RefundRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.RefundShortfallBasis enum
+kasl-commerce dev.isaacwell.kasl.commerce.RefundShortfallBasis#INITIAL_SHIPPING constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundShortfallBasis#OTHER constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundShortfallBasis#PARTIAL_USE constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundShortfallBasis#RETURN_COST_AGREED constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundStatus enum
+kasl-commerce dev.isaacwell.kasl.commerce.RefundStatus#FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundStatus#REQUESTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundStatus#SUCCEEDED constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundStatus#UNKNOWN constant
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView interface
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#completedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#dueOn():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#id():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#order():dev.isaacwell.kasl.commerce.OrderView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#origin():dev.isaacwell.kasl.commerce.RefundOrigin abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#reason():dev.isaacwell.kasl.commerce.RefundReason abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#reasonText():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#requestedAt():java.time.Instant abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#status():dev.isaacwell.kasl.commerce.RefundStatus abstract
+kasl-commerce dev.isaacwell.kasl.commerce.RefundView#withdrawalId():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Refunds interface
+kasl-commerce dev.isaacwell.kasl.commerce.Refunds#recordManual(dev.isaacwell.kasl.commerce.ManualRefund):dev.isaacwell.kasl.commerce.RefundView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Refunds#refund(dev.isaacwell.kasl.commerce.RefundRequest):dev.isaacwell.kasl.commerce.RefundView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost class final
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#amountWon():java.lang.Long
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#buyerPays(long):dev.isaacwell.kasl.commerce.ReturnCost static
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#buyerPaysBy(java.lang.String):dev.isaacwell.kasl.commerce.ReturnCost static
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#kind():dev.isaacwell.kasl.commerce.ReturnCost.Kind
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#method():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost#sellerPays():dev.isaacwell.kasl.commerce.ReturnCost static
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost.Kind enum
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost.Kind#BUYER_AMOUNT constant
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost.Kind#BUYER_METHOD constant
+kasl-commerce dev.isaacwell.kasl.commerce.ReturnCost.Kind#SELLER constant
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionStatus enum
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionStatus#ACTIVE constant
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionStatus#CANCEL_SCHEDULED constant
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionStatus#ENDED constant
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionStatus#PAYMENT_FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView interface
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#cancelChoice():java.util.Optional<dev.isaacwell.kasl.commerce.CancellationChoice> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#currentCycleNo():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#currentPeriodEnd():java.time.LocalDate abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#currentPeriodStart():java.time.LocalDate abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#cycleCount():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#cycleUnit():dev.isaacwell.kasl.commerce.CycleUnit abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#endReason():java.util.Optional<dev.isaacwell.kasl.commerce.EndReason> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#endedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#firstOrderId():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#id():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#memberId():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#nextChargeOn():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SubscriptionView#status():dev.isaacwell.kasl.commerce.SubscriptionStatus abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions interface
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#announcePriceChange(dev.isaacwell.kasl.commerce.PriceChange):dev.isaacwell.kasl.commerce.PriceChangeView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#cancel(long,dev.isaacwell.kasl.commerce.CancellationRequest):dev.isaacwell.kasl.commerce.SubscriptionView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#find(long):java.util.Optional<dev.isaacwell.kasl.commerce.SubscriptionView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#findByFirstOrder(long):java.util.Optional<dev.isaacwell.kasl.commerce.SubscriptionView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#findByMember(long):java.util.List<? extends dev.isaacwell.kasl.commerce.SubscriptionView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Subscriptions#quote(long):dev.isaacwell.kasl.commerce.CancellationQuote abstract
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport class final
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#at():java.time.Instant
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#completed():boolean
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#completed(long,java.time.Instant):dev.isaacwell.kasl.commerce.SupplyReport static
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#line():java.lang.Integer
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#line(int):dev.isaacwell.kasl.commerce.SupplyReport
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#orderId():long
+kasl-commerce dev.isaacwell.kasl.commerce.SupplyReport#started(long,java.time.Instant):dev.isaacwell.kasl.commerce.SupplyReport static
+kasl-commerce dev.isaacwell.kasl.commerce.TrialMethod enum
+kasl-commerce dev.isaacwell.kasl.commerce.TrialMethod#INFORMATION constant
+kasl-commerce dev.isaacwell.kasl.commerce.TrialMethod#LIMITED_PERIOD constant
+kasl-commerce dev.isaacwell.kasl.commerce.TrialMethod#PARTIAL_USE constant
+kasl-commerce dev.isaacwell.kasl.commerce.TrialMethod#TRIAL_VERSION constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause enum
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#BUYER_LEFT constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#BY_SITE constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#EXPIRED constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#PAYMENT_CANCELLED constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#PAYMENT_FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.VoidCause#REPLACED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance class final
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#asChangeOfMind(java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalAcceptance
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#asChangeOfMindReason():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#refundWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#rejecting(int,dev.isaacwell.kasl.commerce.WithdrawalRejection):dev.isaacwell.kasl.commerce.WithdrawalAcceptance
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#rejecting(int,int,dev.isaacwell.kasl.commerce.WithdrawalRejection):dev.isaacwell.kasl.commerce.WithdrawalAcceptance
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#rejections():java.util.SortedMap<java.lang.Integer,dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected>
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#shortfallBasis():dev.isaacwell.kasl.commerce.RefundShortfallBasis
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#shortfallReason():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#whole(long):dev.isaacwell.kasl.commerce.WithdrawalAcceptance static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance#withShortfall(dev.isaacwell.kasl.commerce.RefundShortfallBasis,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalAcceptance
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected record
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected#<init>(java.lang.Integer,dev.isaacwell.kasl.commerce.WithdrawalRejection)
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected#quantity():java.lang.Integer
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected#quantity:java.lang.Integer component
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected#rejection():dev.isaacwell.kasl.commerce.WithdrawalRejection
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalAcceptance.Rejected#rejection:dev.isaacwell.kasl.commerce.WithdrawalRejection component
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel#EMAIL constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel#OTHER constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel#PHONE constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel#POST constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalChannel#SCREEN constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility interface
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#available():java.util.Map<java.lang.Integer,java.lang.Integer> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#open():boolean abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#pending():java.util.List<? extends dev.isaacwell.kasl.commerce.WithdrawalView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#restrictedLines():java.util.List<? extends dev.isaacwell.kasl.commerce.OrderLineView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#until():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalEligibility#untilNotAsAgreed():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalGround enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalGround#CHANGE_OF_MIND constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalGround#NOT_AS_AGREED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView interface
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#acceptedQuantity():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#line():dev.isaacwell.kasl.commerce.OrderLineView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#ordinaryRejectionBasis():java.util.Optional<dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#ordinaryRejectionReason():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#quantity():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#rejectedQuantity():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#rejectionBasis():java.util.Optional<dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalItemView#rejectionReason():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalLimit enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalLimit#PACKAGE_OPENED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalLimit#TIME_PASSED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalLimit#USED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection class final
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#basis():dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#of(dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalRejection static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#ordinaryBasis():java.util.Optional<dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis>
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#ordinaryReason():java.util.Optional<java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#reason():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejection#withOrdinaryBasis(dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalRejection
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#AS_AGREED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#DAMAGED_BY_BUYER constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#MADE_TO_ORDER constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#PACKAGE_OPENED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#PERIOD_PASSED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#SUPPLY_STARTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#TIME_PASSED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRejectionBasis#USED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest class final
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#builder(long,dev.isaacwell.kasl.commerce.WithdrawalGround,dev.isaacwell.kasl.commerce.WithdrawalChannel):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#channel():dev.isaacwell.kasl.commerce.WithdrawalChannel
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#contactEmail():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#contactName():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#declaredOn():java.time.LocalDate
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#detail():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#ground():dev.isaacwell.kasl.commerce.WithdrawalGround
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#items():java.util.SortedMap<java.lang.Integer,java.lang.Integer>
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#knownOn():java.time.LocalDate
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest#orderId():long
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#build():dev.isaacwell.kasl.commerce.WithdrawalRequest
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#contact(java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#declaredOn(java.time.LocalDate):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#detail(java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#item(int,int):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder#knownOn(java.time.LocalDate):dev.isaacwell.kasl.commerce.WithdrawalRequest.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalStatus enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalStatus#ACCEPTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalStatus#CANCELLED_BY_BUYER constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalStatus#REJECTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalStatus#REQUESTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms class final
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#conditional(dev.isaacwell.kasl.commerce.WithdrawalLimit,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalTerms static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#digitalOnceStarted(java.lang.String,dev.isaacwell.kasl.commerce.TrialMethod):dev.isaacwell.kasl.commerce.WithdrawalTerms static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#harmReasonKey():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#limit():dev.isaacwell.kasl.commerce.WithdrawalLimit
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#madeToOrder(java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalTerms static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#noticeKey():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#rule():dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#serviceOnceStarted(java.lang.String):dev.isaacwell.kasl.commerce.WithdrawalTerms static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#trial():dev.isaacwell.kasl.commerce.TrialMethod
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms#unrestricted():dev.isaacwell.kasl.commerce.WithdrawalTerms static
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule enum
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule#CONDITIONAL constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule#DIGITAL_ONCE_STARTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule#MADE_TO_ORDER constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule#SERVICE_ONCE_STARTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalTerms.Rule#UNRESTRICTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView interface
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#acceptedGround():java.util.Optional<dev.isaacwell.kasl.commerce.WithdrawalGround> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#acceptedRefundWon():java.util.Optional<java.lang.Long> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#channel():dev.isaacwell.kasl.commerce.WithdrawalChannel abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#closedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#decidedAt():java.util.Optional<java.time.Instant> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#declaredOn():java.time.LocalDate abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#ground():dev.isaacwell.kasl.commerce.WithdrawalGround abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#id():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#items():java.util.List<? extends dev.isaacwell.kasl.commerce.WithdrawalItemView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#order():dev.isaacwell.kasl.commerce.OrderView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#partlyRejected():boolean abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#receivedAt():java.time.Instant abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#refundDueOn():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#returnedOn():java.util.Optional<java.time.LocalDate> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.WithdrawalView#status():dev.isaacwell.kasl.commerce.WithdrawalStatus abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals interface
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#accept(long,dev.isaacwell.kasl.commerce.WithdrawalAcceptance):dev.isaacwell.kasl.commerce.WithdrawalView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#eligibility(long):dev.isaacwell.kasl.commerce.WithdrawalEligibility abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#findOpen(long):java.util.List<? extends dev.isaacwell.kasl.commerce.WithdrawalView> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#reject(long,dev.isaacwell.kasl.commerce.WithdrawalRejection):dev.isaacwell.kasl.commerce.WithdrawalView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#reject(long,java.util.Map<java.lang.Integer,dev.isaacwell.kasl.commerce.WithdrawalRejection>):dev.isaacwell.kasl.commerce.WithdrawalView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.Withdrawals#request(dev.isaacwell.kasl.commerce.WithdrawalRequest):dev.isaacwell.kasl.commerce.WithdrawalView abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.BuyerField enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.BuyerField#EMAIL constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.BuyerField#NAME constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.BuyerField#PHONE constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#buyer():dev.isaacwell.kasl.commerce.payment.PaymentBuyer abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#cancelUrl():java.net.URI abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#cycleCount():int abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#cycleUnit():dev.isaacwell.kasl.commerce.CycleUnit abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#enrollRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#locale():java.util.Locale abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#methods():java.util.Set<dev.isaacwell.kasl.commerce.payment.PaymentMethodKind> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#returnUrl():java.net.URI abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentBegin#title():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#credential():java.util.Optional<dev.isaacwell.kasl.commerce.payment.StoredCredential>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#displayLabel():java.util.Optional<java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#enrollRef():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#enrolled(java.lang.String,dev.isaacwell.kasl.commerce.payment.StoredCredential,java.lang.String):dev.isaacwell.kasl.commerce.payment.EnrollmentReport static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#failed(java.lang.String,dev.isaacwell.kasl.commerce.payment.PaymentFailure):dev.isaacwell.kasl.commerce.payment.EnrollmentReport static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.EnrollmentReport#failure():java.util.Optional<dev.isaacwell.kasl.commerce.payment.PaymentFailure>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#attemptRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#buyer():dev.isaacwell.kasl.commerce.payment.PaymentBuyer abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#cancelUrl():java.net.URI abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#locale():java.util.Locale abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#methods():java.util.Set<dev.isaacwell.kasl.commerce.payment.PaymentMethodKind> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#returnUrl():java.net.URI abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#servicePeriod():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBegin#title():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge#DIRECTIVES:java.util.Set<java.lang.String> static final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge#builder():dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge#localScript():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge#scripts():java.util.List<java.net.URI>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge#sources():java.util.Map<java.lang.String,java.util.List<java.lang.String>>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder#allow(java.lang.String,java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder#build():dev.isaacwell.kasl.commerce.payment.PaymentBridge
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder#localScript(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder#script(java.net.URI):dev.isaacwell.kasl.commerce.payment.PaymentBridge.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBuyer interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBuyer#email():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBuyer#name():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentBuyer#phone():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentCapability enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentCapability#CAPTURED_BEFORE_RETURN constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentCapability#ENROLLMENT_SHOWS_TERMS constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentCapability#INQUIRE_BY_ATTEMPT_REF constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentCapability#PARTIAL_REFUND constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentChecks interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentChecks#request(java.lang.String,dev.isaacwell.kasl.commerce.payment.PaymentHint):void abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailure class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailure#buyerText():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailure#category():dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailure#of(dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory,java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentFailure static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory#BUYER_CANCELLED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory#OTHER constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory#PROVIDER_ERROR constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory#REJECTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentFailureCategory#WINDOW_EXPIRED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentHint class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentHint#attemptRef():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentHint#attemptRef(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentHint static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentHint#providerPaymentId():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentHint#providerPaymentId(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentHint static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentInquiry interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentInquiry#attemptRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentInquiry#origin():dev.isaacwell.kasl.commerce.payment.PaymentOrigin abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentInquiry#providerPaymentId():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentLaunch class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentLaunch#bridge(java.util.Map<java.lang.String,java.lang.String>):dev.isaacwell.kasl.commerce.payment.PaymentLaunch static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentLaunch#data():java.util.Map<java.lang.String,java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentLaunch#redirect():java.net.URI
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentLaunch#redirect(java.net.URI):dev.isaacwell.kasl.commerce.payment.PaymentLaunch static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentMethodKind enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentMethodKind#CARD constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentOrigin enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentOrigin#CHECKOUT constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentOrigin#RECURRING constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#MAX_CALL_TIMEOUT:java.time.Duration static final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#begin(dev.isaacwell.kasl.commerce.payment.PaymentBegin):dev.isaacwell.kasl.commerce.payment.PaymentLaunch abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#bridge():java.util.Optional<dev.isaacwell.kasl.commerce.payment.PaymentBridge> default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#buyerFields():java.util.Set<dev.isaacwell.kasl.commerce.payment.BuyerField> default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#callTimeout():java.time.Duration abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#capabilities():java.util.Set<dev.isaacwell.kasl.commerce.payment.PaymentCapability> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#complete(dev.isaacwell.kasl.commerce.payment.PaymentReturn):dev.isaacwell.kasl.commerce.payment.PaymentReport abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#inquire(dev.isaacwell.kasl.commerce.payment.PaymentInquiry):dev.isaacwell.kasl.commerce.payment.PaymentReport abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#key():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#minimumAmountWon():long default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#providerPaymentId(dev.isaacwell.kasl.commerce.payment.PaymentReturn):java.util.Optional<java.lang.String> default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#refund(dev.isaacwell.kasl.commerce.payment.RefundOrder):dev.isaacwell.kasl.commerce.payment.RefundReport abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#returnedFailure(dev.isaacwell.kasl.commerce.payment.PaymentReturn):java.util.Optional<dev.isaacwell.kasl.commerce.payment.ReturnedFailure> default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProvider#settlementWindow():java.time.Duration abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException class final extends:java.lang.RuntimeException
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException#<init>(dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind,java.lang.String,java.lang.String,java.lang.String,java.lang.Throwable)
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException#<init>(dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind,java.lang.String,java.lang.Throwable)
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException#buyerText():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException#code():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException#kind():dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind#INVALID_REQUEST constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind#REJECTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind#UNAVAILABLE constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentProviderException.Kind#UNKNOWN_RESULT constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#approvalNumber():java.util.Optional<java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#approvedAt():java.util.Optional<java.time.Instant>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#attemptRef():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#failed(java.lang.String,dev.isaacwell.kasl.commerce.payment.PaymentFailure):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#failure():java.util.Optional<dev.isaacwell.kasl.commerce.payment.PaymentFailure>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#installmentMonths():java.util.Optional<java.lang.Integer>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#methodKind():java.util.Optional<dev.isaacwell.kasl.commerce.payment.PaymentMethodKind>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#notFound(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentReport static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#paid(java.lang.String,long,long):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#paidWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#partiallyRefundable():java.util.Optional<java.lang.Boolean>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#pending(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#providerPaymentId():java.util.Optional<java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#refundedWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#refunds():java.util.List<dev.isaacwell.kasl.commerce.payment.ProviderRefund>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport#state():dev.isaacwell.kasl.commerce.payment.PaymentReport.State
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#approvalNumber(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#approvedAt(java.time.Instant):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#build():dev.isaacwell.kasl.commerce.payment.PaymentReport
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#installmentMonths(java.lang.Integer):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#methodKind(dev.isaacwell.kasl.commerce.payment.PaymentMethodKind):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#partiallyRefundable(java.lang.Boolean):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#providerPaymentId(java.lang.String):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder#refund(java.lang.String,long,java.time.Instant):dev.isaacwell.kasl.commerce.payment.PaymentReport.Builder
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.State enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.State#FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.State#NOT_FOUND constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.State#PAID constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReport.State#PENDING constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn#attemptRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn#parameter(java.lang.String):java.lang.String default
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn#parameters():java.util.Map<java.lang.String,java.util.List<java.lang.String>> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.PaymentReturn#requestKey():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ProviderRefund class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ProviderRefund#amountWon():long
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ProviderRefund#providerRefundId():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ProviderRefund#refundedAt():java.time.Instant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#attemptRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#buyer():dev.isaacwell.kasl.commerce.payment.PaymentBuyer abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#credential():dev.isaacwell.kasl.commerce.payment.StoredCredential abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#requestKey():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#servicePeriod():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringCharge#title():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider interface extends:dev.isaacwell.kasl.commerce.payment.PaymentProvider
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider#beginEnrollment(dev.isaacwell.kasl.commerce.payment.EnrollmentBegin):dev.isaacwell.kasl.commerce.payment.PaymentLaunch abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider#charge(dev.isaacwell.kasl.commerce.payment.RecurringCharge):dev.isaacwell.kasl.commerce.payment.PaymentReport abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider#completeEnrollment(dev.isaacwell.kasl.commerce.payment.PaymentReturn):dev.isaacwell.kasl.commerce.payment.EnrollmentReport abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider#revoke(dev.isaacwell.kasl.commerce.payment.StoredCredential):void abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder interface
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#amountWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#attemptRef():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#origin():dev.isaacwell.kasl.commerce.payment.PaymentOrigin abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#providerPaymentId():java.util.Optional<java.lang.String> abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#reason():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#refundableBeforeWon():long abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#requestKey():java.lang.String abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundOrder#whole():boolean abstract
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundReport class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundReport#providerRefundId():java.util.Optional<java.lang.String>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundReport#refunded(java.lang.String,java.time.Instant):dev.isaacwell.kasl.commerce.payment.RefundReport static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.RefundReport#refundedAt():java.util.Optional<java.time.Instant>
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure#buyerText():java.lang.String
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure#kind():dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure#of(dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind,java.lang.String):dev.isaacwell.kasl.commerce.payment.ReturnedFailure static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind enum
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind#BUYER_CANCELLED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind#FAILED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.ReturnedFailure.Kind#REJECTED constant
+kasl-commerce dev.isaacwell.kasl.commerce.payment.StoredCredential class final
+kasl-commerce dev.isaacwell.kasl.commerce.payment.StoredCredential#of(java.lang.String):dev.isaacwell.kasl.commerce.payment.StoredCredential static
+kasl-commerce dev.isaacwell.kasl.commerce.payment.StoredCredential#value():java.lang.String
 kasl-core dev.isaacwell.kasl.audit.AuditActionType interface
 kasl-core dev.isaacwell.kasl.audit.AuditActionType#category():dev.isaacwell.kasl.audit.AuditCategory abstract
 kasl-core dev.isaacwell.kasl.audit.AuditActionType#code():java.lang.String abstract
@@ -1053,6 +1724,13 @@ kasl-core dev.isaacwell.kasl.auth.AdminTokenKind#INVITE constant
 kasl-core dev.isaacwell.kasl.auth.AdminTokenKind#RECOVERY_CONFIRM constant
 kasl-core dev.isaacwell.kasl.auth.AdminTokenKind#RESET constant
 kasl-core dev.isaacwell.kasl.auth.CurrentAdmin annotation
+kasl-core dev.isaacwell.kasl.compliance.BusinessDays class final
+kasl-core dev.isaacwell.kasl.compliance.BusinessDays#<init>(java.util.function.IntFunction<? extends java.util.Collection<java.time.LocalDate>>)
+kasl-core dev.isaacwell.kasl.compliance.BusinessDays#add(java.time.LocalDate,int,dev.isaacwell.kasl.compliance.BusinessDays.Saturday):java.time.LocalDate
+kasl-core dev.isaacwell.kasl.compliance.BusinessDays#isBusinessDay(java.time.LocalDate,dev.isaacwell.kasl.compliance.BusinessDays.Saturday):boolean
+kasl-core dev.isaacwell.kasl.compliance.BusinessDays.Saturday enum
+kasl-core dev.isaacwell.kasl.compliance.BusinessDays.Saturday#BUSINESS_DAY constant
+kasl-core dev.isaacwell.kasl.compliance.BusinessDays.Saturday#DAY_OFF constant
 kasl-core dev.isaacwell.kasl.compliance.ComplianceCheck record
 kasl-core dev.isaacwell.kasl.compliance.ComplianceCheck#<init>(java.lang.String,java.lang.String,java.lang.String,java.lang.String,dev.isaacwell.kasl.compliance.ComplianceCheck.Bound,boolean,dev.isaacwell.kasl.compliance.ComplianceCheck.Level)
 kasl-core dev.isaacwell.kasl.compliance.ComplianceCheck#atLeast(java.lang.String,java.lang.String,java.time.Duration,java.time.Duration):dev.isaacwell.kasl.compliance.ComplianceCheck static
@@ -1128,7 +1806,10 @@ kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#ELECTION_OBJECTION_DA
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#ELECTION_OFFENCE_PRESCRIPTION:java.time.Period static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#FINE_IMPOSITION_LIMITATION:java.time.Period static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#ILLEGAL_FILMING_RESULT_NOTICE_DAYS:int static final
+kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INCIDENT_RELIEF_MAX_EXTENSION:java.time.Period static final
+kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INCIDENT_RELIEF_SUBMISSION_DEADLINE:java.time.Period static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INCIDENT_REPORT_DEADLINE:java.time.Duration static final
+kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INCIDENT_USER_NOTICE_MIN_OUTAGE:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INSTALLMENT_MIN_MONTHS:int static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INSTALLMENT_MIN_PAYMENTS:int static final
 kasl-core dev.isaacwell.kasl.compliance.ComplianceDefaults#INSTALLMENT_WITHDRAWAL_DAYS:int static final
@@ -1222,11 +1903,21 @@ kasl-core dev.isaacwell.kasl.compliance.PublicHolidays.Substitute#SATURDAY_OR_SU
 kasl-core dev.isaacwell.kasl.compliance.PublicHolidays.Substitute#SUNDAY constant
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline class final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#GUEST_COMMENT_PASSWORD_MIN_LENGTH:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_CONCURRENT_LOOKUPS:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_FAILURES_PER_MINUTE:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_LOOKUP_TIMEOUT_SECONDS:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_MAX_BODY_KB:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_MAX_LIMIT:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#INBOUND_MAX_WINDOW_MINUTES:int static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#LOGIN_FAILURE_LIMIT:int static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#LOGIN_LOCK_DURATION:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#MEMBER_PASSWORD_MIN_LENGTH:int static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#MEMBER_SESSION_IDLE_TIMEOUT:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#PASSWORD_MAX_LENGTH:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#PUBLIC_WRITE_MAX_BODY_KB:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#PUBLIC_WRITE_MAX_DAILY:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#PUBLIC_WRITE_MAX_PER_MINUTE:int static final
+kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#PUBLIC_WRITE_MAX_WINDOW_MINUTES:int static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#SESSION_IDLE_TIMEOUT:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.compliance.SecurityBaseline#SESSION_MAX_LIFETIME:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.core.ApiException class abstract extends:java.lang.RuntimeException
@@ -1327,6 +2018,9 @@ kasl-core dev.isaacwell.kasl.core.Sortable interface
 kasl-core dev.isaacwell.kasl.core.Sortable#changeSortOrder(int):void abstract
 kasl-core dev.isaacwell.kasl.core.Sortable#getId():java.lang.Long abstract
 kasl-core dev.isaacwell.kasl.core.Sortable#getSortOrder():int abstract
+kasl-core dev.isaacwell.kasl.core.TextInputs class final
+kasl-core dev.isaacwell.kasl.core.TextInputs#isMultiline(java.lang.String):boolean static
+kasl-core dev.isaacwell.kasl.core.TextInputs#isSingleLine(java.lang.String):boolean static
 kasl-core dev.isaacwell.kasl.db.DbRoles record
 kasl-core dev.isaacwell.kasl.db.DbRoles#<init>(java.lang.String)
 kasl-core dev.isaacwell.kasl.db.DbRoles#APP_PLACEHOLDER:java.lang.String static final
@@ -1347,6 +2041,7 @@ kasl-core dev.isaacwell.kasl.db.DbRoles#prefix():java.lang.String
 kasl-core dev.isaacwell.kasl.db.DbRoles#prefix:java.lang.String component
 kasl-core dev.isaacwell.kasl.db.KaslMigrator class final
 kasl-core dev.isaacwell.kasl.db.KaslMigrator#<init>(javax.sql.DataSource,java.util.List<dev.isaacwell.kasl.db.ModuleMigration>,dev.isaacwell.kasl.db.MigrationSettings)
+kasl-core dev.isaacwell.kasl.db.KaslMigrator#COMPATIBLE_MARKER:java.lang.String static final
 kasl-core dev.isaacwell.kasl.db.KaslMigrator#MAINTENANCE_MARKER:java.lang.String static final
 kasl-core dev.isaacwell.kasl.db.KaslMigrator#discoverModules():java.util.List<dev.isaacwell.kasl.db.ModuleMigration> static
 kasl-core dev.isaacwell.kasl.db.KaslMigrator#migrate():dev.isaacwell.kasl.db.MigrationReport
@@ -1371,7 +2066,9 @@ kasl-core dev.isaacwell.kasl.db.KaslSchema#SITE_HISTORY_TABLE:java.lang.String s
 kasl-core dev.isaacwell.kasl.db.KaslSchema#SITE_LOCATION:java.lang.String static final
 kasl-core dev.isaacwell.kasl.db.MaintenanceRequiredException class extends:java.lang.RuntimeException
 kasl-core dev.isaacwell.kasl.db.MaintenanceRequiredException#<init>(java.util.List<java.lang.String>)
+kasl-core dev.isaacwell.kasl.db.MaintenanceRequiredException#<init>(java.util.List<java.lang.String>,java.util.List<java.lang.String>)
 kasl-core dev.isaacwell.kasl.db.MaintenanceRequiredException#scripts():java.util.List<java.lang.String>
+kasl-core dev.isaacwell.kasl.db.MaintenanceRequiredException#undeclaredScripts():java.util.List<java.lang.String>
 kasl-core dev.isaacwell.kasl.db.MigrationRepairPlan record
 kasl-core dev.isaacwell.kasl.db.MigrationRepairPlan#<init>(java.util.List<dev.isaacwell.kasl.db.MigrationRepairPlan.Failure>,java.util.List<java.lang.String>)
 kasl-core dev.isaacwell.kasl.db.MigrationRepairPlan#failures():java.util.List<dev.isaacwell.kasl.db.MigrationRepairPlan.Failure>
@@ -1416,6 +2113,7 @@ kasl-core dev.isaacwell.kasl.db.MigrationSettings record
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#<init>(java.time.Duration,java.time.Duration,boolean,java.lang.String)
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#<init>(java.time.Duration,java.time.Duration,java.time.Duration,boolean,java.lang.String)
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#<init>(java.time.Duration,java.time.Duration,java.time.Duration,boolean,java.lang.String,dev.isaacwell.kasl.db.DbRoles)
+kasl-core dev.isaacwell.kasl.db.MigrationSettings#<init>(java.time.Duration,java.time.Duration,java.time.Duration,boolean,java.lang.String,dev.isaacwell.kasl.db.DbRoles,boolean)
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#DEFAULT_CONCURRENT_STATEMENT_TIMEOUT:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#DEFAULT_LOCK_TIMEOUT:java.time.Duration static final
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#DEFAULT_STATEMENT_TIMEOUT:java.time.Duration static final
@@ -1428,6 +2126,8 @@ kasl-core dev.isaacwell.kasl.db.MigrationSettings#expectedDatabase():java.lang.S
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#expectedDatabase:java.lang.String component
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#lockTimeout():java.time.Duration
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#lockTimeout:java.time.Duration component
+kasl-core dev.isaacwell.kasl.db.MigrationSettings#requireCompatibilityMark():boolean
+kasl-core dev.isaacwell.kasl.db.MigrationSettings#requireCompatibilityMark:boolean component
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#roles():dev.isaacwell.kasl.db.DbRoles
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#roles:dev.isaacwell.kasl.db.DbRoles component
 kasl-core dev.isaacwell.kasl.db.MigrationSettings#statementTimeout():java.time.Duration
@@ -1589,7 +2289,36 @@ kasl-core dev.isaacwell.kasl.files.DescriptionRequiredException#CODE:java.lang.S
 kasl-core dev.isaacwell.kasl.files.DescriptionRequiredException#count():int
 kasl-core dev.isaacwell.kasl.files.DescriptionRequiredException#properties():java.util.Map<java.lang.String,java.lang.Object>
 kasl-core dev.isaacwell.kasl.files.DescriptionRequiredException#requestedOnPublished(int):dev.isaacwell.kasl.files.DescriptionRequiredException static
+kasl-core dev.isaacwell.kasl.files.DocumentRule record
+kasl-core dev.isaacwell.kasl.files.DocumentRule#<init>(java.lang.String,java.lang.String,java.util.Set<dev.isaacwell.kasl.files.DocumentType>,org.springframework.util.unit.DataSize)
+kasl-core dev.isaacwell.kasl.files.DocumentRule#maxSize():org.springframework.util.unit.DataSize
+kasl-core dev.isaacwell.kasl.files.DocumentRule#maxSize:org.springframework.util.unit.DataSize component
+kasl-core dev.isaacwell.kasl.files.DocumentRule#of(java.lang.String,java.lang.String,java.util.Set<dev.isaacwell.kasl.files.DocumentType>):dev.isaacwell.kasl.files.DocumentRule static
+kasl-core dev.isaacwell.kasl.files.DocumentRule#ownerType():java.lang.String
+kasl-core dev.isaacwell.kasl.files.DocumentRule#ownerType:java.lang.String component
+kasl-core dev.isaacwell.kasl.files.DocumentRule#role():java.lang.String
+kasl-core dev.isaacwell.kasl.files.DocumentRule#role:java.lang.String component
+kasl-core dev.isaacwell.kasl.files.DocumentRule#types():java.util.Set<dev.isaacwell.kasl.files.DocumentType>
+kasl-core dev.isaacwell.kasl.files.DocumentRule#types:java.util.Set<dev.isaacwell.kasl.files.DocumentType> component
+kasl-core dev.isaacwell.kasl.files.DocumentRule#withMaxSize(org.springframework.util.unit.DataSize):dev.isaacwell.kasl.files.DocumentRule
+kasl-core dev.isaacwell.kasl.files.DocumentType enum
+kasl-core dev.isaacwell.kasl.files.DocumentType#DEFAULTS:java.util.Set<dev.isaacwell.kasl.files.DocumentType> static final
+kasl-core dev.isaacwell.kasl.files.DocumentType#DOC constant
+kasl-core dev.isaacwell.kasl.files.DocumentType#DOCX constant
+kasl-core dev.isaacwell.kasl.files.DocumentType#HWP constant
+kasl-core dev.isaacwell.kasl.files.DocumentType#HWPX constant
+kasl-core dev.isaacwell.kasl.files.DocumentType#PDF constant
+kasl-core dev.isaacwell.kasl.files.DocumentType#PPT constant
+kasl-core dev.isaacwell.kasl.files.DocumentType#PPTX constant
+kasl-core dev.isaacwell.kasl.files.DocumentType#TXT constant
+kasl-core dev.isaacwell.kasl.files.DocumentType#XLS constant
+kasl-core dev.isaacwell.kasl.files.DocumentType#XLSX constant
+kasl-core dev.isaacwell.kasl.files.DocumentType#ZIP constant
+kasl-core dev.isaacwell.kasl.files.DocumentType#contentType():java.lang.String
+kasl-core dev.isaacwell.kasl.files.DocumentType#extension():java.lang.String
+kasl-core dev.isaacwell.kasl.files.DocumentType#ofExtension(java.lang.String):java.util.Optional<dev.isaacwell.kasl.files.DocumentType> static
 kasl-core dev.isaacwell.kasl.files.FileAccess class
+kasl-core dev.isaacwell.kasl.files.FileAccess#canUploadTo(dev.isaacwell.kasl.auth.AdminPrincipal,java.lang.String):boolean
 kasl-core dev.isaacwell.kasl.files.FileAccess#canView(dev.isaacwell.kasl.auth.AdminPrincipal,dev.isaacwell.kasl.files.StoredFile):boolean
 kasl-core dev.isaacwell.kasl.files.FileAccess#findViewable(dev.isaacwell.kasl.auth.AdminPrincipal,java.lang.String):java.util.Optional<dev.isaacwell.kasl.files.StoredFile>
 kasl-core dev.isaacwell.kasl.files.FileAccess#requireLinkable(dev.isaacwell.kasl.auth.AdminPrincipal,java.util.Collection<java.lang.String>):void
@@ -1652,6 +2381,7 @@ kasl-core dev.isaacwell.kasl.files.FileStore.StoredObject#sizeBytes:long compone
 kasl-core dev.isaacwell.kasl.files.FileUploads class
 kasl-core dev.isaacwell.kasl.files.FileUploads#requireCleanDocument(dev.isaacwell.kasl.files.FileUploads.Upload,long):dev.isaacwell.kasl.files.FileUploads.CleanDocument
 kasl-core dev.isaacwell.kasl.files.FileUploads#uploadDocument(dev.isaacwell.kasl.files.FileUploads.Upload):dev.isaacwell.kasl.files.StoredFile
+kasl-core dev.isaacwell.kasl.files.FileUploads#uploadDocument(dev.isaacwell.kasl.files.FileUploads.Upload,java.lang.String,java.lang.String):dev.isaacwell.kasl.files.StoredFile
 kasl-core dev.isaacwell.kasl.files.FileUploads#uploadImage(dev.isaacwell.kasl.files.FileUploads.Upload,java.lang.String,java.lang.String):dev.isaacwell.kasl.files.StoredFile
 kasl-core dev.isaacwell.kasl.files.FileUploads.CleanDocument class final
 kasl-core dev.isaacwell.kasl.files.FileUploads.CleanDocument#content():byte[]
@@ -1923,6 +2653,9 @@ kasl-core dev.isaacwell.kasl.files.MediaUrls.SignedUrl#url():java.lang.String
 kasl-core dev.isaacwell.kasl.files.MediaUrls.SignedUrl#url:java.lang.String component
 kasl-core dev.isaacwell.kasl.files.OgImage record
 kasl-core dev.isaacwell.kasl.files.OgImage#<init>(java.lang.String,int,int,boolean)
+kasl-core dev.isaacwell.kasl.files.OgImage#<init>(java.lang.String,int,int,boolean,java.lang.String)
+kasl-core dev.isaacwell.kasl.files.OgImage#alt():java.lang.String
+kasl-core dev.isaacwell.kasl.files.OgImage#alt:java.lang.String component
 kasl-core dev.isaacwell.kasl.files.OgImage#cropped():boolean
 kasl-core dev.isaacwell.kasl.files.OgImage#cropped:boolean component
 kasl-core dev.isaacwell.kasl.files.OgImage#height():int
@@ -2046,6 +2779,8 @@ kasl-core dev.isaacwell.kasl.files.StoredFiles#previewDocuments(dev.isaacwell.ka
 kasl-core dev.isaacwell.kasl.files.StoredFiles#previewImages(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.PublicImage> abstract
 kasl-core dev.isaacwell.kasl.files.StoredFiles#publicDocuments(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.PublicDocument> abstract
 kasl-core dev.isaacwell.kasl.files.StoredFiles#publicImages(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.PublicImage> abstract
+kasl-core dev.isaacwell.kasl.files.StoredFiles#publicImages(java.util.Collection<dev.isaacwell.kasl.files.Owner>,java.lang.String):java.util.Map<dev.isaacwell.kasl.files.Owner,java.util.List<dev.isaacwell.kasl.files.PublicImage>> default
+kasl-core dev.isaacwell.kasl.files.StoredFiles#publicImagesByFile(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.Map<java.lang.String,dev.isaacwell.kasl.files.PublicImage> abstract
 kasl-core dev.isaacwell.kasl.files.StoredFiles#setOwnerVisibility(dev.isaacwell.kasl.files.Owner,dev.isaacwell.kasl.files.OwnerVisibility):void abstract
 kasl-core dev.isaacwell.kasl.files.StoredFiles#signedDocuments(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.PublicDocument> abstract
 kasl-core dev.isaacwell.kasl.files.StoredFiles#signedImages(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.PublicImage> abstract
@@ -2075,12 +2810,14 @@ kasl-core dev.isaacwell.kasl.forms.ContractCategory#RESERVATION constant
 kasl-core dev.isaacwell.kasl.forms.ContractCategory#USER_COMPLAINT constant
 kasl-core dev.isaacwell.kasl.forms.FormField record
 kasl-core dev.isaacwell.kasl.forms.FormField#<init>(java.lang.String,dev.isaacwell.kasl.forms.FormFieldType,java.lang.String,boolean,boolean,int,java.util.List<dev.isaacwell.kasl.forms.FormField.FormOption>,boolean,java.lang.String)
+kasl-core dev.isaacwell.kasl.forms.FormField#<init>(java.lang.String,dev.isaacwell.kasl.forms.FormFieldType,java.lang.String,boolean,boolean,int,java.util.List<dev.isaacwell.kasl.forms.FormField.FormOption>,boolean,java.lang.String,java.lang.String,java.lang.String)
 kasl-core dev.isaacwell.kasl.forms.FormField#DEFAULT_MAX_LENGTH:int static final
 kasl-core dev.isaacwell.kasl.forms.FormField#DEFAULT_MULTILINE_MAX_LENGTH:int static final
 kasl-core dev.isaacwell.kasl.forms.FormField#asListColumn():dev.isaacwell.kasl.forms.FormField
 kasl-core dev.isaacwell.kasl.forms.FormField#asPersonalData():dev.isaacwell.kasl.forms.FormField
 kasl-core dev.isaacwell.kasl.forms.FormField#asRequired():dev.isaacwell.kasl.forms.FormField
 kasl-core dev.isaacwell.kasl.forms.FormField#checkbox(java.lang.String,java.lang.String):dev.isaacwell.kasl.forms.FormField static
+kasl-core dev.isaacwell.kasl.forms.FormField#date(java.lang.String,java.lang.String):dev.isaacwell.kasl.forms.FormField static
 kasl-core dev.isaacwell.kasl.forms.FormField#email(java.lang.String,java.lang.String):dev.isaacwell.kasl.forms.FormField static
 kasl-core dev.isaacwell.kasl.forms.FormField#helpKey():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormField#helpKey:java.lang.String component
@@ -2088,11 +2825,16 @@ kasl-core dev.isaacwell.kasl.forms.FormField#labelKey():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormField#labelKey:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormField#listColumn():boolean
 kasl-core dev.isaacwell.kasl.forms.FormField#listColumn:boolean component
+kasl-core dev.isaacwell.kasl.forms.FormField#max():java.lang.String
+kasl-core dev.isaacwell.kasl.forms.FormField#max:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormField#maxLength():int
 kasl-core dev.isaacwell.kasl.forms.FormField#maxLength:int component
+kasl-core dev.isaacwell.kasl.forms.FormField#min():java.lang.String
+kasl-core dev.isaacwell.kasl.forms.FormField#min:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormField#multiline(java.lang.String,java.lang.String):dev.isaacwell.kasl.forms.FormField static
 kasl-core dev.isaacwell.kasl.forms.FormField#name():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormField#name:java.lang.String component
+kasl-core dev.isaacwell.kasl.forms.FormField#number(java.lang.String,java.lang.String):dev.isaacwell.kasl.forms.FormField static
 kasl-core dev.isaacwell.kasl.forms.FormField#options():java.util.List<dev.isaacwell.kasl.forms.FormField.FormOption>
 kasl-core dev.isaacwell.kasl.forms.FormField#options:java.util.List<dev.isaacwell.kasl.forms.FormField.FormOption> component
 kasl-core dev.isaacwell.kasl.forms.FormField#personalData():boolean
@@ -2105,7 +2847,11 @@ kasl-core dev.isaacwell.kasl.forms.FormField#text(java.lang.String,java.lang.Str
 kasl-core dev.isaacwell.kasl.forms.FormField#type():dev.isaacwell.kasl.forms.FormFieldType
 kasl-core dev.isaacwell.kasl.forms.FormField#type:dev.isaacwell.kasl.forms.FormFieldType component
 kasl-core dev.isaacwell.kasl.forms.FormField#withHelp(java.lang.String):dev.isaacwell.kasl.forms.FormField
+kasl-core dev.isaacwell.kasl.forms.FormField#withMax(java.time.LocalDate):dev.isaacwell.kasl.forms.FormField
+kasl-core dev.isaacwell.kasl.forms.FormField#withMax(long):dev.isaacwell.kasl.forms.FormField
 kasl-core dev.isaacwell.kasl.forms.FormField#withMaxLength(int):dev.isaacwell.kasl.forms.FormField
+kasl-core dev.isaacwell.kasl.forms.FormField#withMin(java.time.LocalDate):dev.isaacwell.kasl.forms.FormField
+kasl-core dev.isaacwell.kasl.forms.FormField#withMin(long):dev.isaacwell.kasl.forms.FormField
 kasl-core dev.isaacwell.kasl.forms.FormField.FormOption record
 kasl-core dev.isaacwell.kasl.forms.FormField.FormOption#<init>(java.lang.String,java.lang.String)
 kasl-core dev.isaacwell.kasl.forms.FormField.FormOption#labelKey():java.lang.String
@@ -2114,8 +2860,10 @@ kasl-core dev.isaacwell.kasl.forms.FormField.FormOption#value():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormField.FormOption#value:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormFieldType enum
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#CHECKBOX constant
+kasl-core dev.isaacwell.kasl.forms.FormFieldType#DATE constant
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#EMAIL constant
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#MULTILINE constant
+kasl-core dev.isaacwell.kasl.forms.FormFieldType#NUMBER constant
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#PHONE constant
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#SELECT constant
 kasl-core dev.isaacwell.kasl.forms.FormFieldType#TEXT constant
@@ -2124,12 +2872,17 @@ kasl-core dev.isaacwell.kasl.forms.FormSubmissions#describe(java.lang.String,jav
 kasl-core dev.isaacwell.kasl.forms.FormViews class final
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField record
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#<init>(java.lang.String,dev.isaacwell.kasl.forms.FormFieldType,java.lang.String,boolean,int,java.util.List<dev.isaacwell.kasl.forms.FormViews.PublicFormOption>,java.lang.String)
+kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#<init>(java.lang.String,dev.isaacwell.kasl.forms.FormFieldType,java.lang.String,boolean,int,java.util.List<dev.isaacwell.kasl.forms.FormViews.PublicFormOption>,java.lang.String,java.lang.String,java.lang.String)
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#help():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#help:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#label():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#label:java.lang.String component
+kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#max():java.lang.String
+kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#max:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#maxLength():int
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#maxLength:int component
+kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#min():java.lang.String
+kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#min:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#name():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#name:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.FormViews.PublicFormField#options():java.util.List<dev.isaacwell.kasl.forms.FormViews.PublicFormOption>
@@ -2203,6 +2956,7 @@ kasl-core dev.isaacwell.kasl.forms.PublicForm#MENU_PREFIX:java.lang.String stati
 kasl-core dev.isaacwell.kasl.forms.PublicForm#PRE_CONTRACT_RETENTION_RECOMMENDED:java.time.Period static final
 kasl-core dev.isaacwell.kasl.forms.PublicForm#PUBLIC_API_PREFIX:java.lang.String static final
 kasl-core dev.isaacwell.kasl.forms.PublicForm#REPLY_PAGE:java.lang.String static final
+kasl-core dev.isaacwell.kasl.forms.PublicForm#SETTINGS_CONTACT:java.lang.String static final
 kasl-core dev.isaacwell.kasl.forms.PublicForm#alternativeContactKey():java.lang.String
 kasl-core dev.isaacwell.kasl.forms.PublicForm#alternativeContactKey:java.lang.String component
 kasl-core dev.isaacwell.kasl.forms.PublicForm#builder(java.lang.String,java.lang.String):dev.isaacwell.kasl.forms.PublicForm.Builder static
@@ -2239,6 +2993,7 @@ kasl-core dev.isaacwell.kasl.forms.PublicForm#transferBasis():dev.isaacwell.kasl
 kasl-core dev.isaacwell.kasl.forms.PublicForm#transferBasis:dev.isaacwell.kasl.forms.TransferBasis component
 kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder class final
 kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#alternativeContact(java.lang.String):dev.isaacwell.kasl.forms.PublicForm.Builder
+kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#alternativeContactFromSettings():dev.isaacwell.kasl.forms.PublicForm.Builder
 kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#build():dev.isaacwell.kasl.forms.PublicForm
 kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#contractBasis(dev.isaacwell.kasl.forms.ContractCategory,java.lang.String):dev.isaacwell.kasl.forms.PublicForm.Builder
 kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#field(dev.isaacwell.kasl.forms.FormField):dev.isaacwell.kasl.forms.PublicForm.Builder
@@ -2248,9 +3003,26 @@ kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#preContract():dev.isaacwel
 kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#purpose(java.lang.String):dev.isaacwell.kasl.forms.PublicForm.Builder
 kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#replyable():dev.isaacwell.kasl.forms.PublicForm.Builder
 kasl-core dev.isaacwell.kasl.forms.PublicForm.Builder#retention(java.time.Period):dev.isaacwell.kasl.forms.PublicForm.Builder
+kasl-core dev.isaacwell.kasl.forms.PublicFormHandler interface
+kasl-core dev.isaacwell.kasl.forms.PublicFormHandler#form():java.lang.String abstract
+kasl-core dev.isaacwell.kasl.forms.PublicFormHandler#handle(dev.isaacwell.kasl.forms.PublicFormSubmission):void abstract
+kasl-core dev.isaacwell.kasl.forms.PublicFormHandler#of(java.lang.String,java.util.function.Consumer<dev.isaacwell.kasl.forms.PublicFormSubmission>):dev.isaacwell.kasl.forms.PublicFormHandler static
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission class final
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#<init>(dev.isaacwell.kasl.forms.PublicForm,long,java.util.Locale,java.time.Instant,java.util.Map<java.lang.String,java.lang.Object>)
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#checked(java.lang.String):boolean
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#date(java.lang.String):java.time.LocalDate
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#form():java.lang.String
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#id():long
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#locale():java.util.Locale
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#number(java.lang.String):java.lang.Long
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#receivedAt():java.time.Instant
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#rejected(java.lang.String,java.lang.String,java.lang.Object...):dev.isaacwell.kasl.core.InvalidInputException
+kasl-core dev.isaacwell.kasl.forms.PublicFormSubmission#value(java.lang.String):java.lang.String
 kasl-core dev.isaacwell.kasl.forms.TransferBasis enum
 kasl-core dev.isaacwell.kasl.forms.TransferBasis#CONSENT constant
 kasl-core dev.isaacwell.kasl.forms.TransferBasis#CONTRACT constant
+kasl-core dev.isaacwell.kasl.html.BodyExcerpt class final
+kasl-core dev.isaacwell.kasl.html.BodyExcerpt#of(java.lang.String,int):java.lang.String static
 kasl-core dev.isaacwell.kasl.html.HtmlIssue enum
 kasl-core dev.isaacwell.kasl.html.HtmlIssue#LOW_CONTRAST_COLOR constant
 kasl-core dev.isaacwell.kasl.html.HtmlIssue#TABLE_TOO_LARGE constant
@@ -2343,6 +3115,63 @@ kasl-core dev.isaacwell.kasl.i18n.KstTime#startOfDay(java.time.LocalDate):java.t
 kasl-core dev.isaacwell.kasl.i18n.KstTime#toDate(java.time.Instant):java.time.LocalDate static
 kasl-core dev.isaacwell.kasl.i18n.KstTime#toDateTime(java.time.Instant):java.time.ZonedDateTime static
 kasl-core dev.isaacwell.kasl.i18n.KstTime#today(java.time.Clock):java.time.LocalDate static
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature class final
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#matchesAnyBase64(java.util.List<java.lang.String>):boolean
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#matchesAnyHex(java.util.List<java.lang.String>):boolean
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#matchesBase64(java.lang.String):boolean
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#matchesHex(java.lang.String):boolean
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#prefix(java.lang.String):dev.isaacwell.kasl.inbound.HmacSignature
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#sha256(dev.isaacwell.kasl.inbound.InboundSecrets):dev.isaacwell.kasl.inbound.HmacSignature static
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#sha512(dev.isaacwell.kasl.inbound.InboundSecrets):dev.isaacwell.kasl.inbound.HmacSignature static
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#signed(byte[]):dev.isaacwell.kasl.inbound.HmacSignature
+kasl-core dev.isaacwell.kasl.inbound.HmacSignature#signed(java.lang.String):dev.isaacwell.kasl.inbound.HmacSignature
+kasl-core dev.isaacwell.kasl.inbound.InboundCall annotation
+kasl-core dev.isaacwell.kasl.inbound.InboundCall#caller():java.lang.String abstract
+kasl-core dev.isaacwell.kasl.inbound.InboundCall#limit():int abstract
+kasl-core dev.isaacwell.kasl.inbound.InboundCall#maxBodyKb():int default
+kasl-core dev.isaacwell.kasl.inbound.InboundCall#verifier():java.lang.Class<? extends dev.isaacwell.kasl.inbound.InboundVerifier> abstract
+kasl-core dev.isaacwell.kasl.inbound.InboundCall#windowMinutes():int default
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck class final
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#accepted(java.lang.String,java.time.Instant):dev.isaacwell.kasl.inbound.InboundCheck static
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#acceptedWithoutTimestamp(java.lang.String):dev.isaacwell.kasl.inbound.InboundCheck static
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#confirmed(java.lang.String,java.lang.String):dev.isaacwell.kasl.inbound.InboundCheck static
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#epochSeconds(java.lang.String):java.time.Instant static
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#rejected():dev.isaacwell.kasl.inbound.InboundCheck static
+kasl-core dev.isaacwell.kasl.inbound.InboundCheck#unavailable():dev.isaacwell.kasl.inbound.InboundCheck static
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage class final
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#body():byte[]
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#bodyText():java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#caller():java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#eventId():java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#formValue(java.lang.String):java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#json(java.lang.Class<T>):T <T>
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#of(java.lang.String,java.lang.String,java.time.Instant,byte[],tools.jackson.databind.json.JsonMapper,jakarta.validation.Validator):dev.isaacwell.kasl.inbound.InboundMessage static
+kasl-core dev.isaacwell.kasl.inbound.InboundMessage#receivedAt():java.time.Instant
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest class final
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#body():byte[]
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#bodyText():java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#contentId(java.lang.String...):java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#formValue(java.lang.String):java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#header(java.lang.String):java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#headerValues(java.lang.String,java.lang.String):java.util.List<java.lang.String>
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#json(java.lang.Class<T>):T <T>
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#of(java.lang.String,java.util.Map<java.lang.String,java.util.List<java.lang.String>>,byte[],tools.jackson.databind.json.JsonMapper):dev.isaacwell.kasl.inbound.InboundRequest static
+kasl-core dev.isaacwell.kasl.inbound.InboundRequest#path():java.lang.String
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme class final
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#issuedSecret():dev.isaacwell.kasl.inbound.InboundScheme
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#lookup(java.lang.String):dev.isaacwell.kasl.inbound.InboundScheme static
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#signed():dev.isaacwell.kasl.inbound.InboundScheme static
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#signedWithoutTimestamp(java.lang.String):dev.isaacwell.kasl.inbound.InboundScheme static
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#successBody(org.springframework.http.MediaType,java.lang.String):dev.isaacwell.kasl.inbound.InboundScheme
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#tolerance(java.time.Duration):dev.isaacwell.kasl.inbound.InboundScheme
+kasl-core dev.isaacwell.kasl.inbound.InboundScheme#withoutSharedSecret(java.lang.String):dev.isaacwell.kasl.inbound.InboundScheme
+kasl-core dev.isaacwell.kasl.inbound.InboundSecrets class final
+kasl-core dev.isaacwell.kasl.inbound.InboundSecrets#matches(java.lang.String):boolean
+kasl-core dev.isaacwell.kasl.inbound.InboundSecrets#matchesAny(java.util.function.Predicate<java.lang.String>):boolean
+kasl-core dev.isaacwell.kasl.inbound.InboundSecrets#of(java.lang.String,java.lang.String):dev.isaacwell.kasl.inbound.InboundSecrets static
+kasl-core dev.isaacwell.kasl.inbound.InboundVerifier interface
+kasl-core dev.isaacwell.kasl.inbound.InboundVerifier#scheme():dev.isaacwell.kasl.inbound.InboundScheme abstract
+kasl-core dev.isaacwell.kasl.inbound.InboundVerifier#verify(dev.isaacwell.kasl.inbound.InboundRequest,dev.isaacwell.kasl.inbound.InboundSecrets):dev.isaacwell.kasl.inbound.InboundCheck abstract
 kasl-core dev.isaacwell.kasl.legal.ChildProtectionFacility enum
 kasl-core dev.isaacwell.kasl.legal.ChildProtectionFacility#ACADEMY constant
 kasl-core dev.isaacwell.kasl.legal.ChildProtectionFacility#CHILDCARE constant
@@ -2434,6 +3263,9 @@ kasl-core dev.isaacwell.kasl.legal.PreventiveMeasureOperator enum
 kasl-core dev.isaacwell.kasl.legal.PreventiveMeasureOperator#NO constant
 kasl-core dev.isaacwell.kasl.legal.PreventiveMeasureOperator#YES constant
 kasl-core dev.isaacwell.kasl.legal.PreventiveMeasureOperator#enforced():boolean
+kasl-core dev.isaacwell.kasl.legal.ProviderAnswersConflict enum
+kasl-core dev.isaacwell.kasl.legal.ProviderAnswersConflict#COMMERCIAL constant
+kasl-core dev.isaacwell.kasl.legal.ProviderAnswersConflict#TELECOM constant
 kasl-core dev.isaacwell.kasl.legal.RecurringPayment enum
 kasl-core dev.isaacwell.kasl.legal.RecurringPayment#NONE constant
 kasl-core dev.isaacwell.kasl.legal.RecurringPayment#PERIOD_END_OR_REFUND constant
@@ -2449,6 +3281,12 @@ kasl-core dev.isaacwell.kasl.legal.SalesKind#GOODS constant
 kasl-core dev.isaacwell.kasl.legal.SalesKind#NONE constant
 kasl-core dev.isaacwell.kasl.legal.SalesKind#SERVICE constant
 kasl-core dev.isaacwell.kasl.legal.SalesKind#code():java.lang.String
+kasl-core dev.isaacwell.kasl.legal.SalesLookup interface
+kasl-core dev.isaacwell.kasl.legal.SalesLookup#buyers():java.util.Optional<dev.isaacwell.kasl.legal.SalesBuyers> abstract
+kasl-core dev.isaacwell.kasl.legal.SalesLookup#kinds():java.util.Set<dev.isaacwell.kasl.legal.SalesKind> abstract
+kasl-core dev.isaacwell.kasl.legal.SalesLookup#recurring():dev.isaacwell.kasl.legal.RecurringPayment abstract
+kasl-core dev.isaacwell.kasl.legal.SalesLookup#sells():boolean default
+kasl-core dev.isaacwell.kasl.legal.SalesLookup#sells(dev.isaacwell.kasl.legal.SalesKind):boolean default
 kasl-core dev.isaacwell.kasl.legal.SensitiveMembership enum
 kasl-core dev.isaacwell.kasl.legal.SensitiveMembership#NO constant
 kasl-core dev.isaacwell.kasl.legal.SensitiveMembership#YES constant
@@ -2571,6 +3409,7 @@ kasl-core dev.isaacwell.kasl.policy.MemberNickname#SHOWN_TO_OTHERS constant
 kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing class final
 kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing#of(java.lang.String,dev.isaacwell.kasl.policy.ProcessingBasis,dev.isaacwell.kasl.policy.ProcessingSubjects,dev.isaacwell.kasl.policy.MemberNickname,java.lang.String):dev.isaacwell.kasl.policy.PersonalDataProcessing static
 kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing#withEmails():dev.isaacwell.kasl.policy.PersonalDataProcessing
+kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing#withRetention(dev.isaacwell.kasl.retention.RetentionSchedule,dev.isaacwell.kasl.retention.RetentionSchedule...):dev.isaacwell.kasl.policy.PersonalDataProcessing
 kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing#withSubjects(dev.isaacwell.kasl.privacy.DataSubjectKind,dev.isaacwell.kasl.privacy.DataSubjectKind...):dev.isaacwell.kasl.policy.PersonalDataProcessing
 kasl-core dev.isaacwell.kasl.policy.PersonalDataProcessing#withTables(java.lang.String,java.lang.String...):dev.isaacwell.kasl.policy.PersonalDataProcessing
 kasl-core dev.isaacwell.kasl.policy.PolicyFact record
@@ -2586,6 +3425,7 @@ kasl-core dev.isaacwell.kasl.policy.PolicyFactProvider#facts():java.util.List<de
 kasl-core dev.isaacwell.kasl.policy.PolicyFacts class final
 kasl-core dev.isaacwell.kasl.policy.PolicyFacts#<init>(java.util.List<dev.isaacwell.kasl.policy.PolicyFactProvider>)
 kasl-core dev.isaacwell.kasl.policy.PolicyFacts#current():java.util.SortedMap<java.lang.String,java.lang.String>
+kasl-core dev.isaacwell.kasl.policy.PolicyFacts#reusing(java.util.function.Supplier<T>):T <T>
 kasl-core dev.isaacwell.kasl.policy.PolicyKind enum
 kasl-core dev.isaacwell.kasl.policy.PolicyKind#CHILD_PRIVACY constant
 kasl-core dev.isaacwell.kasl.policy.PolicyKind#INTERNAL_PLAN constant
@@ -2611,6 +3451,7 @@ kasl-core dev.isaacwell.kasl.popupzone.PopupZone#IMAGE_ROLE:java.lang.String sta
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#PUBLIC_API:java.lang.String static final
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#TYPE:java.lang.String static final
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#active(java.util.Locale,dev.isaacwell.kasl.popupzone.PopupZonePlacement):java.util.List<dev.isaacwell.kasl.popupzone.PopupZoneCard>
+kasl-core dev.isaacwell.kasl.popupzone.PopupZone#addTo(dev.isaacwell.kasl.web.PublicPage,dev.isaacwell.kasl.web.PublicPageRequest,dev.isaacwell.kasl.popupzone.PopupZonePlacement):dev.isaacwell.kasl.web.PublicPage
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#create(dev.isaacwell.kasl.auth.AdminPrincipal,dev.isaacwell.kasl.popupzone.PopupZoneItemRequest):dev.isaacwell.kasl.popupzone.PopupZoneItemView
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#delete(long):void
 kasl-core dev.isaacwell.kasl.popupzone.PopupZone#findAll():java.util.List<dev.isaacwell.kasl.popupzone.PopupZoneItemView>
@@ -2909,6 +3750,19 @@ kasl-core dev.isaacwell.kasl.publishing.HeldPurgeHandler.HeldPurgeContent#body()
 kasl-core dev.isaacwell.kasl.publishing.HeldPurgeHandler.HeldPurgeContent#body:java.lang.String component
 kasl-core dev.isaacwell.kasl.publishing.HeldPurgeHandler.HeldPurgeContent#title():java.lang.String
 kasl-core dev.isaacwell.kasl.publishing.HeldPurgeHandler.HeldPurgeContent#title:java.lang.String component
+kasl-core dev.isaacwell.kasl.publishing.InitialContent interface
+kasl-core dev.isaacwell.kasl.publishing.InitialContent#create(dev.isaacwell.kasl.publishing.InitialContent.Page,dev.isaacwell.kasl.files.SavedBody):long abstract
+kasl-core dev.isaacwell.kasl.publishing.InitialContent#exists(java.util.Locale):boolean abstract
+kasl-core dev.isaacwell.kasl.publishing.InitialContent#pages():java.util.List<dev.isaacwell.kasl.publishing.InitialContent.Page> abstract
+kasl-core dev.isaacwell.kasl.publishing.InitialContent#type():java.lang.String abstract
+kasl-core dev.isaacwell.kasl.publishing.InitialContent.Page record
+kasl-core dev.isaacwell.kasl.publishing.InitialContent.Page#<init>(java.util.Locale,java.lang.String,java.lang.String)
+kasl-core dev.isaacwell.kasl.publishing.InitialContent.Page#html():java.lang.String
+kasl-core dev.isaacwell.kasl.publishing.InitialContent.Page#html:java.lang.String component
+kasl-core dev.isaacwell.kasl.publishing.InitialContent.Page#locale():java.util.Locale
+kasl-core dev.isaacwell.kasl.publishing.InitialContent.Page#locale:java.util.Locale component
+kasl-core dev.isaacwell.kasl.publishing.InitialContent.Page#title():java.lang.String
+kasl-core dev.isaacwell.kasl.publishing.InitialContent.Page#title:java.lang.String component
 kasl-core dev.isaacwell.kasl.publishing.PublishStatus enum
 kasl-core dev.isaacwell.kasl.publishing.PublishStatus#DRAFT constant
 kasl-core dev.isaacwell.kasl.publishing.PublishStatus#HIDDEN constant
@@ -3023,6 +3877,8 @@ kasl-core dev.isaacwell.kasl.publishing.Translations.Original#title():java.lang.
 kasl-core dev.isaacwell.kasl.publishing.Translations.Original#title:java.lang.String component
 kasl-core dev.isaacwell.kasl.publishing.Translations.Original#type():java.lang.String
 kasl-core dev.isaacwell.kasl.publishing.Translations.Original#type:java.lang.String component
+kasl-core dev.isaacwell.kasl.replay.ReplayContext class final
+kasl-core dev.isaacwell.kasl.replay.ReplayContext#current():java.util.Optional<dev.isaacwell.kasl.replay.ReplayRecord> static
 kasl-core dev.isaacwell.kasl.replay.ReplayHandler interface
 kasl-core dev.isaacwell.kasl.replay.ReplayHandler#apply(dev.isaacwell.kasl.replay.ReplayRecord):dev.isaacwell.kasl.replay.ReplayResult abstract
 kasl-core dev.isaacwell.kasl.replay.ReplayHandler#kind():java.lang.String abstract
@@ -3031,7 +3887,9 @@ kasl-core dev.isaacwell.kasl.replay.ReplayLog#<init>(java.time.Clock,java.nio.fi
 kasl-core dev.isaacwell.kasl.replay.ReplayLog#FORMAT_VERSION:int static final
 kasl-core dev.isaacwell.kasl.replay.ReplayLog#destroy():void
 kasl-core dev.isaacwell.kasl.replay.ReplayLog#enabled():boolean
+kasl-core dev.isaacwell.kasl.replay.ReplayLog#readSince(java.time.Instant):java.util.List<dev.isaacwell.kasl.replay.ReplayRecord>
 kasl-core dev.isaacwell.kasl.replay.ReplayLog#record(java.lang.String,dev.isaacwell.kasl.replay.ReplayTarget,java.util.Map<java.lang.String,? extends java.lang.Object>):void
+kasl-core dev.isaacwell.kasl.replay.ReplayLog#record(java.lang.String,dev.isaacwell.kasl.replay.ReplayTarget,java.util.function.Supplier<? extends java.util.Map<java.lang.String,? extends java.lang.Object>>):void
 kasl-core dev.isaacwell.kasl.replay.ReplayLog#writerId():java.lang.String
 kasl-core dev.isaacwell.kasl.replay.ReplayLogWriteException class extends:java.lang.RuntimeException
 kasl-core dev.isaacwell.kasl.replay.ReplayLogWriteException#<init>(java.lang.Throwable)
@@ -3368,6 +4226,18 @@ kasl-core dev.isaacwell.kasl.retention.RetentionHolds.MemberScope#memberId():lon
 kasl-core dev.isaacwell.kasl.retention.RetentionHolds.MemberScope#memberId:long component
 kasl-core dev.isaacwell.kasl.retention.RetentionHolds.MemberScope#until():java.time.Instant
 kasl-core dev.isaacwell.kasl.retention.RetentionHolds.MemberScope#until:java.time.Instant component
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule class final
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule#holdTargetColumn(java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule#memberColumn(java.lang.String,java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule#of(java.lang.String,java.lang.String,java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule.Unscheduled static
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule#onlyWhere(java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unheld class final
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unheld#heldBy(dev.isaacwell.kasl.retention.RetentionHoldType):dev.isaacwell.kasl.retention.RetentionSchedule
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unheld#notHeld(java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unscheduled class final
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unscheduled#keepAtLeast(java.time.Period,java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule.Unheld
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unscheduled#keepFor(dev.isaacwell.kasl.settings.SettingKey<java.lang.Long>,java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule.Unheld
+kasl-core dev.isaacwell.kasl.retention.RetentionSchedule.Unscheduled#keepFor(java.time.Period,java.lang.String):dev.isaacwell.kasl.retention.RetentionSchedule.Unheld
 kasl-core dev.isaacwell.kasl.retention.RetentionTables class final
 kasl-core dev.isaacwell.kasl.retention.RetentionTables#contentOf(dev.isaacwell.kasl.publishing.ContentType<?>,java.lang.String,java.lang.String...):dev.isaacwell.kasl.retention.RetentionTables static
 kasl-core dev.isaacwell.kasl.retention.RetentionTables#contentType():java.lang.String
@@ -3377,6 +4247,8 @@ kasl-core dev.isaacwell.kasl.retention.RetentionTables#kind():dev.isaacwell.kasl
 kasl-core dev.isaacwell.kasl.retention.RetentionTables#notHeld(java.lang.String,java.lang.String,java.lang.String...):dev.isaacwell.kasl.retention.RetentionTables static
 kasl-core dev.isaacwell.kasl.retention.RetentionTables#reason():java.lang.String
 kasl-core dev.isaacwell.kasl.retention.RetentionTables#tables():java.util.List<java.lang.String>
+kasl-core dev.isaacwell.kasl.retention.RetentionTables#textColumns():java.util.Map<java.lang.String,java.lang.String>
+kasl-core dev.isaacwell.kasl.retention.RetentionTables#withTextColumns(java.lang.String,java.lang.String...):dev.isaacwell.kasl.retention.RetentionTables
 kasl-core dev.isaacwell.kasl.retention.RetentionTables.Kind enum
 kasl-core dev.isaacwell.kasl.retention.RetentionTables.Kind#CONTENT constant
 kasl-core dev.isaacwell.kasl.retention.RetentionTables.Kind#CORE constant
@@ -3495,27 +4367,69 @@ kasl-core dev.isaacwell.kasl.review.ReviewAlerts class
 kasl-core dev.isaacwell.kasl.review.ReviewAlerts#<init>(java.util.List<dev.isaacwell.kasl.review.ReviewAlertProvider>)
 kasl-core dev.isaacwell.kasl.review.ReviewAlerts#current():java.util.List<dev.isaacwell.kasl.review.ReviewAlert>
 kasl-core dev.isaacwell.kasl.review.ReviewAlerts#forAdmin(dev.isaacwell.kasl.auth.AdminPrincipal):java.util.List<dev.isaacwell.kasl.review.ReviewAlert>
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord record
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#<init>(long,java.util.Set<dev.isaacwell.kasl.sales.TradeRecordKind>,java.lang.String,java.time.Instant,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List<dev.isaacwell.kasl.retention.RetainedField>)
+kasl-core dev.isaacwell.kasl.sales.BusinessInfoLookup interface
+kasl-core dev.isaacwell.kasl.sales.BusinessInfoLookup#complete():boolean abstract
+kasl-core dev.isaacwell.kasl.sales.BusinessInfoLookup#find():java.util.Optional<dev.isaacwell.kasl.sales.PublicBusinessInfo> abstract
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo record
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#<init>(java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.lang.String,dev.isaacwell.kasl.sales.PublicBusinessInfo.MailOrder,java.lang.String,dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase)
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#address():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#address:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#complaintAddress():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#complaintAddress:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#email():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#email:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#hostingProvider():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#hostingProvider:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#mailOrder():dev.isaacwell.kasl.sales.PublicBusinessInfo.MailOrder
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#mailOrder:dev.isaacwell.kasl.sales.PublicBusinessInfo.MailOrder component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#phone():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#phone:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#purchaseSafety():dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#purchaseSafety:dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#registrationNumber():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#registrationNumber:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#representative():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#representative:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#tradeName():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo#tradeName:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.MailOrder record
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.MailOrder#<init>(boolean,java.lang.String,java.lang.String)
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.MailOrder#agency():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.MailOrder#agency:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.MailOrder#exempt():boolean
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.MailOrder#exempt:boolean component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.MailOrder#number():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.MailOrder#number:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase record
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase#<init>(java.lang.String,java.lang.String,java.lang.String)
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase#provider():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase#provider:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase#registrationNumber():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase#registrationNumber:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase#url():java.lang.String
+kasl-core dev.isaacwell.kasl.sales.PublicBusinessInfo.SafePurchase#url:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.SalesBusinessDays interface
+kasl-core dev.isaacwell.kasl.sales.SalesBusinessDays#add(java.time.LocalDate,int):java.util.Optional<java.time.LocalDate> abstract
+kasl-core dev.isaacwell.kasl.sales.SalesBusinessDays#saturday():java.util.Optional<dev.isaacwell.kasl.compliance.BusinessDays.Saturday> abstract
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord class final
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#address():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#address:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#builder(long,java.util.Set<dev.isaacwell.kasl.sales.TradeRecordKind>,java.lang.String,java.time.Instant):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder static
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#completedAt():java.time.Instant
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#completedAt:java.time.Instant component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#email():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#email:java.lang.String component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#fields():java.util.List<dev.isaacwell.kasl.retention.RetainedField>
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#fields:java.util.List<dev.isaacwell.kasl.retention.RetainedField> component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#kinds():java.util.Set<dev.isaacwell.kasl.sales.TradeRecordKind>
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#kinds:java.util.Set<dev.isaacwell.kasl.sales.TradeRecordKind> component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#name():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#name:java.lang.String component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#phone():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#phone:java.lang.String component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#reference():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#reference:java.lang.String component
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#retention():java.time.Period
 kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#sourceId():long
-kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord#sourceId:long component
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder class final
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#address(java.lang.String):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#build():dev.isaacwell.kasl.sales.SeparatedTradeRecord
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#email(java.lang.String):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#fields(java.util.List<dev.isaacwell.kasl.retention.RetainedField>):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#name(java.lang.String):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder
+kasl-core dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder#phone(java.lang.String):dev.isaacwell.kasl.sales.SeparatedTradeRecord.Builder
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord record
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#<init>(long,java.lang.String,long,java.util.Set<dev.isaacwell.kasl.sales.TradeRecordKind>,java.lang.String,java.time.Instant,java.time.LocalDate,java.time.Instant,java.lang.String,java.lang.String,java.lang.String,java.lang.String,java.util.List<dev.isaacwell.kasl.retention.RetainedField>)
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#address():java.lang.String
@@ -3544,12 +4458,11 @@ kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#sourceId():long
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#sourceId:long component
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#sourceKey():java.lang.String
 kasl-core dev.isaacwell.kasl.sales.StoredTradeRecord#sourceKey:java.lang.String component
-kasl-core dev.isaacwell.kasl.sales.TradeRecordItem record
-kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#<init>(java.lang.String,boolean)
+kasl-core dev.isaacwell.kasl.sales.TradeRecordItem class final
 kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#labelKey():java.lang.String
-kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#labelKey:java.lang.String component
+kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#optional(java.lang.String):dev.isaacwell.kasl.sales.TradeRecordItem static
 kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#required():boolean
-kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#required:boolean component
+kasl-core dev.isaacwell.kasl.sales.TradeRecordItem#required(java.lang.String):dev.isaacwell.kasl.sales.TradeRecordItem static
 kasl-core dev.isaacwell.kasl.sales.TradeRecordKind enum
 kasl-core dev.isaacwell.kasl.sales.TradeRecordKind#ADVERTISEMENT constant
 kasl-core dev.isaacwell.kasl.sales.TradeRecordKind#COMPLAINT constant
@@ -3574,7 +4487,8 @@ kasl-core dev.isaacwell.kasl.sales.TradeRecords#HOLD_TYPE:java.lang.String stati
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#MIN_QUERY:int static final
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#count(java.lang.String):long
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#find(long):java.util.Optional<dev.isaacwell.kasl.sales.StoredTradeRecord>
-kasl-core dev.isaacwell.kasl.sales.TradeRecords#findForBuyer(java.lang.String,java.lang.String,java.lang.String):java.util.Optional<dev.isaacwell.kasl.sales.StoredTradeRecord>
+kasl-core dev.isaacwell.kasl.sales.TradeRecords#findAllForBuyer(java.lang.String,java.lang.String,java.lang.String,dev.isaacwell.kasl.security.ClientAddress):java.util.List<dev.isaacwell.kasl.sales.StoredTradeRecord>
+kasl-core dev.isaacwell.kasl.sales.TradeRecords#findForBuyer(java.lang.String,java.lang.String,java.lang.String,dev.isaacwell.kasl.security.ClientAddress):java.util.Optional<dev.isaacwell.kasl.sales.StoredTradeRecord>
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#held(dev.isaacwell.kasl.sales.StoredTradeRecord):boolean
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#purgeExpired():void
 kasl-core dev.isaacwell.kasl.sales.TradeRecords#search(java.lang.String,long,int):java.util.List<dev.isaacwell.kasl.sales.StoredTradeRecord>
@@ -3603,6 +4517,16 @@ kasl-core dev.isaacwell.kasl.security.PermissionAction#DELETE constant
 kasl-core dev.isaacwell.kasl.security.PermissionAction#EXPORT constant
 kasl-core dev.isaacwell.kasl.security.PermissionAction#UPDATE constant
 kasl-core dev.isaacwell.kasl.security.PermissionAction#VIEW constant
+kasl-core dev.isaacwell.kasl.security.PublicWrite annotation
+kasl-core dev.isaacwell.kasl.security.PublicWrite#dailyLimit():int abstract
+kasl-core dev.isaacwell.kasl.security.PublicWrite#data():dev.isaacwell.kasl.security.PublicWriteData abstract
+kasl-core dev.isaacwell.kasl.security.PublicWrite#kind():java.lang.String abstract
+kasl-core dev.isaacwell.kasl.security.PublicWrite#limit():int abstract
+kasl-core dev.isaacwell.kasl.security.PublicWrite#maxBodyKb():int default
+kasl-core dev.isaacwell.kasl.security.PublicWrite#windowMinutes():int abstract
+kasl-core dev.isaacwell.kasl.security.PublicWriteData enum
+kasl-core dev.isaacwell.kasl.security.PublicWriteData#NOT_STORED constant
+kasl-core dev.isaacwell.kasl.security.PublicWriteData#NO_PERSONAL_DATA constant
 kasl-core dev.isaacwell.kasl.security.RateLimitExceededException class extends:dev.isaacwell.kasl.core.ApiException
 kasl-core dev.isaacwell.kasl.security.RateLimitExceededException#<init>(dev.isaacwell.kasl.security.RateLimitResult)
 kasl-core dev.isaacwell.kasl.security.RateLimitExceededException#<init>(dev.isaacwell.kasl.security.RateLimitResult,java.lang.String,java.lang.Object...)
@@ -3653,6 +4577,7 @@ kasl-core dev.isaacwell.kasl.security.RekeyTargetProvider#rekeyTargets():java.ut
 kasl-core dev.isaacwell.kasl.security.RequestPaths class final
 kasl-core dev.isaacwell.kasl.security.RequestPaths#ADMIN_API:java.lang.String static final
 kasl-core dev.isaacwell.kasl.security.RequestPaths#API:java.lang.String static final
+kasl-core dev.isaacwell.kasl.security.RequestPaths#INBOUND_API:java.lang.String static final
 kasl-core dev.isaacwell.kasl.security.RequestPaths#MEMBER_API:java.lang.String static final
 kasl-core dev.isaacwell.kasl.security.RequestPaths#PUBLIC_API:java.lang.String static final
 kasl-core dev.isaacwell.kasl.security.RequestPaths#decode(java.lang.String,java.lang.String):java.lang.String static
@@ -3673,6 +4598,7 @@ kasl-core dev.isaacwell.kasl.security.RequiresPermission annotation
 kasl-core dev.isaacwell.kasl.security.RequiresPermission#action():dev.isaacwell.kasl.security.PermissionAction abstract
 kasl-core dev.isaacwell.kasl.security.RequiresPermission#menu():java.lang.String abstract
 kasl-core dev.isaacwell.kasl.security.RequiresReauth annotation
+kasl-core dev.isaacwell.kasl.security.SameOriginOnly annotation
 kasl-core dev.isaacwell.kasl.security.SealedColumn class final extends:dev.isaacwell.kasl.security.RekeyTarget
 kasl-core dev.isaacwell.kasl.security.SealedColumn#column():java.lang.String
 kasl-core dev.isaacwell.kasl.security.SealedColumn#countByKeyId():java.util.Map<java.lang.String,java.lang.Long>
@@ -4015,16 +4941,19 @@ kasl-core dev.isaacwell.kasl.web.PageMeta#withPaging():dev.isaacwell.kasl.web.Pa
 kasl-core dev.isaacwell.kasl.web.PageMeta#withSearch(java.lang.String):dev.isaacwell.kasl.web.PageMeta
 kasl-core dev.isaacwell.kasl.web.PageMeta#withTitle(java.lang.String):dev.isaacwell.kasl.web.PageMeta
 kasl-core dev.isaacwell.kasl.web.PublicPage record
-kasl-core dev.isaacwell.kasl.web.PublicPage#<init>(dev.isaacwell.kasl.web.PageMeta,dev.isaacwell.kasl.web.PageBody,java.util.List<dev.isaacwell.kasl.web.InitialData>)
+kasl-core dev.isaacwell.kasl.web.PublicPage#<init>(dev.isaacwell.kasl.web.PageMeta,dev.isaacwell.kasl.web.PageBody,java.util.List<dev.isaacwell.kasl.web.InitialData>,java.util.Set<java.lang.String>)
 kasl-core dev.isaacwell.kasl.web.PublicPage#body():dev.isaacwell.kasl.web.PageBody
 kasl-core dev.isaacwell.kasl.web.PublicPage#body:dev.isaacwell.kasl.web.PageBody component
 kasl-core dev.isaacwell.kasl.web.PublicPage#dataOnly():dev.isaacwell.kasl.web.PublicPage static
+kasl-core dev.isaacwell.kasl.web.PublicPage#flags():java.util.Set<java.lang.String>
+kasl-core dev.isaacwell.kasl.web.PublicPage#flags:java.util.Set<java.lang.String> component
 kasl-core dev.isaacwell.kasl.web.PublicPage#initialData():java.util.List<dev.isaacwell.kasl.web.InitialData>
 kasl-core dev.isaacwell.kasl.web.PublicPage#initialData:java.util.List<dev.isaacwell.kasl.web.InitialData> component
 kasl-core dev.isaacwell.kasl.web.PublicPage#meta():dev.isaacwell.kasl.web.PageMeta
 kasl-core dev.isaacwell.kasl.web.PublicPage#meta:dev.isaacwell.kasl.web.PageMeta component
 kasl-core dev.isaacwell.kasl.web.PublicPage#of(dev.isaacwell.kasl.web.PageMeta,dev.isaacwell.kasl.web.PageBody):dev.isaacwell.kasl.web.PublicPage static
 kasl-core dev.isaacwell.kasl.web.PublicPage#withData(java.lang.String,java.lang.Object):dev.isaacwell.kasl.web.PublicPage
+kasl-core dev.isaacwell.kasl.web.PublicPage#withFlag(java.lang.String):dev.isaacwell.kasl.web.PublicPage
 kasl-core dev.isaacwell.kasl.web.PublicPageProvider interface
 kasl-core dev.isaacwell.kasl.web.PublicPageProvider#page(dev.isaacwell.kasl.web.PublicPageRequest):java.util.Optional<dev.isaacwell.kasl.web.PublicPage> abstract
 kasl-core dev.isaacwell.kasl.web.PublicPageProvider#patterns():java.util.List<java.lang.String> abstract
@@ -4196,6 +5125,8 @@ kasl-member dev.isaacwell.kasl.member.MemberContentHandler#ownContent(long,int,i
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler#ownContentNameKey():java.lang.String abstract
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler#purgeDetached():int abstract
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler#showAuthorContent(long):void abstract
+kasl-member dev.isaacwell.kasl.member.MemberContentHandler#withdrawalNoticeKeys():java.util.Set<java.lang.String> default
+kasl-member dev.isaacwell.kasl.member.MemberContentHandler#withdrawalNotices(long):java.util.List<dev.isaacwell.kasl.member.WithdrawalNotice> default
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler.OwnContent record
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler.OwnContent#<init>(long,java.lang.String,java.time.Instant)
 kasl-member dev.isaacwell.kasl.member.MemberContentHandler.OwnContent#id():long
@@ -4228,13 +5159,18 @@ kasl-member dev.isaacwell.kasl.member.MemberFeature#USAGE_NOTICE_PAGE:java.lang.
 kasl-member dev.isaacwell.kasl.member.MemberFeature#subjectRef(long):java.lang.String static
 kasl-member dev.isaacwell.kasl.member.MemberField annotation
 kasl-member dev.isaacwell.kasl.member.MemberField#label():java.lang.String abstract
+kasl-member dev.isaacwell.kasl.member.MemberField#multiline():boolean default
 kasl-member dev.isaacwell.kasl.member.MemberField#value():dev.isaacwell.kasl.member.MemberFieldClass abstract
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass enum
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass#GENERAL constant
 kasl-member dev.isaacwell.kasl.member.MemberFieldClass#SENSITIVE constant
+kasl-member dev.isaacwell.kasl.member.MemberImages class
+kasl-member dev.isaacwell.kasl.member.MemberImages#forEdit(dev.isaacwell.kasl.files.Owner,java.lang.String):java.util.List<dev.isaacwell.kasl.files.ImageDescriptionView>
+kasl-member dev.isaacwell.kasl.member.MemberImages#save(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.files.Owner,java.lang.String,java.lang.String,java.util.List<dev.isaacwell.kasl.files.ImageDescriptionRequest>):void
 kasl-member dev.isaacwell.kasl.member.MemberLookup interface
 kasl-member dev.isaacwell.kasl.member.MemberLookup#contact(long):java.util.Optional<dev.isaacwell.kasl.member.MemberContact> abstract
 kasl-member dev.isaacwell.kasl.member.MemberLookup#joinedAt(long):java.util.Optional<java.time.Instant> abstract
+kasl-member dev.isaacwell.kasl.member.MemberLookup#nicknames(java.util.Collection<java.lang.Long>):java.util.Map<java.lang.Long,java.lang.String> abstract
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages class final extends:dev.isaacwell.kasl.web.PublicPageProvider
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages#of(java.lang.String...):dev.isaacwell.kasl.member.MemberOnlyPages static
 kasl-member dev.isaacwell.kasl.member.MemberOnlyPages#optional():dev.isaacwell.kasl.member.MemberOnlyPages
@@ -4270,21 +5206,62 @@ kasl-member dev.isaacwell.kasl.member.MemberPurgeInspector.Reference#schema():ja
 kasl-member dev.isaacwell.kasl.member.MemberPurgeInspector.Reference#schema:java.lang.String component
 kasl-member dev.isaacwell.kasl.member.MemberPurgeInspector.Reference#table():java.lang.String
 kasl-member dev.isaacwell.kasl.member.MemberPurgeInspector.Reference#table:java.lang.String component
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance record
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance#<init>(dev.isaacwell.kasl.member.MemberUploadScope,org.springframework.util.unit.DataSize)
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance#account():dev.isaacwell.kasl.member.MemberUploadScope
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance#account:dev.isaacwell.kasl.member.MemberUploadScope component
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance#quota():org.springframework.util.unit.DataSize
+kasl-member dev.isaacwell.kasl.member.MemberUploadAllowance#quota:org.springframework.util.unit.DataSize component
 kasl-member dev.isaacwell.kasl.member.MemberUploadQuotaException class extends:dev.isaacwell.kasl.core.ApiException
 kasl-member dev.isaacwell.kasl.member.MemberUploadQuotaException#<init>(long,long)
 kasl-member dev.isaacwell.kasl.member.MemberUploadQuotaException#CODE:java.lang.String static final
 kasl-member dev.isaacwell.kasl.member.MemberUploadQuotaException#properties():java.util.Map<java.lang.String,java.lang.Object>
+kasl-member dev.isaacwell.kasl.member.MemberUploadQuotas interface
+kasl-member dev.isaacwell.kasl.member.MemberUploadQuotas#allowance(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.member.MemberUploadScope):java.util.Optional<dev.isaacwell.kasl.member.MemberUploadAllowance> abstract
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope class final
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#id():long
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#isOwn():boolean
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#of(java.lang.String,long):dev.isaacwell.kasl.member.MemberUploadScope static
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#own():dev.isaacwell.kasl.member.MemberUploadScope static
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#parse(java.lang.String):java.util.Optional<dev.isaacwell.kasl.member.MemberUploadScope> static
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#type():java.lang.String
+kasl-member dev.isaacwell.kasl.member.MemberUploadScope#value():java.lang.String
 kasl-member dev.isaacwell.kasl.member.MemberUploads class
 kasl-member dev.isaacwell.kasl.member.MemberUploads#enabled():boolean
 kasl-member dev.isaacwell.kasl.member.MemberUploads#findLinkable(dev.isaacwell.kasl.member.MemberPrincipal,java.lang.String):java.util.Optional<dev.isaacwell.kasl.files.StoredFile>
 kasl-member dev.isaacwell.kasl.member.MemberUploads#requireLinkable(dev.isaacwell.kasl.member.MemberPrincipal,java.util.Collection<java.lang.String>):void
 kasl-member dev.isaacwell.kasl.member.MemberUploads#requireOwn(dev.isaacwell.kasl.member.MemberPrincipal,java.lang.String):dev.isaacwell.kasl.files.StoredFile
+kasl-member dev.isaacwell.kasl.member.MemberUploads#uploadDocument(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.security.ClientAddress,dev.isaacwell.kasl.files.FileUploads.Upload,dev.isaacwell.kasl.member.MemberUploadScope):dev.isaacwell.kasl.files.StoredFile
 kasl-member dev.isaacwell.kasl.member.MemberUploads#uploadImage(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.security.ClientAddress,dev.isaacwell.kasl.files.FileUploads.Upload,java.lang.String,java.lang.String):dev.isaacwell.kasl.files.StoredFile
+kasl-member dev.isaacwell.kasl.member.MemberUploads#uploadImage(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.security.ClientAddress,dev.isaacwell.kasl.files.FileUploads.Upload,java.lang.String,java.lang.String,dev.isaacwell.kasl.member.MemberUploadScope):dev.isaacwell.kasl.files.StoredFile
+kasl-member dev.isaacwell.kasl.member.MemberUploads#usage(dev.isaacwell.kasl.member.MemberPrincipal,dev.isaacwell.kasl.member.MemberUploadScope):dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage
 kasl-member dev.isaacwell.kasl.member.MemberUploads#usage(long):dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits record
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits#<init>(long,java.util.List<java.lang.String>)
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits#maxFileBytes():long
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits#maxFileBytes:long component
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits#types():java.util.List<java.lang.String>
+kasl-member dev.isaacwell.kasl.member.MemberUploads.DocumentLimits#types:java.util.List<java.lang.String> component
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot record
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#<init>(java.lang.String,int,int,java.lang.Integer,java.lang.String)
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#aspect():java.lang.String
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#aspect:java.lang.String component
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#displayWidth():int
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#displayWidth:int component
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#maxHeight():java.lang.Integer
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#maxHeight:java.lang.Integer component
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#name():java.lang.String
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#name:java.lang.String component
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#storeWidth():int
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot#storeWidth:int component
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage record
-kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#<init>(boolean,long,long,long,java.util.List<java.lang.String>)
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#<init>(boolean,long,long,long,java.util.List<java.lang.String>,java.util.List<dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot>,dev.isaacwell.kasl.member.MemberUploads.DocumentLimits)
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#documents():dev.isaacwell.kasl.member.MemberUploads.DocumentLimits
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#documents:dev.isaacwell.kasl.member.MemberUploads.DocumentLimits component
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#enabled():boolean
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#enabled:boolean component
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#imageSlots():java.util.List<dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot>
+kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#imageSlots:java.util.List<dev.isaacwell.kasl.member.MemberUploads.MemberImageSlot> component
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#maxFileBytes():long
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#maxFileBytes:long component
 kasl-member dev.isaacwell.kasl.member.MemberUploads.MemberUploadUsage#quotaBytes():long
@@ -4313,6 +5290,61 @@ kasl-member dev.isaacwell.kasl.member.VerifiedIdentity#di():java.lang.String
 kasl-member dev.isaacwell.kasl.member.VerifiedIdentity#di:java.lang.String component
 kasl-member dev.isaacwell.kasl.member.VerifiedIdentity#name():java.lang.String
 kasl-member dev.isaacwell.kasl.member.VerifiedIdentity#name:java.lang.String component
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice class final
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice#count():long
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice#info(java.lang.String):dev.isaacwell.kasl.member.WithdrawalNotice static
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice#kept():boolean
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice#keptRegardless(java.lang.String,long):dev.isaacwell.kasl.member.WithdrawalNotice static
+kasl-member dev.isaacwell.kasl.member.WithdrawalNotice#messageKey():java.lang.String
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorDisclosure enum
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorDisclosure#DISCLOSED constant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorDisclosure#HIDDEN_FACT_ONLY constant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorDisclosure#NOT_NOTIFIED constant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure record
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#<init>(dev.isaacwell.kasl.moderation.MeasureState,java.time.Instant,java.time.Instant,java.time.Instant,boolean,boolean,dev.isaacwell.kasl.moderation.ObjectionStatus,java.lang.String)
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#endedAt():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#endedAt:java.time.Instant component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#factOnly():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#factOnly:boolean component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#legalBasis():java.lang.String
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#legalBasis:java.lang.String component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#notified():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#notified:boolean component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#objection():dev.isaacwell.kasl.moderation.ObjectionStatus
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#objection:dev.isaacwell.kasl.moderation.ObjectionStatus component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#startedAt():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#startedAt:java.time.Instant component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#state():dev.isaacwell.kasl.moderation.MeasureState
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#state:dev.isaacwell.kasl.moderation.MeasureState component
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#until():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.AuthorMeasure#until:java.time.Instant component
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake interface sealed
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake#alertOnReceipt(java.lang.String):dev.isaacwell.kasl.moderation.IllegalFilmingIntake static
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake#blockOnReceipt():dev.isaacwell.kasl.moderation.IllegalFilmingIntake static
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.AlertOnReceipt record extends:dev.isaacwell.kasl.moderation.IllegalFilmingIntake
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.AlertOnReceipt#<init>(java.lang.String)
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.AlertOnReceipt#reason():java.lang.String
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.AlertOnReceipt#reason:java.lang.String component
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.BlockOnReceipt record extends:dev.isaacwell.kasl.moderation.IllegalFilmingIntake
+kasl-moderation dev.isaacwell.kasl.moderation.IllegalFilmingIntake.BlockOnReceipt#<init>()
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureGround enum
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureGround#LEGAL_REQUEST constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureGround#OPERATOR constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureGround#REPORT constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureGround#REQUEST constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureState enum
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureState#BLOCK constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureState#RELEASED constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureState#REMOVED constant
+kasl-moderation dev.isaacwell.kasl.moderation.MeasureState#TEMPORARY_BLOCK constant
+kasl-moderation dev.isaacwell.kasl.moderation.ObjectionStatus enum
+kasl-moderation dev.isaacwell.kasl.moderation.ObjectionStatus#ANSWERED constant
+kasl-moderation dev.isaacwell.kasl.moderation.ObjectionStatus#AVAILABLE constant
+kasl-moderation dev.isaacwell.kasl.moderation.ObjectionStatus#RECEIVED constant
+kasl-moderation dev.isaacwell.kasl.moderation.OperatorMeasures interface
+kasl-moderation dev.isaacwell.kasl.moderation.OperatorMeasures#release(java.lang.String,long,java.lang.String,dev.isaacwell.kasl.auth.AdminPrincipal):dev.isaacwell.kasl.moderation.TargetMeasure abstract
+kasl-moderation dev.isaacwell.kasl.moderation.OperatorMeasures#remove(java.lang.String,long,dev.isaacwell.kasl.moderation.ReportReason,java.lang.String,dev.isaacwell.kasl.auth.AdminPrincipal):dev.isaacwell.kasl.moderation.TargetMeasure abstract
+kasl-moderation dev.isaacwell.kasl.moderation.OperatorMeasures#temporaryBlock(java.lang.String,long,dev.isaacwell.kasl.moderation.ReportReason,int,java.lang.String,dev.isaacwell.kasl.auth.AdminPrincipal):dev.isaacwell.kasl.moderation.TargetMeasure abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEditPolicy interface sealed
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEditPolicy#guarded():dev.isaacwell.kasl.moderation.ReportEditPolicy static
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEditPolicy#notEditable(java.lang.String):dev.isaacwell.kasl.moderation.ReportEditPolicy static
@@ -4333,15 +5365,19 @@ kasl-moderation dev.isaacwell.kasl.moderation.ReportEdits.Blocked#properties():j
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEdits.Editor enum
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEdits.Editor#ADMIN constant
 kasl-moderation dev.isaacwell.kasl.moderation.ReportEdits.Editor#AUTHOR constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportLocationHosts interface
+kasl-moderation dev.isaacwell.kasl.moderation.ReportLocationHosts#allowed(java.lang.String):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup interface
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#MENU:java.lang.String static final
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#PUBLIC_PATH:java.lang.String static final
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#SUBJECT_TYPE:java.lang.String static final
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#authorKnowsHidden(java.lang.String,long):void abstract
+kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#authorMeasures(java.lang.String,long):java.util.List<dev.isaacwell.kasl.moderation.AuthorMeasure> default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#hasPendingIllegalFilmingReport(java.lang.String,long):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#hasPendingReport(java.lang.String,long):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#holdDeletion(java.lang.String,long,dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#legalBlockBasis(java.lang.String,long):java.util.Optional<java.lang.String> default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#measures(java.lang.String,long):java.util.List<dev.isaacwell.kasl.moderation.TargetMeasure> default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#pendingPartyMemberIds():java.util.Set<java.lang.Long> abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#pendingReportId(java.lang.String,long):java.util.Optional<java.lang.Long> abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup#pendingTargetIds(java.lang.String):java.util.Set<java.lang.Long> abstract
@@ -4349,31 +5385,63 @@ kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause enum
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause#AUTHOR constant
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause#CONTENT_PURGE constant
 kasl-moderation dev.isaacwell.kasl.moderation.ReportLookup.DeletionCause#OWNER_PURGED constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext class final
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#automatic():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#disclosure():dev.isaacwell.kasl.moderation.AuthorDisclosure
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#forTest(dev.isaacwell.kasl.moderation.MeasureGround,dev.isaacwell.kasl.moderation.AuthorDisclosure):dev.isaacwell.kasl.moderation.ReportMeasureContext static
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#ground():dev.isaacwell.kasl.moderation.MeasureGround
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#illegalFilming():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#legalBasis():java.util.Optional<java.lang.String>
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#reason():java.util.Optional<dev.isaacwell.kasl.moderation.ReportReason>
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#replay():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.ReportMeasureContext#until():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason enum
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#ABUSE constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#ILLEGAL_CONTENT constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#ILLEGAL_FILMING constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#OTHER constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#RIGHTS_INFRINGEMENT constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReason#SPAM constant
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons class final
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons#accepted():java.util.List<dev.isaacwell.kasl.moderation.ReportReason>
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons#accepts(dev.isaacwell.kasl.moderation.ReportReason):boolean
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons#all():dev.isaacwell.kasl.moderation.ReportReasons static
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons#except(java.lang.String,dev.isaacwell.kasl.moderation.ReportReason...):dev.isaacwell.kasl.moderation.ReportReasons static
+kasl-moderation dev.isaacwell.kasl.moderation.ReportReasons#exceptReason():java.lang.String
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget interface
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#authorMemberId(long):java.lang.Long abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#authorNoticeContact(long):dev.isaacwell.kasl.moderation.ReportTarget.NoticeContact default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#autoBlockGroup(long):java.lang.String default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#block(long):void abstract
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#block(long,dev.isaacwell.kasl.moderation.ReportMeasureContext):void default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#blockForReplay(long):boolean default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#blockForReplay(long,dev.isaacwell.kasl.moderation.ReportMeasureContext):boolean default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#editPolicy():dev.isaacwell.kasl.moderation.ReportEditPolicy abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#exists(long):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#fileOwner(long):dev.isaacwell.kasl.files.Owner default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#finishDeletion(long):void abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#heldContent(long):dev.isaacwell.kasl.moderation.ReportTarget.HeldContent abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#heldDeletionIds():java.util.List<java.lang.Long> abstract
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#illegalFilmingIntake():dev.isaacwell.kasl.moderation.IllegalFilmingIntake default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#nameKey():java.lang.String default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#noHeldDeletions():java.util.List<java.lang.Long> static
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#nothingHeld():dev.isaacwell.kasl.moderation.ReportTarget.HeldContent static
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#nothingToFinish():void static
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#pageLocale(long,java.util.Locale):java.util.Locale default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#preview(long):dev.isaacwell.kasl.moderation.ReportTarget.Preview default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#publicAddress(long):java.net.URI default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#publicPath(long):java.lang.String default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#reasons():dev.isaacwell.kasl.moderation.ReportReasons default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#remove(long):void abstract
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#remove(long,dev.isaacwell.kasl.moderation.ReportMeasureContext):void default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#removeForReplay(long):boolean default
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#removeForReplay(long,dev.isaacwell.kasl.moderation.ReportMeasureContext):boolean default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#reportableBy(long,java.lang.Long):boolean default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#targetSearch():dev.isaacwell.kasl.retention.RetentionHoldTargetSearch default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#title(long):java.lang.String default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#type():java.lang.String abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#unblock(long):void abstract
+kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#unblock(long,dev.isaacwell.kasl.moderation.ReportMeasureContext):void default
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#visibility():dev.isaacwell.kasl.publishing.ContentVisibility abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget#visibleToOthers(long):boolean abstract
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget.HeldContent record
@@ -4428,6 +5496,26 @@ kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget.PreviewLink#url:java.
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget.PreviewLinkKind enum
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget.PreviewLinkKind#ATTACHMENT constant
 kasl-moderation dev.isaacwell.kasl.moderation.ReportTarget.PreviewLinkKind#IMAGE constant
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure record
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#<init>(long,dev.isaacwell.kasl.moderation.MeasureGround,dev.isaacwell.kasl.moderation.ReportReason,boolean,dev.isaacwell.kasl.moderation.MeasureState,java.time.Instant,java.time.Instant,java.time.Instant,dev.isaacwell.kasl.moderation.AuthorDisclosure)
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#disclosure():dev.isaacwell.kasl.moderation.AuthorDisclosure
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#disclosure:dev.isaacwell.kasl.moderation.AuthorDisclosure component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#endedAt():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#endedAt:java.time.Instant component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#ground():dev.isaacwell.kasl.moderation.MeasureGround
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#ground:dev.isaacwell.kasl.moderation.MeasureGround component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#illegalFilming():boolean
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#illegalFilming:boolean component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#reason():dev.isaacwell.kasl.moderation.ReportReason
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#reason:dev.isaacwell.kasl.moderation.ReportReason component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#reportId():long
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#reportId:long component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#startedAt():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#startedAt:java.time.Instant component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#state():dev.isaacwell.kasl.moderation.MeasureState
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#state:dev.isaacwell.kasl.moderation.MeasureState component
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#until():java.time.Instant
+kasl-moderation dev.isaacwell.kasl.moderation.TargetMeasure#until:java.time.Instant component
 kasl-test dev.isaacwell.kasl.test.AdminBrowser class final
 kasl-test dev.isaacwell.kasl.test.AdminBrowser#admin():dev.isaacwell.kasl.test.TestAdmin
 kasl-test dev.isaacwell.kasl.test.AdminBrowser#clearCookies():void
@@ -4471,6 +5559,11 @@ kasl-test dev.isaacwell.kasl.test.AdminTestClient#loginAsSuperAdmin():dev.isaacw
 kasl-test dev.isaacwell.kasl.test.AdminTestClient#loginWith(java.lang.String...):dev.isaacwell.kasl.test.AdminBrowser
 kasl-test dev.isaacwell.kasl.test.AdminTestClient#loginWithoutView(java.lang.String,java.lang.String...):dev.isaacwell.kasl.test.AdminBrowser
 kasl-test dev.isaacwell.kasl.test.AdminTestClient#newBrowser():dev.isaacwell.kasl.test.AdminBrowser
+kasl-test dev.isaacwell.kasl.test.AdvertisementRecordContractTest class abstract
+kasl-test dev.isaacwell.kasl.test.AdvertisementRecordContractTest#<init>()
+kasl-test dev.isaacwell.kasl.test.AdvertisementRecordContractTest#createAdvertisement(java.lang.String):long protected abstract
+kasl-test dev.isaacwell.kasl.test.AdvertisementRecordContractTest#endAdvertisement(long):void protected abstract
+kasl-test dev.isaacwell.kasl.test.AdvertisementRecordContractTest#sourceKey():java.lang.String protected abstract
 kasl-test dev.isaacwell.kasl.test.CapturedMails class final extends:dev.isaacwell.kasl.mail.MailSender
 kasl-test dev.isaacwell.kasl.test.CapturedMails#<init>()
 kasl-test dev.isaacwell.kasl.test.CapturedMails#all():java.util.List<dev.isaacwell.kasl.mail.MailMessage>
@@ -4563,10 +5656,39 @@ kasl-test dev.isaacwell.kasl.test.HoldSnapshotContractTest#editTarget(long,java.
 kasl-test dev.isaacwell.kasl.test.HoldSnapshotContractTest#targetType():java.lang.String protected abstract
 kasl-test dev.isaacwell.kasl.test.HtmlAllowlist class final
 kasl-test dev.isaacwell.kasl.test.HtmlAllowlist#violations(java.lang.String):java.util.List<java.lang.String> static
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest class abstract
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest#<init>()
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest#caller():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest#createRequest(java.lang.String,java.time.Instant):dev.isaacwell.kasl.test.InboundTestRequest protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest#handledCount():long protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundCallContractTest#signsBody():boolean protected
+kasl-test dev.isaacwell.kasl.test.InboundFailures class final
+kasl-test dev.isaacwell.kasl.test.InboundFailures#failNext():void
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest class abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#<init>()
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#caller():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#createForgedRequest():dev.isaacwell.kasl.test.InboundTestRequest protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#createMisleadingRequest():dev.isaacwell.kasl.test.InboundTestRequest protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#createRequest():dev.isaacwell.kasl.test.InboundTestRequest protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#handledContent():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#handledCount():long protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#lookupCount():long protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundLookupContractTest#setLookupBroken(boolean):void protected abstract
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest record
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#<init>(java.lang.String,java.util.Map<java.lang.String,java.lang.String>,java.lang.String)
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#body():java.lang.String
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#body:java.lang.String component
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#contentType():java.lang.String
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#contentType:java.lang.String component
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#headers():java.util.Map<java.lang.String,java.lang.String>
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#headers:java.util.Map<java.lang.String,java.lang.String> component
+kasl-test dev.isaacwell.kasl.test.InboundTestRequest#json(java.lang.String,java.util.Map<java.lang.String,java.lang.String>):dev.isaacwell.kasl.test.InboundTestRequest static
 kasl-test dev.isaacwell.kasl.test.KaslApiRules class final
 kasl-test dev.isaacwell.kasl.test.KaslApiRules#findViolations(org.springframework.context.ApplicationContext):java.util.List<java.lang.String> static
 kasl-test dev.isaacwell.kasl.test.KaslArchitectureRules class final
 kasl-test dev.isaacwell.kasl.test.KaslArchitectureRules#featuresDoNotDependOnEachOther(java.lang.String):com.tngtech.archunit.lang.ArchRule static
+kasl-test dev.isaacwell.kasl.test.KaslArchitectureRules#featuresDoNotDependOnEachOther(java.lang.String,java.lang.String):com.tngtech.archunit.lang.ArchRule static
+kasl-test dev.isaacwell.kasl.test.KaslArchitectureRules#lockedJobsDoNotReturnPrimitives(java.lang.String):com.tngtech.archunit.lang.ArchRule static
 kasl-test dev.isaacwell.kasl.test.KaslArchitectureRules#malwareScanIsCalledByFilesOnly(java.lang.String):com.tngtech.archunit.lang.ArchRule static
 kasl-test dev.isaacwell.kasl.test.KaslArchitectureRules#multipartContentIsReadByFilesOnly(java.lang.String):com.tngtech.archunit.lang.ArchRule static
 kasl-test dev.isaacwell.kasl.test.KaslArchitectureRules#onlyAiProviderModulesUseAiSdks(java.lang.String):com.tngtech.archunit.lang.ArchRule static
@@ -4590,6 +5712,8 @@ kasl-test dev.isaacwell.kasl.test.KaslIntegrationTest annotation
 kasl-test dev.isaacwell.kasl.test.KaslIntegrationTest#classes():java.lang.Class<?>[] default
 kasl-test dev.isaacwell.kasl.test.KaslIntegrationTest#properties():java.lang.String[] default
 kasl-test dev.isaacwell.kasl.test.KaslIntegrationTest#webEnvironment():org.springframework.boot.test.context.SpringBootTest.WebEnvironment default
+kasl-test dev.isaacwell.kasl.test.KaslOpsModeStartup class final
+kasl-test dev.isaacwell.kasl.test.KaslOpsModeStartup#findProblems(org.springframework.context.ApplicationContext):java.util.List<java.lang.String> static
 kasl-test dev.isaacwell.kasl.test.KaslPostgres class final
 kasl-test dev.isaacwell.kasl.test.KaslPostgres#DEFAULT_DATABASE:java.lang.String static final
 kasl-test dev.isaacwell.kasl.test.KaslPostgres#backupPassword():java.lang.String
@@ -4613,6 +5737,7 @@ kasl-test dev.isaacwell.kasl.test.KaslPostgresInitializer#<init>()
 kasl-test dev.isaacwell.kasl.test.KaslPostgresInitializer#initialize(org.springframework.context.ConfigurableApplicationContext):void
 kasl-test dev.isaacwell.kasl.test.KaslRetentionTables class final
 kasl-test dev.isaacwell.kasl.test.KaslRetentionTables#findProblems(org.springframework.context.ApplicationContext):java.util.List<java.lang.String> static
+kasl-test dev.isaacwell.kasl.test.KaslRetentionTables#findTextColumnWarnings(org.springframework.context.ApplicationContext):java.util.List<java.lang.String> static
 kasl-test dev.isaacwell.kasl.test.KaslTestConfiguration class
 kasl-test dev.isaacwell.kasl.test.KaslTestConfiguration#<init>()
 kasl-test dev.isaacwell.kasl.test.KaslTestDatabase class final
@@ -4653,6 +5778,23 @@ kasl-test dev.isaacwell.kasl.test.MemberBodyContractTest#storedHtml(long):java.l
 kasl-test dev.isaacwell.kasl.test.MemberBodyContractTest#storedSanitizerVersion(long):int protected abstract
 kasl-test dev.isaacwell.kasl.test.MemberBodyContractTest#write(java.util.Map<java.lang.String,java.lang.Object>):org.springframework.mock.web.MockHttpServletResponse protected abstract
 kasl-test dev.isaacwell.kasl.test.MemberBodyContractTest#writerId():long protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest class abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#<init>()
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#deleteByAuthor(long):org.springframework.mock.web.MockHttpServletResponse protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#ownerType():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#placeMarks():java.util.List<java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#readByVisitor(long):java.util.Map<java.lang.String,org.springframework.mock.web.MockHttpServletResponse> protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest#write():dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost protected abstract
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost record
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#<init>(long,long,java.lang.String,java.util.List<java.lang.String>)
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#authorId():long
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#authorId:long component
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#authorName():java.lang.String
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#authorName:java.lang.String component
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#contents():java.util.List<java.lang.String>
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#contents:java.util.List<java.lang.String> component
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#id():long
+kasl-test dev.isaacwell.kasl.test.MemberPublicContentContractTest.PublicPost#id:long component
 kasl-test dev.isaacwell.kasl.test.MutableClock class final extends:java.time.Clock
 kasl-test dev.isaacwell.kasl.test.MutableClock#<init>()
 kasl-test dev.isaacwell.kasl.test.MutableClock#INITIAL:java.time.Instant static final
@@ -4679,6 +5821,16 @@ kasl-test dev.isaacwell.kasl.test.OrderedContractTest#pagePath():java.lang.Strin
 kasl-test dev.isaacwell.kasl.test.OrderedContractTest#publicPath():java.lang.String protected abstract
 kasl-test dev.isaacwell.kasl.test.OrderedContractTest#request(java.lang.String):java.util.Map<java.lang.String,java.lang.Object> protected abstract
 kasl-test dev.isaacwell.kasl.test.OrderedContractTest#usesTrash():boolean protected
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest class abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#<init>()
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#amountParameter():java.util.Optional<java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#approve(dev.isaacwell.kasl.commerce.payment.PaymentBegin,dev.isaacwell.kasl.commerce.payment.PaymentLaunch):java.util.Map<java.lang.String,java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#loseNextResponse(java.lang.String):void protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#provider():dev.isaacwell.kasl.commerce.payment.PaymentProvider protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#providerKey():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#requestCount():long protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#secrets():java.util.List<java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.PaymentProviderContractTest#serverUri():java.util.Optional<java.net.URI> protected abstract
 kasl-test dev.isaacwell.kasl.test.PersonalDataAccessRecordTest class abstract
 kasl-test dev.isaacwell.kasl.test.PersonalDataAccessRecordTest#<init>()
 kasl-test dev.isaacwell.kasl.test.PersonalDataAccessRecordTest#excludedPaths():java.util.Set<java.lang.String> protected
@@ -4704,6 +5856,15 @@ kasl-test dev.isaacwell.kasl.test.RecordingCachePurger#purge(java.util.List<java
 kasl-test dev.isaacwell.kasl.test.RecordingCachePurger#purgeAll():void
 kasl-test dev.isaacwell.kasl.test.RecordingCachePurger#purgeAllCount():int
 kasl-test dev.isaacwell.kasl.test.RecordingCachePurger#urls():java.util.List<java.lang.String>
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest class abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#<init>()
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#approve(dev.isaacwell.kasl.commerce.payment.EnrollmentBegin,dev.isaacwell.kasl.commerce.payment.PaymentLaunch):java.util.Map<java.lang.String,java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#loseNextResponse(java.lang.String):void protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#provider():dev.isaacwell.kasl.commerce.payment.RecurringPaymentProvider protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#providerKey():java.lang.String protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#requestCount():long protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#secrets():java.util.List<java.lang.String> protected abstract
+kasl-test dev.isaacwell.kasl.test.RecurringPaymentProviderContractTest#serverUri():java.util.Optional<java.net.URI> protected abstract
 kasl-test dev.isaacwell.kasl.test.ReportEditContractTest class abstract
 kasl-test dev.isaacwell.kasl.test.ReportEditContractTest#<init>()
 kasl-test dev.isaacwell.kasl.test.ReportEditContractTest#adminPath():java.util.Optional<dev.isaacwell.kasl.test.ReportEditContractTest.EditPath> protected abstract
@@ -4730,6 +5891,7 @@ kasl-test dev.isaacwell.kasl.test.SinglePageContractTest#storedBodyPointer():jav
 kasl-test dev.isaacwell.kasl.test.SinglePageContractTest#updateAction():dev.isaacwell.kasl.audit.AuditActionType protected abstract
 kasl-test dev.isaacwell.kasl.test.SiteArchitectureTest class abstract
 kasl-test dev.isaacwell.kasl.test.SiteArchitectureTest#<init>()
+kasl-test dev.isaacwell.kasl.test.SiteArchitectureTest#sharedPackage():java.lang.String protected
 kasl-test dev.isaacwell.kasl.test.SiteArchitectureTest#sitePackage():java.lang.String protected
 kasl-test dev.isaacwell.kasl.test.SiteOpenApiExportTest class abstract
 kasl-test dev.isaacwell.kasl.test.SiteOpenApiExportTest#<init>()

@@ -2,7 +2,7 @@
 # docs/environment/roles/edge.md
 # server.conf의 EDGE_LISTEN을 systemd가 열어 @SITE@-caddy.service(Caddy 컨테이너)에 fd 3으로 넘긴다(소켓 활성화).
 # PublishPort로 열지 않는 까닭: 루트 없는 Podman의 포트 넘김(rootlessport)을 거치면 Caddy가 보는 출발지가 네트워크의 게이트웨이가 되어
-# 출발지(EDGE_TRUSTED)로 기관 장비를 가를 수 없다. 넘겨받은 소켓에서는 TCP 연결의 실제 주소가 보인다.
+# 출발지(EDGE_TRUSTED)로 자체 장비를 가를 수 없다. 넘겨받은 소켓에서는 TCP 연결의 실제 주소가 보인다.
 # 이 포트는 서버의 nftables도 EDGE_TRUSTED에서 온 것만 받는다(server-setup --edge-listen·--edge-trusted).
 # EDGE=direct면 80(fd 3)과 443(fd 4)을 연다(차례가 fd 번호다). 1024 아래 포트를 서비스 사용자가 열 수 있게 server-setup --edge-direct가
 # net.ipv4.ip_unprivileged_port_start=80을 두고 nftables가 두 포트를 모두에게 연다

@@ -2,6 +2,7 @@ package dev.isaacwell.kasl.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.isaacwell.kasl.auth.internal.AdminSessions;
 import dev.isaacwell.kasl.auth.internal.AuthReplayHandlers;
 import dev.isaacwell.kasl.auth.internal.AuthSupport;
 import dev.isaacwell.kasl.i18n.KstTime;
@@ -167,6 +168,29 @@ class AuthReplayTest {
             // Then
             assertThat(browser.get("/api/admin/auth/me")
                     .getStatus()).isEqualTo(401);
+        }
+
+        @Test
+        @DisplayName("이미 정지된 계정이어도 복원으로 되살아난 세션을 끝내고, 끝낸 것이 있으므로 적용으로 보고한다")
+        void replay_alreadySuspendedWithSession_endsSessionAsApplied() {
+            // Given
+            TestAdmin editor = admins.createAdmin("test:VIEW");
+            accounts.suspend(editor.id(), "퇴직");
+            AuthTestSupport.db()
+                    .sql("""
+                            INSERT INTO kasl.spring_session (primary_id, session_id, creation_time, last_access_time,
+                                    max_inactive_interval, expiry_time, principal_name)
+                            VALUES ('restored', 'restored', 0, 0, 1800, 0, :name)
+                            """)
+                    .param("name", AdminSessions.principalName(editor.id()))
+                    .update();
+
+            // When
+            ReplayReport report = replay();
+
+            // Then
+            assertThat(List.of(AuthTestSupport.sessionCount(editor.id()), report.count(ReplayStatus.APPLIED)))
+                    .containsExactly(0, 1L);
         }
 
         @Test

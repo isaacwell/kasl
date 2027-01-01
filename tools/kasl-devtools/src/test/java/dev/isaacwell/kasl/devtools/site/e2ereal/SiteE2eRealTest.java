@@ -14,6 +14,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import dev.isaacwell.kasl.devtools.core.DevToolException;
 import dev.isaacwell.kasl.devtools.site.SiteFixture;
@@ -34,6 +36,50 @@ class SiteE2eRealTest {
             assertThat(SiteE2eReal.playwrightArgs(List.of("first-screen.spec.ts"))).containsExactly(
                     "--project=chromium",
                     "--project=firefox", "first-screen.spec.ts");
+        }
+
+        @Test
+        @DisplayName("-- 뒤의 --project는 기본 두 엔진에 추가하는 뜻 그대로다")
+        void playwrightArgs_projectAfterSeparator_addsToDefaults() {
+            // When / Then
+            assertThat(SiteE2eReal.playwrightArgs(List.of("--", "--project=webkit"))).containsExactly(
+                    "--project=chromium", "--project=firefox", "--project=webkit");
+        }
+
+        @Test
+        @DisplayName("--only-browser면 그 엔진만 앞에 두고 -- 뒤의 인자를 붙인다")
+        void playwrightArgs_onlyBrowser_oneEngine() {
+            // When / Then
+            assertThat(SiteE2eReal.playwrightArgs(List.of("--only-browser=webkit", "--", "site.spec.ts")))
+                    .containsExactly("--project=webkit", "site.spec.ts");
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"--only-browser", "--only-browser=safari",
+                "--only-browser=chromium --only-browser=webkit",
+                "--only-browser=chromium -- --project=webkit"})
+        @DisplayName("엔진이 없거나 모르는 이름이거나 두 번 지정했거나 --project와 함께 지정하면 사용법 오류다")
+        void playwrightArgs_invalidOnlyBrowser_usageError(String args) {
+            // When / Then
+            assertThatThrownBy(() -> SiteE2eReal.playwrightArgs(List.of(args.split(" "))))
+                    .isInstanceOf(DevToolException.class)
+                    .hasMessageContaining("--only-browser");
+        }
+    }
+
+    @Nested
+    @DisplayName("enginesNotRun 테스트")
+    class EnginesNotRunTest {
+
+        @Test
+        @DisplayName("Playwright 인자에 없는 엔진을 돌려준다")
+        void enginesNotRun_args_missingEngines() {
+            // When / Then
+            assertThat(SiteE2eReal.enginesNotRun(SiteE2eReal.playwrightArgs(List.of()))).containsExactly("webkit");
+            assertThat(SiteE2eReal.enginesNotRun(SiteE2eReal.playwrightArgs(List.of("--only-browser=firefox"))))
+                    .containsExactly("chromium", "webkit");
+            assertThat(SiteE2eReal.enginesNotRun(SiteE2eReal.playwrightArgs(List.of("--", "--project", "webkit"))))
+                    .isEmpty();
         }
     }
 
@@ -64,26 +110,6 @@ class SiteE2eRealTest {
             assertThat(SiteE2eReal.siteCode(dir)).isEqualTo("f2site");
             Files.writeString(yaml, "kasl:\n  site:\n    code: F2\n");
             assertThatThrownBy(() -> SiteE2eReal.siteCode(dir)).hasMessage(message);
-        }
-    }
-
-    @Nested
-    @DisplayName("setupLinks 테스트")
-    class SetupLinksTest {
-
-        @Test
-        @DisplayName("줄 첫머리의 <주소>/…#… 만 뽑는다")
-        void setupLinks_output_picksLinksAtLineStart() {
-            // Given
-            String base = "http://localhost:18600";
-            String output = "설정 링크:\n" + base + "/e2e-admin/reset#token=abc 만료 30분\n  " + base + "/x#y\n"
-                    + base + "/nohash\nhttp://localhost:186000/a#b\n";
-
-            // When
-            List<String> links = SiteE2eReal.setupLinks(output, base);
-
-            // Then
-            assertThat(links).containsExactly(base + "/e2e-admin/reset#token=abc");
         }
     }
 

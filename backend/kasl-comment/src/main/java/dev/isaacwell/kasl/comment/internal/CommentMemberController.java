@@ -31,12 +31,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 회원 댓글의 API ({@code /api/member/comments}, 회원 로그인 필요, 응답 {@code no-store, private}). "내가 쓴 댓글"({@code /mine})은 글을 가리지
- * 않고 내 댓글만 낸다. 목록은 공개 목록과 같고 내 댓글 표시({@code mine})만 더한다. 회원만 보는 콘텐츠의 댓글은 이 주소로만 나간다: 공유 캐시도 브라우저 캐시도 저장하지 않는다. 댓글 알림의
- * 설정(전체, 내 댓글 하나, 내 글 하나)도 여기 있다.
+ * 회원 댓글의 API ({@code /api/member/comments}, 회원 로그인 필요, 응답 {@code no-store, private}). "내가 작성한 댓글"({@code /mine})은 글을
+ * 가리지 않고 내 댓글만 낸다. 목록은 공개 목록과 같고 내 댓글 표시({@code mine})만 더한다. 회원만 보는 콘텐츠의 댓글은 이 주소로만 나간다: 공유 캐시도 브라우저 캐시도 저장하지 않는다. 댓글
+ * 알림의 설정(전체, 내 댓글 하나, 내 글 하나)도 여기 있다.
  *
  * <p>
- * 바뀐 이용약관에 아직 동의하지 않은 회원은 "내가 쓴 댓글"의 목록과 삭제, 내 정보에 있는 알림 전체 설정만 쓴다. 이용약관이 그동안에도 자기 게시물의 확인과 삭제, 내 정보의 확인과 수정은 된다고 정한다.
+ * 바뀐 이용약관에 아직 동의하지 않은 회원은 "내가 작성한 댓글"의 목록과 삭제, 내 정보에 있는 알림 전체 설정만 쓴다. 이용약관이 그동안에도 자기 게시물의 확인과 삭제, 내 정보의 확인과 수정은 된다고
+ * 정한다.
  */
 @RestController
 public class CommentMemberController {

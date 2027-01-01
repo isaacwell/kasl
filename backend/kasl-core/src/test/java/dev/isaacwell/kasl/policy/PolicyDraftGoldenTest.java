@@ -201,7 +201,7 @@ class PolicyDraftGoldenTest {
     }
 
     /**
-     * 문서 전체: 관리 화면의 [초안에 넣기]와 같은 입력(사실, 사이트 설정의 값, 답)으로 만든다({@code PolicyDocuments.template}).
+     * 문서 전체: 관리 화면의 [초안에 반영]과 같은 입력(사실, 사이트 설정의 값, 답)으로 만든다({@code PolicyDocuments.template}).
      *
      * @param settings
      *            답을 돌려주도록 준비한 설정 저장소

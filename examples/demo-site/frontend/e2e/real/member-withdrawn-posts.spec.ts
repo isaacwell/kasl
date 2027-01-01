@@ -36,7 +36,7 @@ test('탈퇴하며 남긴 글을 정보주체 요구로 찾아 지운다', async
   await openMeTab(author, '회원 탈퇴');
   const withdraw = section(author, '회원 탈퇴');
   const keep = withdraw.getByRole('radio', { name: /^남깁니다/ });
-  await expect(keep).toHaveAccessibleDescription(/본인이 쓴 것인지 확인할 수 없습니다/);
+  await expect(keep).toHaveAccessibleDescription(/본인이 작성한 것인지 확인할 수 없습니다/);
   await keep.check();
   await withdraw.getByLabel(/^현재 비밀번호/).fill(PASSWORD);
   await withdraw.getByRole('button', { name: '탈퇴하기' }).click();

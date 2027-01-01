@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 import { LIVE_REGION_ATTRIBUTE } from './live-region.tsx';
+import { visibleTop } from './visible-top.ts';
 
 let codeFocusDepth = 0;
 let lastCodeFocusTarget: Element | null = null;
@@ -42,9 +43,11 @@ function showFocused(element: HTMLElement | SVGElement): void {
   const { top, bottom, height, width } = element.getBoundingClientRect();
   // 그려진 상자가 없으면 보일 것도 없다
   if (width === 0 && height === 0) return;
-  if (bottom > 0 && top < window.innerHeight) return;
+  // 고정한 머리글 밑도 창 밖으로 본다
+  const edge = visibleTop();
+  if (bottom > edge && top < window.innerHeight) return;
   element.scrollIntoView({
-    block: height > window.innerHeight ? 'start' : 'center',
+    block: height > window.innerHeight - edge ? 'start' : 'center',
     inline: 'nearest',
     behavior: 'instant',
   });
@@ -508,8 +511,18 @@ export function useFocusAfterRender(): (target: FocusAfterRenderTarget) => void 
 }
 
 /**
- * 구역 제목(`<h2>` 등)으로 초점을 옮기는 요청. 지운 항목의 버튼처럼 초점을 돌려줄 요소가 사라졌을 때 쓴다: 그대로 두면 초점이
- * 문서 처음으로 떨어진다 (KWCAG 6.1.2). 확인 대화상자가 닫힌 뒤(배경의 `inert`가 풀린 뒤)에 옮긴다
+ * 구역 제목(`<h2>` 등)으로 초점을 옮기는 요청. 처리한 뒤 누른 버튼이 사라지거나 결과가 다른 구역에 보일 때 쓴다: 그대로 두면 초점이
+ * 문서 처음으로 떨어진다 (KWCAG 6.1.2). 목록에서 행이 사라진 것이면 `useRemovedRowFocus`를 쓴다.
+ *
+ * ```tsx
+ * const [headingRef, focusHeading] = useHeadingFocus();
+ * // <h2 ref={headingRef}>…</h2>, 처리한 뒤 대화상자를 닫는 setState 옆에서 focusHeading()
+ * ```
+ *
+ * 초점은 부른 렌더가 화면에 반영된 뒤 옮기므로, 같은 자리에서 닫은 확인 대화상자가 초점을 되돌리고 배경의 `inert`가 풀린 다음이다.
+ * 제목의 `tabIndex`는 이 함수가 넣는다.
+ *
+ * @returns 제목에 달 ref와, 초점을 옮기는 함수(렌더 사이에 바뀌지 않는다)
  */
 export function useHeadingFocus(): [RefObject<HTMLHeadingElement | null>, () => void] {
   const ref = useRef<HTMLHeadingElement>(null);
@@ -523,9 +536,9 @@ export function useHeadingFocus(): [RefObject<HTMLHeadingElement | null>, () => 
   }, [requests]);
   return [
     ref,
-    () => {
+    useCallback(() => {
       setRequests((count) => count + 1);
-    },
+    }, []),
   ];
 }
 

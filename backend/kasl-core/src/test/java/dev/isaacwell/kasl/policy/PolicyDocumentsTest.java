@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.SortedMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -109,6 +110,36 @@ class PolicyDocumentsTest {
 
             // When, Then
             assertThatThrownBy(facts::current).isInstanceOf(IllegalStateException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("reusing 테스트")
+    class ReusingTest {
+
+        @Test
+        @DisplayName("하는 동안 사실을 한 번만 모으고, 받은 쪽이 고친 값은 남지 않으며, 끝나면 다시 모은다")
+        void reusing_severalCalls_collectsOnce() {
+            // Given
+            AtomicInteger collected = new AtomicInteger();
+            PolicyFacts facts = new PolicyFacts(List.of(() -> List.of(PolicyFact.of("module.kasl-board", "enabled"),
+                    PolicyFact.of("test.count", Integer.toString(collected.incrementAndGet())))));
+
+            // When
+            List<String> inside = facts.reusing(() -> {
+                facts.current()
+                        .clear();
+                return List.of(facts.current()
+                        .toString(),
+                        facts.reusing(() -> facts.current()
+                                .toString()));
+            });
+            String after = facts.current()
+                    .toString();
+
+            // Then
+            assertThat(inside).containsOnly("{module.kasl-board=enabled, test.count=1}");
+            assertThat(after).isEqualTo("{module.kasl-board=enabled, test.count=2}");
         }
     }
 }

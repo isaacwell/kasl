@@ -76,8 +76,8 @@ public interface ExposureSource {
     ExposureDeletion deletion();
 
     /**
-     * 관리자가 {@link ExposureDeletion#onScreen}의 화면에서 글의 내용(제목·본문)을 고쳐 다시 공개할 수 있는지. 숨긴 글의 처리에서 "고친 뒤 공개"를 그 화면으로 이을지 정한다.
-     * 거짓이면 작성자가 고친 뒤에만 고를 수 있다. 볼 수만 있거나 숨김·삭제만 하는 화면이면 거짓이다.
+     * 관리자가 {@link ExposureDeletion#onScreen}의 화면에서 글의 내용(제목·본문)을 고쳐 다시 공개할 수 있는지. 숨긴 글의 처리에서 "수정한 뒤 공개"를 그 화면으로 이을지
+     * 정한다. 거짓이면 작성자가 고친 뒤에만 고를 수 있다. 볼 수만 있거나 숨김·삭제만 하는 화면이면 거짓이다.
      */
     boolean adminEditable();
 

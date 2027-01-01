@@ -255,13 +255,13 @@ test.describe('IP 접근 제어', () => {
   test('"국내만"을 사유와 함께 끄고 켠다', async ({ page }) => {
     await openLoggedIn(page, '/access-rules', { reauthenticated: true });
 
-    await state(page).getByRole('button', { name: '국내만 끄기' }).click();
-    await confirmWithReason(page, '국내만 끄기', '해외 행사 기간');
-    await expect(notices(page)).toContainText('"관리자 접속은 국내 IP만"을 껐습니다.');
+    await state(page).getByRole('button', { name: '국내 IP만 허용 해제' }).click();
+    await confirmWithReason(page, '국내 IP만 허용 해제', '해외 행사 기간');
+    await expect(notices(page)).toContainText('"관리자 접속은 국내 IP만"을 비활성화했습니다.');
     await expect(state(page).getByText('사용하지 않음', { exact: true })).toBeVisible();
 
-    await state(page).getByRole('button', { name: '국내만 켜기' }).click();
-    await confirmWithReason(page, '국내만 켜기', '행사 종료');
+    await state(page).getByRole('button', { name: '국내 IP만 허용', exact: true }).click();
+    await confirmWithReason(page, '국내 IP만 허용', '행사 종료');
     await expect(state(page).getByText('사용', { exact: true })).toBeVisible();
   });
 
@@ -351,7 +351,7 @@ test.describe('화면 구조: IP 접근 제어', () => {
       - region "현재 상태":
         - heading "현재 상태" [level=2]
         - definition:
-          - button "국내만 끄기"
+          - button "국내 IP만 허용 해제"
       - region "규칙 목록":
         - heading "규칙 목록" [level=2]
         - button "규칙 추가"

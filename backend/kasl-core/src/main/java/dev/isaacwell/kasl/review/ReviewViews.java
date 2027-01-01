@@ -816,7 +816,7 @@ public final class ReviewViews {
      * @param reviewedOn
      *            점검일
      * @param checklistRevision
-     *            그 점검의 항목 목록 버전. 지금 버전과 다르면 화면이 "항목이 바뀌었습니다"를 한 번 보인다
+     *            그 점검의 항목 목록 버전. 지금 버전과 다르면 화면이 "항목이 변경되었습니다"를 한 번 보인다
      */
     public record PlanReviewRef(long id, LocalDate reviewedOn, String checklistRevision) {
     }
@@ -885,7 +885,7 @@ public final class ReviewViews {
     }
 
     /**
-     * 이 기관이 대상인 규모에 따른 의무 하나와 마지막 답.
+     * 이 운영 주체가 대상인 규모에 따른 의무 하나와 마지막 답.
      *
      * @param duty
      *            의무

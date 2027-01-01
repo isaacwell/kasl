@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -266,7 +267,7 @@ class DevAppTest {
             assertThat(verdict.exit()).isEqualTo(Exit.FAIL);
             assertThat(verdict.message()).isEqualTo(
                     """
-                            실행 중이라 데이터를 지울 수 없습니다.
+                            실행 중이라 데이터를 삭제할 수 없습니다.
 
                               앱(백엔드)        실행 중 (pid 7)
                               개발용 컨테이너   3개 실행 중
@@ -287,18 +288,76 @@ class DevAppTest {
         }
     }
 
+    private static RunDevSettings createDev(Path root) {
+        return new RunDevSettings(root, root.resolve("build/run-dev"), "run-dev-test",
+                ServicesSettings::forSite, List.of(), () -> null, root, root, "P", "B", 5173, "dev-owner",
+                List.of("--kasl.media.base-url="), COMMANDS);
+    }
+
+    private static DevApp createApp(Path root) {
+        return new DevApp(SiteFixture.createContext(root, new ByteArrayOutputStream()), new DevAppSettings(createDev(
+                root), List.of(), Map.of(DevApp.DEFAULT_CONFIG, List.of()), ""));
+    }
+
+    @Nested
+    @DisplayName("builtConfig 테스트")
+    class BuiltConfigTest {
+
+        @Test
+        @DisplayName("빌드한 구성을 기록하고, 그 뒤에 다른 명령이 jar를 다시 만들었으면 기본 구성으로 판단한다")
+        void builtConfig_rebuiltByOtherCommand_isDefault(@TempDir Path root) throws IOException {
+            // Given
+            RunDevSettings dev = createDev(root);
+            DevApp app = new DevApp(SiteFixture.createContext(root, new ByteArrayOutputStream()), new DevAppSettings(
+                    dev, List.of(), Map.of(DevApp.DEFAULT_CONFIG, List.of(), "selling", List.of()), ""));
+            Path jar = Files.writeString(root.resolve("app.jar"), "jar");
+            Files.createDirectories(dev.stateDir());
+
+            // When
+            String before = app.builtConfig(jar);
+            app.recordBuild(jar, "selling");
+            String recorded = app.builtConfig(jar);
+            Files.setLastModifiedTime(jar, FileTime.fromMillis(1_000));
+            String rebuilt = app.builtConfig(jar);
+
+            // Then
+            assertThat(List.of(before, recorded, rebuilt)).containsExactly("default", "selling", "default");
+        }
+    }
+
+    @Nested
+    @DisplayName("writeIdeEnv 테스트")
+    class WriteIdeEnvTest {
+
+        @Test
+        @DisplayName("접속 정보에 사이트 값 넷과 주소·포트를 더해 앱에 필요한 값을 한 파일에 담고, 도구만 쓰는 값은 넣지 않는다")
+        void writeIdeEnv_state_containsAllValuesAppNeeds(@TempDir Path root) throws IOException {
+            // Given
+            Path yaml = root.resolve("backend/src/main/resources/application.yaml");
+            Files.createDirectories(yaml.getParent());
+            Files.writeString(yaml, "kasl:\n  site:\n    code: sample\n");
+            Path state = ServicesSettings.forSite(SiteFixture.createContext(root, new ByteArrayOutputStream()))
+                    .stateFile();
+            Files.createDirectories(state.getParent());
+            Files.writeString(state, "SPRING_DATASOURCE_PASSWORD=pw\nKASL_DEV_DB_PORT=15432\n");
+
+            // When
+            createApp(root).writeIdeEnv(8081);
+
+            // Then
+            assertThat(Files.readAllLines(root.resolve("build/run-dev/ide.env")))
+                    .contains("SPRING_DATASOURCE_PASSWORD=pw", "KASL_SITE_CODE=sample",
+                            "KASL_FILES_DIR=" + root.resolve("build/dev-uploads"), "KASL_ADMIN_PATH=/admin",
+                            "KASL_ADMIN_BOOTSTRAPUSERNAME=dev-owner",
+                            "SPRING_APPLICATION_JSON={\"server.address\":\"127.0.0.1\",\"server.port\":\"8081\","
+                                    + "\"kasl.site.base-url\":\"http://localhost:8081\",\"kasl.media.base-url\":\"\"}")
+                    .noneMatch(line -> line.startsWith("KASL_DEV_"));
+        }
+    }
+
     @Nested
     @DisplayName("startGuide 테스트")
     class StartGuideTest {
-
-        private DevApp createApp(Path root) {
-            RunDevSettings dev = new RunDevSettings(root, root.resolve("build/run-dev"), "run-dev-test",
-                    ServicesSettings::forSite, List.of(), () -> null, root, root, "P", "B", 5173, "dev-owner",
-                    List.of(),
-                    COMMANDS);
-            return new DevApp(SiteFixture.createContext(root, new ByteArrayOutputStream()), new DevAppSettings(dev,
-                    List.of(), Map.of(DevApp.DEFAULT_CONFIG, List.of()), ""));
-        }
 
         @Test
         @DisplayName("주소와 명령을 한 줄에 하나씩 줄 끝에 두고, 줄마다 80칸을 넘지 않으며, 링크 값은 보이지 않는다")
@@ -317,7 +376,7 @@ class DevAppTest {
                     "  사이트        http://localhost:8080/",
                     "  관리자 화면   http://localhost:8080/admin",
                     "  이메일 보기   http://localhost:18025/",
-                    "  멈추기                  ./kasl stop")
+                    "  중지                    ./kasl stop")
                     .allSatisfy(line -> assertThat(GuideText.columns(line)).isLessThanOrEqualTo(GuideText.WIDTH));
             assertThat(guide).doesNotContain("token123", "--setup-link");
         }

@@ -39,7 +39,7 @@ import dev.isaacwell.kasl.repotools.checkupgrade.CheckUpgradeCommand;
  * 마이너·주 릴리스({@code x.y.0})는 고정하기 전에 Windows·macOS의 OS 확인 기록을 본다({@link OsGate}): 기록이 없거나 그 뒤로 OS에 따라 달라지는 경로가 바뀌었으면
  * 아무것도 쓰지 않고 멈춘다. 패치 릴리스({@code x.y.z}, z가 0이 아님)는 보지 않는다. 버전은 세 자리만 받는다({@link ReleaseVersions}).
  * <p>
- * 모든 릴리스는 법령 확인 조건도 본다({@link LawGate}).
+ * 모든 릴리스는 지금 버전을 적은 글이 이 버전인지({@link VersionTexts})와 법령 확인 조건({@link LawGate})도 본다.
  * <p>
  * 넷은 함께 커밋해야 하므로 하나라도 실패하면 앞에서 쓴 것을 원래대로 되돌린다(기준선 파일은 지운다). 빠른 검사를 먼저, 오래 걸리고 컨테이너가 필요한 기준선을 그다음에 둔다. 기준선이 이미 있으면(이미
  * 고정한 버전) 아무것도 하지 않고 멈춘다.
@@ -51,7 +51,8 @@ public final class ReleaseFreezeCommand implements Command {
               릴리스할 때 스키마 변경 파일(scripts/migrations-released.txt), 업그레이드 기준선(scripts/upgrade/baselines/<버전>.sql),
               템플릿 지문(scripts/skeleton-released.txt), 사이트용 API 목록(scripts/public-api-released.txt)을 그 버전으로
               고정합니다. 하나라도 실패하면 쓴 것을 되돌립니다.
-              먼저 법령 확인 조건(원문을 대조한 지 6개월 안, 시행된 예정 없음, CHANGELOG의 "법령 반영")을 봅니다.
+              먼저 README와 docs/status.md 등에 적은 지금 버전이 이 버전과 같은지, 법령 확인 조건(원문을 대조한 지 6개월 안, 시행된 예정 없음, CHANGELOG의 "법령 반영")에
+              맞는지 봅니다.
               마이너 릴리스는 Windows·macOS의 OS 확인 기록도 봅니다. 맞지 않으면 아무것도 고정하지 않습니다.""";
 
     /** 고정하는 네 단계. 테스트는 가짜를 넣는다. */
@@ -107,21 +108,31 @@ public final class ReleaseFreezeCommand implements Command {
         List<String> problems(Path root, String version);
     }
 
+    /** 지금 버전을 적은 글의 조건. 문제가 없으면 빈 목록. 테스트는 가짜를 넣는다. */
+    @FunctionalInterface
+    interface Texts {
+
+        List<String> problems(Path root, String version);
+    }
+
     private final Steps steps;
 
     private final Gate gate;
 
     private final Laws laws;
 
-    /** 실제 단계와 OS 확인·법령 확인 조건을 쓴다. */
+    private final Texts texts;
+
+    /** 실제 단계와 OS 확인·법령 확인·버전 글 조건을 쓴다. */
     public ReleaseFreezeCommand() {
-        this(REAL, OsGate::check, LawGate::check);
+        this(REAL, OsGate::check, LawGate::check, VersionTexts::check);
     }
 
-    ReleaseFreezeCommand(Steps steps, Gate gate, Laws laws) {
+    ReleaseFreezeCommand(Steps steps, Gate gate, Laws laws, Texts texts) {
         this.steps = steps;
         this.gate = gate;
         this.laws = laws;
+        this.texts = texts;
     }
 
     @Override
@@ -156,6 +167,16 @@ public final class ReleaseFreezeCommand implements Command {
         }
         String version = args.getFirst();
         Path root = context.root();
+        List<String> textProblems = texts.problems(root, version);
+        if (!textProblems.isEmpty()) {
+            context.err()
+                    .println("지금 버전을 적은 글이 릴리스할 버전(" + version + ")과 다릅니다. 아무것도 고정하지 않았습니다:");
+            for (String problem : textProblems) {
+                context.err()
+                        .println("  - " + problem);
+            }
+            return Exit.FAIL;
+        }
         List<String> lawProblems = laws.problems(root, version);
         if (!lawProblems.isEmpty()) {
             context.err()

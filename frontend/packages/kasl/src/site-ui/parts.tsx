@@ -17,6 +17,7 @@ import type { RenderedHtml } from '../api/rendered-html.ts';
 import { BodyHtml } from '../site/BodyHtml.tsx';
 import { useInSiteMenu } from '../site/context.tsx';
 import { PageHeading, useLocalePath, usePageTitle } from '../routing/RouterShell.tsx';
+import { pageNavState } from '../routing/page-nav.ts';
 
 /*
  * 공개 화면의 기본 부품 (`@isaacwell/kasl/site-ui`). 사이트의 기능 화면과 고정 페이지가 가져다 쓴다.
@@ -224,13 +225,18 @@ export interface PageNavProps {
   pageCount: number;
   /** 그 쪽의 주소. 쪽마다 주소와 제목이 달라야 한다 (KWCAG 6.4.2) */
   hrefOf: (page: number) => string;
+  /**
+   * 목록이 시작하는 요소("총 35건" 줄이나 목록)의 `id`. 쪽을 옮기면 그 자리로 스크롤과 초점을 옮긴다. 없으면 페이지의 제목으로 옮긴다:
+   * 제목과 목록 사이에 검색처럼 긴 내용이 있거나 목록이 화면의 일부이면 준다
+   */
+  listId?: string;
 }
 
 /**
  * 쪽 이동. 관리자 목록 표의 쪽 이동과 같은 모양이다(`PAGINATION_CLASS_NAMES`): 32px 칸, 지금 쪽은 대표 색 채움 + 굵기
  * (Windows 대비 테마에서는 Highlight), 이전·다음은 화살표 아이콘과 이름("이전 쪽")이다.
  */
-export function PageNav({ page, pageCount, hrefOf }: PageNavProps) {
+export function PageNav({ page, pageCount, hrefOf, listId }: PageNavProps) {
   return (
     <Pagination
       page={page}
@@ -239,6 +245,7 @@ export function PageNav({ page, pageCount, hrefOf }: PageNavProps) {
       renderLink={(props) => (
         <Link
           to={props.href}
+          state={pageNavState(listId)}
           aria-label={props['aria-label']}
           aria-current={props['aria-current']}
           className={props.className}

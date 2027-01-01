@@ -24,6 +24,7 @@ import { api } from '../api/client.ts';
 import { isApiError } from '../api/errors.ts';
 import { apiKey, isLocaleBoundKey, localizedApiUrl } from '../api/query.ts';
 import { focusByCode } from '../headless/a11y/focus.tsx';
+import { takeEarlyPresses } from '../headless/early-press.ts';
 import { type RenderLink, RenderLinkProvider } from '../headless/link.tsx';
 import { type LocalizedText, localize } from '../i18n/dictionary.ts';
 import { kaslI18n } from '../i18n/messages/index.ts';
@@ -38,7 +39,8 @@ import {
   UNAVAILABLE_LOCALE_PARAM,
 } from './routes.ts';
 import { useHydrated } from '../site/DataSection.tsx';
-import { createScrollMemory, scrollKey } from './scroll.ts';
+import { readPageNav } from './page-nav.ts';
+import { createScrollMemory, restoresScroll, scrollKey } from './scroll.ts';
 import { fragmentId } from '../site/section-links.ts';
 
 /** 켜진 언어 하나와 그 주소 접두어. 언어 전환 링크를 만드는 데 쓴다 */
@@ -53,6 +55,10 @@ interface ShellContext {
   headingReady: (element: HTMLElement) => void;
   /** 감춰 두었던 본문이 보였다고 알린다(`useBodyRevealed`). 이 이동에서 복원한 스크롤을 한 번 더 맞춘다 */
   bodyRevealed: () => void;
+  /** 이 문서를 연 주소의 경로. 서버가 이미 답한 주소다 */
+  documentPath: string;
+  /** 서버가 이 문서를 404로 응답했는지 */
+  documentNotFound: boolean;
   locale: string;
   prefix: string;
   locales: readonly ShellLocale[];
@@ -133,6 +139,41 @@ export interface RouterShellProps {
 /** 혼자 눌려서는 화면을 다루는 것이 아닌 수식키 */
 const MODIFIER_KEYS = new Set(['Alt', 'Control', 'Shift', 'Meta', 'AltGraph']);
 
+/** Tab 순서에 넣지 않고 코드로만 초점을 준다. 초점이 떠나면 `tabindex`를 지운다 (심사 11-3 대비) */
+function focusOnce(element: HTMLElement): void {
+  if (!element.hasAttribute('tabindex')) {
+    element.tabIndex = -1;
+    element.addEventListener(
+      'blur',
+      () => {
+        element.removeAttribute('tabindex');
+      },
+      { once: true },
+    );
+  }
+  // 코드가 옮긴 초점이라는 표시를 남긴다. 세션 활동 신호가 이것을 사용자의 활동으로 세지 않는다(세면 자동 접속차단이 무력해진다)
+  focusByCode(element, { preventScroll: true });
+}
+
+/** 쪽 이동 뒤 목록의 처음으로 스크롤과 초점을 옮긴다. 옮길 곳이 아직 없으면 거짓 */
+function moveToList(listId: string | null): boolean {
+  const list = listId === null ? null : document.getElementById(listId);
+  if (list !== null) {
+    // jsdom에는 scrollIntoView가 없다. 고정한 머리글의 높이는 문서의 scroll-padding이 뺀다
+    if (typeof list.scrollIntoView === 'function') {
+      list.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }
+    focusOnce(list);
+    return true;
+  }
+  // 목록의 자리를 주지 않았거나, 화면에 목록이 없다(마지막 쪽을 넘은 주소)
+  const heading = document.querySelector<HTMLElement>('[data-kasl-heading]');
+  if (heading === null) return false;
+  window.scrollTo(0, 0);
+  focusOnce(heading);
+  return true;
+}
+
 /** 기본 UI의 링크(`LinkButton`·`TextLink`·`Breadcrumb`의 `to`)를 React Router의 링크로 그린다 */
 const routerLink: RenderLink = (props) => <Link {...props} />;
 
@@ -143,7 +184,9 @@ const routerLink: RenderLink = (props) => <Link {...props} />;
  *   두 개가 남으므로 쓰지 않는다. 데이터 제목은 로딩 중에 "불러오는 중"을 보인다.
  * - 초점: 주소(경로)가 바뀐 이동 뒤, 본문 `<h1>`(`PageHeading`)이 그려지면 한 번만 옮긴다.
  *   로딩 화면의 요소는 곧 사라지므로 거기에는 옮기지 않는다. 첫 진입에도 옮기지 않는다.
- * - 스크롤: 새 이동은 맨 위로, 뒤로·앞으로 가기는 본문이 그려진 뒤에 이전 위치로.
+ * - 쪽 이동(`pageNavState`를 준 링크): 경로가 같아도 목록의 처음으로 스크롤과 초점을 옮긴다. 쪽 번호는 목록의 끝에 있어, 그대로 두면 새
+ *   쪽의 끝부터 보인다. 검색 조건만 변경하는 이동은 옮기지 않는다.
+ * - 스크롤: 새 이동은 맨 위로, 뒤로·앞으로 가기와 새로 고침은 본문이 그려진 뒤에 이전 위치로.
  * - 언어: `<html lang>`을 라우트의 언어로 맞춘다.
  */
 export function RouterShell({
@@ -157,6 +200,9 @@ export function RouterShell({
   const location = useLocation();
   const params = useParams();
   const navigationType = useNavigationType();
+
+  const [documentPath] = useState(location.pathname);
+  const [documentNotFound] = useState(servedNotFound);
 
   const handle = matches.findLast((match) => isKaslHandle(match.handle))?.handle;
   if (!isKaslHandle(handle)) throw new Error(`제목 선언이 없는 라우트: ${location.pathname}`);
@@ -237,7 +283,21 @@ export function RouterShell({
     document.documentElement.classList.remove(WAIT_CLASS);
   }, []);
 
-  // 초점: 경로가 바뀐 이동만 대상이다. 쿼리 문자열만 바뀐 것(쪽 번호, 검색)은 같은 페이지 안의 변화다.
+  // 준비되기 전에 누른 펼침 버튼을 이제 누른다. 꺼내기는 커밋하는 동안 한다: 이 뒤의 누름은 React가 받으므로 두 번 처리하지 않는다
+  useLayoutEffect(() => {
+    queueMicrotask(takeEarlyPresses());
+  }, []);
+
+  // 화면이 누름을 받을 준비가 됐다는 표시. E2E가 기다린다(`testing/e2e-real`의 `waitUntilReady`)
+  useEffect(() => {
+    const { dataset } = document.documentElement;
+    dataset['kaslReady'] = '';
+    return () => {
+      delete dataset['kaslReady'];
+    };
+  }, []);
+
+  // 초점: 경로가 바뀐 이동만 대상이다. 쿼리 문자열만 바뀐 것은 같은 페이지 안의 변화다(쪽 이동은 아래 스크롤과 함께 목록으로 옮긴다).
   const pendingFocus = useRef(false);
   const lastPath = useRef(location.pathname);
   // 지금 주소의 조각. <h1>에 초점을 줄 때 본다(아래 headingReady)
@@ -249,6 +309,8 @@ export function RouterShell({
     if (lastPath.current !== location.pathname) {
       lastPath.current = location.pathname;
       pendingFocus.current = true;
+      // 서버가 첫 HTML에 넣은 표시(`PublicPage.withFlag`)는 그 주소의 것이다
+      document.documentElement.removeAttribute('data-kasl-page-flags');
     }
   }, [location.pathname]);
 
@@ -259,6 +321,14 @@ export function RouterShell({
   const restoredScroll = useRef<{ key: string; y: number } | null>(null);
   const currentKey = useRef(scrollKey(location));
   const scrollPath = useRef<string | null>(null);
+  // 쪽을 옮겼는데 새 쪽을 불러오는 동안 목록이 화면에 없다: 그려지면 옮기려고 지켜본다
+  const listWatch = useRef<MutationObserver | null>(null);
+  useEffect(
+    () => () => {
+      listWatch.current?.disconnect();
+    },
+    [],
+  );
 
   useLayoutEffect(() => {
     history.scrollRestoration = 'manual';
@@ -281,6 +351,7 @@ export function RouterShell({
     const forget = () => {
       pendingScroll.current = null;
       restoredScroll.current = null;
+      listWatch.current?.disconnect();
     };
     const onWheel = (event: WheelEvent) => {
       if (event.deltaY !== 0) forget();
@@ -309,6 +380,12 @@ export function RouterShell({
     // 앞 이동에서 미뤄 둔 복원은 이 이동에 맞지 않는다(코드가 한 이동·리다이렉트 포함)
     pendingScroll.current = null;
     restoredScroll.current = null;
+    listWatch.current?.disconnect();
+    if (first && !restoresScroll()) {
+      // 주소를 직접 입력하거나 다른 문서의 링크로 새로 연 화면이다. 라우터의 key가 앞에서 보던 문서와 같으므로 옛 위치를 지운다
+      scrollMemory.save(currentKey.current, 0);
+      return;
+    }
     if (navigationType === NavigationType.Pop) {
       const saved = scrollMemory.read(scrollKey(location));
       if (saved === undefined) return;
@@ -317,6 +394,14 @@ export function RouterShell({
       else pendingScroll.current = saved;
     } else if (!samePath && location.hash === '') {
       window.scrollTo(0, 0);
+    } else if (samePath) {
+      const paging = readPageNav(location.state);
+      if (paging === null || moveToList(paging.listId)) return;
+      const watch = new MutationObserver(() => {
+        if (moveToList(paging.listId)) watch.disconnect();
+      });
+      watch.observe(document.body, { childList: true, subtree: true });
+      listWatch.current = watch;
     }
     // 이동마다 한 번만 판단한다. key가 이동을 대표하므로 다른 값은 의존성에 넣지 않는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -338,17 +423,7 @@ export function RouterShell({
     if (active instanceof HTMLElement && target !== null && target.contains(active)) {
       return;
     }
-    // Tab 순서에 넣지 않고 프로그램으로만 초점을 준다. 초점이 떠나면 tabindex를 지운다 (심사 11-3 대비)
-    element.tabIndex = -1;
-    element.addEventListener(
-      'blur',
-      () => {
-        element.removeAttribute('tabindex');
-      },
-      { once: true },
-    );
-    // 코드가 옮긴 초점이라는 표시를 남긴다. 세션 활동 신호가 이것을 사용자의 활동으로 세지 않는다(세면 자동 접속차단이 무력해진다)
-    focusByCode(element, { preventScroll: true });
+    focusOnce(element);
   }, []);
 
   // 제목은 먼저 보이고 본문만 감춰 두었다가 보이는 화면(관리자 대시보드): 제목이 알릴 때는 문서가 짧아 복원한 위치가 잘린다(그 위치는 스크롤 기록에도 잘린 값으로
@@ -363,6 +438,8 @@ export function RouterShell({
     () => ({
       headingReady,
       bodyRevealed,
+      documentPath,
+      documentNotFound,
       locale,
       prefix,
       locales,
@@ -375,6 +452,8 @@ export function RouterShell({
     [
       headingReady,
       bodyRevealed,
+      documentPath,
+      documentNotFound,
       locale,
       prefix,
       locales,
@@ -484,6 +563,25 @@ export function PageHeading({ children, className, ready = true }: PageHeadingPr
  */
 export function useBodyRevealed(): () => void {
   return useShell().bodyRevealed;
+}
+
+/** 이 문서를 연 주소의 경로. 화면 안에서 옮겨 다녀도 그대로다 */
+export function useDocumentPath(): string {
+  return useShell().documentPath;
+}
+
+/** 서버의 404 첫 HTML에만 메타가 있다(백엔드 `FirstHtml.NOT_FOUND_META`) */
+const servedNotFound = () =>
+  typeof document !== 'undefined' && document.querySelector('meta[name="kasl-not-found"]') !== null;
+
+/**
+ * 지금 주소를 서버가 404로 응답했는지. 라우트에는 있지만 이 사이트가 제공하지 않는 화면이 확인한다: 회원의 API가 로그인을 요구하기 전에 없는
+ * 페이지로 표시한다. 그 문서에서 다른 주소로 이동하면 false이고, 뒤로 이동해 그 주소로 돌아오면 다시 true다.
+ */
+export function useServedNotFound(): boolean {
+  const { documentPath, documentNotFound } = useShell();
+  const { pathname } = useLocation();
+  return documentNotFound && pathname === documentPath;
 }
 
 /**

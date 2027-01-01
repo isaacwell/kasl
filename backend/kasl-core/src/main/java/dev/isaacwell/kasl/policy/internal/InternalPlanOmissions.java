@@ -41,7 +41,7 @@ public class InternalPlanOmissions {
      * @param clock
      *            현재 시각의 출처
      * @param organizationType
-     *            기관의 종류. 화면이 고른 구분과 맞지 않을 때의 안내를 고른다
+     *            운영 주체의 종류. 화면이 고른 구분과 맞지 않을 때의 안내를 고른다
      * @param planExists
      *            시행 중이거나 시행을 예약한 내부 관리계획이 있는지
      */
@@ -54,7 +54,7 @@ public class InternalPlanOmissions {
         this.planExists = planExists;
     }
 
-    /** 기관의 종류. 화면이 고른 구분과 맞지 않을 때의 안내를 고른다. */
+    /** 운영 주체의 종류. 화면이 고른 구분과 맞지 않을 때의 안내를 고른다. */
     public OrganizationType organizationType() {
         return organizationType;
     }

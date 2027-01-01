@@ -2,7 +2,10 @@ package dev.isaacwell.kasl.retention;
 
 import dev.isaacwell.kasl.publishing.ContentType;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
@@ -40,6 +43,9 @@ public final class RetentionTables {
     /** 스키마를 붙인 테이블 이름. */
     private static final Pattern TABLE = Pattern.compile("[a-z_][a-z0-9_]{0,62}\\.[a-z_][a-z0-9_]{0,62}");
 
+    /** {@code 열: 이유}. */
+    private static final Pattern TEXT_COLUMN = Pattern.compile("([a-z_][a-z0-9_]{0,62}):\\s*(\\S.*)");
+
     private final Kind kind;
 
     private final List<String> tables;
@@ -50,12 +56,19 @@ public final class RetentionTables {
 
     private final @Nullable String reason;
 
+    private final Map<String, String> textColumns;
+
     private RetentionTables(Kind kind, List<String> tables, @Nullable RetentionHoldType holdType,
             @Nullable String contentType, @Nullable String reason) {
+        this(kind, tables, holdType, contentType, reason, Map.of());
+    }
+
+    private RetentionTables(Kind kind, List<String> tables, @Nullable RetentionHoldType holdType,
+            @Nullable String contentType, @Nullable String reason, Map<String, String> textColumns) {
         for (String table : tables) {
             if (!TABLE.matcher(table)
                     .matches()) {
-                throw new IllegalArgumentException("테이블은 스키마를 붙여 소문자로 적으세요(예: site.counsel): " + table);
+                throw new IllegalArgumentException("테이블은 스키마를 붙여 소문자로 지정하세요(예: site.counsel): " + table);
             }
         }
         this.kind = kind;
@@ -63,6 +76,7 @@ public final class RetentionTables {
         this.holdType = holdType;
         this.contentType = contentType;
         this.reason = reason;
+        this.textColumns = Map.copyOf(textColumns);
     }
 
     /**
@@ -107,9 +121,38 @@ public final class RetentionTables {
      */
     public static RetentionTables notHeld(String reason, String table, String... more) {
         if (reason.isBlank()) {
-            throw new IllegalArgumentException("보류 대상이 아닌 이유를 적으세요: " + table);
+            throw new IllegalArgumentException("보류 대상이 아닌 이유를 작성하세요: " + table);
         }
         return new RetentionTables(Kind.NOT_HELD, join(table, more), null, null, reason.strip());
+    }
+
+    /**
+     * {@link #notHeld} 테이블의 긴 글 열에 개인정보나 사람이 작성한 글이 없는 이유를 열마다 적는다. 길이 제한이 없거나 200자를 넘는 문자 열은 그런 글이 들어갈 수 있으므로, 이유를 적지
+     * 않으면 앱이 시작할 때 경고로 알린다.
+     *
+     * <pre>
+     * RetentionTables.notHeld("지점의 안내 정보만 있다", "site.branch")
+     *         .withTextColumns("directions: 관리자가 작성하는 찾아오는 길. 개인정보가 없다");
+     * </pre>
+     *
+     * @param column
+     *            {@code "열: 이유"}. 이 선언의 모든 테이블에서 그 이름의 열에 적용된다
+     * @param more
+     *            다른 열
+     */
+    public RetentionTables withTextColumns(String column, String... more) {
+        if (kind != Kind.NOT_HELD) {
+            throw new IllegalStateException("withTextColumns는 notHeld로 선언한 테이블에만 사용합니다: " + tables);
+        }
+        Map<String, String> all = new LinkedHashMap<>(textColumns);
+        for (String text : join(column, more)) {
+            Matcher matcher = TEXT_COLUMN.matcher(text);
+            if (!matcher.matches()) {
+                throw new IllegalArgumentException("열과 이유를 \"열: 이유\" 형식으로 작성하세요(예: \"directions: 찾아오는 길\"): " + text);
+            }
+            all.put(matcher.group(1), matcher.group(2));
+        }
+        return new RetentionTables(kind, tables, holdType, contentType, reason, all);
     }
 
     /**
@@ -142,6 +185,11 @@ public final class RetentionTables {
     /** {@link Kind#NOT_HELD}·{@link Kind#CORE}일 때의 이유. */
     public @Nullable String reason() {
         return reason;
+    }
+
+    /** {@link #withTextColumns}로 이유를 적은 열. 열 이름 → 이유. */
+    public Map<String, String> textColumns() {
+        return textColumns;
     }
 
     /** 사람이 읽는 한 줄(오류 메시지에 쓴다). */

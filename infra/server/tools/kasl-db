@@ -44,7 +44,7 @@ parse() {
                 [[ $# -gt 0 ]] || usage
                 while [[ $# -gt 0 ]]; do
                     # psql의 다른 옵션(-U, -h, -f 등)은 받지 않는다: 역할과 접속 방법은 이 도구가 정한다
-                    [[ "$1" == -c && $# -ge 2 && -n "$2" ]] || kasl_usage "-- 뒤에는 -c \"<SQL>\"만 쓸 수 있습니다"
+                    [[ "$1" == -c && $# -ge 2 && -n "$2" ]] || kasl_usage "-- 뒤에는 -c \"<SQL>\"만 사용할 수 있습니다"
                     statements+=("$2")
                     shift 2
                 done
@@ -64,7 +64,7 @@ parse "$@"
 uid="$(id -u "$KASL_INVOKER")"
 if ((uid < KASL_OPERATOR_UID_MIN || uid > KASL_OPERATOR_UID_MAX)); then
     kasl_die "운영자의 계정에서 sudo 없이 실행하세요: kasl-db $site --reason \"<사유>\"
-지금 실행한 계정: $KASL_INVOKER. 비상 계정에서는 운영자 설명서 5장의 kasl-shell을 거치는 방법을 씁니다"
+지금 실행한 계정: $KASL_INVOKER. 비상 계정에서는 운영자 설명서 \"서버 명령\"의 kasl-shell을 거치는 방법을 사용합니다"
 fi
 kasl_in_group "$KASL_INVOKER" "$KASL_ADMIN_GROUP" ||
     kasl_die "root 작업 권한이 있는 운영자만 DB에 직접 접속할 수 있습니다: $KASL_INVOKER"
@@ -75,7 +75,7 @@ kasl_read_conf db "$conf_dir/deploy/site.conf"
 [[ ! -e "$conf_dir/server.conf" ]] || kasl_read_conf db "$conf_dir/server.conf"
 kasl_db_settings db
 [[ "${db[DB_MODE]}" == container ]] ||
-    kasl_die "이 사이트의 DB는 외부 PostgreSQL입니다. DB를 맡은 DBA에게 요청하세요(KASL 문서 docs/site-guide/external-postgresql.md)"
+    kasl_die "이 사이트의 DB는 외부 PostgreSQL입니다. DB를 담당하는 DBA에게 요청하세요(KASL 문서 docs/site-guide/external-postgresql.md)"
 role="$(kasl_db_operator_role "${db[DB_ROLE_OPS]}" "$KASL_INVOKER")"
 
 # 접속 허용표가 이 도구가 기대하는 것인지, 문장이 기록되는지 확인한다. 기록되지 않는 DB에는 접속시키지 않는다
@@ -83,11 +83,11 @@ settings="$(podman exec -i "$site-db" psql --username=postgres --dbname="$site" 
     --command "SELECT current_setting('hba_file'), current_setting('ident_file'), CASE WHEN current_setting('shared_preload_libraries') ~ 'pgaudit' THEN 'pgaudit' ELSE '-' END" </dev/null)" ||
     kasl_die "DB에 닿지 못했습니다. 상태 보기: kasl-svc status $site $site-db.service"
 [[ "$settings" == "$KASL_DB_HBA_FILE $KASL_DB_IDENT_FILE "* ]] ||
-    kasl_die "DB가 KASL의 접속 허용표를 쓰지 않습니다. 점검 시간에 유닛을 다시 채우고 DB를 다시 시작하세요
+    kasl_die "DB가 KASL의 접속 허용표를 사용하지 않습니다. 점검 시간에 유닛을 다시 채우고 DB를 다시 시작하세요
   kasl-render $site
   kasl-svc restart $site $site-db.service"
 [[ "$settings" == *" pgaudit" ]] ||
-    kasl_die "DB에 pgaudit이 없어 실행한 문장이 기록되지 않습니다. 접속하지 않습니다. 운영자 설명서 4장 \"DB 이미지 변경하기\"대로 --db-image로 배포하세요"
+    kasl_die "DB에 pgaudit이 없어 실행한 문장이 기록되지 않습니다. 접속하지 않습니다. 운영자 설명서 \"배포\"의 \"DB 이미지 변경하기\"대로 --db-image로 배포하세요"
 kasl_db_operator_open "$site" "${db[DB_ROLE_OPS]}" "$role" || kasl_die "DB 역할($role)을 준비하지 못했습니다. 접속하지 않습니다"
 # 30초 뒤 새 로그인을 닫는다. 이 명령이 먼저 끝나거나 연결이 끊겨도 닫는다
 (

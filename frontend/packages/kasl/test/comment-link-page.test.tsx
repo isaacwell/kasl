@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Outlet, RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCommentRoutes } from '../src/comment/pages.tsx';
+import { createCommentRoutes } from '../src/comment/routes.tsx';
 import { defaultSiteConfig } from '../src/config/site-config.ts';
 import { PageHeading } from '../src/routing/RouterShell.tsx';
 import { createPublicRoutes } from '../src/routing/createPublicRoutes.tsx';

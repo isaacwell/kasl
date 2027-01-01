@@ -1,7 +1,9 @@
 import type { Dictionary } from '../../i18n/dictionary.ts';
 import type { koMember } from './ko.ts';
+import { enMemberShell } from './en.shell.ts';
 
 export const enMember: Dictionary<typeof koMember> = {
+  ...enMemberShell,
   'kasl.member.field.email': 'Email',
   'kasl.member.field.newEmail': 'New email',
   'kasl.member.field.password': 'Password',
@@ -37,6 +39,7 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.error.ageRequired': 'Choose whether you are 14 or older.',
   'kasl.member.error.under14': 'People under 14 cannot sign up.',
   'kasl.member.error.fieldRequired': 'Enter {label}.',
+  'kasl.member.error.fieldChoiceRequired': 'Select {label}.',
   'kasl.member.error.sensitiveConsent':
     'This consent is needed to enter sensitive information. Agree, or leave those fields empty.',
   'kasl.member.error.contentChoice': 'Choose whether to keep or delete what you wrote.',
@@ -48,8 +51,6 @@ export const enMember: Dictionary<typeof koMember> = {
     'Something went wrong. Try again in a little while. If it keeps happening, contact the site and give this number: {traceId}',
   'kasl.member.link.unusable':
     'This link cannot be used. It has expired or was already used. Request a new email.',
-  'kasl.member.login.title': 'Sign in',
-  'kasl.member.login.description': 'Member sign-in.',
   'kasl.member.login.already': 'You are already signed in.',
   'kasl.member.login.submit': 'Sign in',
   'kasl.member.login.newHere': 'New here?',
@@ -93,8 +94,6 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.suspended.leave': 'Leave',
   'kasl.member.suspended.left': 'You left the suspended account screen.',
   'kasl.member.suspended.ended': 'Your time is up. Please sign in again.',
-  'kasl.member.signup.title': 'Sign up',
-  'kasl.member.signup.description': 'Member sign-up.',
   'kasl.member.signup.alreadyMember': 'Already a member?',
   'kasl.member.signup.submit': 'Sign up',
   'kasl.member.signup.approvalLead':
@@ -111,6 +110,8 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.signup.extension.required': 'More about you',
   'kasl.member.signup.extension.optional': 'More about you',
   'kasl.member.signup.extension.sensitiveField': '{label} (sensitive)',
+  'kasl.member.extension.noChoice': 'Not selected',
+  'kasl.member.extension.unknownChoice': '{value} (no longer available)',
   'kasl.member.signup.sensitiveHelp':
     'We collect sensitive information only with this consent. You can sign up without it and withdraw it any time in My account.',
   'kasl.member.signup.consents.legend': 'Optional consents',
@@ -173,8 +174,6 @@ export const enMember: Dictionary<typeof koMember> = {
     'We received your sign-up. We will email you once an administrator approves it.',
   'kasl.member.signup.verificationExpired':
     'The time to finish signing up after verifying your email has passed. Please verify it again.',
-  'kasl.member.reset.title': 'Reset password',
-  'kasl.member.reset.description': 'Reset your password.',
   'kasl.member.reset.requestLead':
     'Enter the email you signed up with and we will send a link to reset your password.',
   'kasl.member.reset.requestSubmit': 'Send reset email',
@@ -190,25 +189,12 @@ export const enMember: Dictionary<typeof koMember> = {
     'Resetting your password from the email link removes every passkey on this account. To use them again, sign in and register them in My account.',
   'kasl.member.reset.unlinkNotice':
     'Resetting your password from the email link unlinks every social account and removes every passkey on this account. To use them again, sign in and link or register them in My account.',
-  'kasl.member.invite.title': 'Accept invitation',
-  'kasl.member.invite.description': 'Sign up with an invitation.',
   'kasl.member.invite.lead': 'The invitation is valid until {until}.',
   'kasl.member.invite.leaveConfirm':
     'You have not finished signing up. If you leave this page, what you entered is erased, and you will need to open the link in your invitation email again. Leave?',
   'kasl.member.invite.email': 'Invited email: {email}',
   'kasl.member.invite.submit': 'Sign up',
   'kasl.member.invite.done': 'You are signed up. You can sign in now.',
-  'kasl.member.session.warningBody':
-    'You will be signed out in {minutes} minute(s) because of inactivity. Press the button to stay signed in.',
-  'kasl.member.session.continue': 'Stay signed in',
-  'kasl.member.session.expiredBody': 'You were signed out because of inactivity. Sign in again.',
-  'kasl.member.session.maxWarningBody':
-    'You signed in a long time ago and will be signed out in {minutes} minute(s). This cannot be extended, so save your work.',
-  'kasl.member.session.maxOk': 'OK',
-  'kasl.member.session.maxExpiredBody':
-    'You were signed out because the maximum sign-in time has passed. Sign in again.',
-  'kasl.member.me.title': 'My account',
-  'kasl.member.me.description': 'View and change your account.',
   'kasl.member.me.lead': 'Account of {nickname}.',
   'kasl.member.me.leaveConfirm':
     'You have entries that are not saved or not finished. If you leave this page, what you entered is erased. Leave?',
@@ -241,10 +227,6 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.terms.upcomingAdverse':
     'New Terms of Use (version {version}) take effect on {date}. They include changes unfavorable to members, so we will ask you to agree again once they take effect.',
   'kasl.member.me.terms.upcomingLink': 'See the upcoming terms',
-  'kasl.member.terms.reagree.region': 'Changed terms of use',
-  'kasl.member.terms.reagree.banner':
-    'The terms of use have changed. You cannot use member features until you agree to the new terms.',
-  'kasl.member.terms.reagree.bannerLink': 'Review and agree to the new terms',
   'kasl.member.terms.reagree.title': 'The terms of use have changed',
   'kasl.member.terms.reagree.body':
     'New terms of use (version {version}) took effect on {date}. They include a change that may be unfavorable to members, so we ask for your agreement again.',
@@ -276,6 +258,10 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.extension.title': 'More about you',
   'kasl.member.me.extension.needConsent':
     'Sensitive fields appear after you agree in Consents above.',
+  'kasl.member.me.section.failed':
+    'This part could not be shown. If it still does not appear after you refresh the page, let the site operator know.',
+  'kasl.member.me.extension.unreadable':
+    'We could not load your saved information, so you cannot view or change it now. Nothing was deleted. If this continues, contact the site.',
   'kasl.member.me.extension.save': 'Save',
   'kasl.member.me.email.title': 'Change email',
   'kasl.member.me.email.help':
@@ -310,7 +296,6 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.tab.security': 'Sign-in and security',
   'kasl.member.me.tab.withdraw': 'Delete account',
   'kasl.member.me.logout.action': 'Sign out',
-  'kasl.member.me.logout.done': 'You are signed out.',
   'kasl.member.me.withdraw.title': 'Delete account',
   'kasl.member.me.withdraw.help':
     'Deleting your account erases your information right away. This cannot be undone. Inquiries you sent while signed in are only unlinked from your account; they are kept until the form’s retention period ends and then destroyed.',
@@ -319,6 +304,13 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.withdraw.content.keepNotice':
     'Posts and comments you keep no longer show who wrote them, so if you later ask us to delete one, we cannot confirm that you wrote it. If there is anything you want removed, delete it before you leave or choose "Delete all of it". If you want a kept post or comment deleted after you leave, ask through the contact in the privacy policy. Staff will review it and tell you their decision.',
   'kasl.member.me.withdraw.content.delete': 'Delete all of it',
+  'kasl.member.me.withdraw.content.deleteExcept': 'Delete all of it except what is listed below',
+  'kasl.member.me.withdraw.kept.title':
+    'The following stays whichever option you choose. Your author information is removed.',
+  'kasl.member.me.withdraw.kept.item': '{name} ({count}): {text}',
+  'kasl.member.me.withdraw.notices.failed':
+    'We could not check whether anything stays after you leave. Check again, or delete your account a little later.',
+  'kasl.member.me.withdraw.notices.retry': 'Check again what stays',
   'kasl.member.me.withdraw.submit': 'Delete my account',
   'kasl.member.me.withdraw.confirm.title': 'Delete your account?',
   'kasl.member.me.withdraw.confirm.body':
@@ -326,6 +318,8 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.me.withdraw.confirm.keep':
     'Your posts and comments will stay, without your author information.',
   'kasl.member.me.withdraw.confirm.delete': 'All your posts and comments will be deleted too.',
+  'kasl.member.me.withdraw.confirm.deleteExcept':
+    'All your posts and comments will be deleted too, except what is listed below.',
   'kasl.member.me.withdraw.confirm.code':
     'In the next step, your account is deleted when you enter the code sent to {email}.',
   'kasl.member.me.withdraw.checkStep': 'Enter the code to delete your account',
@@ -446,9 +440,6 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.usageNotice.accept': 'Turn the notice back on',
   'kasl.member.usageNotice.refusedDone': 'We will no longer send you the notice.',
   'kasl.member.usageNotice.accepted': 'You will receive the notice again.',
-  'kasl.member.usageNoticeLink.title': 'Notice of use and provision of personal information',
-  'kasl.member.usageNoticeLink.description':
-    'Choose from the link in the notice email whether to receive the notice of use and provision of personal information.',
   'kasl.member.usageNoticeLink.lead':
     'Choose whether this email address receives the notice of use and provision of personal information. Nothing changes until you press the button below.',
   'kasl.member.usageNoticeLink.receiving': 'This email address receives the notice.',
@@ -537,7 +528,6 @@ export const enMember: Dictionary<typeof koMember> = {
     'You will no longer be able to sign in with your {provider} account. To use it again, enter your current password and link it again.',
   'kasl.member.social.passwordHelp':
     'To link a social account, enter your current password again to confirm it is you. You get an email when an account is linked or unlinked.',
-  'kasl.member.socialCallback.title': 'Social sign-in',
   'kasl.member.socialCallback.linked':
     'Social account linked. You can sign in with it from now on.',
   'kasl.member.socialCallback.notLinked':
@@ -568,6 +558,55 @@ export const enMember: Dictionary<typeof koMember> = {
   'kasl.member.body.loadFailed.help':
     'Check your internet connection and select “Reload the editor”. If it keeps happening, copy what you entered in the other fields and refresh this page.',
   'kasl.member.body.reload': 'Reload the editor',
+  'kasl.member.image.loading': 'Loading the image field.',
+  'kasl.member.image.notReady':
+    'The image field has not loaded yet. Wait until it appears and save again.',
+  'kasl.member.image.loadFailed': 'The image field could not be loaded.',
+  'kasl.member.image.loadFailed.help':
+    'Check your internet connection and select “Reload the image field”.',
+  'kasl.member.image.reload': 'Reload the image field',
+  'kasl.member.image.unavailable': 'Images cannot be uploaded to this site right now.',
+  'kasl.member.image.required': 'Choose an image and upload it.',
+  'kasl.member.image.busy': 'The image is still uploading. Save again when the upload finishes.',
+  'kasl.member.document.loading': 'Checking which documents you can upload.',
+  'kasl.member.document.loadFailed': 'The allowed formats and storage could not be checked.',
+  'kasl.member.document.reload': 'Check again',
+  'kasl.member.document.disabled': 'This site does not accept document uploads from members.',
+  'kasl.member.document.choose': 'Choose a file: {label}',
+  'kasl.member.document.help':
+    'Upload one document at a time. Accepted formats: {formats}. Maximum size: {limit} each.',
+  'kasl.member.document.remaining': 'Storage left: {remaining} of {quota}',
+  'kasl.member.document.personalData':
+    'Make sure the document contains no personal data such as resident registration numbers, bank account numbers or contact details. The contents of uploaded documents are not checked automatically.',
+  'kasl.member.document.metadata':
+    'File properties may contain the author or company name, and anyone who downloads the file can see them. Check for tracked changes and comments as well.',
+  'kasl.member.document.accessible':
+    'Write the key points of the document in the post as well, so that people who cannot open it can still read them. A scanned PDF stores text as images, which screen readers cannot read.',
+  'kasl.member.document.uploading': 'Uploading and scanning {name}.',
+  'kasl.member.document.uploaded': '{name} was uploaded.',
+  'kasl.member.document.cancel': 'Cancel upload',
+  'kasl.member.document.cancelled': 'The upload was cancelled.',
+  'kasl.member.document.list': '{label}: attached files',
+  'kasl.member.document.remove': 'Remove {name}',
+  'kasl.member.document.removed': '{name} was removed from the list. Save to apply the change.',
+  'kasl.member.document.full':
+    'You can attach up to {max} documents. Remove one from the list to attach another.',
+  'kasl.member.document.error.empty': '{name} is empty. Choose another file.',
+  'kasl.member.document.error.unsupported':
+    '{name} is not an accepted format, or its contents do not match its extension. Choose one of these: {formats}.',
+  'kasl.member.document.error.tooLarge': '{name} is too large. Choose a file of {limit} or less.',
+  'kasl.member.document.error.blocked':
+    '{name} was blocked by the security scan and was not uploaded.',
+  'kasl.member.document.error.scanUnavailable':
+    'The security scan is unavailable, so {name} was not uploaded. Please try again shortly.',
+  'kasl.member.document.error.unscannable':
+    '{name} is password-protected or too complex to scan. Remove the password and upload it again.',
+  'kasl.member.document.error.macro':
+    '{name} contains macros and was not uploaded. Remove the macros, save the file and upload it again.',
+  'kasl.member.document.error.quota':
+    '{name} was not uploaded because it exceeds the total storage limit. Delete files from posts you no longer need and try again.',
+  'kasl.member.document.caution':
+    'This file was attached by a member. It was scanned when uploaded, but its safety is not guaranteed. Download it only if you trust the author, and do not enter personal data or passwords if the file asks for them.',
   'kasl.member.error.under14Unavailable':
     'This site does not accept sign-ups from children under 14.',
   'kasl.member.error.under14Invite':

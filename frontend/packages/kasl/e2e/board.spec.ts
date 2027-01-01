@@ -83,7 +83,7 @@ test.describe('게시판 설정', () => {
     await expect(page.getByRole('textbox', { name: '분류 이름 (2개 가운데 2번째)' })).toBeFocused();
     await page.keyboard.type('가을');
     await page.getByRole('button', { name: '가을 위로' }).press('Enter');
-    await expect(liveRegion(page)).toHaveText('가을: 2개 중 1번째로 옮겼습니다.');
+    await expect(liveRegion(page)).toHaveText('가을: 2개 중 1번째로 이동했습니다.');
     await expect(page.getByRole('button', { name: '가을 위로' })).toBeFocused();
     await page.getByRole('button', { name: '저장' }).click();
 
@@ -99,20 +99,20 @@ test.describe('게시판 설정', () => {
     const closed = main(page).getByRole('listitem').filter({ hasText: '사용하지 않음' });
 
     await expect(closed).toHaveCount(1);
-    await expect(closed).toContainText('남아 있는 글이 방문자에게 보이지 않습니다');
+    await expect(closed).toContainText('남아 있는 글이 방문자에게 표시되지 않습니다');
     await closed.getByRole('link').click();
     await expect(h1(page, '게시판 편집')).toBeVisible();
-    await expect(main(page).getByText(/남아 있는 글이 방문자에게 보이지 않습니다/)).toBeVisible();
+    await expect(main(page).getByText(/남아 있는 글이 방문자에게 표시되지 않습니다/)).toBeVisible();
 
     await page.goto('/board-posts/12');
-    await expect(main(page).getByText('방문자에게 보이지 않는 글입니다')).toBeVisible();
+    await expect(main(page).getByText('방문자에게 표시되지 않는 글입니다')).toBeVisible();
     await page.goto('/board-posts/new');
     expect(
       await optionsOf(page.getByRole('combobox', { name: '게시판' })).allInnerTexts(),
     ).not.toContainEqual(expect.stringContaining('archive'));
   });
 
-  test('글이 있는 분류를 지우면 글을 옮길 곳을 꼭 고르게 하고, 저장하면 그 글이 옮겨진다', async ({
+  test('글이 있는 분류를 지우면 글을 이동할 곳을 꼭 고르게 하고, 저장하면 그 글이 옮겨진다', async ({
     page,
   }) => {
     await openLoggedIn(page, '/board-settings/1');
@@ -126,20 +126,20 @@ test.describe('게시판 설정', () => {
     await expect(dialog.getByRole('radio', { checked: true })).toHaveCount(0);
     await dialog.getByRole('button', { name: '삭제' }).click();
     await expect(
-      dialog.getByRole('radiogroup', { name: /글을 옮길 곳/ }),
-    ).toHaveAccessibleDescription('글을 옮길 곳을 선택해 주세요.');
+      dialog.getByRole('radiogroup', { name: /글을 이동할 곳/ }),
+    ).toHaveAccessibleDescription('글을 이동할 곳을 선택해 주세요.');
     await expect(dialog.getByRole('radio', { name: '행사' })).toBeFocused();
     await page.keyboard.press('Space');
     await dialog.getByRole('button', { name: '삭제' }).click();
 
     await expect(liveRegion(page)).toHaveText(
-      '안내를 목록에서 삭제했습니다. 저장하면 글 3건이 행사로 옮겨집니다.',
+      '안내를 목록에서 삭제했습니다. 저장하면 글 3건이 행사로 이동됩니다.',
     );
     await expect(page.getByRole('textbox', { name: '분류 이름 (1개 가운데 1번째)' })).toBeFocused();
     await expect(page.getByRole('textbox', { name: '분류 이름 (1개 가운데 1번째)' })).toHaveValue(
       '행사',
     );
-    await expect(main(page).getByText('안내: 글 3건을 행사로 옮김')).toBeVisible();
+    await expect(main(page).getByText('안내: 글 3건을 행사로 이동함')).toBeVisible();
     await page.getByRole('button', { name: '저장' }).click();
 
     await expect(actionStatus(page, /에 "공지사항" 게시판을 저장했습니다\.$/)).toBeVisible();
@@ -177,7 +177,7 @@ test.describe('게시판 설정', () => {
     await expect(english).toHaveAttribute('aria-selected', 'true');
     const panel = page.getByRole('tabpanel', { name: '영어' });
     await expect(panel.getByRole('textbox', { name: '설명' })).toHaveAccessibleDescription(
-      /비워 두면 기본 언어의 값이 보입니다: 서식과 자료를 내려받을 수 있습니다\./,
+      /비워 두면 기본 언어의 값이 표시됩니다: 서식과 자료를 내려받을 수 있습니다\./,
     );
     // 분류의 추가·삭제·순서는 기본 언어 탭에서만 한다
     await expect(panel.getByRole('button', { name: '분류 추가' })).toHaveCount(0);
@@ -195,7 +195,7 @@ test.describe('게시판 설정', () => {
     const line = main(page).locator('[data-kasl-board-comments]');
 
     await expect(line).toHaveText(
-      '이 게시판의 댓글:댓글을 쓸 수 있는 사람: 회원과 비회원 · 회원 댓글: 바로 공개 · 비회원 댓글: 승인 후 공개댓글 설정에서 변경',
+      '이 게시판의 댓글:댓글을 작성할 수 있는 사람: 회원과 비회원 · 회원 댓글: 바로 공개 · 비회원 댓글: 승인 후 공개댓글 설정에서 변경',
     );
     await line.getByRole('link', { name: '댓글 설정에서 변경' }).click();
     await expect(h1(page, '댓글 설정')).toBeVisible();
@@ -350,7 +350,9 @@ test.describe('게시글', () => {
 
     await chooseOption(page.getByRole('combobox', { name: '게시판' }), { label: '자료실' });
     await expectChosen(page.getByRole('combobox', { name: '분류' }), '');
-    await expect(main(page).getByText(/다른 게시판으로 옮기면 공개 주소가 바뀝니다/)).toBeVisible();
+    await expect(
+      main(page).getByText(/다른 게시판으로 이동하면 공개 주소가 변경됩니다/),
+    ).toBeVisible();
     // 편집기를 아직 불러오는 중이면 저장을 보내지 않는다
     await expect(page.getByRole('textbox', { name: '본문' })).toBeVisible();
     await page.getByRole('button', { name: '저장', exact: true }).click();
@@ -378,12 +380,12 @@ test.describe('게시글', () => {
     ).toHaveText('참가 신청서.hwpx');
     await page.getByRole('link', { name: '편집 화면으로 돌아가기' }).click();
     await page.getByRole('button', { name: '휴지통으로' }).click();
-    await dialogTitled(page, 'alertdialog', '휴지통으로 옮기기')
-      .getByRole('button', { name: '휴지통으로 옮기기' })
+    await dialogTitled(page, 'alertdialog', '휴지통으로 이동')
+      .getByRole('button', { name: '휴지통으로 이동' })
       .click();
 
     await expect(h1(page, '게시판')).toBeVisible();
-    await expect(notices(page)).toContainText('"신청서 서식"을 휴지통으로 옮겼습니다.');
+    await expect(notices(page)).toContainText('"신청서 서식"을 휴지통으로 이동했습니다.');
     const trash = (await (await page.request.get('/api/admin/trash?type=board-post')).json()) as {
       items: { typeLabel: string; title: string }[];
     };

@@ -118,7 +118,7 @@ class AiSettingsTest {
         void type_roundTrip_keepsTermsAndKeep() {
             // Given
             AiGlossary glossary = new AiGlossary(List.of(new AiGlossary.Term("예배", Map.of("en", "worship"))), List
-                    .of("기관 이름"));
+                    .of("회사 이름"));
 
             // When
             AiGlossary read = AiGlossary.TYPE.fromJson(AiGlossary.TYPE.toJson(glossary));

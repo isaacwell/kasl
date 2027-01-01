@@ -7,7 +7,7 @@ import org.jspecify.annotations.Nullable;
  * 처리방침에 적는 사이트의 값 ({@link PolicyContacts}). 빈 칸은 빈 글자다.
  *
  * @param organizationType
- *            기관의 종류({@code nonprofit}·{@code commercial}·{@code public}). 화면이 처리자 이름 칸의 이름을 고른다(commercial은 상호, 그 밖은
+ *            운영 주체의 종류({@code nonprofit}·{@code commercial}·{@code public}). 화면이 처리자 이름 칸의 이름을 고른다(commercial은 상호, 그 밖은
  *            법인·단체 이름)
  * @param processorName
  *            지금 적용되는 처리자 이름. 관리자가 저장한 값이 없으면 설정 파일의 값이고, 둘 다 없으면 {@code null}

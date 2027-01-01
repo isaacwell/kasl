@@ -45,6 +45,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 사이트 설정의 관리자 API: 설정 저장소에 등록된 키의 목록, 값 바꾸기, 기본값으로 되돌리기.
@@ -73,6 +74,8 @@ public class SettingController {
 
     private final MessageSource messages;
 
+    private final Set<String> retentionKeys;
+
     /**
      * @param settings
      *            설정 저장소
@@ -82,10 +85,13 @@ public class SettingController {
      *            켠 언어
      * @param messages
      *            문구 사전(키의 표시 이름)
+     * @param retentionKeys
+     *            개인정보의 보관 기간을 정하는 설정의 이름. 안내에 처리방침의 새 버전을 시행하라는 문장을 덧붙인다
      */
     public SettingController(Settings settings, AdminPermissionEvaluator evaluator, KaslLocales locales,
-            MessageSource messages) {
+            MessageSource messages, Set<String> retentionKeys) {
         this.settings = settings;
+        this.retentionKeys = Set.copyOf(retentionKeys);
         this.evaluator = evaluator;
         this.locales = locales;
         this.messages = messages;
@@ -349,6 +355,10 @@ public class SettingController {
         String label = messages.getMessage(LABEL_PREFIX + key.name() + ".label", null, key.name(),
                 KaslLocales.ADMIN_LOCALE);
         String help = messages.getMessage(LABEL_PREFIX + key.name() + ".help", null, null, KaslLocales.ADMIN_LOCALE);
+        if (retentionKeys.contains(key.name())) {
+            String notice = optionalMessage("kasl.settings.retention-in-policy");
+            help = help == null || help.isBlank() || notice == null ? notice : help + " " + notice;
+        }
         String moreHelp = optionalMessage(LABEL_PREFIX + key.name() + ".help.more");
         SettingBasisItem basis = toBasis(LABEL_PREFIX + key.name() + ".help.basis.");
         SettingGroup group = key.group();

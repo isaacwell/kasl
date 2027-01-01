@@ -14,10 +14,12 @@ import type {
   MemberAccessInfo,
   MemberUsageNoticeLinkState,
   MemberUsageNoticeState,
+  MemberWithdrawalNotice,
   MemberPasskey,
   MemberSocialState,
   MemberUploadUsage,
   MemberInquirySummary,
+  MemberUploadedDocument,
   MemberUploadedImage,
   MemberContentChoice,
   MemberExtensionValue,
@@ -56,7 +58,12 @@ export const MEMBER_USAGE_NOTICE_PATH = '/member/usage-notice';
 export const MEMBER_ME_PATH = '/member/me';
 /** 내 정보에서 열 탭을 싣는 쿼리 이름. 이용·제공 내역 통지 메일의 링크도 쓴다 (`MemberFeature.ME_RECORDS_PAGE`) */
 export const MEMBER_ME_TAB_PARAM = 'tab';
-/** 내 정보의 탭(화면에 보이는 순서). 없거나 모르는 이름이면 첫 탭이 열린다 */
+/**
+ * 내 정보의 탭(화면에 보이는 순서). 없거나 모르는 이름이면 첫 탭이 열린다.
+ *
+ * 회원 탈퇴는 다른 탭에 합치지 않는다: 소비자보호 지침 Ⅱ.14.가가 탈퇴를 개인정보 수정이나 보안 설정처럼 예상하기 어려운 위치에 두는 것을
+ * 탈퇴를 방해하는 예로 든다.
+ */
 export const MEMBER_ME_TABS = ['profile', 'records', 'security', 'withdraw'] as const;
 export type MemberMeTab = (typeof MEMBER_ME_TABS)[number];
 /** 내 정보의 탭 하나를 여는 경로(언어 접두어 제외). 내 정보의 어느 구역으로 보내는 링크는 이것으로 만든다 */
@@ -82,6 +89,14 @@ export const MEMBER_USAGE_NOTICE_URL = `${MEMBER_ME_URL}/usage-notice`;
 export const MEMBER_INQUIRIES_URL = `${MEMBER_ME_URL}/inquiries`;
 export const MEMBER_UPLOAD_USAGE_URL = '/api/member/uploads/usage';
 export const MEMBER_UPLOAD_IMAGES_URL = '/api/member/uploads/images';
+export const MEMBER_UPLOAD_DOCUMENTS_URL = '/api/member/uploads/documents';
+
+/** 사용량의 주소. 캐시의 키로도 사용한다 */
+export function memberUploadUsageUrl(scope?: string): string {
+  return scope === undefined
+    ? MEMBER_UPLOAD_USAGE_URL
+    : `${MEMBER_UPLOAD_USAGE_URL}?scope=${encodeURIComponent(scope)}`;
+}
 /** 회원 글 편집기의 설정: 이미지를 넣을 수 있는지, 한도, 동영상 출처 */
 export const MEMBER_EDITOR_URL = '/api/member/editor';
 
@@ -273,6 +288,11 @@ export function createMemberApi(client: ApiClient = api) {
         `${MEMBER_SUSPENDED_URL}/content/${encodeURIComponent(handler)}/${String(id)}`,
         { notifyUnauthorized: false },
       ),
+    /** 이용이 정지된 회원의 탈퇴 화면에 표시할 기능의 안내 */
+    suspendedWithdrawalNotices: () =>
+      client.get<MemberWithdrawalNotice[]>(`${MEMBER_SUSPENDED_URL}/withdrawal-notices`, {
+        notifyUnauthorized: false,
+      }),
     /** `contentChoice`에는 기본값이 없다: 화면이 고르게 한다 */
     withdrawSuspended: (contentChoice: MemberContentChoice) =>
       client.post<undefined>(
@@ -399,6 +419,8 @@ export function createMemberApi(client: ApiClient = api) {
         me(`/extensions/${encodeURIComponent(key)}?version=${String(version)}`),
         value,
       ),
+    /** 탈퇴 화면에 표시할 기능의 안내: 선택과 관계없이 남는 것과 그 이유 등 */
+    withdrawalNotices: () => client.get<MemberWithdrawalNotice[]>(me('/withdrawal-notices')),
     /**
      * `contentChoice`에는 기본값이 없다: 화면이 고르게 한다. 2단계 로그인을 켠 회원이 비밀번호만 보내면 403
      * `second-check-required`
@@ -508,16 +530,38 @@ export function createMemberApi(client: ApiClient = api) {
     /** 내 문의 하나: 질문과 답변. 다른 사람의 문의면 404 */
     inquiry: (id: number) => client.get<InquiryView>(`${MEMBER_INQUIRIES_URL}/${id}`),
 
-    uploadUsage: () => client.get<MemberUploadUsage>(MEMBER_UPLOAD_USAGE_URL),
+    /** 사용량과 한도. `scope`(예: `club:12`)를 주면 그 단체의 용량이고, 올릴 수 없는 단체면 403 */
+    uploadUsage: (scope?: string) => client.get<MemberUploadUsage>(memberUploadUsageUrl(scope)),
+    /**
+     * 문서를 올린다. 거부의 `code`는 관리자의 첨부와 같고, 총 용량을 넘으면 413 `upload-quota-exceeded`, 회원의 문서 업로드를 켜지 않은
+     * 사이트는 404다.
+     */
+    uploadDocument: (file: File, scope?: string, signal?: AbortSignal) => {
+      const form = new FormData();
+      form.set('file', file);
+      if (scope !== undefined) form.set('scope', scope);
+      return client.post<MemberUploadedDocument>(
+        MEMBER_UPLOAD_DOCUMENTS_URL,
+        form,
+        signal === undefined ? {} : { signal },
+      );
+    },
     /**
      * 이미지를 올린다. 거부의 `code`는 관리자의 이미지 올리기와 같고, 회원당 총 용량을 넘으면 413 `upload-quota-exceeded`,
      * 업로드를 켜지 않은 사이트는 404다.
      */
-    uploadImage: (file: File, slot: string, defaultAlt?: string, signal?: AbortSignal) => {
+    uploadImage: (
+      file: File,
+      slot: string,
+      defaultAlt?: string,
+      signal?: AbortSignal,
+      scope?: string,
+    ) => {
       const form = new FormData();
       form.set('file', file);
       form.set('slot', slot);
       if (defaultAlt !== undefined && defaultAlt !== '') form.set('defaultAlt', defaultAlt);
+      if (scope !== undefined) form.set('scope', scope);
       return client.post<MemberUploadedImage>(
         MEMBER_UPLOAD_IMAGES_URL,
         form,

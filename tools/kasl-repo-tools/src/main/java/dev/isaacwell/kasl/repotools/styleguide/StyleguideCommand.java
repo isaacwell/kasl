@@ -38,7 +38,7 @@ import dev.isaacwell.kasl.repotools.CheckoutId;
  * 실행한다. 백엔드와 Podman은 쓰지 않는다.
  *
  * <ul>
- * <li>{@code frontend/node_modules}가 없으면 {@code npm ci}를 먼저 한다({@link FrontendModules}).
+ * <li>{@code frontend/node_modules}가 없거나 잠금 파일과 다르면 {@code npm ci}를 먼저 한다({@link FrontendModules}).
  * <li>포트: {@code --port N}이면 그 포트(쓰이고 있으면 실패), 없으면 {@value #PORT_BASE}부터 빈 포트를 PC 전체에 예약한다.
  * <li>{@code frontend/packages/kasl}에서
  * {@code node <frontend>/node_modules/vite/bin/vite.js --config styleguide/vite.config.ts --strictPort}, 환경

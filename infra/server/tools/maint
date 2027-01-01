@@ -59,7 +59,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 given=$((until_given + reason_given))
-[[ "$action" == on || $given -eq 0 ]] || kasl_usage "--until과 --reason은 maint on에만 쓸 수 있습니다"
+[[ "$action" == on || $given -eq 0 ]] || kasl_usage "--until과 --reason은 maint on에만 사용할 수 있습니다"
 maint_dir="$(kasl_site_dir "$site")/maint"
 marker="$maint_dir/on"
 notice="$maint_dir/notice.html"
@@ -92,7 +92,7 @@ parse_until() {
     [[ "$(date -u -d "@$((until_epoch + 32400))" +%Y-%m-%dT%H:%M)" == "$normalized" ]] ||
         kasl_usage "--until이 없는 날짜·시각입니다: $text"
     now="$(date -u +%s)"
-    ((until_epoch > now)) || kasl_usage "--until이 이미 지난 시각입니다(한국 시간으로 적으세요): $text"
+    ((until_epoch > now)) || kasl_usage "--until이 이미 지난 시각입니다(한국 시간으로 입력하세요): $text"
     ((until_epoch <= now + 7 * 86400)) || kasl_usage "--until은 7일 안의 시각만 받습니다: $text"
 }
 
@@ -129,7 +129,7 @@ write_notice() {
         fi
     done <"$template" >"$notice.new"
     if ((found == 0)) && [[ -n "$block" ]]; then
-        kasl_warn "점검 안내($template)에 일정 자리(<!-- kasl:schedule --> 한 줄)가 없어 끝 예정 시각과 사유를 넣지 못했습니다"
+        kasl_warn "점검 안내($template)에 일정 자리(<!-- kasl:schedule --> 한 줄)가 없어 끝 예정 시각과 사유를 표시하지 못했습니다"
     fi
     chmod 0644 "$notice.new"
     mv -f -- "$notice.new" "$notice"
@@ -139,7 +139,7 @@ write_notice() {
 # 맞추라고 표준 오류로 알린다. 배포·복원이 부르는 maint on도 같다(점검 화면은 방문자에게 똑같이 보인다). 막지는 않는다
 until_warning() {
     ((until_given == 0)) || return 0
-    kasl_warn "끝 예정 시각 없이 점검 안내를 만들었습니다. 관리자 화면 \"시스템 점검 예정 안내\"에 끝 시각을 적었으면 같은 시각을 --until로 다시 적으세요: maint on $site --until \"YYYY-MM-DD HH:MM\"(한국 시간). 켜진 동안 다시 실행하면 회차는 그대로 두고 안내만 바꿉니다"
+    kasl_warn "끝 예정 시각 없이 점검 안내를 만들었습니다. 관리자 화면 \"시스템 점검 예정 안내\"에 끝 시각을 입력했으면 같은 시각을 --until로 다시 지정하세요: maint on $site --until \"YYYY-MM-DD HH:MM\"(한국 시간). 활성화된 동안 다시 실행하면 회차는 그대로 두고 안내만 변경합니다"
 }
 
 until_epoch=0
@@ -154,12 +154,12 @@ case "$action" in
             if ((given)); then
                 write_notice
                 logger --tag kasl-maint --priority auth.notice -- "site=$site user=$KASL_INVOKER maintenance=notice$until_log"
-                kasl_info "$site: 점검 모드가 이미 켜져 있습니다($(cut -d ' ' -f 1 "$marker") 부터). 회차를 그대로 두고 안내만 바꿨습니다"
+                kasl_info "$site: 점검 모드가 이미 활성화되어 있습니다($(cut -d ' ' -f 1 "$marker") 부터). 회차를 그대로 두고 안내만 변경했습니다"
                 until_warning
                 exit 0
             fi
             [[ -e "$notice" ]] || write_notice
-            kasl_info "$site: 점검 모드가 이미 켜져 있습니다($(cut -d ' ' -f 1 "$marker") 부터). 회차와 안내를 그대로 둡니다"
+            kasl_info "$site: 점검 모드가 이미 활성화되어 있습니다($(cut -d ' ' -f 1 "$marker") 부터). 회차와 안내를 그대로 둡니다"
             exit 0
         fi
         # 안내를 먼저 쓴다: 표시 파일이 생기는 순간 Caddy가 이 파일을 낸다
@@ -169,7 +169,7 @@ case "$action" in
         chmod 0644 "$marker.new"
         mv -f -- "$marker.new" "$marker"
         logger --tag kasl-maint --priority auth.notice -- "site=$site user=$KASL_INVOKER maintenance=on$until_log"
-        kasl_info "$site: 점검 모드를 켰습니다. 작업이 끝나면 maint off로 끄세요(켜 둔 채로는 방문자가 사이트를 볼 수 없습니다)"
+        kasl_info "$site: 점검 모드를 활성화했습니다. 작업이 끝나면 maint off로 비활성화하세요(활성화된 동안에는 방문자가 사이트를 볼 수 없습니다)"
         until_warning
         ;;
     off)
@@ -177,7 +177,7 @@ case "$action" in
         rm -f -- "$marker"
         rm -f -- "$notice" "$notice.new"
         logger --tag kasl-maint --priority auth.notice -- "site=$site user=$KASL_INVOKER maintenance=off"
-        kasl_info "$site: 점검 모드를 껐습니다. 이 점검의 확인 링크와 쿠키는 모두 무효가 되었습니다"
+        kasl_info "$site: 점검 모드를 비활성화했습니다. 이 점검의 확인 링크와 쿠키는 모두 무효가 되었습니다"
         ;;
     status)
         if [[ -e "$marker" ]]; then

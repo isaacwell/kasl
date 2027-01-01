@@ -1,5 +1,6 @@
 package dev.isaacwell.kasl.member.internal;
 
+import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.member.CurrentMember;
 import dev.isaacwell.kasl.member.MemberPrincipal;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberCodeExtension;
@@ -9,7 +10,6 @@ import dev.isaacwell.kasl.member.internal.MemberDtos.MemberIdentityRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberIdentityStart;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberIdentityStartRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberIdentityState;
-import dev.isaacwell.kasl.member.internal.MemberGuardianDtos.MemberGuardianItemStartRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberKeepLoginDevice;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberMe;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberPasskeyOptions;
@@ -18,16 +18,18 @@ import dev.isaacwell.kasl.member.internal.MemberDtos.MemberPasskeyRegisterReques
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberPasskeyView;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberPasswordChangeRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberProfileRequest;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSecondCheckExtendRequest;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSecondCheckRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSessionState;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSocialCallbackRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSocialLinkStartRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSocialStart;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSocialState;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberTermsAgreementRequest;
-import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSecondCheckExtendRequest;
-import dev.isaacwell.kasl.member.internal.MemberDtos.MemberSecondCheckRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberTwoStepConfirmRequest;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberWithdrawRequest;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberWithdrawalNotice;
+import dev.isaacwell.kasl.member.internal.MemberGuardianDtos.MemberGuardianItemStartRequest;
 import dev.isaacwell.kasl.security.ClientIpResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -60,6 +62,10 @@ public class MemberMeController {
 
     private final ClientIpResolver clientIpResolver;
 
+    private final MemberWithdrawalNotices withdrawalNotices;
+
+    private final KaslLocales locales;
+
     private final MemberEmailChanges emailChanges;
 
     private final MemberPasskeys passkeys;
@@ -85,10 +91,17 @@ public class MemberMeController {
      *            로그인 수단을 바꾸기 전에 한 번 더 하는 확인
      * @param clientIpResolver
      *            방문자 IP 판정
+     * @param withdrawalNotices
+     *            탈퇴 화면에 표시하는 기능의 안내
+     * @param locales
+     *            켠 언어
      */
     public MemberMeController(MemberAccounts accounts, MemberEmailChanges emailChanges, MemberPasskeys passkeys,
             MemberIdentities identities, MemberSocials socials, MemberGuardians guardians,
-            MemberTwoSteps twoSteps, MemberSecondChecks secondChecks, ClientIpResolver clientIpResolver) {
+            MemberTwoSteps twoSteps, MemberSecondChecks secondChecks, ClientIpResolver clientIpResolver,
+            MemberWithdrawalNotices withdrawalNotices, KaslLocales locales) {
+        this.withdrawalNotices = withdrawalNotices;
+        this.locales = locales;
         this.twoSteps = twoSteps;
         this.secondChecks = secondChecks;
         this.guardians = guardians;
@@ -448,6 +461,17 @@ public class MemberMeController {
         socials.unlink(member, provider, ip(request));
         return ResponseEntity.noContent()
                 .build();
+    }
+
+    /**
+     * 탈퇴 화면에 표시할 기능의 안내: 회원의 선택과 관계없이 남는 것과 그 이유 등.
+     */
+    @GetMapping(ME_PATH + "/withdrawal-notices")
+    ResponseEntity<List<MemberWithdrawalNotice>> withdrawalNotices(@CurrentMember MemberPrincipal member,
+            HttpServletRequest request) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(withdrawalNotices.list(member.id(), locales.resolve(request)));
     }
 
     /**

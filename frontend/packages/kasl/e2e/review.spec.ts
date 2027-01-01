@@ -183,12 +183,12 @@ test.describe('사이트 공개 준비', () => {
     await expect(steps).toHaveCount(9);
     await expect(launch(page)).toContainText('9단계 가운데 6단계 완료');
     // 다음 할 일은 연락처(가짜 사이트는 처리자 이름만 있다). 글과 aria-current로 알린다
-    const contacts = steps.filter({ hasText: '개인정보 처리방침에 적는 정보' });
+    const contacts = steps.filter({ hasText: '개인정보 처리방침에 기재하는 정보' });
     await expect(contacts).toHaveAttribute('aria-current', 'step');
     await expect(contacts).toContainText('다음 할 일');
     await expect(contacts).toContainText('법정 의무');
     await expect(contacts).toContainText('근거: 개인정보 보호법 제30조 ① 제6호');
-    await expect(contacts).toContainText('법이 정한 일이라 미룰 수 없습니다.');
+    await expect(contacts).toContainText('법이 정한 일이라 연기할 수 없습니다.');
     await expect(contacts.getByRole('button', { name: /나중에 하기/ })).toHaveCount(0);
     // 권장 단계는 미룰 수 있다
     const recommended = steps.filter({ hasText: '아동용 개인정보 안내' });
@@ -228,7 +228,7 @@ test.describe('사이트 공개 준비', () => {
     await expect(alerts(page)).toContainText('개인정보취급자 교육');
   });
 
-  test('[나중에 하기]: 미룬 일로 옮기고 초점은 구역 제목, [다시 할 일로]로 되돌린다', async ({
+  test('[나중에 하기]: 연기한 일로 옮기고 초점은 구역 제목, [다시 할 일로]로 되돌린다', async ({
     page,
   }) => {
     await openLoggedIn(page, '/');
@@ -237,10 +237,10 @@ test.describe('사이트 공개 준비', () => {
 
     const heading = launch(page).getByRole('heading', { name: '사이트 공개 준비', level: 2 });
     await expect(heading).toBeFocused();
-    await expect(liveRegion(page)).toContainText('내부 관리계획을 미뤘습니다.');
-    const deferred = launch(page).getByRole('heading', { name: '미룬 일', level: 3 });
+    await expect(liveRegion(page)).toContainText('내부 관리계획을 연기했습니다.');
+    const deferred = launch(page).getByRole('heading', { name: '연기한 일', level: 3 });
     await expect(deferred).toBeVisible();
-    await expect(launch(page)).toContainText('미룬 일 1건');
+    await expect(launch(page)).toContainText('연기한 일 1건');
 
     await launch(page).getByRole('button', { name: '내부 관리계획 다시 할 일로' }).click();
     await expect(heading).toBeFocused();
@@ -318,9 +318,9 @@ test.describe('사이트 공개 준비', () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await openLoggedIn(page, '/');
     const steps = launch(page).getByRole('list').first().getByRole('listitem');
-    const contacts = steps.filter({ hasText: '개인정보 처리방침에 적는 정보' });
+    const contacts = steps.filter({ hasText: '개인정보 처리방침에 기재하는 정보' });
     await expect(contacts).toHaveAttribute('aria-current', 'step');
-    const go = contacts.getByRole('link', { name: '개인정보 처리방침에 적는 정보 하러 가기' });
+    const go = contacts.getByRole('link', { name: '개인정보 처리방침에 기재하는 정보 하러 가기' });
     const title = contacts.locator('p').first();
     const reason = contacts.locator('p').nth(1);
     const goBox = await boxOf(go);
@@ -362,20 +362,20 @@ test.describe('사이트 공개 준비 따라가기', () => {
   const trail = (page: Page) => page.getByRole('region', { name: '사이트 공개 준비 따라가기' });
   const officer = (page: Page) => page.getByRole('group', { name: /^개인정보 보호책임자/ });
   const saveContacts = (page: Page) =>
-    page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+    page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
 
   test('[하러 가기] → 들어간 화면 위의 막대 → 저장하면 "마쳤습니다"와 다음 할 일 → 다음 화면, 대시보드로 돌아오면 끝난다', async ({
     page,
   }) => {
     await openLoggedIn(page, '/');
     await launch(page)
-      .getByRole('link', { name: '개인정보 처리방침에 적는 정보 하러 가기' })
+      .getByRole('link', { name: '개인정보 처리방침에 기재하는 정보 하러 가기' })
       .click();
 
     // 들어간 화면 위, 알림 영역 아래에 막대가 있다. 지금 하는 일과 차례를 글로 보인다
     await expect(page).toHaveURL(/\/site-settings\?tab=privacy#kasl-policy-contacts$/);
     await expect(trail(page)).toContainText('사이트 공개 준비 3/8단계');
-    await expect(trail(page)).toContainText('지금 하는 일: 개인정보 처리방침에 적는 정보');
+    await expect(trail(page)).toContainText('지금 하는 일: 개인정보 처리방침에 기재하는 정보');
     await expect(trail(page)).toHaveAttribute('data-kasl-launch-trail', 'following');
     await expect(trail(page).getByRole('link', { name: '다음 할 일' })).toHaveCount(0);
 
@@ -385,18 +385,18 @@ test.describe('사이트 공개 준비 따라가기', () => {
     await saveContacts(page);
     await expect(actionStatus(page, SAVED_AT)).toBeVisible();
     await expect(trail(page)).toHaveAttribute('data-kasl-launch-trail', 'finished');
-    await expect(trail(page)).toContainText('개인정보 처리방침에 적는 정보를 마쳤습니다.');
+    await expect(trail(page)).toContainText('개인정보 처리방침에 기재하는 정보를 마쳤습니다.');
     // 바뀐 막대는 한 번 읽힌다(초점은 저장 버튼에 남는다)
     await expect(liveRegion(page)).toContainText(
-      '개인정보 처리방침에 적는 정보를 마쳤습니다. 다음 할 일: 내부 관리계획으로 가기',
+      '개인정보 처리방침에 기재하는 정보를 마쳤습니다. 다음 할 일: 내부 관리계획으로 가기',
     );
     await expect(
-      page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }),
+      page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }),
     ).toBeFocused();
     // 더 적으면 좋은 것은 할 일이 아니라 상태 줄이 선택이라고 알린다
     await expect(
       main(page).getByText(
-        '필수 항목은 모두 입력했습니다. 담당부서 이름, 이메일까지 적으면 더 좋습니다(선택).',
+        '필수 항목은 모두 입력했습니다. 담당부서 이름, 이메일까지 입력하면 더 좋습니다(선택).',
       ),
     ).toBeVisible();
     // 저장 버튼 곁의 상태 줄에도 막대와 같은 링크가 있다
@@ -435,7 +435,7 @@ test.describe('사이트 공개 준비 따라가기', () => {
     await expect(h1(page, '개인정보 처리방침 초안 작성 도우미')).toBeVisible();
     await expect(trail(page)).toHaveAttribute('data-kasl-launch-trail', 'following');
     await page.getByRole('button', { name: '임시 저장' }).click();
-    await expect(actionStatus(page, /답을 저장했습니다/)).toBeVisible();
+    await expect(actionStatus(page, /답변을 저장했습니다/)).toBeVisible();
     await expect(trail(page)).toHaveAttribute('data-kasl-launch-trail', 'following');
 
     await toLastPolicyStep(page);
@@ -466,7 +466,7 @@ test.describe('사이트 공개 준비 따라가기', () => {
     await expect(trail(page)).not.toContainText('마쳤습니다');
 
     await toLastPolicyStep(page);
-    await page.getByRole('button', { name: '저장하고 초안에 넣기' }).click();
+    await page.getByRole('button', { name: '저장하고 초안에 반영' }).click();
     await expect(h1(page, '개인정보 처리방침 버전 1')).toBeVisible();
     await expect(main(page).getByText(/^\[작성 필요\] \d+곳 남음$/)).toBeVisible();
     await expect(trail(page)).toHaveAttribute('data-kasl-launch-trail', 'following');
@@ -504,7 +504,7 @@ test.describe('사이트 공개 준비 따라가기', () => {
       else await useTheme(page, theme);
       await openLoggedIn(page, '/');
       await launch(page)
-        .getByRole('link', { name: '개인정보 처리방침에 적는 정보 하러 가기' })
+        .getByRole('link', { name: '개인정보 처리방침에 기재하는 정보 하러 가기' })
         .click();
       await expect(trail(page)).toHaveAttribute('data-kasl-launch-trail', 'following');
       await expectNoViolations(page);
@@ -533,16 +533,16 @@ test.describe('사이트 공개 준비 따라가기', () => {
       .getByRole('list')
       .first()
       .getByRole('listitem')
-      .filter({ hasText: '개인정보 처리방침에 적는 정보' });
+      .filter({ hasText: '개인정보 처리방침에 기재하는 정보' });
     const titleBox = await boxOf(contacts.locator('p').first());
     const goBox = await boxOf(
-      contacts.getByRole('link', { name: '개인정보 처리방침에 적는 정보 하러 가기' }),
+      contacts.getByRole('link', { name: '개인정보 처리방침에 기재하는 정보 하러 가기' }),
     );
     expect(goBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
     await expectNoViolations(page);
 
     await launch(page)
-      .getByRole('link', { name: '개인정보 처리방침에 적는 정보 하러 가기' })
+      .getByRole('link', { name: '개인정보 처리방침에 기재하는 정보 하러 가기' })
       .click();
     await expect(trail(page)).toBeVisible();
     expect(await overflow()).toBeLessThanOrEqual(0);
@@ -788,7 +788,7 @@ test.describe('정기 권한 점검', () => {
     page,
   }) => {
     await openLoggedIn(page, '/reviews/accounts', { reauthenticated: true });
-    await expect(main(page)).toContainText('해마다 3월 1일, 9월 1일에 점검 알림이 뜹니다.');
+    await expect(main(page)).toContainText('해마다 3월 1일, 9월 1일에 점검 알림이 표시됩니다.');
 
     await page.getByRole('button', { name: '점검 날짜 변경' }).click();
     const form = page.getByRole('form', { name: '점검 날짜 변경' });
@@ -806,7 +806,7 @@ test.describe('정기 권한 점검', () => {
     await form.getByRole('button', { name: '날짜 저장' }).click();
 
     await expect(actionStatus(page, '점검 날짜를 저장했습니다.')).toBeInViewport();
-    await expect(main(page)).toContainText('해마다 4월 1일, 10월 1일에 점검 알림이 뜹니다.');
+    await expect(main(page)).toContainText('해마다 4월 1일, 10월 1일에 점검 알림이 표시됩니다.');
     await expect(main(page)).toContainText('기본 날짜는 3월 1일, 9월 1일입니다.');
   });
 });
@@ -850,7 +850,7 @@ async function answerAllTrue(page: Page) {
 }
 
 test.describe('이행 점검', () => {
-  test('잘못 고른 답은 [답 삭제]로 그 묶음만 되돌린다: 키보드로 눌러도 초점이 첫 선택지로 간다', async ({
+  test('잘못 고른 답은 [답변 삭제]로 그 묶음만 되돌린다: 키보드로 눌러도 초점이 첫 선택지로 간다', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 800 });
@@ -865,7 +865,7 @@ test.describe('이행 점검', () => {
       320,
     );
 
-    await first.getByRole('button', { name: /^사람과 권한: .+ 답 삭제$/ }).focus();
+    await first.getByRole('button', { name: /^사람과 권한: .+ 답변 삭제$/ }).focus();
     await page.keyboard.press('Enter');
 
     await expect(first.getByRole('radio').first()).toBeFocused();
@@ -880,7 +880,7 @@ test.describe('이행 점검', () => {
     await openLoggedIn(page, '/reviews/plan');
     await main(page).getByRole('link', { name: '이행 점검 시작' }).click();
     await expect(h1(page, '내부 관리계획 이행 점검하기')).toBeFocused();
-    await page.getByRole('button', { name: '이행 점검 답 저장' }).click();
+    await page.getByRole('button', { name: '이행 점검 답변 저장' }).click();
     const errors = main(page).locator('[data-kasl-plan-errors]');
     await expect(errors).toContainText('확인할 입력란이 5개 있습니다');
     const people = page.getByRole('group', { name: '사람과 권한', exact: true });
@@ -893,14 +893,14 @@ test.describe('이행 점검', () => {
     await people.getByRole('radio', { name: '그렇지 않은 것이 있습니다' }).check();
     await people.getByRole('checkbox', { name: /계정 정지와 공동 사용$/ }).check();
     await people.getByRole('textbox', { name: /^무엇이 다른가요/ }).fill('퇴직자 계정 정지가 늦음');
-    await people.getByRole('textbox', { name: /^어떻게 고칠까요/ }).fill('정지 절차 문서화');
-    await page.getByRole('button', { name: '이행 점검 답 저장' }).click();
-    const due = people.getByLabel(/^언제까지 고칠까요/);
+    await people.getByRole('textbox', { name: /^어떻게 조치할까요/ }).fill('정지 절차 문서화');
+    await page.getByRole('button', { name: '이행 점검 답변 저장' }).click();
+    const due = people.getByLabel(/^언제까지 조치할까요/);
     await expect(due).toBeFocused();
-    await expect(due).toHaveAccessibleDescription(/언제까지 고칠지 선택해 주세요/);
+    await expect(due).toHaveAccessibleDescription(/언제까지 조치할지 선택해 주세요/);
     // 기한은 점검일부터 1년 안: 점검일(오늘) 그대로 둔다
     await due.fill(await page.getByLabel('점검일').inputValue());
-    await page.getByRole('button', { name: '이행 점검 답 저장' }).click();
+    await page.getByRole('button', { name: '이행 점검 답변 저장' }).click();
 
     await expect(page).toHaveURL(/\/reviews\/plan$/);
     await expect(notices(page)).toContainText('내부 관리계획 이행 점검을 저장했습니다.');
@@ -925,7 +925,7 @@ test.describe('이행 점검', () => {
     await expectNoViolations(page);
   });
 
-  test('지난 점검에서 고치기로 한 것의 조치: 대시보드 알림 → 기한 변경 → 조치 완료(알림이 사라짐) → 완료 취소를 덧붙이고 상세에서 이력을 본다', async ({
+  test('지난 점검에서 조치하기로 한 것의 조치: 대시보드 알림 → 기한 변경 → 조치 완료(알림이 사라짐) → 완료 취소를 덧붙이고 상세에서 이력을 본다', async ({
     page,
   }) => {
     // 대시보드·세 대화상자·상세를 한 흐름으로 보고 axe를 세 번 돌린다: 기본 제한 시간(30초)으로는 모자랄 수 있다
@@ -936,30 +936,30 @@ test.describe('이행 점검', () => {
     await rights.getByRole('radio', { name: '그렇지 않은 것이 있습니다' }).check();
     await rights.getByRole('checkbox', { name: /계정 정지와 공동 사용$/ }).check();
     await rights.getByRole('textbox', { name: /^무엇이 다른가요/ }).fill('퇴직자 계정 말소가 늦음');
-    await rights.getByRole('textbox', { name: /^어떻게 고칠까요/ }).fill('말소 절차 문서화');
+    await rights.getByRole('textbox', { name: /^어떻게 조치할까요/ }).fill('말소 절차 문서화');
     const today = await page.getByLabel('점검일').inputValue();
-    await rights.getByLabel(/^언제까지 고칠까요/).fill(today);
-    await page.getByRole('button', { name: '이행 점검 답 저장' }).click();
+    await rights.getByLabel(/^언제까지 조치할까요/).fill(today);
+    await page.getByRole('button', { name: '이행 점검 답변 저장' }).click();
     await expect(page).toHaveURL(/\/reviews\/plan$/);
     await expect(notices(page)).toContainText('내부 관리계획 이행 점검을 저장했습니다.');
 
     // 기한이 14일 안이면 대시보드의 할 일에 알리고, [지금 처리]가 이 화면으로 데려온다
     await nav(page).getByRole('link', { name: '대시보드' }).click();
     await expect(alerts(page)).toContainText(
-      '이행 점검에서 고치기로 한 것 가운데 1개의 기한이 다가옵니다.',
+      '이행 점검에서 조치하기로 한 것 가운데 1개의 기한이 다가옵니다.',
     );
     await alerts(page)
-      .getByRole('link', { name: '이행 점검에서 고치기로 한 것 지금 처리' })
+      .getByRole('link', { name: '이행 점검에서 조치하기로 한 것 지금 처리' })
       .click();
     await expect(h1(page, '내부 관리계획 이행 점검')).toBeFocused();
 
-    const section = page.getByRole('region', { name: '지난 이행 점검에서 고치기로 한 것' });
+    const section = page.getByRole('region', { name: '지난 이행 점검에서 조치하기로 한 것' });
     const table = section.getByRole('table');
     await expect(table).toContainText('조치 중(기한');
     // 다음 점검에서는 고쳤는지 다시 묻는다: 그렇다고 답하면 어떻게 고쳤는지를 받는다. 답하다가 뒤로 가면 확인한다
     await main(page).getByRole('link', { name: '이행 점검 시작' }).click();
     await rights.getByRole('radio', { name: '모두 그렇습니다' }).check();
-    await expect(rights.getByRole('textbox', { name: /^어떻게 고쳤나요/ })).toBeVisible();
+    await expect(rights.getByRole('textbox', { name: /^어떻게 조치했나요/ })).toBeVisible();
     await page.goBack();
     const leave = page.getByRole('alertdialog');
     await expect(leave.getByRole('button', { name: '계속 편집' })).toBeFocused();
@@ -980,7 +980,7 @@ test.describe('이행 점검', () => {
     await change.getByRole('textbox', { name: /^사유/ }).fill('담당자 휴직');
     await change.getByRole('button', { name: '기한 변경 기록' }).click();
     await expect(change).toBeHidden();
-    await expect(actionStatus(page, '조치 기한을 바꿨습니다.')).toBeVisible();
+    await expect(actionStatus(page, '조치 기한을 변경했습니다.')).toBeVisible();
     await expect(section.getByRole('heading', { level: 2 })).toBeFocused();
     await expect(table).toContainText('(처음');
 
@@ -1001,7 +1001,7 @@ test.describe('이행 점검', () => {
     // 조치 완료면 대시보드의 알림이 사라진다
     await nav(page).getByRole('link', { name: '대시보드' }).click();
     await expect(alerts(page)).toContainText('접속기록 점검');
-    await expect(alerts(page)).not.toContainText('이행 점검에서 고치기로 한 것');
+    await expect(alerts(page)).not.toContainText('이행 점검에서 조치하기로 한 것');
     await page.goBack();
 
     // 완료 취소: 사유만
@@ -1018,7 +1018,7 @@ test.describe('이행 점검', () => {
     await expect(records).toContainText('조치 중 1');
     await records.getByRole('link', { name: /이행 점검 자세히$/ }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('이행 점검 기록');
-    const history = page.getByRole('region', { name: '고치기로 한 것의 조치 기록' });
+    const history = page.getByRole('region', { name: '조치하기로 한 것의 조치 기록' });
     const entries = history.getByRole('listitem');
     await expect(entries).toHaveCount(3);
     await expect(entries.nth(0)).toContainText('기한 변경');
@@ -1043,7 +1043,7 @@ test.describe('개인정보 이용·제공 내역 통지', () => {
     await expect(section.getByRole('button', { name: /통지 기록 저장$/ })).toHaveCount(0);
     await expect(section.getByRole('link', { name: /통지 보내기/ })).toHaveCount(0);
 
-    const save = target.getByRole('button', { name: /년의 답 저장$/ });
+    const save = target.getByRole('button', { name: /년의 답변 저장$/ });
     await save.click();
     await expect(target.getByRole('radio').first()).toBeFocused();
     await expectNoViolations(page);
@@ -1438,7 +1438,7 @@ test.describe('화면 구조: 점검', () => {
       - paragraph
       - textbox "점검일"
       - paragraph
-      - paragraph: /다른 화면에서 값을 고친 뒤 누르면/
+      - paragraph: /다른 화면에서 값을 수정한 뒤 누르면/
       - button "값 다시 불러오기"
       - group "사람과 권한"
       - group "관리자 화면 접속과 접속기록"
@@ -1448,7 +1448,7 @@ test.describe('화면 구조: 점검', () => {
       - textbox "종합 의견"
       - paragraph
       - paragraph
-      - button "이행 점검 답 저장"
+      - button "이행 점검 답변 저장"
       - status
     `);
   });

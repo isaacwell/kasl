@@ -27,6 +27,7 @@ import dev.isaacwell.kasl.devtools.core.Section;
 import dev.isaacwell.kasl.devtools.core.Sink;
 import dev.isaacwell.kasl.devtools.core.Tools;
 import dev.isaacwell.kasl.devtools.core.Workspace;
+import dev.isaacwell.kasl.devtools.site.e2ereal.SiteE2eReal;
 import dev.isaacwell.kasl.devtools.site.services.ServicesSettings;
 import dev.isaacwell.kasl.newsite.text.GuideText;
 import tools.jackson.core.JacksonException;
@@ -38,7 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code site conditions [--no-build]} — 무엇이 켜졌고 어디서 왔는지 보인다(Spring Boot의 조건 평가 보고에 해당).
  *
  * <ul>
- * <li>백엔드: 실행 jar({@code ./gradlew bootJar}, {@code --no-build}면 이미 만든 것)를 {@code --kasl.mode=conditions}로 띄워 JSON 줄
+ * <li>백엔드: 실행 jar({@code ./gradlew bootDevJar}, {@code --no-build}면 이미 만든 것)를 {@code --kasl.mode=conditions}로 띄워 JSON 줄
  * ({@code {"kind":"module|bean|property","name":…,"source":"kasl|site","where":…}})을 받는다. 개발용
  * DB({@code ./kasl start --no-app}의 상태 파일)를 쓴다. 상태 파일이 없으면 이 쪽을 건너뛰고 알린다.</li>
  * <li>프론트: {@code kasl()} Vite 플러그인이 개발 서버를 띄우거나 빌드할 때 쓰는 {@code frontend/build/kasl-conditions.json}(배열, 같은 모양, kind
@@ -49,7 +50,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class ConditionsCommand implements Command {
 
-    static final String USAGE = "사용법: ./kasl site conditions [--no-build]   (--no-build: 실행 jar를 다시 만들지 않고 이미 만든 것을 씁니다)";
+    static final String USAGE = "사용법: ./kasl site conditions [--no-build]   (--no-build: 실행 jar를 다시 만들지 않고 이미 만든 것을 사용합니다)";
 
     static final String FRONTEND_REPORT = "frontend/build/kasl-conditions.json";
 
@@ -64,7 +65,7 @@ public final class ConditionsCommand implements Command {
 
     @Override
     public String summary() {
-        return "켜진 모듈, 덮어쓴 빈·부품, 설정의 출처를 보여 줍니다(백엔드는 개발용 DB로 앱을 실행해서, 프론트는 빌드 보고에서)";
+        return "활성화된 모듈, 덮어쓴 빈·부품, 설정의 출처를 표시합니다(백엔드는 개발용 DB로 앱을 실행해서, 프론트는 빌드 보고에서)";
     }
 
     @Override
@@ -122,19 +123,19 @@ public final class ConditionsCommand implements Command {
         if (build) {
             Path buildLog = workDir.resolve("bootjar.log");
             if (!Proc.of(Tools.gradlew(root)
-                    .toString(), "--quiet", "bootJar")
+                    .toString(), "--quiet", "bootDevJar")
                     .dir(root)
                     .stdout(Sink.file(buildLog))
                     .mergeStderr()
                     .run()
                     .ok()) {
-                out.println("알림: 백엔드를 건너뜁니다: bootJar가 실패했습니다(기록: " + root.relativize(buildLog) + ")");
+                out.println("알림: 백엔드를 건너뜁니다: bootDevJar가 실패했습니다(기록: " + root.relativize(buildLog) + ")");
                 return false;
             }
         }
-        Path jar = jarIn(root.resolve("backend/build/libs"));
+        Path jar = jarIn(root.resolve(SiteE2eReal.DEV_LIBS));
         if (jar == null) {
-            out.println("알림: 백엔드를 건너뜁니다: 실행 jar가 없습니다(./gradlew bootJar)");
+            out.println("알림: 백엔드를 건너뜁니다: 실행 jar가 없습니다(./gradlew bootDevJar)");
             return false;
         }
         Map<String, String> env = appEnv(Files.readAllLines(state, StandardCharsets.UTF_8), services.site(), workDir);

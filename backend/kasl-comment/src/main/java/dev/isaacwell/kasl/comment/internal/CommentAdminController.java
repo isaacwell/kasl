@@ -3,7 +3,7 @@ package dev.isaacwell.kasl.comment.internal;
 import dev.isaacwell.kasl.auth.AdminPrincipal;
 import dev.isaacwell.kasl.auth.CurrentAdmin;
 import dev.isaacwell.kasl.comment.CommentFeature;
-import dev.isaacwell.kasl.comment.internal.CommentAdmin.ActionRequest;
+import dev.isaacwell.kasl.comment.internal.CommentAdmin.CommentActionRequest;
 import dev.isaacwell.kasl.comment.internal.CommentAdmin.Action;
 import dev.isaacwell.kasl.comment.internal.CommentAdmin.BulkRequest;
 import dev.isaacwell.kasl.comment.internal.CommentAdmin.BulkResult;
@@ -137,7 +137,7 @@ public class CommentAdminController {
     @PostMapping(BASE + "/{id}/actions")
     @RequiresPermission(menu = CommentFeature.MENU, action = PermissionAction.UPDATE)
     CommentAdminView act(@CurrentAdmin AdminPrincipal principal, @PathVariable long id,
-            @Valid @RequestBody ActionRequest body) {
+            @Valid @RequestBody CommentActionRequest body) {
         requireDelete(principal, body.action());
         return admin.act(principal, id, body);
     }

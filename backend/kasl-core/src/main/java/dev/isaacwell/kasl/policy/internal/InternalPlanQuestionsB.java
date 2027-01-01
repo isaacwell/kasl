@@ -41,7 +41,7 @@ public final class InternalPlanQuestionsB {
     /** 11호: 서버가 있는 곳. */
     static final String SERVER = "server";
 
-    /** 11호: 서버가 기관의 건물 안에 있다는 선택지. */
+    /** 11호: 서버가 직접 쓰는 건물 안에 있다는 선택지. */
     static final String OWN_ROOM = "own-room";
 
     /** 수탁자(처리방침과 함께 쓰는 질문). */
@@ -96,7 +96,7 @@ public final class InternalPlanQuestionsB {
                 in.text(key + "fix"));
     }
 
-    /** 11호 물리적 안전조치(고시 제10조): 서버가 있는 곳(기관 안이면 출입통제), 서류·보조저장매체의 보관과 반출입. */
+    /** 11호 물리적 안전조치(고시 제10조): 서버가 있는 곳(내부이면 출입통제), 서류·보조저장매체의 보관과 반출입. */
     static List<String> plan11(Input in) {
         String key = "plan.11.s.";
         String server = in.string(SERVER);
@@ -149,7 +149,7 @@ public final class InternalPlanQuestionsB {
                 ? in.missing("officer")
                 : in.text(key + "contact-officer", name, contact)));
         out.add(in.text(key + "prevention"));
-        // 기관의 법적 성격은 답이 있어야 앱이 뜨므로 신고 대상인지는 늘 정해져 있다
+        // 운영 주체의 법적 성격은 답이 있어야 앱이 뜨므로 신고 대상인지는 늘 정해져 있다
         String notProvider = notProvider(in);
         if (notProvider == null) {
             // 신고(제48조의3 ①)와 함께 정해진 침해사고의 이용자 통지(같은 조 ④, 2026. 3. 31. 신설, 시행령 제58조의9)를 한 문단에 쓴다
@@ -201,7 +201,7 @@ public final class InternalPlanQuestionsB {
 
     // ---- 부품 ----
 
-    /** 기관의 법적 성격이 "정보통신서비스 제공자가 아님"이면 그 사유(14호의 문장과 같다). */
+    /** 운영 주체의 법적 성격이 "정보통신서비스 제공자가 아님"이면 그 사유(14호의 문장과 같다). */
     private static @Nullable String notProvider(Input in) {
         return PolicyImports.NOT_PROVIDER.equals(PolicyImports.intrusion(in.facts()))
                 ? in.text("plan.14.s.intrusion-reason")

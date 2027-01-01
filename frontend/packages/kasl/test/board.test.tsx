@@ -489,7 +489,7 @@ describe('관리자 화면', () => {
 
     const list = within(screen.getByRole('list', { name: '게시판 목록' }));
     expect(list.getAllByText('사이트에서 사용하지 않음')).toHaveLength(1);
-    expect(list.getByText(/남아 있는 글이 방문자에게 보이지 않습니다/)).toBeDefined();
+    expect(list.getByText(/남아 있는 글이 방문자에게 표시되지 않습니다/)).toBeDefined();
     expect(list.queryByText('공개 주소: /boards/archive')).toBeNull();
   });
 
@@ -558,14 +558,14 @@ describe('관리자 화면', () => {
       'true',
     );
 
-    // 글이 있는 "행사"를 빼려면 글을 옮길 곳을 꼭 골라야 한다
+    // 글이 있는 "행사"를 빼려면 글을 이동할 곳을 꼭 골라야 한다
     fireEvent.click(korean.getByRole('button', { name: '행사 삭제' }));
     const dialog = within(await screen.findByRole('dialog', { name: '"행사" 분류 삭제' }));
     expect(dialog.getByText(/이 분류에 글이 2건 있습니다/)).toBeDefined();
     fireEvent.click(dialog.getByRole('button', { name: '삭제' }));
-    expect(dialog.getAllByText('글을 옮길 곳을 선택해 주세요.').length).toBeGreaterThan(0);
+    expect(dialog.getAllByText('글을 이동할 곳을 선택해 주세요.').length).toBeGreaterThan(0);
     // 새 분류("모집")는 아직 id가 없어 옮길 곳이 될 수 없다. 먼저 저장하라고 알린다
-    expect(dialog.getByText(/^방금 추가한 분류로 옮기려면/)).toBeDefined();
+    expect(dialog.getByText(/^방금 추가한 분류로 이동하려면/)).toBeDefined();
     expect(dialog.getAllByRole('radio').map((radio) => radio.closest('div')?.textContent)).toEqual([
       '안내',
       '분류 없음',
@@ -575,14 +575,14 @@ describe('관리자 화면', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
-    expect(korean.getByText('행사: 글 2건을 안내로 옮김')).toBeDefined();
+    expect(korean.getByText('행사: 글 2건을 안내로 이동함')).toBeDefined();
     // "안내"로 옮겨질 글까지 센다
     expect(korean.getByText('글 7건 · 2 / 2')).toBeDefined();
 
     // 영어 탭: 설명과 분류 이름(선택). 비우면 기본 언어의 값이 보인다고 알린다
     fireEvent.click(screen.getByRole('tab', { name: /영어/ }));
     const english = within(screen.getByRole('tabpanel'));
-    expect(english.getByText('비워 두면 기본 언어의 값이 보입니다: 새 소식')).toBeDefined();
+    expect(english.getByText('비워 두면 기본 언어의 값이 표시됩니다: 새 소식')).toBeDefined();
     fireEvent.change(english.getByLabelText(/^설명/), { target: { value: 'News' } });
     fireEvent.change(english.getByLabelText(/"안내" 분류의 이름/), {
       target: { value: 'Information' },
@@ -720,7 +720,7 @@ describe('관리자 화면', () => {
     await heading('게시판 편집');
     const line = await screen.findByText('이 게시판의 댓글:');
     expect(line.parentElement?.textContent).toBe(
-      '이 게시판의 댓글:댓글을 쓸 수 있는 사람: 회원과 비회원 · 회원 댓글: 바로 공개 · 비회원 댓글: 승인 후 공개댓글 설정에서 변경',
+      '이 게시판의 댓글:댓글을 작성할 수 있는 사람: 회원과 비회원 · 회원 댓글: 바로 공개 · 비회원 댓글: 승인 후 공개댓글 설정에서 변경',
     );
     expect(screen.getByRole('link', { name: '댓글 설정에서 변경' }).getAttribute('href')).toBe(
       '/manage-7f3a/comment-settings',
@@ -743,7 +743,7 @@ describe('관리자 화면', () => {
     await heading('게시판 편집');
     const off = await screen.findByText('이 게시판의 댓글:');
     expect(off.parentElement?.textContent).toBe(
-      '이 게시판의 댓글:댓글을 쓸 수 있는 사람: 댓글을 받지 않음',
+      '이 게시판의 댓글:댓글을 작성할 수 있는 사람: 댓글을 받지 않음',
     );
     expect(screen.queryByRole('link', { name: '댓글 설정에서 변경' })).toBeNull();
   });
@@ -814,9 +814,9 @@ describe('관리자 화면', () => {
     fireEvent.click(screen.getByRole('button', { name: '첫 글 관리' }));
     fireEvent.click(screen.getByRole('menuitem', { name: '휴지통으로' }));
     fireEvent.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', { name: '휴지통으로 옮기기' }),
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: '휴지통으로 이동' }),
     );
-    expect((await notice()).getByText('"첫 글"을 휴지통으로 옮겼습니다.')).toBeDefined();
+    expect((await notice()).getByText('"첫 글"을 휴지통으로 이동했습니다.')).toBeDefined();
     // 사이트 언어 목록을 받지 못한(한국어만 쓰는 것과 같은) 사이트에는 언어 열과 언어 필터가 없다
     expect(screen.queryByRole('columnheader', { name: '언어' })).toBeNull();
     expect(screen.queryByRole('combobox', { name: '언어' })).toBeNull();

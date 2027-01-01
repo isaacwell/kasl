@@ -11,6 +11,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class SiteInitTest {
 
@@ -84,6 +86,39 @@ class SiteInitTest {
             assertThatThrownBy(() -> SiteInit.apply(root, "/api", null)).isInstanceOfSatisfying(NewSiteException.class,
                     e -> assertThat(e.exitCode()).isEqualTo(NewSiteException.INVALID));
             assertThat(Files.readString(root.resolve("backend/src/main/resources/application.yaml"))).isEqualTo(YAML);
+        }
+    }
+
+    @Nested
+    @DisplayName("placeholder 테스트")
+    class PlaceholderTest {
+
+        @ParameterizedTest
+        @ValueSource(strings = {SiteQuestions.ADMIN_PATH, SiteQuestions.ADMIN_USERNAME})
+        @DisplayName("자리 표시는 KASL-INIT-이름이고 값의 검증을 통과하지 못한다: 채우지 않은 사이트는 앱이 시작하지 않는다")
+        void placeholder_secret_isFixedAndInvalid(String name) {
+            // When
+            String placeholder = SiteInit.placeholder(name);
+
+            // Then
+            assertThat(placeholder).isEqualTo("KASL-INIT-" + name);
+            assertThat(SiteQuestions.validate(name, placeholder)).isNotNull();
+        }
+
+        @Test
+        @DisplayName("웹 생성기가 메모리에서 만든 파일의 자리 표시를 두 값으로 바꾸면 채운 사이트의 설정과 같다")
+        void placeholder_replacedInMemory_sameAsApply(@TempDir Path dir) throws IOException {
+            // Given
+            Path root = createSite(dir);
+            String replaced = YAML.replace(SiteInit.placeholder(SiteQuestions.ADMIN_PATH), "/mgr-abc")
+                    .replace(SiteInit.placeholder(SiteQuestions.ADMIN_USERNAME), "owner-abc");
+
+            // When
+            SiteInit.apply(root, "/mgr-abc", "owner-abc");
+
+            // Then
+            assertThat(root.resolve("backend/src/main/resources/application.yaml")).content()
+                    .isEqualTo(replaced);
         }
     }
 

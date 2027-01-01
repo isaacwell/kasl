@@ -1,0 +1,322 @@
+# KASL 0.2.0 업그레이드 안내
+# 형식: tools/kasl-devtools의 core.upgrade.UpgradeNotes. "== required|advice <제목>", 본문, "? <검사>"
+바뀐 안내 문서의 사본은 이 명령이 맞춥니다.
+
+== advice 관리자 메뉴 "기관의 법적 성격"의 이름이 "운영 주체의 법적 성격"으로 바뀌었습니다
+사이트를 운영하는 회사나 단체를 "기관"이라 부르던 화면의 글을 "운영 주체"로 바꾸거나 주어를 뺐습니다. "기관 휴무일"은 "자체 휴무일"입니다. 화면의 이름이나 문장을 글자로 찾는 사이트의 테스트와, 메뉴 이름을 적은 사이트의 문서를 고칩니다. 설정 이름(kasl.legal 등)과 값, 메시지 키는 그대로입니다.
+이미 시행한 처리방침과 내부 관리계획의 글은 바뀌지 않고, 새로 만드는 초안에만 새 글이 들어갑니다.
+
+== advice 사이트의 파일에 남은 옛 표현을 고칩니다
+사이트의 파일이라 이 명령이 바꾸지 않습니다. 동작에는 영향이 없습니다.
+- CLAUDE.md: "KASL의 핵심 가치(설계가 갈릴 때의 기준)"를 "KASL의 핵심 가치(만드는 방법을 고를 때의 기준)"로, "어떤 기관이고"를 "어떤 회사나 단체이고"로
+- gradle.properties의 kaslCi 주석: "관리 사본"을 "KASL이 관리하는 파일"로
+- deploy/site.conf(권장 인프라)와 application.yaml의 주석: "기관 장비", "기관의 방식" 같은 말을 "자체 장비", "자체 방식"으로
+
+== advice 웹하드·P2P 서비스를 하면 질문 4와 질문 7의 답을 다시 확인합니다 (전기통신사업법 시행령 제30조의6 ① 1호)
+법이 바뀐 것이 아니라 그동안의 안내에 빠져 있던 기준입니다. 이용자끼리 파일을 주고받게 하는 것이 주된 목적인 서비스(저작권법 제104조)는 매출과 이용자 수에 관계없이 사전조치의무사업자이고, 신고가 아니라 등록 대상입니다. 해당하면 application.yaml의 kasl.legal.telecom-business와 kasl.legal.preventive-measure-operator를 모두 "yes"로 고칩니다. 해당하지 않으면 할 일이 없습니다.
+
+== advice 법령 반영: 개인정보 전송 요구의 대상에 교육과 고용 분야가 더해졌습니다 (개인정보 보호법 시행령 제42조의2 ②, 대통령령 제37018호)
+2027-12-30부터 재학생 2만 명 이상의 대학과, 구인·구직 정보를 인터넷으로 제공하는 곳 가운데 개인정보보호위원회가 고시하는 곳도 정보주체의 전송 요구에 따라야 합니다. 이런 사이트면 고객사에 알리고 대상인지 확인합니다. KASL에는 전송 기능이 없어 대상이면 따로 만듭니다.
+
+== advice 법령 반영: 판매하는 사이트는 반품 안내와 탈퇴·취소·해지 화면을 확인합니다 (전자상거래 등에서의 소비자보호 지침, 공정거래위원회고시 제2026-24호)
+2026-12-31부터 시행된 개정입니다(사업자 정보에 관한 권고는 2027-01-21부터). 판매하지 않는 사이트는 할 일이 없습니다.
+- 주문 제작 상품: 주문 제작이라는 이유만으로 "반품할 수 없습니다"라고 표시하지 않습니다. 청약철회를 받으면 회복할 수 없는 중대한 피해가 예상되고, 미리 따로 알려 구매자의 동의를 문서로 받은 경우에만 제한할 수 있습니다. 관리자가 입력한 상품 안내도 고객사와 확인합니다.
+- 구매자의 취소·해지 화면: 구매할 때 요구하지 않은 본인인증을 정당한 이유 없이 추가하지 않고, 이유를 묻는 설문은 응답하지 않아도 진행할 수 있게 합니다.
+- 머리글을 직접 만들었으면 로그인한 첫 화면에서 "내 정보"로 바로 연결되는 링크가 있는지 확인합니다. 회원 탈퇴가 그 화면에 있습니다.
+- 끝까지 내리면 내용이 계속 추가되는 목록이 있으면, 구매자가 푸터의 사업자 정보를 쉽게 확인할 수 있게 페이지 번호나 "더 보기" 버튼으로 나눕니다.
+자세한 내용은 KASL 문서 docs/site-guide/selling.md에 있습니다.
+
+== advice 개발용 DB가 작업 트리(git worktree)마다 나뉩니다
+개발용 컨테이너와 볼륨의 이름이 <사이트 코드>-dev-*에서 <사이트 코드>-<작업 트리 id>-dev-*로 바뀝니다.
+0.1.x에서 만든 개발용 데이터는 그것을 만든 작업 트리에서 ./kasl start나 ./kasl dev를 실행하면 옛 이름으로 이어 씁니다. 옮기거나 지울 것은 없습니다.
+- 여러 작업 트리가 함께 쓰던 데이터는 새 버전에서 먼저 실행한 작업 트리가 이어 씁니다. 나머지는 빈 DB로 시작하고 첫 관리자 설정부터 다시 합니다. 데이터를 이어 쓸 작업 트리에서 먼저 실행하세요.
+- 아직 0.1.x인 작업 트리(다른 브랜치)는 옛 이름을 씁니다. 이미 옛 데이터를 이어 쓰는 작업 트리가 있으면 그쪽에서 ./kasl reset을 하지 마세요. 함께 쓰는 데이터가 지워집니다.
+- 옛 데이터가 필요 없으면 ./kasl stop 뒤에 ./kasl reset으로 지웁니다. 그다음부터 새 이름을 씁니다.
+- 스크립트나 도구 설정에 컨테이너 이름(<사이트 코드>-dev-db)을 직접 적었으면 ./kasl status가 보여 주는 이름으로 바꿉니다.
+
+== advice 전기통신사업자인데 정보보호 최고책임자(CISO)를 "해당 없음"으로 답했으면 고칩니다 (정보통신망법 제2조 ① 3호, 제45조의3)
+전기통신사업자는 부가통신사업 신고가 면제되었어도 정보통신서비스 제공자라서 두 답이 함께 맞을 수 없습니다. application.yaml의 kasl.legal.telecom-business가 "yes"인데 kasl.legal.ciso가 not-provider이면, 고객사와 확인해 틀린 쪽을 고칩니다. 전기통신사업자가 맞으면 ciso를 designate나 report로 고칩니다. 새 사이트 생성기는 이제 이 조합을 받지 않습니다. 이미 만든 사이트에서는 앱이 시작 로그와 관리자의 점검 알림으로 알리고 시작은 막지 않습니다. 두 답이 이렇게 되어 있지 않으면 할 일이 없습니다.
+
+== advice 새 사이트 생성기(kasl-new-site)를 코드나 스크립트로 쓰면 바뀐 값과 이름을 맞춥니다
+이미 만든 사이트의 설정과 동작은 그대로입니다. 저장해 둔 답변 파일로 사이트를 더 만들거나, 생성기의 클래스(SiteQuestions, SiteQuestion)를 불러 쓰는 곳만 봅니다. 컴파일 오류로 드러나지 않는 것도 있어 버전을 올리는 변경에서 함께 고칩니다.
+받는 답:
+- theme_dark에 system을 받지 않습니다. system-with-toggle이나 off로 만든 뒤 application.yaml의 kasl.theme.dark를 system으로 고칩니다. THEME_DARK_VALUES는 두 값이고 상수 THEME_DARK_SYSTEM은 없습니다.
+- legal_telecom_business가 yes면 legal_ciso에 not-provider를 받지 않습니다. 전기통신사업자는 신고가 면제되었어도 정보통신서비스 제공자입니다(정보통신망법 제2조 ① 3호, 전기통신사업법 제2조 8호). designate나 report로 고칩니다.
+- legal_organization_type이 commercial이고 legal_ciso가 not-provider면 막지 않고 알립니다.
+- legal_review_records_retention_years가 3이 아니면 이유(legal_review_records_retention_reason)를 꼭 줍니다. 제안하던 글은 3년일 때만 맞습니다.
+질문의 글과 값:
+- 선택지의 이름, 질문의 제목과 설명이 바뀌었습니다. 글자로 찾아 바꾸던 처리는 지웁니다.
+- SiteQuestions.all, asked, find가 주는 글과 validate(이름, 값, 답), check, notices의 글은 다른 질문을 제목으로, 선택지를 이름으로 가리킵니다. 번호("질문 4")나 값("yes면")을 이름으로 바꾸던 처리는 지웁니다. 자리 표시는 남지 않으므로 따로 바꿀 것이 없습니다.
+- Input.Amount.unit()이 "해", "달", "날"에서 "년", "개월", "일"로 바뀌었습니다. 화면에서 바꾸던 처리를 지웁니다.
+- 알릴 것이 없다는 구역("개발에 미치는 것: 없습니다")은 오지 않습니다.
+- legal_organization_type의 선택지에 public이 없고 순서는 commercial, nonprofit입니다. public은 답으로 주면 지금처럼 거부합니다(값만 보는 validate(이름, 값)도 거부합니다). 까닭은 SiteQuestion.notice()로 보입니다.
+- SkipRule.notice()와 notices의 글은 "[기록의 보관 기간 1/4]" 같은 묶음 이름으로 시작하지 않습니다.
+늘어난 값:
+- SiteQuestion.notice(): 답하기 전에 보일 안내(제목과 문단). 없으면 null입니다.
+- SiteQuestion.reasonExamples(): 이유의 예시(months, basis, reason). 고른 기간(개월)이 months 이상일 때만 보입니다. 미리 채우지 않습니다.
+- SiteQuestion.document(): 설명하는 KASL 문서의 위치(path, heading). 권장 인프라 질문에 있습니다.
+- SiteQuestion.defaultRule(): 기본 답이 맞는 조건. defaultAnswer()를 바로 읽지 않고 defaultValue(지금까지의 답)를 쓰면 조건에 맞지 않을 때 null입니다.
+- Checked.notices(): 질문 이름마다 화면에 보일 안내. 오류가 아니라서 사이트는 만들 수 있습니다.
+- SiteQuestions.ADMIN_PATH_REGEX: 관리자 주소의 형식.
+SiteQuestion이나 Checked를 직접 만드는 코드는 늘어난 값을 더합니다. accessLogError, preventiveError, salesError, documentsError, backupError는 공개하지 않습니다: validate(이름, 값, 답)나 check를 씁니다.
+
+== advice 회원의 닉네임을 저장하는 기능은 회원 번호로 조회하게 바꿉니다
+사이트가 만든 회원 글, 질문과 답변 같은 기능이 글쓴이의 닉네임을 테이블에 저장하면, 회원이 닉네임을 바꾼 뒤에도 옛 닉네임(실명일 수 있습니다)이 옛 글에 계속 보입니다. 데모 사이트의 동호회 게시판(member-post)도 저장하고 있었으므로, 그 코드를 복사한 기능이면 해당합니다.
+- 글에는 회원 번호만 저장하고, 보여 줄 때마다 MemberLookup.nicknames(회원 번호 목록)로 조회합니다. 결과에 없는 회원은 탈퇴한 회원입니다.
+- 이미 저장한 닉네임은 스키마 변경 파일을 하나 더해 비웁니다(UPDATE … SET author_name = NULL).
+- 테스트에서 MemberLookup을 직접 구현했으면 nicknames 메소드를 더합니다. 더하지 않으면 컴파일되지 않습니다.
+방법은 KASL 문서 docs/recipes/member-mail.md와 modules.md "회원만 보는 콘텐츠"에 있습니다.
+
+== advice 시작 계약 테스트가 서버 명령으로도 앱이 시작하는지 봅니다
+첫 관리자의 설정 링크 발급 같은 서버 명령은 웹 서버 없이 앱을 시작합니다. ClientIpResolver처럼 웹 서버가 뜰 때만 있는 빈을 컨트롤러가 생성자로 받으면 사이트는 열리지만 서버 명령은 모두 실패합니다. 이제 KaslStartupTest의 main_opsMode_contextStarts가 이것을 확인하므로, 해당하면 ./kasl test unit backend가 실패합니다.
+실패하면 그 컨트롤러나 빈에 @ConditionalOnWebApplication을 붙입니다.
+
+== advice 공개 화면의 머리글이 넓은 창에서 고정됩니다
+기본 배치(DefaultLayout)의 머리글이 폭 64rem, 높이 40rem 이상의 창에서 스크롤해도 위에 남습니다. 전처럼 두려면 src/ui/SiteLayout.tsx(없으면 ./kasl site customize layout --wrap)의 DefaultLayout에 stickyHeader={false}를 적습니다. 배치를 통째로 꺼낸 사이트는 바뀌지 않습니다.
+src/ui/site.css나 사이트의 부품이 머리글을 직접 고정하거나, 화면 위에 다른 것을 고정하는지 확인합니다. 겹치면 하나를 뺍니다.
+
+== advice 주 메뉴의 묶음과 글뿐인 팝업존 공지의 모양이 바뀌었습니다
+메뉴 묶음의 버튼에 화살표가 생기고 펼친 목록은 본문 위에 뜹니다. 이미지가 없는 공지는 옅은 바탕의 상자에 큰 글자로 보입니다. 팝업존의 모양은 PopupZoneSlot의 classNames로 바꿉니다(textCard: ''이면 상자가 없습니다).
+메뉴에 묶음이 있거나 팝업존을 쓰면 넓은 화면과 좁은 화면에서 한 번씩 봅니다. site.css에서 메뉴의 모양을 바꾼 규칙이 있으면 새 모양과 맞는지 봅니다.
+
+== advice 화면 안에서 없는 주소로 옮기면 서버에서 새로 엽니다
+라우트에 없는 주소로 옮겨 가면 404 화면을 바로 그리지 않고 그 주소의 문서를 새로 엽니다. 서버의 리다이렉트가 있으면 새 주소로, 없으면 404 화면으로 갑니다.
+화면 안에서 없는 주소로 옮겨 404 화면을 기다리는 사이트의 단위 테스트가 있으면, 처음부터 그 주소로 여는 테스트로 고칩니다.
+
+== advice 404의 첫 HTML에 표시가 추가됩니다
+서버가 404로 응답하는 첫 HTML의 <head>에 <meta name="kasl-not-found" content="true">가 추가됩니다. 404 화면의 HTML 전체를 저장된 파일과 비교하는 사이트의 테스트가 있으면 비교할 파일을 다시 만듭니다. 해당하지 않으면 할 일이 없습니다.
+
+== advice 방문자가 처음 받는 파일이 작아지고, 모듈의 화면은 열 때 받습니다
+빌드가 켜지 않은 언어의 KASL 문구를 빼고, 회원·댓글·게시판·신고 모듈과 처리방침·약관·개인정보 요구·문의 답변 화면의 코드를 그 화면을 열 때 받게 합니다. 첫 HTML과 주소, 가져오는 이름은 그대로입니다.
+- 모듈의 라우트를 그려 바로 내용을 찾는 사이트의 단위 테스트가 있으면 findByRole처럼 기다리는 조회로 고칩니다. 실제 화면의 테스트(E2E)는 그대로입니다.
+- 사이트의 화면이 @isaacwell/kasl/member·comment·moderation의 부품이나 큰 라이브러리를 가져오면 그 문구와 코드가 여전히 첫 파일에 들어갑니다. 라우트의 page를 lazyPage(@isaacwell/kasl/site)로 감쌉니다. 방법은 docs/recipes/public-screen.md "화면을 열 때 코드 받기"에 있습니다.
+- 빌드 기록의 "공개 화면이 처음 받는 스크립트"에서 크기를 봅니다. vite.config.ts의 kasl({ firstLoadLimit: <gzip KB> })에 상한을 적으면 넘을 때 빌드가 멈춥니다(적지 않으면 알리기만 합니다).
+
+== advice 앞단 프록시가 정적 파일을 압축해 보냅니다
+권장 인프라면 서버 도구를 이 버전으로 올릴 때 함께 적용되고 따로 고칠 것은 없습니다. 스크립트, 스타일, SVG, 글 파일만 압축하고 화면(HTML)과 API 응답은 압축하지 않습니다.
+자체 프록시(PROXY=external)나 자체 방식으로 운영하면 앱도 게이트 컨테이너도 압축하지 않으므로 프록시에서 켭니다. HTML과 JSON은 빼야 합니다: 로그인한 사람의 응답을 압축하면 응답의 크기로 비밀 값을 알아낼 수 있습니다(BREACH). 조건과 확인하는 법은 docs/environment/roles/proxy.md의 약속 10에 있습니다.
+
+== advice /api 밖에 둔 쓰기 주소를 옮깁니다 (앱이 시작하지 않습니다)
+/api 밖의 주소는 이제 GET과 HEAD만 받습니다. 경로 규칙과 횟수 제한이 /api 아래에만 걸려서, 그 밖의 쓰기는 누구나 제한 없이 부를 수 있었습니다. 사이트의 컨트롤러가 /api 밖에서 다른 메소드를 받으면 앱이 시작하지 않고 "/api 밖의 주소는 GET만 받습니다"와 함께 그 처리기를 알립니다. 라우터 함수(RouterFunction)나 서블릿으로 둔 주소는 시작할 때 드러나지 않고 요청이 405로 막힙니다. 사이트의 코드에서 @PostMapping, @PutMapping, @PatchMapping, @DeleteMapping, RouterFunction, ServletRegistrationBean을 찾아 봅니다.
+- 조회인데 메소드를 정하지 않은 @RequestMapping("/…"): @GetMapping으로 바꿉니다.
+- 관리자나 회원이 부르는 쓰기: /api/admin이나 /api/member(회원 모듈) 아래로 옮깁니다.
+- 비회원이 개인정보를 보내는 쓰기: 공개 폼(PublicForm)으로 바꿉니다.
+- 비회원이 보내지만 저장하지 않는 계산이나 파일 만들기, 개인정보가 없는 투표: /api/public/site/ 아래로 옮기고 @PublicWrite를 붙입니다. 화면은 usePublicWrite로 부릅니다. 방법은 KASL 문서 docs/recipes/public-screen.md "비회원이 쓰는 주소"에 있습니다.
+- 외부 업체의 서버가 호출하는 주소(웹훅): /api/inbound/ 아래로 옮기고 @InboundCall을 붙입니다. 방법은 docs/recipes/inbound-calls.md에 있습니다.
+- 외부 화면에서 브라우저가 POST로 돌아오는 주소: 이 버전에서는 만들 수 없습니다. 업체의 설정에서 GET으로 돌아오게 합니다. GET을 지원하지 않으면 0.1.x를 유지합니다.
+고칠 것이 없으면 앱이 그대로 시작합니다.
+
+== advice 침해사고 신고와 임시조치를 의무로 안내하는 기준이 바뀝니다 (정보통신망법 제2조 ① 3호)
+전에는 영리 목적의 운영 주체에게만 법적 의무로 안내했습니다. 이제 kasl.legal.telecom-business가 "yes"이거나 kasl.legal.ciso가 not-provider가 아니면 비영리 단체도 정보통신서비스 제공자로 보고 의무로 안내합니다(유출 사고 대응, 신고 처리, 내부 관리계획 초안의 14호). 법이 바뀐 것이 아니라 전기통신사업자를 빠뜨린 안내를 고친 것입니다.
+- 비영리 단체이고 두 답 가운데 하나가 위와 같으면, 침해사고 신고(24시간)와 이용자 통지가 의무라는 것을 고객사에 알립니다.
+- kasl.legal.ciso가 not-provider인데 영리이거나 부가통신사업자이면, 시행 중인 내부 관리계획에 "갱신 필요"가 뜰 수 있습니다. 14호에 침해사고 신고가 해당하지 않는다고 적혀 있어서입니다. 시행한 계획의 글은 저절로 바뀌지 않으므로 고객사와 확인해 새로 시행합니다.
+- 사이트의 코드가 LegalNotices.commercial이나 관리자 API /api/admin/legal-profile/notices의 commercial을 읽으면 provider로 바꿉니다. 뜻도 "영리인지"에서 "정보통신서비스 제공자인지"로 바뀝니다. 영리인지만 필요하면 SiteLegalProfile.commercial()을 씁니다. LegalNotices를 직접 만드는 테스트는 새 값 providerAnswersConflict도 넣습니다.
+
+== advice 관리자 화면에 "침해사고 기록"이 생기고 스키마가 바뀝니다 (정보통신망법 제48조의3, 제48조의10)
+개인정보가 유출되지 않은 침해사고의 신고, 이용자 통지, 이용자 피해구제 사항 제출을 기록하는 메뉴입니다. 최고관리자만 봅니다. migrate가 테이블 kasl.intrusion_incident를 만들고 kasl.privacy_incident에 열 하나를 더합니다. 이미 기록한 유출 사고는 그대로입니다.
+- 처리 기록의 보관 기간(kasl.legal.records-retention-years)이 침해사고 기록에도 적용됩니다. 3년이 아닌 값을 정하고 이유(kasl.legal.records-retention-reason)를 적었으면, 그 이유가 침해사고 기록에도 맞는지 확인합니다.
+- 점검 알림의 종류가 둘 늘었습니다(intrusion-incident-report-pending, intrusion-incident-follow-up). 관리자 메뉴나 알림의 개수를 확인하는 사이트의 테스트를 수정합니다.
+- 관리자 API /api/admin/privacy-incidents의 응답을 직접 사용하는 코드가 있으면, 침해사고 기록과 연결한 사고에서 intrusionReportDeadline이 null인 것을 처리합니다.
+
+== advice 동의를 받는 공개 폼에 필수 체크박스 "만 14세 이상입니다"가 생깁니다 (개인정보 보호법 제22조의2 ①)
+만 14세 미만의 개인정보를 동의로 받으려면 법정대리인의 동의를 받고 확인해야 합니다. 공개 폼(PublicForm)에는 그 절차가 없으므로, 만 14세 이상이라고 체크한 사람의 제출만 받습니다. 끄는 설정은 없습니다. 개인정보를 받지 않는 폼과 근거를 계약(contractBasis)으로 둔 폼은 바뀌지 않습니다. 이미 받은 접수와 동의 기록도 그대로입니다. 공개 폼이 없으면 할 일이 없습니다.
+- E2E(폼을 채워 보내는 테스트): 동의 체크박스를 누르는 줄 앞에 이 줄을 더합니다. 더하지 않으면 접수되지 않습니다.
+  await page.getByLabel(/^만 14세 이상입니다/).check();
+- E2E에서 빈 폼을 보내 오류의 수("오류가 N개 있습니다")를 확인하면 하나 늘립니다. 폼의 구조를 스냅샷으로 비교하면 새 체크박스와 그 아래의 설명을 더합니다.
+- 백엔드 테스트처럼 제출 API(POST /api/public/forms/<이름>/submissions)를 직접 부르는 코드: 본문의 consent에 "fourteenOrOlder": true를 더합니다. 없으면 400이고 오류의 칸은 consent.fourteenOrOlder입니다.
+- 폼의 alternativeContact 문구를 확인합니다. 이제 만 14세 미만에게 "보호자와 함께 다음 방법으로 연락해 주세요"라는 말 뒤에도 보입니다. 보호자가 연락할 수 있는 전화나 이메일이 들어 있어야 합니다.
+- PublicForm 부품을 쓰지 않고 폼을 직접 그린 화면이 있으면 같은 확인을 넣습니다.
+- 사이트의 TypeScript 코드나 테스트가 PublicFormField 객체를 직접 만들면 min과 max를 더합니다(범위가 없으면 null). 항목의 종류(PublicFormFieldType)를 빠짐없이 나누는 switch가 있으면 DATE와 NUMBER도 처리합니다. 날짜·수 항목이 새로 생겼기 때문이고, 빠뜨리면 타입 검사가 실패합니다.
+- 어린이의 신청을 이 폼으로 받던 사이트는 더 받을 수 없습니다. 법정대리인의 동의를 받고 확인할 수 있는 방법(같은 법 시행령 제17조의2 ①)을 고객사와 따로 정합니다.
+배포할 때 폼을 열어 둔 방문자는 보내기를 누르면 새로 생긴 확인이 필요하다는 안내를 봅니다. 화면을 새로 고치면 보낼 수 있습니다.
+
+== advice 회원 부가 정보(MemberExtension)의 항목 타입과 선택지 문구를 맞춥니다
+MemberExtension을 만든 사이트만 봅니다. 맞지 않으면 앱이 시작하지 않고, 어느 항목인지 알립니다.
+- 쓸 수 있는 타입은 String, enum, LocalDate, boolean·Boolean, Integer, Long입니다. int와 long은 Integer와 Long으로 변경합니다. BigDecimal, List, 다른 record를 담은 항목은 String으로 받거나 사이트의 화면으로 옮깁니다.
+- enum 항목은 선택지마다 문구를 둡니다. 키는 <@MemberField의 label>.<상수 이름>입니다. 예: site.member.club.region.SOUTH=남부
+- 체크 항목(boolean)에 @AssertTrue가 있으면 지웁니다. 꼭 받아야 하는 동의는 MemberConsentItem으로 받습니다.
+- 여러 줄을 받던 String 항목에는 @MemberField(multiline = true)를 붙입니다. 붙이지 않은 항목에 줄바꿈이 든 값은 저장되지 않고 그 칸의 오류로 알립니다.
+- boolean 항목은 가입할 때 꼭 받는 부가 정보여도 필수로 세지 않습니다. 처리방침에 필수로 적혀 있었으면 "갱신 필요"가 뜨므로 새 버전을 시행합니다.
+- 저장된 값을 읽는 find가 모르는 enum 이름을 null로 바꾸고 있으면 예외가 발생하게 수정합니다. null이면 회원이 다른 항목을 저장할 때 남아 있던 값이 지워집니다.
+- 부가 정보의 입력란이나 회원 상세를 사이트가 직접 그리면, 응답의 수·체크·날짜가 글이 아니라 수, 참거짓, YYYY-MM-DD로 오고 enum은 상수의 이름으로 옵니다. 읽지 못한 부가 정보의 이름은 unreadableExtensions에 있습니다.
+
+== advice 서버의 Caddy 로그에 방문자의 정보가 남지 않게 합니다 (권장 인프라)
+권장 인프라(kaslInfra=recommended)를 사용하는 사이트만 확인합니다. 앱의 응답이 도중에 끊기면 Caddy가 주소의 쿼리, 방문자 IP, 헤더를 서버 로그(journald)에 남겼습니다. 새 서버 도구를 설치하고 이 버전으로 배포한 뒤 Caddy를 다시 시작해야 새 설정이 적용됩니다. 순서는 운영자 설명서 "KASL 버전 올리기"를 따르고, Caddy는 3절의 5번 명령으로 다시 시작합니다.
+- 이미 남은 기록은 기간이 아니라 용량으로 삭제됩니다. journald가 500MB를 넘으면 오래된 기록부터 삭제합니다.
+- 프록시를 직접 운영하면(PROXY=external 또는 kaslInfra=none) 그 제품의 오류 로그에 같은 정보가 남는지 확인합니다.
+
+== advice 백업의 버킷 잠금만으로는 최근 백업의 복원이 보장되지 않습니다 (권장 인프라)
+운영자 설명서가 "최근 14일분은 삭제할 수 없다"고 안내했지만 사실과 달라 수정했습니다. 최근 백업도 업로드한 지 14일이 지나 잠금이 끝난 데이터 파일을 함께 사용하므로, 서버에 있는 백업 버킷의 자격 증명이 유출되어 그 파일이 삭제되면 최근 백업도 복원하지 못합니다.
+- 이 설명을 근거로 내부 관리계획이나 고객사의 문서에 "최근 14일의 백업은 삭제할 수 없다"고 적었으면 수정합니다.
+- 유출이 의심되면 자격 증명을 폐기하고, 운영자 설명서 "백업과 복원"의 "권한 회수"대로 새 저장소에 전체 백업을 다시 받습니다.
+
+== advice 새 사이트 생성기의 질문과 오류 문장이 바뀌었습니다
+생성기를 코드나 스크립트로 사용하면서 문장을 글자로 비교하는 곳만 수정합니다. 사이트 코드, 도메인, 앞뒤의 공백, 보이지 않는 문자의 오류 문장이 바뀌었고, 그 밖의 질문, 안내, 결과, 오류 문장도 어휘를 정리했습니다(예: "이미 쓰는 주소"는 "이미 사용하는 주소", "보이지 않는 문자"는 "표시되지 않는 문자", "답변 파일 견본"은 "답변 파일 샘플"). 질문의 이름, 받는 값과 규칙, 종료 코드는 그대로입니다.
+
+== advice 화면의 문구와 명령의 출력이 바뀌었습니다
+관리자 화면과 공개 화면의 메뉴, 버튼, 입력란, 안내와 KASL이 보내는 이메일의 문구를 업무 문서에서 사용하는 어휘로 정리했습니다. 기능과 메시지 키, 명령의 이름과 인자, 종료 코드는 그대로입니다. 처리방침과 약관의 초안, 유출 통지문의 문장은 바뀌지 않아 "갱신 필요"가 표시되지 않습니다.
+- 화면의 요소를 글자로 찾는 사이트의 E2E가 실패하면 새 문구로 수정합니다. 예: "휴지통으로 옮기기"는 "휴지통으로 이동", "표 넣기"는 "표 추가", "댓글 쓰기"는 "댓글 작성", "내가 쓴 댓글"은 "내가 작성한 댓글", "2단계 로그인 켜기"는 "2단계 로그인 활성화", "저장하고 초안에 넣기"는 "저장하고 초안에 반영"
+- 생성기가 만든 frontend/e2e/real/site.spec.ts도 휴지통의 버튼을 글자로 찾습니다. 사이트의 파일이라 이 명령이 바꾸지 않습니다.
+- 메시지 키로 문구를 덮어쓴 사이트는 그 문구가 그대로 표시됩니다. 옆의 안내와 어휘가 다르면 함께 수정합니다.
+- ./kasl 명령이나 서버 도구의 출력을 글자로 읽는 스크립트가 있으면 새 문장으로 수정합니다. 예: "생성 파일이 바뀌었습니다. 커밋에 넣으세요:"는 "생성 파일이 변경되었습니다. 커밋에 추가하세요:", "점검 모드를 켰습니다"는 "점검 모드를 활성화했습니다"
+
+== advice 체크박스 묶음의 오류가 첫 항목에서만 aria-invalid로 표시됩니다
+CheckboxGroup의 "모두 선택"과, 개인정보 요구·신고 양식의 묶음에서는 첫 항목만 aria-invalid를 갖습니다. 나머지 항목은 모양을 위한 data-invalid를 갖습니다.
+- 묶음의 모든 체크박스에 aria-invalid가 있는지 확인하는 사이트의 테스트가 있으면 첫 항목만 확인하게 수정합니다.
+- site.css에서 체크박스의 오류 모양을 [aria-invalid]로 지정했으면 [data-invalid]도 추가합니다.
+- CheckboxField에 errorAt을 지정해 묶음을 직접 만든 화면은 초점을 옮길 항목을 제외하고 announceError={false}를 지정합니다. 지정하지 않으면 전처럼 항목마다 읽힙니다.
+
+== advice 공개 목록에서 쪽 번호를 누르면 목록의 처음으로 스크롤과 초점을 옮깁니다
+PageNav를 사용하는 화면은 수정하지 않아도 페이지의 제목으로 옮깁니다.
+- 목록 앞에 검색이나 긴 안내가 있으면 "모두 N건" 줄에 id를 지정하고 <PageNav listId={…} />로 전달합니다. 그 줄로 옮깁니다. 예: features/example-post/ExamplePostListPage.tsx
+- Pagination과 Link로 쪽 이동을 직접 만든 화면은 그대로입니다. 같은 동작을 하게 하려면 <Link state={pageNavState(listId)}>를 지정합니다(@isaacwell/kasl/site).
+- 쪽을 옮긴 뒤 초점이 쪽 번호에 남는지 확인하는 E2E가 있으면 새 위치로 수정합니다.
+
+== advice 좁은 화면에서 머리글의 메뉴와 버튼을 "메뉴" 버튼으로 접습니다
+기본 배치를 사용하는 사이트와 감싼 사이트(--wrap)는 수정하지 않아도 폭 48rem 미만의 화면에서 접힙니다. 넓은 화면은 그대로입니다.
+- headerEnd에 꼭 바로 보여야 하는 것(긴급 전화번호 등)이 있으면 좁은 화면에서는 메뉴 안에 들어가므로 다른 자리로 옮깁니다. 접지 않으려면 src/ui/SiteLayout.tsx에서 <DefaultLayout collapseMenu={false} … />를 지정합니다.
+- 좁은 화면에서 머리글의 링크를 누르는 E2E는 그 앞에 버튼을 누르는 줄을 추가합니다.
+  await page.getByRole('banner').getByRole('button', { name: '메뉴', exact: true }).click();
+- 배치를 통째로 꺼낸 사이트(--copy)는 그대로이고 접히지 않습니다. 접으려면 머리글에서 <MainMenu />와 그 오른쪽 묶음(headerEnd, LanguageSwitch, 화면 모드)을 <CollapsibleMenu> … </CollapsibleMenu>(@isaacwell/kasl/site-ui)로 함께 감쌉니다. 사이트 이름의 링크는 <div className="flex">로 감싸 그 바로 앞에 둡니다.
+
+== advice PublicPage에 첫 HTML의 표시(flags)가 추가됩니다
+new PublicPage(meta, body, initialData)를 직접 부르는 코드만 컴파일되지 않습니다.
+- PublicPage.of, PublicPage.dataOnly, withData로 변경하거나, 그대로 두려면 네 번째 값으로 Set.of()를 추가합니다.
+- 팝업존을 놓은 페이지의 제공자가 withData(request.apiUrl(PopupZone.PUBLIC_API, …), popupZone.active(…))로 공지를 넣고 있으면 popupZone.addTo(page, request, 위치)로 변경하는 것을 권합니다. 결과에 공지가 있다는 표시(popup-zone-<위치>)가 함께 들어갑니다. 변경하지 않아도 전처럼 동작합니다.
+
+== advice 팝업존 이미지 카드의 글이 카드를 덮는 모양으로 변경됩니다
+이미지에 글자나 도표가 있어 내용을 글로 적은 카드만 달라집니다. 이미지 오른쪽 아래에 "글로 보기" 버튼이 있고, 누르면 글이 카드를 덮습니다.
+- 전처럼 카드 안에서 펼치려면 PopupZoneSlot이나 PopupZone에 imageText="inline"을 지정합니다.
+- classNames.textAlternative는 imageText="inline"일 때만 적용됩니다. 이것만 지정한 화면은 개발 서버의 콘솔에 오류가 보입니다. 카드를 덮는 글의 모양은 classNames.imageText의 button, panel, close, text로 지정합니다.
+- E2E에서 버튼은 이름 "이미지 내용 글로 보기"로 찾습니다(보이는 글은 "글로 보기"). 펼친 글은 역할이 dialog이고 이름이 "이미지 내용"인 요소 안에 있습니다. 닫을 때는 같은 버튼을 다시 누르지 않고 [닫기]나 Esc를 누릅니다.
+
+== advice "움직임 줄이기"에서는 전환이 일어나지 않습니다
+전에는 0.01ms 동안의 전환이 일어났습니다. 사이트의 코드가 transitionend 이벤트를 기다려 다음 일을 하면 "움직임 줄이기"를 사용하는 방문자의 화면에서는 이벤트가 오지 않습니다.
+- frontend/src에서 transitionend와 onTransitionEnd를 검색합니다. 없으면 할 일이 없습니다.
+- 있으면 이벤트를 기다리지 않고 바로 진행하게 수정합니다. 움직임이 꼭 필요하면 animationend를 사용합니다(전처럼 옵니다).
+
+== advice 공개 화면의 본문 폭이 토큰 --container-prose를 따릅니다
+max-w-prose를 사용하는 화면(소개, 게시판의 본문, 댓글, 폼과 사이트가 직접 사용한 곳)의 최대 폭이 65ch에서 40rem(640px)으로 변경됩니다. 65ch는 글꼴에 따라 달라, 기본 글꼴에서는 약 580~650px입니다. 관리자 화면은 그대로입니다.
+- 원래의 폭으로 되돌리려면 frontend/src/ui/tokens.css의 @theme에 다음 줄을 추가합니다.
+  --max-width-prose: 65ch;
+- 다른 폭을 사용하려면 같은 곳에 --container-prose를 지정합니다. 예: --container-prose: 45rem;
+- tokens.css에 이미 --container-prose를 지정한 사이트는 전에는 적용되지 않던 그 값이 적용됩니다. ./kasl site customize tokens --copy로 꺼낸 파일에는 47.5rem(760px)이 있어 본문이 넓어지므로, 그 줄을 삭제하거나 원하는 값으로 수정합니다.
+- --container-prose를 직접 사용한 곳(w-prose, var(--container-prose) 등)은 기본값이 47.5rem에서 40rem으로 좁아집니다. 전의 폭이 필요하면 --container-prose: 47.5rem;을 지정합니다. 이때 max-w-prose도 같은 폭이 됩니다.
+
+== advice 사이트의 API 타입에서 이름 둘이 변경됩니다
+댓글 처리 요청이 ActionRequest에서 CommentActionRequest로, 기관 요청의 파일이 FileView에서 LegalRequestFileView로 변경됩니다. ActionRequest는 AI의 요청, FileView는 업로드한 파일만 뜻합니다.
+- ./kasl build가 frontend/src/generated/site-api.ts를 다시 만듭니다. 함께 커밋합니다.
+- 사이트 코드가 components['schemas']['ActionRequest']나 ['FileView']를 직접 사용했으면 뜻에 맞는 이름으로 변경합니다.
+
+== advice 기본형을 돌려주는 @SchedulerLock 메소드는 구조 검사가 거부합니다
+int, boolean 같은 기본형을 돌려주는 메소드는 스케줄러가 실행할 때 예외로 끝나고 본문이 실행되지 않습니다. 직접 호출하는 테스트에서는 드러나지 않습니다.
+- 반환형을 void로 변경합니다. 테스트에서 처리 건수가 필요하면 잠금이 없는 메소드로 나눕니다.
+- 스케줄러를 거쳐 확인하는 테스트 방법은 docs/recipes/README.md "예약 작업"에 있습니다.
+
+== advice API 명세에 이름이 같은 클래스가 둘이면 명세 테스트가 실패합니다
+서로 다른 클래스의 단순 이름이 같으면 전에는 한쪽의 형식이 명세와 프론트 타입에서 사라졌습니다.
+- 테스트가 알리는 두 클래스 가운데 하나의 이름을 변경하거나 @Schema(name = "…")로 이름을 지정합니다. 이어서 ./kasl build로 API 타입을 다시 만듭니다.
+
+== advice 통합 테스트가 MockMvc의 요청·응답을 출력하지 않습니다
+- 실패한 테스트의 요청과 응답을 확인하려면 docs/site-guide/testing.md의 방법으로 출력을 다시 활성화합니다.
+
+== advice start --no-app이 작성하는 환경 변수 파일은 build/run-dev/ide.env입니다
+- IDE의 실행 설정이 build/dev-services/<사이트 코드>.env를 읽고 나머지 값을 직접 지정했으면 build/run-dev/ide.env 하나로 변경할 수 있습니다. 전의 파일도 그대로 작성되므로 변경하지 않아도 동작합니다.
+
+== advice 이 PC에서 사이트를 실행하는 명령은 backend/build/dev-libs의 jar를 사용합니다
+./kasl start, dev, test e2e, site conditions가 실행 jar를 bootJar가 아니라 bootDevJar로 만듭니다. 내용은 같고, 개발 전용 의존성(developmentOnly, testAndDevelopmentOnly)이 더 들어 있습니다. 배포하는 jar와 이미지는 지금처럼 backend/build/libs의 jar로 만듭니다.
+./kasl build만 실행한 뒤에 start --skip-build, dev --skip-build, site conditions --no-build, KASL_E2E_SKIP_BUILD=1의 test e2e를 실행하면 실행 jar가 없다고 알립니다. 스크립트에서 이렇게 사용하면 먼저 ./gradlew bootDevJar를 실행합니다. 해당하지 않으면 할 일이 없습니다.
+
+== advice kaslSuites의 sitePatterns를 삭제합니다
+frontend/test/kasl.test.ts의 sitePatterns 옵션이 없어졌습니다. 남아 있으면 타입 검사가 실패합니다. 공개 주소는 백엔드에서 자동으로 가져옵니다.
+- kaslSuites({ sitePatterns: [...] });를 kaslSuites();로 수정합니다. root를 지정했다면 root만 남깁니다.
+- ./kasl build를 실행하고, 다시 만들어진 frontend/src/generated/site-api.ts를 함께 커밋합니다.
+- @isaacwell/kasl/testing의 CORE_PAGE_PATTERNS도 없어졌습니다. 직접 사용했다면 src/generated/site-api.ts의 publicPages를 사용합니다.
+
+== advice MemberUploadUsage의 생성자에 imageSlots와 documents가 추가됩니다
+회원 업로드의 사용량을 응답하는 MemberUploads.MemberUploadUsage에 이미지 자리의 목록 imageSlots와 받는 문서의 형식·크기 documents가 추가됩니다. 서비스에서 받아 그대로 응답하는 코드는 수정하지 않습니다. 테스트 등에서 직접 생성한 곳만 값을 추가합니다. 자리가 없으면 List.of(), 문서를 받지 않으면 null을 지정합니다.
+
+== advice ZIP을 비활성화한 사이트는 전에 업로드한 ZIP도 새로 연결하지 못합니다
+kasl.files.allow-zip이 false이면 StoredFiles.link에서도 ZIP을 거부합니다. 전에는 업로드할 때만 확인했습니다. 이미 첨부한 ZIP이 있는 글의 저장과 번역 글 만들기는 그대로 됩니다.
+- ZIP을 허용하다가 비활성화한 사이트가 그 전에 업로드한 ZIP을 다른 글이나 다른 자리에 새로 연결할 때만 해당합니다. 한 자리에만 ZIP을 허용하려면 DocumentRule을 등록합니다.
+
+== advice 관리자 화면 부품과 접근성 검사의 동작이 달라집니다
+- useReloadLatest의 onLoaded는 다시 불러온 내용이 화면에 반영된 뒤에 호출합니다. 호출 직후에 폼이 채워졌다고 가정한 테스트는 화면의 값을 기다리도록 수정합니다. 콜백은 조회 결과를 첫 인자로 받습니다(받지 않아도 됩니다).
+- FileDropzone이 문서 확장자를 받지 않으면 문서용 안내 문구를 표시하지 않습니다. 그 문구를 확인하는 테스트가 있으면 수정합니다.
+- expectNoViolationsInThemes와 expectNoViolations는 끝날 시각에서 10초가 지나도 끝나지 않는 애니메이션이 있으면 실패합니다. 끝없이 반복하는(infinite) 것, 멈춘 것, 스크롤 연동은 해당하지 않습니다. 오류에 표시된 요소의 애니메이션을 검사 전에 멈춥니다.
+
+== advice 판매하는 사이트는 거래 기록의 구매자 이름이 없는 경우를 처리합니다
+StoredTradeRecord.name()과 SeparatedTradeRecord.name()이 null일 수 있습니다. 이름을 늘 넘기는 사이트의 동작은 그대로입니다.
+- 이름을 읽는 코드가 NullAway 컴파일 오류를 내면 이름이 없는 경우를 처리합니다.
+- kasl_retained.trade_record를 SQL로 직접 읽는 보고서는 빈 이름을 처리합니다. 받지 않은 이름은 빈 문자열로 저장됩니다.
+
+== advice 회원 업로드의 스키마와 문서의 검색 노출이 바뀝니다
+- kasl.member_upload를 SQL로 직접 조회하면 member_id가 비어 있을 수 있습니다. 회원 본인의 사용량은 account IS NULL인 행만 집계합니다.
+- 관리자가 올리지 않은 문서는 공개해도 검색 결과에 나오지 않습니다(X-Robots-Tag: noindex). 이미 저장한 문서에도 적용됩니다. 사이트 코드가 저장하는 문서가 검색에 나와야 하면 올린 관리자(uploadedBy)를 지정합니다.
+- StoredFiles를 직접 구현한 테스트용 클래스에는 publicImagesByFile을 추가합니다.
+- 회원의 문서 업로드(kasl.member.upload.documents.enabled)를 활성화하면 이용약관의 새 버전을 시행해야 합니다.
+
+== advice 신고 처리의 API와 스키마가 바뀝니다 (정보통신망법 제44조의2 ②)
+신고 모듈의 스키마에 V2·V3, 회원 모듈에 V4·V5가 추가됩니다. 배포할 때 migrate가 실행합니다. 0.1.x에서 이미 끝난 임시조치는 시작 시각을 알 수 없어 비워 둡니다(조회 결과의 startedAt이 null).
+- 개인의 삭제요청을 처리하는 API는 요청한 사람에게 알린 날과 경로를 필수로 받습니다. 직접 호출하는 테스트에는 applicantNotifiedOn과 applicantNoticeChannel(또는 applicantNoticeSkipReason)을 추가합니다.
+- POST /api/admin/reports/agency가 받는 사유는 불법촬영물등뿐입니다. 그 밖의 요청은 "기관 요청" 메뉴나 직접 조치로 처리합니다.
+- 불법촬영물등 신고로 게시물을 바로 숨김 처리하면 운영 담당자에게 이메일(ops.report-auto-blocked)을 보냅니다. 발송한 이메일의 수를 확인하는 테스트를 수정합니다.
+- 관리자 신고 화면의 가짜 응답을 만드는 테스트에는 objectionStatus(목록)와 objection(상세)을 null로 추가합니다.
+- 자동 숨김 처리의 설정 묶음을 API로 저장하는 테스트는 kasl.report.auto-block.guest-per-group-hour도 함께 보냅니다.
+
+== advice /api/inbound/ 아래에 만든 처리기를 옮깁니다 (앱이 시작하지 않습니다)
+이 주소는 외부 업체의 서버가 보내는 요청(웹훅)을 받는 @InboundCall만 사용합니다.
+- 사이트가 만든 처리기가 있으면 @InboundCall을 붙이거나 다른 주소로 옮깁니다. 방법은 docs/recipes/inbound-calls.md에 있습니다.
+- 코어의 스키마에 V4(kasl.inbound_event)가 추가됩니다. 배포할 때 migrate가 실행합니다.
+
+== advice 공개 API의 호출자와 웹훅을 사용하려면 서버 도구를 먼저 올립니다 (권장 인프라)
+deploy/site.conf에 API_CALLERS, API_CALLERS_ROTATING, INBOUND_CALLERS, INBOUND_CALLERS_ROTATING을 작성할 수 있습니다. 사용하지 않으면 추가하지 않습니다.
+- 사용하려면 서버 도구를 이 버전으로 먼저 설치합니다. 이전 서버 도구는 모르는 이름으로 보고 거부합니다.
+
+== advice 0.1.x에서 이 버전으로 올리는 배포는 점검 모드로 진행합니다
+0.1.x의 앱은 새 버전이 추가한 테이블이 있는 DB에서 다시 시작하지 못합니다. 이 버전부터는 시작합니다.
+- 배포 방식이 single(기본)이면 배포가 언제나 점검 모드로 진행됩니다.
+- 회원 모듈을 사용하는 사이트는 회원 업로드 테이블을 변경하는 스키마 파일에 점검 표시가 있습니다. 점검 시간을 공지한 뒤 ./kasl ops deploy에 --maintenance를 지정합니다. 권장 인프라를 사용하지 않으면 스키마 변경을 실행할 때 KASL_MIGRATE_ALLOWMAINTENANCE=true를 지정합니다.
+- 무중단 배포(blue-green)는 이 버전을 배포한 뒤에 선택합니다.
+
+== advice 서버 도구를 먼저 올리고 비밀 값을 보냅니다 (권장 인프라)
+- 서버 도구는 Ubuntu 26.04 LTS에만 설치됩니다. 다른 운영체제의 서버에서는 ./kasl ops install server-tools가 서버를 변경하기 전에 중단됩니다. Ubuntu 24.04로 만든 서버는 운영자 설명서 2장의 순서로 26.04로 업그레이드하고, 그 밖의 운영체제는 26.04 서버를 새로 만들어 옮깁니다.
+- 이 버전의 ./kasl ops push secrets는 이 버전의 서버 도구가 있어야 동작합니다. ./kasl ops install server-tools를 먼저 실행합니다.
+- WireGuard의 포트를 변경해 사용하는데 서버 파일에 WG_PORT가 없으면 설치가 중단됩니다. 서버 파일에 WG_PORT=<포트>를 입력합니다.
+- server-check가 비상 계정 rescue의 비밀번호가 없는 서버를 [문제]로 표시합니다. 설명서의 방법으로 비밀번호를 지정합니다.
+
+== advice 서버 접속 방식에 OTP를 추가하고 Lightsail의 비상 접속을 변경했습니다 (권장 인프라)
+권장 인프라를 사용하는 사이트만 확인합니다. ./kasl ops install server-tools <별칭>으로 서버 도구를 다시 설치하면 적용됩니다.
+- 기존 운영자는 보안 키 방식으로 유지되고 할 일이 없습니다. sshd 설정 파일(/etc/ssh/sshd_config.d/10-kasl.conf)은 새 내용으로 교체됩니다. 교체한 뒤 접속할 수 있는 운영자를 확인하고, 다르면 이전 설정으로 되돌립니다. 설치를 실행한 창을 닫기 전에 새 터미널에서 접속되는지 확인합니다.
+- /etc/ssh/sshd_config.d/에 직접 추가한 파일이 AllowGroups, PubkeyAcceptedAlgorithms, AuthenticationMethods, TrustedUserCAKeys 등을 먼저 설정하면 server-setup이 이전 설정으로 되돌리고 중단합니다. 출력에 표시된 항목을 그 파일에서 제외합니다.
+- sshd 설정에 직접 추가한 AcceptEnv가 BASH_ENV, ENV, SHLVL이나 LD_PRELOAD 같은 변수를 허용하면(AcceptEnv * 포함) server-setup이 이전 설정으로 되돌리고 중단합니다. 필요한 변수의 이름만 남깁니다.
+- 패키지 libpam-google-authenticator와 qrencode가 추가로 설치됩니다.
+- Lightsail: 비상 접속의 방법이 변경되었습니다. 브라우저 SSH로 접속하면 rescue의 비밀번호를 묻습니다. rescue의 비밀번호를 서버 밖 보관소에서 만든 20자 이상의 무작위 값으로 정하고(sudo passwd rescue), AWS 방화벽의 22번을 브라우저 SSH에만 열어 접속과 sudo를 확인한 뒤 22번 규칙을 삭제합니다. ubuntu에 추가한 그룹(adm, lxd 등)은 모두 제외됩니다.
+- server-check의 출력에서 "sshd: 보안 키 방식만 받습니다"가 접속 방식별 두 줄로 변경되었습니다. 출력을 글자로 읽는 스크립트가 있으면 수정합니다.
+- 접속 방식을 OTP로 변경하려면 서버 도구를 설치한 뒤 sudo server-operators change <계정> --login otp --ssh-key "<일반 공개 키>"를 실행합니다.
+
+== advice 스키마 변경 파일의 squawk-ignore 주석은 check code가 거부합니다
+- 아직 배포하지 않은 파일이면 주석을 삭제하고 첫 줄에 -- kasl:maintenance-required를 작성합니다.
+- 이미 배포한 파일은 수정하지 않습니다(체크섬이 달라져 다음 변경이 실패합니다).
+- 앞으로 무중단 배포를 사용하려면 새 파일의 첫 줄에 -- kasl:compatible-with-previous-app: <이유>를 작성합니다. 기준은 새 사이트 템플릿의 backend/src/main/resources/db/site/README.md에 있습니다.
+
+== advice 무중단 배포를 선택할 수 있습니다 (권장 인프라)
+선택하지 않으면 배포 방법과 서버의 설정은 그대로입니다.
+- 이 버전을 배포한 뒤에 deploy/site.conf의 DEPLOY_STRATEGY를 blue-green으로 변경합니다. 서버 규모 large(메모리 8GB 이상)와 PROXY=recommended가 필요합니다.
+- 방식을 변경한 뒤 첫 배포와 single로 되돌린 뒤 첫 배포는 ./kasl ops deploy에 --maintenance를 지정합니다.
+- 외부 PostgreSQL을 사용하면 앱의 연결 풀이 하나 더 필요합니다(서버 명령까지 최대 30개).
+
+== advice 비회원도 조회하는 회원 글이 있으면 계약 테스트를 추가합니다
+회원이 작성하는 본문(FileOwnerType.withMemberBody)을 비회원도 조회하는 신고 대상(ReportTarget)으로 등록한 사이트만 해당합니다. 회원만 열람하는 글(ContentVisibility.membersOnly)은 할 일이 없습니다. 사이트의 동작은 변경되지 않습니다.
+- 글의 종류마다 MemberPublicContentContractTest의 하위 클래스를 만듭니다. 없으면 KaslStartupTest가 종류의 이름과 함께 실패합니다.
+- 구현할 메소드는 ownerType, write, readByVisitor, placeMarks, deleteByAuthor입니다. 방법은 docs/recipes/member-writing.md의 "비회원에게 공개하는 회원 글"에 있습니다.
+
+== advice 거래 기록을 만드는 코드와 구매자의 조회를 수정합니다 (컴파일되지 않습니다)
+SeparatedTradeRecord와 TradeRecordItem이 record에서 클래스로 변경되어 생성자를 호출할 수 없고, TradeRecords.findForBuyer와 findAllForBuyer가 방문자의 주소를 받습니다. 저장된 기록은 달라지지 않습니다.
+- new SeparatedTradeRecord(…)를 SeparatedTradeRecord.builder(sourceId, kinds, reference, completedAt)로 수정하고 name, email, phone, address, fields를 지정한 뒤 build()를 호출합니다. 받지 않은 항목은 생략합니다.
+- new TradeRecordItem(키, true)는 TradeRecordItem.required(키)로, false는 TradeRecordItem.optional(키)로 수정합니다.
+- TradeRecords.findForBuyer와 findAllForBuyer의 마지막 인자에 ClientIpResolver가 판정한 ClientAddress를 추가합니다. 같은 주소의 조회가 10분에 20번을 넘으면 429로 응답합니다. 사이트에 직접 구현한 횟수 제한은 제거해도 됩니다.
+
+== advice 주문과 결제를 처리하는 선택 모듈을 사용할 수 있습니다
+회원의 주문, 결제, 청약철회, 환급, 정기 결제를 처리하는 kasl-commerce가 추가되었습니다. 의존성을 추가하지 않은 사이트는 달라지는 것이 없습니다. 주문과 결제를 직접 구현한 사이트도 그대로 사용할 수 있습니다.
+새로 판매를 시작하거나 직접 구현한 것을 교체하려면 KASL 문서 docs/site-guide/selling.md의 "주문·결제 모듈로 만들기"를 확인합니다. 결제대행 업체마다 PaymentProvider를 구현해야 하고, 회원의 주문만 받습니다. 운영 환경에서는 사업자 정보를 모두 입력하고 토요일의 처리를 선택하고 이용약관을 시행해야 주문을 받습니다. 이미 받은 주문을 모듈의 기록으로 옮기는 기능은 없습니다.

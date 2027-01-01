@@ -287,7 +287,7 @@ class CommentMembersOnlyTest {
     class MineTest {
 
         @Test
-        @DisplayName("내가 쓴 댓글 목록은 내 댓글만 최근 것부터 내고 글의 제목과 경로를 함께 주며, 응답은 no-store와 private이다")
+        @DisplayName("내가 작성한 댓글 목록은 내 댓글만 최근 것부터 내고 글의 제목과 경로를 함께 주며, 응답은 no-store와 private이다")
         void mine_ownComments_listsNewestFirstWithTarget() {
             // Given
             long postId = posts.create();

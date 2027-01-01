@@ -63,7 +63,7 @@ class LogLeakScanTest {
             val found = LogLeakScan.find(listOf("Zx9_secretToken-0123", phone("010", "5550", "0199")), listOf(leaking, clean))
 
             // Then
-            assertThat(found).isEqualTo(mapOf("Zx9_secretToken-0123" to setOf("TEST-a.xml")))
+            assertThat(found).isEqualTo(mapOf("Zx9_secretToken-0123" to setOf("TEST-a.xml:1")))
         }
 
         @Test
@@ -90,7 +90,7 @@ class LogLeakScanTest {
 
             // Then
             assertThat(found).isEqualTo(
-                mapOf("시험성명영일구구" to setOf("TEST-a.xml"), "quiet river 9 lamps" to setOf("TEST-a.xml")),
+                mapOf("시험성명영일구구" to setOf("TEST-a.xml:1"), "quiet river 9 lamps" to setOf("TEST-a.xml:1")),
             )
         }
 
@@ -117,7 +117,7 @@ class LogLeakScanTest {
             val found = LogLeakScan.find(listOf("Zx9_secretToken-0123"), listOf(output))
 
             // Then
-            assertThat(found).isEqualTo(mapOf("Zx9_secretToken-0123" to setOf("TEST-a.xml(앞 12자만)")))
+            assertThat(found).isEqualTo(mapOf("Zx9_secretToken-0123" to setOf("TEST-a.xml:1(앞 12자만)")))
         }
 
         @Test
@@ -207,7 +207,7 @@ class LogLeakScanTest {
             val found = LogLeakScan.find(listOf("Zx9&secretToken-0123"), listOf(output))
 
             // Then
-            assertThat(found).isEqualTo(mapOf("Zx9&secretToken-0123" to setOf("TEST-a.xml(앞 12자만)")))
+            assertThat(found).isEqualTo(mapOf("Zx9&secretToken-0123" to setOf("TEST-a.xml:1(앞 12자만)")))
         }
     }
 
@@ -224,7 +224,7 @@ class LogLeakScanTest {
             // When, Then
             assertThatThrownBy { LogLeakScan.check(markers, dir) }
                 .isInstanceOf(GradleException::class.java)
-                .hasMessageContaining("!ban…(17자): TEST-a.xml")
+                .hasMessageContaining("!ban…(17자): TEST-a.xml:1")
         }
 
         @Test
@@ -250,7 +250,8 @@ class LogLeakScanTest {
             // When, Then
             assertThatThrownBy { LogLeakScan.check(markers, dir) }
                 .isInstanceOf(GradleException::class.java)
-                .hasMessageContaining("reco…(23자): TEST-a.xml")
+                .hasMessageContaining("reco…(23자): TEST-a.xml:1")
+                .hasMessageContaining("폴더·패키지·계정 이름")
                 .hasMessageNotContaining("recovery-code-ABCD-1234")
         }
 
@@ -358,6 +359,7 @@ class LogLeakScanTest {
             // Then
             assertThat(hits.map { it.shape }).contains(shape)
             assertThat(hits.map { it.file }).containsOnly("TEST-a.xml")
+            assertThat(hits.map { it.line }).containsOnly(2)
         }
 
         @ParameterizedTest
@@ -436,6 +438,25 @@ class LogLeakScanTest {
         }
 
         @Test
+        @DisplayName("같은 값이 여러 줄에 나오면 파일에서 처음 나온 줄 하나만 알린다(표준 출력 앞의 줄도 센다)")
+        fun findShapes_repeatedValue_reportsFirstLineOfFile() {
+            // Given
+            val output =
+                File(dir, "TEST-a.xml").apply {
+                    writeText(
+                        "<testsuite>\n<testcase/>\n<system-out><![CDATA[시작\nmail a-0199@example.org\na-0199@example.org]]></system-out>\n" +
+                            "<system-err><![CDATA[b-0199@example.org]]></system-err></testsuite>",
+                    )
+                }
+
+            // When
+            val hits = LogLeakScan.findShapes(listOf(output), emptySet())
+
+            // Then
+            assertThat(hits.map { it.value to it.line }).containsExactly("a-0199@example.org" to 4, "b-0199@example.org" to 6)
+        }
+
+        @Test
         @DisplayName("표시 값이 없는 작업도 모양이 나오면 실패하고, 메시지에는 값 전체를 찍지 않는다")
         fun check_shapeWithoutMarkers_fails() {
             // Given
@@ -444,7 +465,7 @@ class LogLeakScanTest {
             // When, Then
             assertThatThrownBy { LogLeakScan.check(File(dir, "none.txt"), dir) }
                 .isInstanceOf(GradleException::class.java)
-                .hasMessageContaining("email ap…(26자): TEST-a.xml")
+                .hasMessageContaining("email ap…(26자): TEST-a.xml:1")
                 .hasMessageNotContaining("applicant-0199")
         }
 

@@ -1,9 +1,9 @@
 import { type ComponentType, useMemo } from 'react';
 import type { SiteConfig } from '../config/site-config.ts';
 import { type PublicApp, createPublicApp } from './public-app.tsx';
-import { createFormReplyRoutes } from './FormReply.tsx';
+import { createFormReplyRoutes } from './form-reply-routes.tsx';
 import { createPrivacyPolicyRoutes } from './PrivacyPolicy.tsx';
-import { createPrivacyRequestRoutes } from './PrivacyRequest.tsx';
+import { createPrivacyRequestRoutes } from './privacy-request-routes.tsx';
 import type { PublicRoute } from '../routing/routes.ts';
 import {
   formReplyClassNames,
@@ -15,9 +15,10 @@ import { DefaultHomePage } from '../site-ui/HomePage.tsx';
 import { siteUiI18n } from '../site-ui/messages/index.ts';
 import { LoadFailed, Loading, NotFoundPage } from '../site-ui/parts.tsx';
 import { SITE_MAP_PATH, SiteMapPage } from '../site-ui/SiteMapPage.tsx';
-import { StyleGuidePage } from '../site-ui/StyleGuidePage.tsx';
 import { SiteProvider, type SiteContextValue } from './context.tsx';
+import { lazyPage } from './lazy-page.tsx';
 import {
+  type MemberSection,
   type SiteDefinition,
   type SiteMenuNode,
   boardsWithoutLink,
@@ -72,6 +73,34 @@ function defaultHome({ dev, homeGuide: Guide }: SitePublicAppOptions): Component
       </>
     );
   };
+}
+
+/** 기능들의 내 정보 구역을 모은다. 보이지 않을 구역과 이름이 겹친 구역은 앱을 만들 때 막는다 */
+function collectMemberSections(site: SiteDefinition, conditions: KaslCondition[]): MemberSection[] {
+  const found = (site.features ?? []).flatMap((feature) =>
+    (feature.memberSections ?? []).map((section) => ({
+      section,
+      where: `src/features/${feature.id}`,
+    })),
+  );
+  const first = found[0];
+  if (first !== undefined && !(site.modules ?? []).some((module) => module.id === 'member')) {
+    throw new Error(
+      `${first.where}의 memberSections에 내 정보 구역 "${first.section.id}"가 있는데 회원 모듈이 없습니다. src/site.ts의 modules에 member()를 넣거나(백엔드의 kasl-member 의존성과 함께) memberSections를 지우세요`,
+    );
+  }
+  const seen = new Map<string, string>();
+  for (const { section, where } of found) {
+    const before = seen.get(section.id);
+    if (before !== undefined) {
+      throw new Error(
+        `내 정보 구역의 이름 "${section.id}"가 두 곳에 있습니다: ${before}, ${where}. 한쪽의 id를 바꾸세요`,
+      );
+    }
+    seen.set(section.id, where);
+    conditions.push({ kind: 'slot', name: `memberSections.${section.id}`, source: 'site', where });
+  }
+  return found.map(({ section }) => section);
 }
 
 /** 사이트 파일의 자리 */
@@ -168,7 +197,11 @@ export function createSitePublicApp(
       [
         {
           path: '/styleguide',
-          page: StyleGuidePage,
+          // 개발 서버에만 있는 화면이다. 정적으로 가져오면 방문자가 받는 첫 묶음에도 들어간다
+          page: lazyPage(
+            async () => (await import('../site-ui/StyleGuidePage.tsx')).StyleGuidePage,
+            Loading,
+          ),
           render: 'prerender',
           title: siteUiI18n.text('kasl.shell.styleguide.title'),
           description: siteUiI18n.text('kasl.shell.styleguide.description'),
@@ -180,9 +213,12 @@ export function createSitePublicApp(
     );
   }
 
+  const memberSections = collectMemberSections(site, conditions);
+
   // 같은 주소의 라우트가 둘이면 먼저 맞는 것만 쓰이고 다른 하나는 소리 없이 사라진다. 앱을 만들 때 막는다
   const seen = new Map<string, string>();
   for (const condition of conditions) {
+    if (condition.kind !== 'route') continue;
     const before = seen.get(condition.name);
     if (before !== undefined) {
       throw new Error(
@@ -215,6 +251,7 @@ export function createSitePublicApp(
     moduleParts: (site.modules ?? []).flatMap((module) =>
       module.layout === undefined ? [] : [module.layout],
     ),
+    memberSections,
   };
 
   const Layout = options.layout ?? site.layout ?? DefaultLayout;

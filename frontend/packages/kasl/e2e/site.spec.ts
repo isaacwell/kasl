@@ -21,6 +21,7 @@ import {
   openAdd,
 } from './auth-helpers.ts';
 import type { FakeWorldPatch } from '../styleguide/fake-api.ts';
+import { holdEditorBundle } from './editor-helpers.ts';
 import { chooseOption } from './select-helpers.ts';
 
 /*
@@ -384,11 +385,11 @@ test.describe('사이트 설정', () => {
     await expect(tab('개인정보 처리방침')).toBeFocused();
     await expect(page).toHaveURL(/\/site-settings\?tab=privacy$/);
     await expect(
-      main(page).getByRole('heading', { name: '개인정보 처리방침에 적는 정보' }),
+      main(page).getByRole('heading', { name: '개인정보 처리방침에 기재하는 정보' }),
     ).toBeVisible();
     await expect(
       main(page).getByRole('region', {
-        name: '개인정보 열람 요구에 답변할 때 넣는 안내 문구',
+        name: '개인정보 열람 요구에 답변할 때 추가하는 안내 문구',
         exact: true,
       }),
     ).toBeVisible();
@@ -420,7 +421,7 @@ test.describe('사이트 설정', () => {
     await page.setViewportSize({ width: 320, height: 800 });
     await openLoggedIn(page, '/site-settings?tab=privacy', { reauthenticated: true });
     const section = main(page).getByRole('region', {
-      name: '개인정보 열람 요구에 답변할 때 넣는 안내 문구',
+      name: '개인정보 열람 요구에 답변할 때 추가하는 안내 문구',
       exact: true,
     });
     await expect(section.getByRole('blockquote')).toContainText(
@@ -441,7 +442,7 @@ test.describe('사이트 설정', () => {
     await include.check();
     await expect(section.getByRole('listitem')).toHaveText([
       /^자동으로 들어가는 곳: 새로 만드는 개인정보 처리방침 초안/,
-      /^직접 적을 곳: 이메일이나 서면으로 보내는 답변/,
+      /^직접 입력할 곳: 이메일이나 서면으로 보내는 답변/,
     ]);
     await noSideScroll(page);
     await expectNoViolations(page);
@@ -699,7 +700,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     const record = main(page).getByRole('region', { name: '시행할 때 확인한 것' });
     await record.getByText('시스템이 확인한 것 14개').click();
     await expect(record.getByRole('table').getByRole('row')).toHaveCount(15);
-    await expect(record).toContainText('이 항목을 본문의 다른 곳에 적었습니다');
+    await expect(record).toContainText('이 항목을 본문의 다른 곳에 기재했습니다');
   });
 
   test('시행한 뒤 켠 비회원 댓글과 방문자 AI: 공개 준비와 문서 목록, 각 기능의 화면이 받지 않는 이유와 푸는 방법을 알리고, 새 버전을 시행하면 사라진다', async ({
@@ -772,7 +773,9 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
       await expect(h1(page, '개인정보 처리방침 버전 3')).toBeFocused();
       await toEnforce(page, '개인정보 처리방침 버전 3');
       const group = page.locator('[data-kasl-policy-question="item:privacy-third-party"]');
-      const elsewhere = group.getByRole('radio', { name: '이 항목을 본문의 다른 곳에 적었습니다' });
+      const elsewhere = group.getByRole('radio', {
+        name: '이 항목을 본문의 다른 곳에 기재했습니다',
+      });
       const none = group.getByRole('radio', { name: '이 사이트는 이 항목에 해당하지 않습니다' });
       const read = page.getByRole('checkbox', { name: /^본문을 읽었고/ });
 
@@ -852,7 +855,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     await expect(notices(page)).toHaveCount(0);
     // 초안을 만들지 않고 나갈 수 있다: 답만 저장하고 목록으로 돌아가면 여전히 버전이 없다
     await page.getByRole('button', { name: '임시 저장' }).click();
-    await expect(actionStatus(page, /답을 저장했습니다/)).toBeVisible();
+    await expect(actionStatus(page, /답변을 저장했습니다/)).toBeVisible();
     await main(page)
       .getByRole('link', { name: /목록으로|돌아가기/ })
       .first()
@@ -906,15 +909,15 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     // 수탁자는 처리방침과 함께 쓰는 답이다
     await expect(
       main(page).locator('[data-kasl-policy-question="trustees"] [data-kasl-policy-shared]'),
-    ).toHaveText('이 답은 개인정보 처리방침, 내부 관리계획에 함께 사용됩니다.');
-    // 묻지 않고 초안에 적는 운영 방법은 읽는 목록이다. 서버가 기관 안에 있으면 출입통제의 일이 더해진다
+    ).toHaveText('이 답변은 개인정보 처리방침, 내부 관리계획에 함께 사용됩니다.');
+    // 묻지 않고 초안에 적는 운영 방법은 읽는 목록이다. 서버가 내부에 있으면 출입통제의 일이 더해진다
     const duties = page.getByRole('region', {
-      name: '이 계획을 시행하면 기관이 하기로 하는 일',
+      name: '이 계획을 시행하면 하기로 하는 일',
     });
     await expect(duties.getByRole('listitem')).toHaveCount(8);
     await page.getByRole('radio', { name: '우리 건물 안(전산실 등)' }).check();
     await expect(duties.getByRole('listitem')).toHaveCount(9);
-    await page.getByRole('button', { name: '저장하고 초안에 넣기' }).click();
+    await page.getByRole('button', { name: '저장하고 초안에 반영' }).click();
     await expect(h1(page, '내부 관리계획 버전 1')).toBeFocused();
     // 편집기 위 막대: 남은 자리 수와 [다음 자리로]. 누르면 첫 자리를 선택하고 알린다
     await expect(main(page).getByText('[작성 필요] 18곳 남음')).toBeVisible();
@@ -941,7 +944,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
       await expect(h1(page, '개인정보 처리방침 초안 작성 도우미')).toBeFocused();
       const row = main(page).locator('[data-kasl-policy-actions]');
       const save = row.getByRole('button', { name: '임시 저장' });
-      const finish = row.getByRole('button', { name: '저장하고 초안에 넣기' });
+      const finish = row.getByRole('button', { name: '저장하고 초안에 반영' });
       /** 버튼은 겹치지 않고 DOM의 차례대로 놓이며, 마지막(임시 저장)은 줄의 오른쪽 끝에 닿는다 */
       const expectLayout = async () => {
         const boxes = await row.getByRole('button').evaluateAll((buttons) =>
@@ -974,12 +977,12 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
       await trustee.press('Enter');
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await expect(main(page).getByRole('rowheader', { name: '가나클라우드' })).toBeVisible();
-      await expect(actionStatus(page, /답을 저장했습니다/)).toHaveCount(0);
+      await expect(actionStatus(page, /답변을 저장했습니다/)).toHaveCount(0);
       await page.getByRole('button', { name: '이전 단계' }).click();
       await page.getByRole('button', { name: '이전 단계' }).click();
       await page.getByRole('radio', { name: /정보주체의 동의/ }).check();
       await page.getByRole('textbox', { name: '이렇게 정한 사유' }).press('Enter');
-      await expect(actionStatus(page, /답을 저장했습니다/)).toBeVisible();
+      await expect(actionStatus(page, /답변을 저장했습니다/)).toBeVisible();
       await expect(h1(page, '개인정보 처리방침 초안 작성 도우미')).toBeVisible();
 
       await toLastPolicyStep(page);
@@ -1059,10 +1062,10 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     await expect(stepHeading('2/3단계: 처리하는 개인정보')).toBeFocused();
   });
 
-  test('도우미: 질문 위의 생략 기록을 받은 뒤에 질문을 함께 그려, 누르는 사이에 [답 삭제]가 밀리지 않는다', async ({
+  test('도우미: 질문 위의 생략 기록을 받은 뒤에 질문을 함께 그려, 누르는 사이에 [답변 삭제]가 밀리지 않는다', async ({
     page,
   }) => {
-    // 질문 위의 생략 기록(최고관리자)은 따로 받는다. [답 삭제]를 누르는 사이에 그려지면 아래의 질문과 버튼이 밀려 떼는
+    // 질문 위의 생략 기록(최고관리자)은 따로 받는다. [답변 삭제]를 누르는 사이에 그려지면 아래의 질문과 버튼이 밀려 떼는
     // 곳이 다른 요소가 되고 클릭이 사라진다. 그래서 화면은 생략 기록까지 받은 뒤에 한 번에 그린다
     let release = () => {};
     const held = new Promise<void>((resolve) => {
@@ -1081,10 +1084,10 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     release();
     await expect(plan2).toBeVisible();
     await expect(main(page).locator('[data-kasl-plan-omission]')).toBeVisible();
-    // 생략 기록과 질문이 함께 그려진 뒤에는 답을 고르고 [답 삭제]를 눌러 지운다
+    // 생략 기록과 질문이 함께 그려진 뒤에는 답을 고르고 [답변 삭제]를 눌러 지운다
     await plan2.getByRole('radio', { name: /^대표자 \(소상공인이라/ }).check();
-    await plan2.getByRole('button', { name: /: 답 삭제$/ }).click();
-    await expect(plan2.getByRole('button', { name: /: 답 삭제$/ })).toHaveCount(0);
+    await plan2.getByRole('button', { name: /: 답변 삭제$/ }).click();
+    await expect(plan2.getByRole('button', { name: /: 답변 삭제$/ })).toHaveCount(0);
     await expect(plan2.getByRole('radio', { name: /^대표자 \(소상공인이라/ })).not.toBeChecked();
   });
 
@@ -1094,33 +1097,33 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     await openLoggedIn(page, '/policy-documents/3', { policies: 'draft' });
     await expect(
       main(page).getByText(
-        /사이트 설정에 아직 적지 않은 값이 있습니다: 보호책임자의 성명이나 담당부서 이름, 보호책임자의 전화번호나 이메일/,
+        /사이트 설정에 아직 입력하지 않은 값이 있습니다: 보호책임자의 성명이나 담당부서 이름, 보호책임자의 전화번호나 이메일/,
       ),
     ).toBeVisible();
     await main(page).getByRole('link', { name: '사이트 설정에서 입력' }).click();
 
     await expect(page).toHaveURL(/\/site-settings\?tab=privacy#kasl-policy-contacts$/);
     await expect(
-      page.getByRole('heading', { name: '개인정보 처리방침에 적는 정보' }),
+      page.getByRole('heading', { name: '개인정보 처리방침에 기재하는 정보' }),
     ).toBeFocused();
     const officer = page.getByRole('group', { name: '개인정보 보호책임자' });
     await officer.getByRole('textbox', { name: '성명' }).fill('김하늘');
     await officer.getByRole('textbox', { name: '직위' }).fill('사무국장');
     await officer.getByRole('textbox', { name: '전화번호' }).fill('02-0000-0000');
     await officer.getByRole('textbox', { name: '이메일' }).fill('privacy');
-    await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+    await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
 
     const email = officer.getByRole('textbox', { name: '이메일' });
     await expect(email).toBeFocused();
     await expect(email).toHaveAccessibleDescription(/이메일 형식이 아닙니다/);
     await email.fill('privacy@example.org');
-    await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+    await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
     await expect(actionStatus(page, SAVED_AT)).toBeVisible();
     // 법정 최소를 채웠으므로 상태 줄은 필수 항목을 모두 입력했다고 하고, 권장하는 부서 이름은 선택이라고 알린다
     const section = page.locator('#kasl-policy-contacts');
     await expect(
       section.getByText(
-        '필수 항목은 모두 입력했습니다. 담당부서 이름까지 적으면 더 좋습니다(선택).',
+        '필수 항목은 모두 입력했습니다. 담당부서 이름까지 입력하면 더 좋습니다(선택).',
       ),
     ).toBeVisible();
   });
@@ -1156,7 +1159,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
       .uncheck();
     await accessDepartment.fill('고객지원팀');
     await accessContact.fill('02-0000-0001');
-    await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+    await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
     await expect(actionStatus(page, SAVED_AT)).toBeVisible();
     await expect(section.getByText('필수 항목과 권장 항목을 모두 입력했습니다.')).toBeVisible();
     // 다시 열어도 담당부서는 비어 쓸 수 없고 열람 청구 접수 부서는 남아 있다
@@ -1183,7 +1186,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     });
     const department = access.getByRole('textbox', { name: /^부서 이름/ });
     const contact = access.getByRole('textbox', { name: /^연락처/ });
-    const save = section.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' });
+    const save = section.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' });
     await expect(byOfficer).toBeChecked();
     await expect(department).toBeDisabled();
     await expect(contact).toBeDisabled();
@@ -1264,15 +1267,15 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     // 민간 비영리 단체라 이름 칸은 "법인·단체 이름"이다
     const name = page.getByRole('textbox', { name: '법인·단체 이름' });
     await name.fill('샘플문화재단');
-    const reason = page.getByRole('radiogroup', { name: /^이름이 바뀐 사유/ });
+    const reason = page.getByRole('radiogroup', { name: /^이름이 변경된 사유/ });
     await expect(reason).toBeVisible();
-    await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+    await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
     await expect(reason.getByRole('radio').first()).toBeFocused();
-    await expect(reason).toHaveAccessibleDescription(/이름이 바뀐 사유를 선택해 주세요/);
+    await expect(reason).toHaveAccessibleDescription(/이름이 변경된 사유를 선택해 주세요/);
 
     await reason.getByRole('radio', { name: /영업양도/ }).check();
     await expect(main(page).getByText('정보주체에게 미리 알려야 합니다')).toBeVisible();
-    await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+    await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
     await expect(actionStatus(page, SAVED_AT)).toBeVisible();
     // 저장하면 사유 칸이 사라진다(지금 이름과 같다)
     await expect(reason).toHaveCount(0);
@@ -1307,8 +1310,8 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
       policies: 'empty',
     });
     await page.getByRole('textbox', { name: '법인·단체 이름' }).fill('샘플문화재단');
-    await expect(page.getByRole('radiogroup', { name: /^이름이 바뀐 사유/ })).toHaveCount(0);
-    await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+    await expect(page.getByRole('radiogroup', { name: /^이름이 변경된 사유/ })).toHaveCount(0);
+    await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
     await expect(actionStatus(page, SAVED_AT)).toBeVisible();
   });
 
@@ -1332,7 +1335,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
             status: 400,
             code: 'validation',
             detail: '입력한 내용을 확인해 주세요.',
-            errors: [{ field: 'nameChange', message: '이름이 바뀐 사유를 골라 주세요.' }],
+            errors: [{ field: 'nameChange', message: '이름이 변경된 사유를 골라 주세요.' }],
           }),
         });
         return;
@@ -1347,16 +1350,16 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     });
     const name = page.getByRole('textbox', { name: '법인·단체 이름' });
     await name.fill('샘플문화재단');
-    const reason = page.getByRole('radiogroup', { name: /^이름이 바뀐 사유/ });
+    const reason = page.getByRole('radiogroup', { name: /^이름이 변경된 사유/ });
     await expect(reason).toHaveCount(0);
-    await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+    await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
 
     await expect(reason).toBeVisible();
     await expect(reason.getByRole('radio').first()).toBeFocused();
-    await expect(reason).toHaveAccessibleDescription(/이름이 바뀐 사유를 골라 주세요/);
+    await expect(reason).toHaveAccessibleDescription(/이름이 변경된 사유를 골라 주세요/);
     await expect(name).toHaveValue('샘플문화재단');
     await reason.getByRole('radio', { name: /상호\(명칭\)만/ }).check();
-    await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+    await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
     await expect(actionStatus(page, SAVED_AT)).toBeVisible();
   });
 
@@ -1374,6 +1377,44 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
 
     await expect(h1(page, /^개인정보 처리방침$/)).toBeVisible();
     await expect(notices(page)).toContainText('버전 3의 초안을 삭제했습니다.');
+  });
+
+  test('초안 삭제를 누르는 사이에 편집기가 도착해도 버튼이 밀리지 않아 클릭이 사라지지 않는다', async ({
+    page,
+  }) => {
+    // 본문이 불러오는 동안의 자리보다 길어 편집기가 붙으면 아래의 버튼이 밀린다. 누름과 뗌 사이에 붙으면 떼는 곳이 다른
+    // 요소가 되어 클릭이 사라진다. 그래서 편집기는 뗀 뒤에 붙는다
+    const release = await holdEditorBundle(page);
+    await openLoggedIn(page, '/policy-documents/3', { policies: 'draft', reauthenticated: true });
+    const loading = page.locator('[data-kasl-editor-loading]');
+    await expect(loading).toBeVisible();
+    const remove = page.getByRole('button', { name: '초안 삭제' });
+    await remove.scrollIntoViewIfNeeded();
+    const box = await remove.boundingBox();
+    if (box === null) throw new Error('[초안 삭제]가 보이지 않습니다');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    const arrived = page.waitForResponse(/\/EditorImpl-[\w-]+\.js(?:\?|$)/);
+    await release();
+    await (await arrived).finished();
+    // 받은 묶음을 실행하고 그릴 틈을 준다. 같은 묶음을 다시 가져오면 실행이 끝난 뒤에 돌아온다
+    await page.evaluate(
+      async (url) => {
+        await import(url);
+        for (let frame = 0; frame < 10; frame += 1) await new Promise(requestAnimationFrame);
+      },
+      (await arrived).url(),
+    );
+    await expect(loading).toBeVisible();
+    expect((await remove.boundingBox())?.y).toBe(box.y);
+    await page.mouse.up();
+
+    const dialog = dialogTitled(page, 'alertdialog', '초안 삭제');
+    await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused();
+    // 떼면 편집기가 붙고, 붙어도 대화상자와 초점은 그대로다
+    await expect(loading).toHaveCount(0);
+    await expect(page.locator('.kasl-editor-content')).toHaveCount(1);
+    await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused();
   });
 
   test('다른 관리자가 먼저 고쳤으면 덮어쓰지 않고, 누를 때만 다시 불러온다', async ({ page }) => {
@@ -1424,7 +1465,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     await expect(main(page).locator('[data-kasl-policy-known-missing]')).toBeVisible();
     await main(page).getByText('이미 정한 항목 보기').click();
     await expect(
-      main(page).getByRole('link', { name: '개인정보 처리방침에 적는 정보에서 변경' }),
+      main(page).getByRole('link', { name: '개인정보 처리방침에 기재하는 정보에서 변경' }),
     ).toBeVisible();
     await expect(main(page).getByText('개인정보처리자의 이름')).toBeVisible();
 
@@ -1439,7 +1480,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     // 저장해 둔 답을 지우고 처음부터 답한다
     await main(page)
       .locator('[data-kasl-policy-question="invite-basis"]')
-      .getByRole('button', { name: /답 삭제$/u })
+      .getByRole('button', { name: /답변 삭제$/u })
       .click();
     await expect(basis.getByRole('radio', { checked: true })).toHaveCount(0);
     // 선택지를 바꾸면 사유도 그 선택지의 문장으로 바뀐다. 이 테스트는 사유를 비운 때의 안내도 보려고 비운다
@@ -1463,32 +1504,32 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     await row.getByRole('textbox', { name: '위탁 업무' }).fill('서버 운영');
     await row.getByRole('button', { name: '표에 추가' }).click();
     await toLastPolicyStep(page);
-    await page.getByRole('button', { name: '저장하고 초안에 넣기' }).click();
+    await page.getByRole('button', { name: '저장하고 초안에 반영' }).click();
     // 사유가 비어도 답은 저장되지만 일부만 답한 것이라 초안에는 넣지 않고, 버튼 아래에서 그 칸으로 간다
     const missing = main(page).locator('[data-kasl-policy-missing-items]');
     await expect(missing).toContainText('답하지 않은 질문 1개');
-    await expect(actionStatus(page, /답을 저장했습니다/)).toBeVisible();
+    await expect(actionStatus(page, /답변을 저장했습니다/)).toBeVisible();
     await missing.getByRole('button', { name: /^1단계: .+: 답하러 가기$/ }).click();
     const reason = page.getByRole('textbox', { name: '이렇게 정한 사유' });
     await expect(reason).toBeFocused();
     await reason.fill('소속 회원만 초대합니다');
     await toLastPolicyStep(page);
-    await page.getByRole('button', { name: '저장하고 초안에 넣기' }).click();
+    await page.getByRole('button', { name: '저장하고 초안에 반영' }).click();
 
-    // 편집기에 내용이 있으면 넣는 방법을 고른다. 먼저 바뀌는 항목만 골라 넣는다
-    const apply = dialogTitled(page, 'dialog', '초안에 넣기');
+    // 편집기에 내용이 있으면 반영하는 방법을 고른다. 먼저 바뀌는 항목만 골라 넣는다
+    const apply = dialogTitled(page, 'dialog', '초안에 반영');
     await expect(apply.getByRole('radio', { name: '전체 변경' })).toBeFocused();
-    await apply.getByRole('radio', { name: '바뀌는 항목만 선택해 넣기' }).check();
+    await apply.getByRole('radio', { name: '변경되는 항목만 선택해 반영' }).check();
     await apply.getByRole('button', { name: '다음' }).click();
-    await expect(h1(page, '바뀌는 항목만 선택해 넣기')).toBeFocused();
+    await expect(h1(page, '변경되는 항목만 선택해 반영')).toBeFocused();
     // 도우미의 입력란이 없는 다른 화면이고, 새로 고침과 뒤로 가기가 된다
     await expect(page).toHaveURL(/\/policy-documents\/3\/sections$/);
     await expect(main(page).locator('[data-kasl-policy-question]')).toHaveCount(0);
     await page.reload();
-    await expect(h1(page, '바뀌는 항목만 선택해 넣기')).toBeVisible();
+    await expect(h1(page, '변경되는 항목만 선택해 반영')).toBeVisible();
     const purpose = main(page).locator('[data-kasl-policy-section="처리 목적"]');
     await purpose.getByRole('button', { name: '처리 목적: 이 항목 다시 만들기' }).click();
-    const confirm = dialogTitled(page, 'alertdialog', '직접 고친 항목 다시 만들기');
+    const confirm = dialogTitled(page, 'alertdialog', '직접 수정한 항목 다시 만들기');
     await expect(confirm.getByRole('button', { name: '취소' })).toBeFocused();
     await expect(confirm.getByRole('table')).toContainText('문의에 답하기 위해');
     await confirm.getByRole('button', { name: '다시 만들기' }).click();
@@ -1509,7 +1550,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
       '소속 회원만 초대합니다',
     );
     await toLastPolicyStep(page);
-    await page.getByRole('button', { name: '저장하고 초안에 넣기' }).click();
+    await page.getByRole('button', { name: '저장하고 초안에 반영' }).click();
     await apply.getByRole('radio', { name: '전체 변경' }).check();
     await apply.getByRole('button', { name: '다음' }).click();
     const whole = dialogTitled(page, 'dialog', '본문 전체 변경');
@@ -1520,7 +1561,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     await whole.getByRole('button', { name: '전체 변경' }).click();
 
     await expect(h1(page, '개인정보 처리방침 버전 3')).toBeFocused();
-    await expect(notices(page)).toContainText('답으로 만든 초안을 본문에 넣었습니다.');
+    await expect(notices(page)).toContainText('답변으로 만든 초안을 본문에 반영했습니다.');
     await expect(editor).toContainText('가나클라우드: 서버 운영');
     await expect(editor).not.toContainText('직접 적은 문단입니다.');
 
@@ -1589,13 +1630,13 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
       .first()
       .check();
     await toLastPolicyStep(page);
-    await page.getByRole('button', { name: '저장하고 초안에 넣기' }).click();
+    await page.getByRole('button', { name: '저장하고 초안에 반영' }).click();
     await main(page)
       .locator('[data-kasl-policy-missing-items]')
       .getByRole('link', { name: /안내 문구를 표시하는 방법: 설정으로 가기$/ })
       .click();
     await expect(
-      page.getByRole('heading', { name: '개인정보 열람 요구에 답변할 때 넣는 안내 문구' }),
+      page.getByRole('heading', { name: '개인정보 열람 요구에 답변할 때 추가하는 안내 문구' }),
     ).toBeFocused();
     await page.goBack();
     await expect(h1(page, '개인정보 처리방침 초안 작성 도우미')).toBeVisible();
@@ -1604,7 +1645,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     ).toBeChecked();
   });
 
-  test('초안에 넣기 대화상자: 좁고 낮은 화면(320×568)에서 버튼이 보이고, 긴 표는 키보드로 스크롤하며, 초점이 대화상자를 벗어나지 않고 Esc로 닫으면 누른 버튼으로 돌아간다', async ({
+  test('초안에 반영 대화상자: 좁고 낮은 화면(320×568)에서 버튼이 보이고, 긴 표는 키보드로 스크롤하며, 초점이 대화상자를 벗어나지 않고 Esc로 닫으면 누른 버튼으로 돌아간다', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 568 });
@@ -1613,9 +1654,9 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
       policyReady: 'all',
     });
     await toLastPolicyStep(page);
-    const opener = page.getByRole('button', { name: '저장하고 초안에 넣기' });
+    const opener = page.getByRole('button', { name: '저장하고 초안에 반영' });
     await opener.click();
-    const choose = dialogTitled(page, 'dialog', '초안에 넣기');
+    const choose = dialogTitled(page, 'dialog', '초안에 반영');
     await expect(choose.getByRole('radio', { name: '전체 변경' })).toBeFocused();
     await choose.getByRole('radio', { name: '전체 변경' }).check();
     await choose.getByRole('button', { name: '다음' }).click();
@@ -1643,7 +1684,7 @@ test.describe('개인정보 처리방침과 내부 관리계획', () => {
     await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(opener).toBeFocused();
-    await expect(actionStatus(page, /답을 저장했습니다/)).toBeVisible();
+    await expect(actionStatus(page, /답변을 저장했습니다/)).toBeVisible();
   });
 
   test('비교표: 직전 버전과 달라진 줄을 표로 보이고, 구분을 글자로 적는다', async ({ page }) => {
@@ -2063,7 +2104,7 @@ test.describe('axe 접근성 검사 (위반 0건): 사이트 운영 화면', () 
       await expectNoViolations(page);
     });
 
-    test(`${theme} 테마: 도우미의 넣는 방법 고르기, 항목 차이와 전체 차이 확인`, async ({
+    test(`${theme} 테마: 도우미의 반영하는 방법 고르기, 항목 차이와 전체 차이 확인`, async ({
       page,
     }) => {
       await useTheme(page, theme);

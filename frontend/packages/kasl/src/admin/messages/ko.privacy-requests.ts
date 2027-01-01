@@ -1,7 +1,7 @@
 /** 정보주체 요구 기록 화면의 문구 */
 export const koPrivacyRequests = {
   'kasl.privacyRequests.return.body':
-    '정보주체 요구 {id}번을 처리하는 중입니다. 처리한 뒤 요구 화면으로 돌아가 조치 내역에 적어 주세요.',
+    '정보주체 요구 {id}번을 처리하는 중입니다. 처리한 뒤 요구 화면으로 돌아가 조치 내역에 입력해 주세요.',
   'kasl.privacyRequests.return.link': '정보주체 요구 {id}번으로 돌아가기',
   'kasl.privacyRequests.title': '정보주체 요구',
   'kasl.privacyRequests.new': '요구 접수',
@@ -12,7 +12,7 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.description.basis.summary':
     '열람 요구는 받은 날부터 10일 안에 열람하게 하고, 정정·삭제 요구와 처리정지 요구는 받은 날부터 10일 안에 조치한 사실이나 따르지 않은 이유와 이의제기 방법을 알려야 합니다.',
   'kasl.privacyRequests.retention':
-    '처리를 마친 요구의 기록은 {years}년이 지나면 자동으로 파기됩니다. 이 기간은 사이트를 만들 때 기관이 정했고 처리방침에 기재되어 있습니다.',
+    '처리를 마친 요구의 기록은 {years}년이 지나면 자동으로 파기됩니다. 이 기간은 사이트를 만들 때 정했고 처리방침에 기재되어 있습니다.',
   'kasl.privacyRequests.retention.more':
     '기간은 시스템 설정에서 정하므로 이 화면에서 변경할 수 없습니다. 변경하려면 사이트 개발자에게 요청하고 처리방침도 함께 수정합니다.',
   'kasl.privacyRequests.filter': '보기',
@@ -81,7 +81,7 @@ export const koPrivacyRequests = {
     '법적 보류에 연결된 요구에는 선택할 수 없습니다. 보류로 남긴 정보도 처리하는 정보입니다.',
 
   'kasl.privacyRequests.outcome.NO_DATA.check':
-    '회원·폼 제출·비회원 댓글에 없어도 신고나 기관 요청(저작권 게시중단 등)의 기록에 이 사람의 이름과 연락처가 남아 있을 수 있습니다. 그 기록은 자동으로 찾지 못합니다. 이 사이트가 신고나 기관 요청을 받으면 그 화면에서 직접 확인한 뒤 선택해 주세요. 신고 내용을 심의 기관에 보낸 적이 있으면 그 제공 사실도 답에 넣습니다.',
+    '회원·폼 제출·비회원 댓글에 없어도 신고나 기관 요청(저작권 게시중단 등)의 기록에 이 사람의 이름과 연락처가 남아 있을 수 있습니다. 그 기록은 자동으로 찾지 못합니다. 이 사이트가 신고나 기관 요청을 받으면 그 화면에서 직접 확인한 뒤 선택해 주세요. 신고 내용을 심의 기관에 보낸 적이 있으면 그 제공 사실도 답변에 포함합니다.',
   'kasl.privacyRequests.basis.A35_4_1': '제35조 제4항 제1호: 법률에 따라 열람이 금지되거나 제한됨',
   'kasl.privacyRequests.basis.A35_4_2':
     '제35조 제4항 제2호: 다른 사람의 생명·신체를 해할 우려가 있거나 다른 사람의 재산과 그 밖의 이익을 부당하게 침해할 우려가 있음',
@@ -134,7 +134,7 @@ export const koPrivacyRequests = {
     '수집할 때 받지 않은 서류를 더 요구하면 안 됩니다(「표준 개인정보 보호지침」 제34조). 이 기록은 처리 내역으로 계속 남습니다.',
   'kasl.privacyRequests.field.identityCheck.help.basis.article': '제46조 ①',
   'kasl.privacyRequests.field.identityCheck.help.basis.summary':
-    '열람, 정정·삭제, 처리정지 등의 요구를 받으면 요구한 사람이 본인이거나 정당한 대리인인지 확인해야 합니다.',
+    '열람, 정정·삭제, 전송, 처리정지, 자동화된 결정에 대한 거부·설명 등의 요구를 받으면 요구한 사람이 본인이거나 정당한 대리인인지 확인해야 합니다.',
   'kasl.privacyRequests.field.identityCheck.intakeHelp':
     '접수할 때 확인했으면 입력합니다. 결정하기 전에는 꼭 입력해야 합니다. 신분증이나 증명서로 확인했으면 그 사실만 입력하고, 주민등록번호 등 그 안의 번호와 이름, 연락처는 입력하지 않습니다. 예: 가입한 이메일로 보낸 확인 요청에 답장을 받음',
   'kasl.privacyRequests.field.identityCheck.intakeHelp.more':
@@ -190,10 +190,10 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.field.subjectRefs.help':
     '요구한 정보주체의 회원 정보, 폼 제출, 비회원 댓글을 찾아서 선택합니다. 회원은 한 명만 선택합니다.',
   'kasl.privacyRequests.field.subjectRefs.help.more':
-    '열람 요구이면 여기서 선택한 기록에 이어진 제3자 제공 현황을 이 화면에 함께 보입니다. 같은 사람의 제출이 여럿이면 모두 고릅니다. 닉네임의 일부나 이름·이메일·전화번호 전체로 찾고, 결과에는 이메일 일부만 보입니다. 신고나 기관 요청(저작권 게시중단 등)을 하며 남긴 이름과 연락처는 여기서 찾지 못하니 그 화면에서 따로 확인합니다. 찾은 기록이 없으면 비워 둡니다.',
+    '열람 요구이면 여기서 선택한 기록에 이어진 제3자 제공 현황을 이 화면에 함께 표시합니다. 같은 사람의 제출이 여럿이면 모두 선택합니다. 닉네임의 일부나 이름·이메일·전화번호 전체로 찾고, 결과에는 이메일 일부만 표시됩니다. 신고나 기관 요청(저작권 게시중단 등)을 하며 남긴 이름과 연락처는 여기서 찾지 못하니 그 화면에서 따로 확인합니다. 찾은 기록이 없으면 비워 둡니다.',
   'kasl.privacyRequests.provisions.title': '제3자 제공 현황',
   'kasl.privacyRequests.provisions.help':
-    '열람에 답할 때 알릴 내용입니다. 이 요구에 선택한 정보주체 기록에 이어진 제공 가운데 본인에게 보이기로 정한 것만 보입니다.',
+    '열람에 답할 때 알릴 내용입니다. 이 요구에 선택한 정보주체 기록에 이어진 제공 가운데 본인에게 표시하기로 정한 것만 표시됩니다.',
   'kasl.privacyRequests.provisions.source':
     '이 화면에서는 입력하지 않습니다. 최고관리자가 "제공 기록·대장"에 기록한 내용 가운데 이 정보주체에 대한 것이 자동으로 표시됩니다.',
   'kasl.privacyRequests.provisions.source.link': '제공 기록·대장으로 이동',
@@ -268,13 +268,13 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.field.refusalBasis.help.notListed.A37_2_3':
     '「개인정보 보호법」 제37조 제2항 제3호(공공기관의 소관 업무)는 공공기관에만 적용되어 목록에 없습니다.',
   'kasl.privacyRequests.field.refusalBasis.help.more':
-    '이 요구의 종류에 사용할 수 있는 근거만 보입니다. 열람 거절은 「개인정보 보호법」 제35조 제4항, 처리정지 거절은 같은 법 제37조 제4항이 사유를 알리게 합니다.',
+    '이 요구의 종류에 사용할 수 있는 근거만 표시됩니다. 열람 거절은 「개인정보 보호법」 제35조 제4항, 처리정지 거절은 같은 법 제37조 제4항이 사유를 알리게 합니다.',
   'kasl.privacyRequests.field.refusalBasis.help.basis.article': '제42조 ②',
   'kasl.privacyRequests.field.refusalBasis.help.basis.summary':
     '열람을 연기하거나 거절하려면 요구를 받은 날부터 10일 이내에 그 사유와 이의제기 방법을 정보주체에게 알려야 합니다.',
   'kasl.privacyRequests.field.refusalNote': '근거의 설명',
   'kasl.privacyRequests.field.refusalNote.help':
-    '거절하거나 제한한 이유를 정보주체가 알 수 있게 입력합니다. "그 밖의 법적 근거"를 선택하면 조문과 이유를 꼭 입력합니다. 예: 다른 사람의 연락처가 함께 적혀 있어 그 부분을 제외하고 열람하게 함',
+    '거절하거나 제한한 이유를 정보주체가 알 수 있게 입력합니다. "그 밖의 법적 근거"를 선택하면 조문과 이유를 꼭 입력합니다. 예: 다른 사람의 연락처가 함께 기재되어 있어 그 부분을 제외하고 열람하게 함',
   'kasl.privacyRequests.field.objectionMethod': '이의제기 방법',
   'kasl.privacyRequests.field.objectionMethod.help':
     '불복하는 사람이 이의를 제기할 수 있게 안내해야 합니다. 이의를 받는 부서와 연락처, 방법을 입력합니다.',
@@ -285,7 +285,7 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.field.actionNote.help':
     '요구에 따라 처리한 내역을 입력합니다(파기한 폼 제출 번호, 정정한 항목 등). 이 기록은 처리 내역으로 계속 남으므로 개인정보 원문은 입력하지 마세요.',
   'kasl.privacyRequests.field.actionNote.replacing':
-    '바꾸거나 지운 글은 따로 남지 않으므로, 남겨 둘 내용은 지우지 말고 이어서 입력합니다.',
+    '변경하거나 삭제하기 전의 글은 따로 남지 않으므로, 남겨 둘 내용은 삭제하지 말고 이어서 입력합니다.',
   'kasl.privacyRequests.field.withdrawalNote': '취하한 경로와 사유',
   'kasl.privacyRequests.field.withdrawalNote.help':
     '언제, 어떤 경로(전화, 이메일, 방문 등)로 취하했는지와 그 사유를 입력합니다. 개인정보 원문은 입력하지 마세요.',
@@ -300,7 +300,7 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.field.closedAt': '종결 일시',
   'kasl.privacyRequests.field.deferredReason': '연기 사유',
   'kasl.privacyRequests.field.deferredReason.help':
-    '기한 안에 열람하게 할 수 없는 이유와 언제 가능한지 입력합니다. 열람을 미루면 그 사유를 정보주체에게 알려야 합니다. 예: 보관된 종이 서류를 찾는 데 시간이 걸려 ○월 ○일까지 열람하게 할 예정임',
+    '기한 안에 열람하게 할 수 없는 이유와 언제 가능한지 입력합니다. 열람을 연기하면 그 사유를 정보주체에게 알려야 합니다. 예: 보관된 종이 서류를 찾는 데 시간이 걸려 ○월 ○일까지 열람하게 할 예정임',
   'kasl.privacyRequests.field.deferredReason.help.basis.article': '제35조 ③',
   'kasl.privacyRequests.field.deferredReason.help.basis.summary':
     '정해진 기간 안에 열람하게 할 수 없는 정당한 사유가 있으면 그 사유를 알리고 열람을 연기할 수 있으며, 사유가 없어지면 지체 없이 열람하게 해야 합니다.',
@@ -322,7 +322,7 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.error.representativeProof':
     '대리권을 확인한 서류를 선택해 주세요. 결정하기 전에 꼭 선택해야 합니다.',
   'kasl.privacyRequests.error.identityCheck.decided':
-    '결과를 정한 요구라 본인(대리인) 확인 방법을 비울 수 없습니다. 고칠 내용이 있으면 바꿔 적어 주세요.',
+    '결과를 정한 요구라 본인(대리인) 확인 방법을 비울 수 없습니다. 수정할 내용이 있으면 수정해 주세요.',
   'kasl.privacyRequests.error.representativeProof.decided':
     '결과를 정한 요구라 대리권을 확인한 서류를 비울 수 없습니다. 서류의 종류를 선택해 주세요.',
   'kasl.privacyRequests.error.withdrawalNote':
@@ -359,7 +359,7 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.holdLinked': '보류 {id}번',
   'kasl.privacyRequests.hold.title': '법적 보류 {id}번에 연결된 요구입니다',
   'kasl.privacyRequests.hold.body':
-    '결정과 통지는 최고관리자만 합니다. 담당자에게는 보류를 보이지 않고 최고관리자의 확인이 필요하다고만 보입니다. 보류로 남긴 정보도 처리하는 정보이므로 "처리하는 정보가 없음"으로 답할 수 없습니다.',
+    '결정과 통지는 최고관리자만 합니다. 담당자에게는 보류를 표시하지 않고 최고관리자의 확인이 필요하다고만 표시됩니다. 보류로 남긴 정보도 처리하는 정보이므로 "처리하는 정보가 없음"으로 답할 수 없습니다.',
   'kasl.privacyRequests.hold.link': '법적 보류 화면',
   'kasl.privacyRequests.contact.erased': '결과를 알려 삭제했습니다',
   'kasl.privacyRequests.contact.erase':
@@ -370,7 +370,7 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.defer.title': '열람 연기',
   'kasl.privacyRequests.defer.action': '열람 연기',
   'kasl.privacyRequests.defer.description':
-    '열람을 제한하거나 거절할 사유가 있어 미룰 때 기록합니다. 미룬 뒤에는 날짜 기한 없이, 사유가 없어지면 지체 없이 열람하게 합니다.',
+    '열람을 제한하거나 거절할 사유가 있어 연기할 때 기록합니다. 연기한 뒤에는 날짜 기한 없이, 사유가 없어지면 지체 없이 열람하게 합니다.',
   'kasl.privacyRequests.defer.description.basis.article': '제35조 ③ 후단',
   'kasl.privacyRequests.defer.description.basis.summary':
     '열람을 제한하거나 거절할 사유가 있으면 정보주체에게 그 사유를 알리고 열람을 연기할 수 있으며, 그 사유가 없어지면 지체 없이 열람하게 해야 합니다.',
@@ -398,24 +398,24 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.field.withdrawnContent.help':
     '탈퇴하며 글을 남긴 사람이 해당 글을 삭제해 달라고 했으면 선택합니다. 종류에 "삭제"가 있어야 하고, 요구한 회원은 선택하지 않습니다.',
   'kasl.privacyRequests.field.withdrawnContent.help.more':
-    '남긴 글은 작성자 정보가 삭제되어 본인이 쓴 글인지 기록으로 확인할 수 없습니다. 선택하면 결정 단계에서 처리를 직접 선택하고 삭제할 글을 지정합니다. 이미 탈퇴해 회원으로 찾을 수 없습니다.',
+    '남긴 글은 작성자 정보가 삭제되어 본인이 작성한 글인지 기록으로 확인할 수 없습니다. 선택하면 결정 단계에서 처리를 직접 선택하고 삭제할 글을 지정합니다. 이미 탈퇴해 회원으로 찾을 수 없습니다.',
   'kasl.privacyRequests.error.withdrawnContent':
     '탈퇴한 회원이 남긴 글의 요구는 종류에 "삭제"가 있어야 하고 요구한 회원을 선택하지 않습니다.',
   'kasl.privacyRequests.withdrawn.yes': '예',
   'kasl.privacyRequests.withdrawn.intro':
-    '탈퇴하며 남긴 글은 작성자 정보가 삭제되어, 요구한 사람이 쓴 글인지 기록으로 확인할 수 없습니다. 확인용 정보를 남기는 것은 근거 없는 보관이므로 남기지 않습니다. 글의 내용과 요구한 사람이 제출한 자료를 보고 아래에서 처리를 직접 선택해 주세요. 선택한 처리와 사유는 감사 로그와 이 기록에 남습니다.',
+    '탈퇴하며 남긴 글은 작성자 정보가 삭제되어, 요구한 사람이 작성한 글인지 기록으로 확인할 수 없습니다. 확인용 정보를 남기는 것은 근거 없는 보관이므로 남기지 않습니다. 글의 내용과 요구한 사람이 제출한 자료를 보고 아래에서 처리를 직접 선택해 주세요. 선택한 처리와 사유는 감사 로그와 이 기록에 남습니다.',
   'kasl.privacyRequests.field.withdrawnChoice': '처리',
   'kasl.privacyRequests.field.withdrawnChoice.help':
-    '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 적어 두시기 바랍니다.',
+    '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 입력해 두시기 바랍니다.',
   'kasl.privacyRequests.field.withdrawnChoice.help.more':
-    '법이 탈퇴하며 남긴 글의 삭제 요구를 따로 정하지 않아 사이트가 답을 대신 정하지 않습니다. 각 선택의 뜻을 읽고 선택합니다. 결과는 두 삭제 선택이 "요구대로 처리함", "삭제하지 않습니다"가 "거절함"이고, 거절하면 입력한 사유가 거절 근거의 설명으로 남습니다. 알아볼 수 있는 내용이 있으면 「개인정보 보호법」 제36조 제2항에 따라 지체 없이 삭제하고, 삭제하지 않으면 같은 법 제36조 제4항과 같은 법 시행령 제43조 제3항에 따라 10일 안에 요구한 사람에게 그 사실을 알립니다.',
+    '법이 탈퇴하며 남긴 글의 삭제 요구를 따로 정하지 않아 사이트가 답변을 대신 정하지 않습니다. 각 선택의 뜻을 읽고 선택합니다. 결과는 두 삭제 선택이 "요구대로 처리함", "삭제하지 않습니다"가 "거절함"이고, 거절하면 입력한 사유가 거절 근거의 설명으로 남습니다. 알아볼 수 있는 내용이 있으면 「개인정보 보호법」 제36조 제2항에 따라 지체 없이 삭제하고, 삭제하지 않으면 같은 법 제36조 제4항과 같은 법 시행령 제43조 제3항에 따라 10일 안에 요구한 사람에게 그 사실을 알립니다.',
   'kasl.privacyRequests.withdrawnChoice.IDENTIFIABLE':
     '요청자를 알아볼 수 있는 내용이 있는 글이므로 삭제합니다',
   'kasl.privacyRequests.withdrawnChoice.IDENTIFIABLE.help':
     '글에 요청자의 이름·연락처·사진처럼 요청자를 알아볼 수 있는 내용이 있으면 요청자의 개인정보입니다. 개인정보 보호법 제36조의 삭제 요구로 보고 지체 없이 삭제합니다.',
   'kasl.privacyRequests.withdrawnChoice.UNVERIFIED': '본인임을 확인할 수 없지만 삭제합니다',
   'kasl.privacyRequests.withdrawnChoice.UNVERIFIED.help':
-    '요청자가 쓴 글인지 확인할 수 없지만 요청을 받아들여 삭제합니다. 다른 사람이 남의 글을 삭제하게 하는 데 악용될 수 있으므로, 사유에 삭제해도 된다고 판단한 이유를 입력합니다.',
+    '요청자가 작성한 글인지 확인할 수 없지만 요청을 받아들여 삭제합니다. 다른 사람이 남의 글을 삭제하게 하는 데 악용될 수 있으므로, 사유에 삭제해도 된다고 판단한 이유를 입력합니다.',
   'kasl.privacyRequests.withdrawnChoice.KEEP': '삭제하지 않습니다',
   'kasl.privacyRequests.withdrawnChoice.KEEP.help':
     '삭제하지 않으면 그 사실과 이유, 이의제기 방법을 요구를 받은 날부터 10일 안에 요구한 사람에게 알려야 합니다.',
@@ -423,10 +423,10 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.field.withdrawnReason': '근거와 사유',
   'kasl.privacyRequests.field.withdrawnReason.help': '무엇을 보고 이렇게 판단했는지 입력합니다.',
   'kasl.privacyRequests.field.withdrawnReason.help.more':
-    '예: 본문에 요청자의 실명과 연락처가 있다, 요청자가 쓴 날짜와 내용을 정확히 댔다. 나중에 이 판단을 다시 볼 때와 결과를 알릴 때 사용합니다.',
+    '예: 본문에 요청자의 실명과 연락처가 있다, 요청자가 작성한 날짜와 내용을 정확히 댔다. 나중에 이 판단을 다시 볼 때와 결과를 알릴 때 사용합니다.',
   'kasl.privacyRequests.contents.legend': '삭제할 글',
   'kasl.privacyRequests.contents.help':
-    '요구한 사람이 알려 준 글의 주소를 입력하고 찾습니다. 탈퇴한 회원이 쓴 글만 찾습니다. 한 번에 {limit}개까지 지정할 수 있습니다.',
+    '요구한 사람이 알려 준 글의 주소를 입력하고 찾습니다. 탈퇴한 회원이 작성한 글만 찾습니다. 한 번에 {limit}개까지 지정할 수 있습니다.',
   'kasl.privacyRequests.contents.keepHelp':
     '삭제하지 않는 글도 지정해 두면 어떤 글에 대한 요구였는지 기록에 남습니다. 지정하지 않아도 됩니다.',
   'kasl.privacyRequests.contents.address': '글의 주소',
@@ -434,7 +434,7 @@ export const koPrivacyRequests = {
     '사이트의 글 주소를 그대로 붙여 넣어 주세요. 댓글은 주소 끝의 "#comment-번호"까지 포함합니다.',
   'kasl.privacyRequests.contents.find': '찾기',
   'kasl.privacyRequests.contents.notFound':
-    '해당 주소에서 탈퇴한 회원이 쓴 글을 찾지 못했습니다. 탈퇴하지 않은 회원의 글은 회원 본인이 삭제할 수 있고, 비회원·관리자의 글은 이 요구로 삭제하지 않습니다.',
+    '해당 주소에서 탈퇴한 회원이 작성한 글을 찾지 못했습니다. 탈퇴하지 않은 회원의 글은 회원 본인이 삭제할 수 있고, 비회원·관리자의 글은 이 요구로 삭제하지 않습니다.',
   'kasl.privacyRequests.contents.duplicate': '이미 지정한 글입니다.',
   'kasl.privacyRequests.contents.limit': '한 번에 {limit}개까지 지정할 수 있습니다.',
   'kasl.privacyRequests.contents.empty': '아직 지정한 글이 없습니다.',
@@ -475,7 +475,7 @@ export const koPrivacyRequests = {
   // 홈페이지 접수와 "요구가 아님"
   'kasl.privacyRequests.online.unverified': '홈페이지 접수, 본인 확인 전',
   'kasl.privacyRequests.online.body':
-    '방문자가 홈페이지의 요구 화면에서 제출한 요구입니다. 적힌 연락처로 연락해 본인(대리인이면 대리 자격)을 확인하고 아래 "결정"에 확인 방법을 적어 주세요. 끝내 확인되지 않으면 [확인되지 않아 종결]을 누릅니다. 광고·장난·빈 내용처럼 요구가 아니면 [요구가 아님]으로 삭제합니다.',
+    '방문자가 홈페이지의 요구 화면에서 제출한 요구입니다. 기재된 연락처로 연락해 본인(대리인이면 대리 자격)을 확인하고 아래 "결정"에 확인 방법을 입력해 주세요. 끝내 확인되지 않으면 [확인되지 않아 종결]을 누릅니다. 광고·장난·빈 내용처럼 요구가 아니면 [요구가 아님]으로 삭제합니다.',
   'kasl.privacyRequests.dismiss.action': '요구가 아님',
   'kasl.privacyRequests.dismiss.description':
     '광고, 장난, 빈 내용처럼 개인정보 요구가 아닌 제출만 삭제합니다. 삭제하면 되돌릴 수 없고, 사유만 기록에 남습니다. 본인 확인이 안 되는 요구는 여기서 삭제하지 말고, 요구한 사람에게 알린 뒤 [확인되지 않아 종결]을 눌러 주세요.',
@@ -515,18 +515,18 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.unverified.timing.elapsed':
     '첫 확인 요청부터 {first}일, 마지막 확인 요청부터 {last}일 지났습니다.',
   'kasl.privacyRequests.unverified.timing.noWait':
-    '확인을 몇 번, 얼마 동안 기다려야 하는지는 법에 정해져 있지 않습니다. 언제 종결할지는 담당자가 정하고 그 사유를 아래에 적습니다.',
+    '확인을 몇 번, 얼마 동안 기다려야 하는지는 법에 정해져 있지 않습니다. 언제 종결할지는 담당자가 정하고 그 사유를 아래에 입력합니다.',
   'kasl.privacyRequests.unverified.timing.defer':
     '열람 요구는 기한 안에 확인을 마칠 수 없는 정당한 사유가 있으면 종결하기 전에 요구한 사람에게 연기를 알릴 수 있습니다.',
   'kasl.privacyRequests.unverified.field.requests': '확인을 요청한 기록',
   'kasl.privacyRequests.unverified.field.requests.help':
-    '언제, 어떤 경로로, 어떤 확인 방법을 요청했는지 모두 적습니다. 받은 서류의 사본이나 번호, 연락처는 적지 않습니다.',
+    '언제, 어떤 경로로, 어떤 확인 방법을 요청했는지 모두 입력합니다. 받은 서류의 사본이나 번호, 연락처는 입력하지 않습니다.',
   'kasl.privacyRequests.unverified.request.legend': '확인 요청 {number}',
   'kasl.privacyRequests.unverified.field.requestedOn': '확인 요청 {number}의 요청한 날',
   'kasl.privacyRequests.unverified.field.channel': '확인 요청 {number}의 연락 경로',
   'kasl.privacyRequests.unverified.field.method': '확인 요청 {number}의 요청한 확인 방법',
   'kasl.privacyRequests.unverified.field.method.help':
-    '어떻게 확인해 달라고 요청했는지 입력합니다. 통지문에 그대로 들어가므로 주민등록번호 등 신분증이나 증명서의 번호와 이름, 연락처는 입력하지 않습니다. 예: 가입한 이메일로 회신 요청, 문의할 때 적은 전화번호로 연락해 문의 내용 확인',
+    '어떻게 확인해 달라고 요청했는지 입력합니다. 통지문에 그대로 들어가므로 주민등록번호 등 신분증이나 증명서의 번호와 이름, 연락처는 입력하지 않습니다. 예: 가입한 이메일로 회신 요청, 문의할 때 입력한 전화번호로 연락해 문의 내용 확인',
   'kasl.privacyRequests.unverified.request.add': '확인 요청 기록 추가',
   'kasl.privacyRequests.unverified.request.remove': '확인 요청 {number} 삭제',
   'kasl.privacyRequests.unverified.request.text': '{date} {channel}: {method}',
@@ -539,9 +539,9 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.unverified.channel.OTHER': '그 밖의 경로',
   'kasl.privacyRequests.unverified.field.reason': '확인되지 않은 사유',
   'kasl.privacyRequests.unverified.field.reason.help':
-    '기록에만 남기고 통지문에는 넣지 않습니다. 통지문에 넣으면 정보가 있는지를 짐작하게 할 수 있습니다.',
+    '기록에만 남기고 통지문에는 포함하지 않습니다. 통지문에 포함하면 정보가 있는지를 짐작하게 할 수 있습니다.',
   'kasl.privacyRequests.unverified.reason.NO_RESPONSE': '응답 없음',
-  'kasl.privacyRequests.unverified.reason.NO_RESPONSE.help': '확인을 요청했지만 답이 없었습니다.',
+  'kasl.privacyRequests.unverified.reason.NO_RESPONSE.help': '확인을 요청했지만 답변이 없었습니다.',
   'kasl.privacyRequests.unverified.reason.INSUFFICIENT': '자료 부족',
   'kasl.privacyRequests.unverified.reason.INSUFFICIENT.help':
     '제출한 자료로는 확인할 수 없었습니다. 대리인이 위임장을 제출하지 않은 경우도 여기에 해당합니다.',
@@ -553,7 +553,7 @@ export const koPrivacyRequests = {
   'kasl.privacyRequests.unverified.basis.representative':
     '개인정보 보호법 시행령 제46조 제1항, 제45조 제2항',
   'kasl.privacyRequests.unverified.basis.help':
-    '근거는 정해져 있어 선택하지 않습니다. 대리인의 요구이면 위임장 제출 의무(「개인정보 보호법 시행령」 제45조 제2항)가 함께 적힙니다.',
+    '근거는 정해져 있어 선택하지 않습니다. 대리인의 요구이면 위임장 제출 의무(「개인정보 보호법 시행령」 제45조 제2항)가 함께 기재됩니다.',
   'kasl.privacyRequests.unverified.field.objectionMethod.help':
     '통지문에 들어갑니다. 이의를 받는 부서와 연락처, 방법을 입력합니다.',
   'kasl.privacyRequests.unverified.field.closingNote': '지금 종결하는 사유',
@@ -563,7 +563,7 @@ export const koPrivacyRequests = {
     '통지문을 보낸 날입니다. 마지막으로 확인을 요청한 날과 오늘 사이여야 합니다.',
   'kasl.privacyRequests.unverified.notice.heading': '요구한 사람에게 보낼 통지문',
   'kasl.privacyRequests.unverified.notice.help':
-    '요구한 사람이 적은 연락처로 아래 글을 보낸 뒤 보낸 날과 방법을 적습니다. 이메일 등 전자적 방법으로 보내도 됩니다. 정보가 있는지와 개인정보는 넣지 않습니다.',
+    '요구한 사람이 입력한 연락처로 아래 글을 보낸 뒤 보낸 날과 방법을 입력합니다. 이메일 등 전자적 방법으로 보내도 됩니다. 정보가 있는지와 개인정보는 추가하지 않습니다.',
   'kasl.privacyRequests.unverified.notice.help.basis.article': '제48조 ①',
   'kasl.privacyRequests.unverified.notice.help.basis.summary':
     '열람등요구와 그에 대한 통지를 전자적으로 처리할 수 있습니다.',

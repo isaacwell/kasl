@@ -12,7 +12,7 @@ import dev.isaacwell.kasl.infra.site.Role;
 
 /**
  * {@code server-setup}의 인자를 서버 파일과 {@code site.conf}로 만든다. 사람이 설명서에서 인자를 옮겨 적지 않는다. 같은 사실을 두 곳에 적지 않도록 사이트의 성질(역할 스위치)은
- * {@code site.conf}에서, 서버의 성질(규모, 클라우드, WireGuard, 기관 장비의 주소)은 서버 파일에서 끌어낸다.
+ * {@code site.conf}에서, 서버의 성질(규모, 클라우드, WireGuard, 자체 장비의 주소)은 서버 파일에서 끌어낸다.
  *
  * <ul>
  * <li>{@code --site}: {@code site.conf}의 {@code SITE}. {@code --name}·{@code --production}: 별칭과 {@code PRODUCTION}
@@ -118,7 +118,7 @@ final class SetupArgs {
         return record;
     }
 
-    /** 외부 진입: {@code direct}(EDGE=direct), {@code listen}(기관 장비), {@code off}(Cloudflare 터널). */
+    /** 외부 진입: {@code direct}(EDGE=direct), {@code listen}(자체 장비), {@code off}(Cloudflare 터널). */
     static String edgeMode(Map<String, String> site) {
         if (Role.DIRECT.equals(site.get(Role.EDGE.key()))) {
             return "direct";

@@ -12,13 +12,14 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 배포 전에 사이트의 기관의 법적 성격({@code application.yaml}의 {@code kasl.legal})을 본다. 모두 경고만 한다(배포를 막지 않는다).
+ * 배포 전에 사이트의 운영 주체의 법적 성격({@code application.yaml}의 {@code kasl.legal})을 본다. 모두 경고만 한다(배포를 막지 않는다).
  *
  * <ul>
  * <li>일곱 질문 가운데 답이 없거나 받지 않는 값인 것이 있으면 앱이 시작하지 않는다고 한 번에 모두 알린다(기본값이 없다). 공공기관·학교({@code public})도 여기에 든다: 앱이 근거와 함께
  * 시작을 거부하고, 그 전에 사이트의 빌드·테스트와 개발용 실행에서 먼저 드러나므로 따로 다루지 않는다. 질문 7(사전조치의무사업자)은 질문 4가 {@code no}면 없어도 된다.
  * <li>물건이나 유료 서비스의 판매({@code sales.kinds})도 답이 없으면 알린다. 값은 앱이 확인한다.
- * <li>기관의 종류가 {@code commercial}인데 질문 6이 {@code not-provider}면 정보통신망법 제2조 ① 3호와 어긋날 수 있다고 알린다(앱도 시작 로그와 점검 알림으로 알린다).
+ * <li>운영 주체의 종류가 {@code commercial}인데 질문 6이 {@code not-provider}면 정보통신망법 제2조 ① 3호와 어긋날 수 있다고 알린다(앱도 시작 로그와 점검 알림으로
+ * 알린다).
  * </ul>
  *
  * <p>
@@ -32,7 +33,7 @@ final class LegalProfileCheck {
 
     private static final String ORGANIZATION_TYPE = "organization-type";
 
-    /** 기관의 종류로 받는 값(앱의 {@code OrganizationType}과 같게 둔다). */
+    /** 운영 주체의 종류로 받는 값(앱의 {@code OrganizationType}과 같게 둔다). */
     static final List<String> ORGANIZATION_TYPES = List.of("nonprofit", "commercial");
 
     private static final String TELECOM_BUSINESS = "telecom-business";
@@ -58,7 +59,7 @@ final class LegalProfileCheck {
             YES_NO);
 
     private static final List<Question> QUESTIONS = List.of(
-            new Question(ORGANIZATION_TYPE, "1 기관의 종류", ORGANIZATION_TYPES),
+            new Question(ORGANIZATION_TYPE, "1 운영 주체의 종류", ORGANIZATION_TYPES),
             new Question("child-protection-facilities", "2 아청법 제34조 ②의 기관·시설", List.of()),
             new Question("sensitive-membership", "3 회원 사실의 민감정보", YES_NO),
             new Question(TELECOM_BUSINESS, "4 부가통신사업자", YES_NO),
@@ -92,19 +93,19 @@ final class LegalProfileCheck {
         Map<String, String> values = legalValues(lines);
         List<String> wrong = wrongAnswers(values);
         if (!wrong.isEmpty()) {
-            warnings.add("경고: 기관의 법적 성격(kasl.legal)의 답이 없거나 잘못되었습니다. 앱이 시작되지 않습니다.");
+            warnings.add("경고: 운영 주체의 법적 성격(kasl.legal)의 답변이 없거나 잘못되었습니다. 앱이 시작되지 않습니다.");
             for (String line : wrong) {
                 warnings.add("  - " + line);
             }
-            warnings.add("  고객 기관에 확인해 " + file
-                    + "의 kasl.legal에 적고 다시 빌드하세요(KASL 문서 docs/site-guide/new-site.md \"기관의 법적 성격\").");
+            warnings.add("  고객에게 확인해 " + file
+                    + "의 kasl.legal에 기재하고 다시 빌드하세요(KASL 문서 docs/site-guide/new-site.md \"운영 주체의 법적 성격\").");
         }
         String organization = values.get(ORGANIZATION_TYPE);
         if ("commercial".equals(organization) && "not-provider".equals(values.get(CISO))) {
-            warnings.add("경고: 기관의 종류가 commercial(영리)인데 정보보호 최고책임자(kasl.legal.ciso)가 not-provider입니다.");
+            warnings.add("경고: 운영 주체의 종류가 commercial(영리)인데 정보보호 최고책임자(kasl.legal.ciso)가 not-provider입니다.");
             warnings.add("  영리를 목적으로 정보를 제공하거나 매개하면 정보통신서비스 제공자이고(정보통신망법 제2조 ① 3호)"
                     + " 최고책임자를 지정해야 합니다(제45조의3 ①). 자본금 1억원 이하·소기업 등은 신고만 면제됩니다(시행령 제36조의7 ②·③).");
-            warnings.add("  고객 기관에 확인해 " + file + "의 kasl.legal.ciso를 designate나 report로 고치세요."
+            warnings.add("  고객에게 확인해 " + file + "의 kasl.legal.ciso를 designate나 report로 수정하세요."
                     + " 제공자가 아님이 확인되었으면 그대로 두세요. 배포는 그대로 진행합니다.");
         }
         return List.copyOf(warnings);
@@ -120,7 +121,7 @@ final class LegalProfileCheck {
                     .strip();
             if (value.isEmpty()) {
                 if (!question.equals(PREVENTIVE_MEASURE) || !"no".equals(values.get(TELECOM_BUSINESS))) {
-                    wrong.add(question.label() + "(" + question.key() + "): 답이 없습니다" + allowed(question));
+                    wrong.add(question.label() + "(" + question.key() + "): 답변이 없습니다" + allowed(question));
                 }
             } else if (!question.values()
                     .isEmpty()
@@ -136,7 +137,7 @@ final class LegalProfileCheck {
         return question.values()
                 .isEmpty()
                         ? ". 해당 없으면 [none]"
-                        : ". " + String.join(" | ", question.values()) + " 가운데 하나를 적습니다";
+                        : ". " + String.join(" | ", question.values()) + " 가운데 하나를 지정합니다";
     }
 
     private static Map<String, String> legalValues(List<String> lines) {

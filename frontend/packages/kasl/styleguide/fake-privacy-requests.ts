@@ -525,7 +525,7 @@ export function routePrivacyRequests(
       if (entry.identityCheck === null) {
         throw fieldError(
           'identityCheck',
-          '결과를 정한 요구라 본인(대리인) 확인 방법을 비울 수 없습니다. 결과를 정할 때의 근거가 된 기록입니다. 고칠 내용이 있으면 바꿔 적어 주세요.',
+          '결과를 정한 요구라 본인(대리인) 확인 방법을 비울 수 없습니다. 결과를 정할 때의 근거가 된 기록입니다. 수정할 내용이 있으면 수정해 주세요.',
         );
       }
       if (entry.relation !== 'SELF' && entry.representativeProof === null) {
@@ -544,7 +544,7 @@ export function routePrivacyRequests(
   // "요구가 아님": 홈페이지 접수이고 본인 확인·결정 전이면 지운다
   if (action === 'dismiss') {
     if (!dismissible(found)) {
-      throw conflict('이 요구는 "요구가 아님"으로 지울 수 없습니다.');
+      throw conflict('이 요구는 "요구가 아님"으로 삭제할 수 없습니다.');
     }
     if (body['version'] !== found.version) throw conflict('다른 곳에서 먼저 수정했습니다.');
     requireText(
@@ -568,7 +568,7 @@ export function routePrivacyRequests(
     found.deferredReason = requireText(
       body['reason'],
       'deferredReason',
-      '열람을 미루는 사유를 500자 안으로 입력해 주세요.',
+      '열람을 연기하는 사유를 500자 안으로 입력해 주세요.',
     );
     const notifiedOn = date(body['notifiedOn']);
     if (notifiedOn === null || notifiedOn > today || notifiedOn < found.receivedOn) {
@@ -587,7 +587,7 @@ export function routePrivacyRequests(
     if (identity === null && !withdrawing) {
       throw fieldError(
         'identityCheck',
-        '본인(대리인) 확인 방법을 500자 안으로 입력해 주세요. 본인이 아닌 사람에게 개인정보를 제공하지 않았음을 보이는 기록입니다.',
+        '본인(대리인) 확인 방법을 500자 안으로 입력해 주세요. 본인이 아닌 사람에게 개인정보를 제공하지 않았음을 증명하는 기록입니다.',
       );
     }
     refuseIdNumber('identityCheck', identity);
@@ -739,7 +739,7 @@ function closeUnverified(
     throw conflict('결과를 이미 정한 요구는 확인되지 않아 종결할 수 없습니다.');
   }
   if (found.relation === 'SELF' && found.identityCheck !== null) {
-    throw conflict('본인 확인 방법이 적혀 있는 본인의 요구입니다.');
+    throw conflict('본인 확인 방법이 기록되어 있는 본인의 요구입니다.');
   }
   const given = Array.isArray(body['verificationRequests'])
     ? (body['verificationRequests'] as Record<string, unknown>[])

@@ -6,7 +6,7 @@ export const koTranslationAdmin = {
   'kasl.aiAssist.clear': 'AI 표시 제거',
   'kasl.aiAssist.keep': 'AI 표시 유지',
   'kasl.aiAssist.clearing':
-    '글을 저장하면 "AI 작성 보조" 표시가 지워집니다. AI가 만든 내용이 글에 남아 있지 않을 때만 지워 주세요.',
+    '글을 저장하면 "AI 작성 보조" 표시가 삭제됩니다. AI가 만든 내용이 글에 남아 있지 않을 때만 삭제해 주세요.',
 
   // 번역 묶음 (코어)
   'kasl.translation.panel.title': '번역본',
@@ -17,7 +17,7 @@ export const koTranslationAdmin = {
   'kasl.translation.panel.missing': '없음',
   'kasl.translation.panel.trashed': '휴지통에 있음',
   'kasl.translation.panel.trashed.help':
-    '휴지통에 있는 글을 복구하면 이 목록에 다시 나옵니다. 그 언어의 번역을 새로 만든 뒤에 복구하면 이 목록에 들어가지 않는 별도의 글로 복구됩니다.',
+    '휴지통에 있는 글을 복구하면 이 목록에 다시 표시됩니다. 그 언어의 번역을 새로 만든 뒤에 복구하면 이 목록에 들어가지 않는 별도의 글로 복구됩니다.',
   'kasl.translation.panel.current': '(이 글)',
   'kasl.translation.panel.sameAsOriginal':
     '원문과 같은 부분이 있습니다: {parts}. 번역했는지 확인해 주세요.',
@@ -43,7 +43,7 @@ export const koTranslationAdmin = {
   'kasl.translation.new.created':
     '{language} 번역을 임시 저장 글로 만들었습니다. 내용을 확인한 뒤 아래에서 공개해 주세요.',
   'kasl.translation.new.aiApplied':
-    'AI 번역 초안을 폼에 넣었습니다. 내용을 확인하고 수정한 뒤 저장해 주세요. 저장한 글은 "AI 번역"으로 기록됩니다. 공개 화면에 "AI 번역"을 표시할지는 사이트를 만들 때 정합니다.',
+    'AI 번역 초안을 폼에 입력했습니다. 내용을 확인하고 수정한 뒤 저장해 주세요. 저장한 글은 "AI 번역"으로 기록됩니다. 공개 화면에 "AI 번역"을 표시할지는 사이트를 만들 때 정합니다.',
   'kasl.translation.new.complete.title': '만들 번역본이 없습니다',
   'kasl.translation.new.complete.body':
     '이 글은 사이트의 모든 언어로 이미 있습니다. 편집 화면의 "번역본"에서 각 번역본을 열 수 있습니다.',

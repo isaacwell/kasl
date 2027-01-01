@@ -72,6 +72,6 @@ class SiteSecretNamesTest {
         // When, Then
         assertThat(lines).contains("KASL_SITE_SECRETS_RESERVED=(" + String.join(" ", SiteSecrets.RESERVED) + ")",
                 "KASL_SITE_SECRETS_MAX=" + SiteSecrets.MAX, "KASL_SITE_SECRETS_MAX_LENGTH=" + SiteSecrets.MAX_LENGTH);
-        assertThat(template).contains("# " + String.join(". ", SiteSecrets.RESERVED) + ". 으로 시작하는 이름은 쓸 수 없다.");
+        assertThat(template).contains("# " + String.join(". ", SiteSecrets.RESERVED) + ". 으로 시작하는 이름은 사용할 수 없다.");
     }
 }

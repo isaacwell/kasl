@@ -132,7 +132,7 @@ public class PrivacyIncidents {
      * @param holds
      *            보류에 묻는 자리. 쓸 때마다 꺼낸다
      * @param sensitiveOrganization
-     *            회원 사실이 민감정보인 기관인지. 참이면 한 명이라도 신고한다
+     *            회원 사실이 민감정보인 사이트인지. 참이면 한 명이라도 신고한다
      * @param opsAlerts
      *            되풀이해 알리는 운영 알림 메일. 없으면 메일로 알리지 않는다
      * @param channels
@@ -198,8 +198,8 @@ public class PrivacyIncidents {
     }
 
     /**
-     * 그 사고가 보호위원회 신고 대상인지 (제34조 ④, 시행령 제40조 ① 1~3호). 신고는 개인정보가 유출된 것을 알았을 때의 의무라, 유출 가능성만 있는 동안에는 신고 대상이 아니다. 유출이면: 기관이
-     * 민감정보를 다루거나, 민감·고유식별정보가 들었거나(모름 포함), 외부 불법 접근에 의한 것이거나(모름 포함), 정보주체가 1,000명 이상이다.
+     * 그 사고가 보호위원회 신고 대상인지 (제34조 ④, 시행령 제40조 ① 1~3호). 신고는 개인정보가 유출된 것을 알았을 때의 의무라, 유출 가능성만 있는 동안에는 신고 대상이 아니다. 유출이면: 운영
+     * 주체가 민감정보를 다루거나, 민감·고유식별정보가 들었거나(모름 포함), 외부 불법 접근에 의한 것이거나(모름 포함), 정보주체가 1,000명 이상이다.
      */
     public boolean reportRequired(IncidentKind kind, Answer sensitive, Answer intrusion, int subjects) {
         return kind == IncidentKind.BREACH && (sensitiveOrganization.getAsBoolean() || sensitive != Answer.NO
@@ -222,14 +222,42 @@ public class PrivacyIncidents {
      *             빠진 값, 앞날의 안 때, 신고 기록이 맞지 않을 때(400)
      */
     public PrivacyIncident open(IncidentForm form) {
+        return open(form, null);
+    }
+
+    /**
+     * 침해사고 기록에 이어서 사고를 연다. 침해사고 신고는 침해사고 기록에서 관리하므로 입력의 신고 값은 사용하지 않는다. 감사 로그 {@code privacy.incident.open},
+     * {@code privacy.incident.intrusion-link}.
+     *
+     * @param intrusionIncidentId
+     *            연결할 침해사고 기록. {@code null}이면 {@link #open(IncidentForm)}과 같다
+     * @throws InvalidInputException
+     *             맞지 않는 값, 외부 불법 접근이 "아니요"일 때(400)
+     * @throws ConflictException
+     *             침해사고 기록이 없거나 종결했을 때(409)
+     */
+    public PrivacyIncident open(IncidentForm form, @Nullable Long intrusionIncidentId) {
         Instant now = clock.instant();
-        IncidentValues checked = check(form, now, null);
+        boolean linked = intrusionIncidentId != null;
+        IncidentValues checked = check(form, now, null, linked);
+        if (linked && checked.intrusion() == Answer.NO) {
+            throw InvalidInputException.of("externalIntrusion", "kasl.privacy.error.externalIntrusion-linked");
+        }
         AuditActor actor = contextProvider.current()
                 .actor();
         Long id = transaction.execute(status -> {
-            long created = repository.insert(checked, PrivacyInputs.adminId(actor), repository.recorderName(actor),
-                    now);
+            if (intrusionIncidentId != null && !repository.lockOpenIntrusion(intrusionIncidentId)) {
+                throw new ConflictException("kasl.privacy.error.intrusion-incident-closed");
+            }
+            long created = repository.insert(checked, intrusionIncidentId, PrivacyInputs.adminId(actor), repository
+                    .recorderName(actor), now);
             auditLog.record(entry(PrivacyAuditAction.INCIDENT_OPEN, created, checked).build());
+            if (intrusionIncidentId != null) {
+                auditLog.record(AuditEntry.builder(PrivacyAuditAction.INCIDENT_INTRUSION_LINK)
+                        .target(PrivacyFeature.INCIDENT_TYPE, created)
+                        .detail("intrusion_incident", intrusionIncidentId)
+                        .build());
+            }
             return created;
         });
         return find(require(id, "id")).orElseThrow();
@@ -244,7 +272,7 @@ public class PrivacyIncidents {
     public PrivacyIncident update(long id, IncidentForm form, long version) {
         PrivacyIncident existing = requireOpen(id);
         Instant now = clock.instant();
-        IncidentValues checked = check(form, now, existing);
+        IncidentValues checked = check(form, now, existing, existing.intrusionIncidentId() != null);
         Instant firstNotice = existing.firstNoticeAt();
         if (firstNotice != null && checked.knownAt()
                 .isAfter(firstNotice)) {
@@ -692,9 +720,10 @@ public class PrivacyIncidents {
                 reportEarliest = earlier(reportEarliest, reportDeadline);
             }
             IntrusionReportStatus intrusion = incident.intrusionReportStatus();
-            if (incident.intrusionReportExpected() && (intrusion == null
+            Instant deadline = incident.intrusionReportDeadline();
+            // 침해사고 기록과 연결한 사고의 신고는 그 기록이 알린다
+            if (deadline != null && incident.intrusionReportExpected() && (intrusion == null
                     || intrusion == IntrusionReportStatus.PENDING)) {
-                Instant deadline = incident.intrusionReportDeadline();
                 if (deadline.isBefore(now)) {
                     intrusionOverdue++;
                 } else {
@@ -870,7 +899,11 @@ public class PrivacyIncidents {
         return confirmed;
     }
 
-    private IncidentValues check(IncidentForm form, Instant now, @Nullable PrivacyIncident existing) {
+    /**
+     * @param linked
+     *            침해사고 기록과 연결한 사고인지. 연결했으면 침해사고 신고 값을 받지 않는다
+     */
+    private IncidentValues check(IncidentForm form, Instant now, @Nullable PrivacyIncident existing, boolean linked) {
         String title = requireText(form.title(), "title", 200);
         IncidentKind kind = require(form.kind(), "kind");
         Instant knownAt = form.knownAt();
@@ -921,7 +954,7 @@ public class PrivacyIncidents {
         IntrusionReportStatus intrusionStatus = null;
         Instant intrusionAt = null;
         String intrusionNote = null;
-        if (intrusion != Answer.NO) {
+        if (intrusion != Answer.NO && !linked) {
             intrusionStatus = require(form.intrusionReportStatus(), "intrusionReportStatus");
             intrusionNote = optionalText(form.intrusionReportNote(), "intrusionReportNote", 500);
             if (intrusionStatus == IntrusionReportStatus.REPORTED) {

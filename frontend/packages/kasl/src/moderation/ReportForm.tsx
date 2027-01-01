@@ -3,7 +3,7 @@ import { FieldErrorIcon } from '../ui/form.tsx';
 import { usePublicCount } from '../ui/public-count.tsx';
 import { type ReactNode, useEffect, useId, useLayoutEffect, useState } from 'react';
 import type { ApiClient } from '../api/client.ts';
-import { useField, useForm } from '../headless/form.ts';
+import { groupedErrorProps, useField, useForm } from '../headless/form.ts';
 import { SelectCombobox } from '../headless/SelectCombobox.tsx';
 import { fieldErrorsFromApi } from '../api/form-errors.ts';
 import { formatDate } from '../i18n/format.ts';
@@ -55,6 +55,7 @@ interface ReportFormProps extends StepProps {
   targetType: string;
   targetId: number;
   signedIn: boolean;
+  otherReasonGuide?: ReactNode;
   client: ApiClient | undefined;
 }
 
@@ -86,11 +87,19 @@ interface FormalChance {
  * - 권리침해 신고는 비회원에게 처리 결과를 받을 이메일(선택)과 동의를 받는다.
  * - 시행 중인 처리방침에 신고한 사람의 정보에 닿는 국외 이전이 있으면 연락처를 받는 두 단계에서 안내한다. 동의는 받지 않는다.
  */
-export function ReportForm({ targetType, targetId, signedIn, client, ...step }: ReportFormProps) {
+export function ReportForm({
+  targetType,
+  targetId,
+  signedIn,
+  otherReasonGuide,
+  client,
+  ...step
+}: ReportFormProps) {
   const { classNames, onReported, onProgress, onStep, onCancel, onClose } = step;
   const t = useReportT();
   const [api] = useState(() => createReportApi(client));
   const transfers = useReportTransfers(api);
+  const reasons = useReportReasons(api, targetType);
   const [received, setReceived] = useState<FormalChance | 'done' | null>(null);
   /** 처리 결과를 받을 곳: 회원은 회원 이메일, 비회원은 권리침해 신고에 적은 이메일. 없으면 알리지 않는다 */
   const [resultTo, setResultTo] = useState<'member' | 'email' | 'none'>('none');
@@ -181,7 +190,7 @@ export function ReportForm({ targetType, targetId, signedIn, client, ...step }: 
             <span className={classNames.required}>{` (${t('kasl.a11y.required')})`}</span>
           </>
         }
-        options={REPORT_REASONS.map((value) => ({
+        options={reasons.map((value) => ({
           value,
           label: t(`kasl.report.reason.${value}`),
         }))}
@@ -211,6 +220,12 @@ export function ReportForm({ targetType, targetId, signedIn, client, ...step }: 
         <p {...reasonField.helpProps} className={classNames.help}>
           {t('kasl.report.reasonHelp')}
         </p>
+        {/* 여기에서 받지 않는 사유가 있을 때만: 그 문제를 알릴 곳 */}
+        {reasons.length < REPORT_REASONS.length && otherReasonGuide !== undefined && (
+          <div className={classNames.help} data-kasl-report-other-reason="">
+            {otherReasonGuide}
+          </div>
+        )}
         {reasonError !== undefined && (
           <p {...reasonField.errorProps} className={classNames.error}>
             <FieldErrorIcon />
@@ -277,6 +292,29 @@ export function ReportForm({ targetType, targetId, signedIn, client, ...step }: 
       />
     </form>
   );
+}
+
+/**
+ * 이 종류가 받는 신고 사유(화면에 표시하는 순서). 읽는 중이거나 읽지 못했으면 모든 사유다: 신고를 막지 않고, 받지 않는 사유는 서버가 거절한다.
+ * 이 화면이 모르는 사유(더 새 버전의 서버)는 이름이 없으므로 표시하지 않는다
+ */
+function useReportReasons(api: ReportApi, targetType: string): readonly ReportReason[] {
+  const [accepted, setAccepted] = useState<readonly ReportReason[]>(REPORT_REASONS);
+  useEffect(() => {
+    let live = true;
+    api
+      .options(targetType)
+      .then((loaded) => {
+        if (live) setAccepted(REPORT_REASONS.filter((reason) => loaded.reasons.includes(reason)));
+      })
+      .catch(() => {
+        // 모든 사유를 그대로 둔다
+      });
+    return () => {
+      live = false;
+    };
+  }, [api, targetType]);
+  return accepted;
 }
 
 /** 처리방침의 주소. 처리방침은 한국어로만 공개하므로 언어를 붙이지 않는다 */
@@ -452,10 +490,7 @@ function KindsRow({
   const helpId = `${id}-help`;
   const errorId = `${id}-error`;
   return (
-    <fieldset
-      className={classNames.fieldset}
-      aria-describedby={error === undefined ? helpId : `${errorId} ${helpId}`}
-    >
+    <fieldset className={classNames.fieldset} aria-describedby={helpId}>
       <legend className={classNames.legend}>
         {legend}
         <span className={classNames.required}>{` (${t('kasl.a11y.required')})`}</span>
@@ -469,8 +504,7 @@ function KindsRow({
             name={name}
             value={kind}
             checked={value.includes(kind)}
-            aria-invalid={error === undefined ? undefined : true}
-            aria-describedby={error === undefined ? undefined : errorId}
+            {...groupedErrorProps(error === undefined ? undefined : errorId, index === 0)}
             className={classNames.checkbox}
             onChange={(event) => {
               onChange(

@@ -152,7 +152,7 @@ class BrowserContainerTest {
             String problem = BrowserContainer.webkitCheckProblem(1, "");
 
             // Then
-            assertThat(problem).contains("WEBKIT_SKIA_ENABLE_CPU_RENDERING의 이름이 없습니다", "BrowserContainer를 고치세요")
+            assertThat(problem).contains("WEBKIT_SKIA_ENABLE_CPU_RENDERING의 이름이 없습니다", "BrowserContainer를 수정하세요")
                     .doesNotContain("확인하지 못했습니다");
         }
 
@@ -245,7 +245,7 @@ class BrowserContainerTest {
             String problem = BrowserContainer.versionProblem(root.resolve("frontend"), "frontend");
 
             // Then
-            assertThat(problem).contains("frontend/node_modules 폴더를 지운 뒤")
+            assertThat(problem).contains("frontend/node_modules 폴더를 삭제한 뒤")
                     .doesNotContain("npm ci");
         }
     }
@@ -322,7 +322,7 @@ class BrowserContainerTest {
             assertThat(calls).contains(List.of("rm", "--force", "--ignore", "kasl-dev-browsers-202-3"));
             assertThat(outBytes.toString(StandardCharsets.UTF_8)
                     .replace(System.lineSeparator(), "\n"))
-                    .isEqualTo("주인 프로세스(pid 202)가 없어 남은 브라우저 컨테이너를 지웠습니다: kasl-dev-browsers-202-3\n");
+                    .isEqualTo("주인 프로세스(pid 202)가 없어 남은 브라우저 컨테이너를 삭제했습니다: kasl-dev-browsers-202-3\n");
         }
 
         @Test

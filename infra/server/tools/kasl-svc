@@ -64,8 +64,8 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 [[ -z "$since" || "$since" =~ ^[-+0-9A-Za-z:\ ]{1,32}$ ]] || kasl_usage "--since의 형식이 올바르지 않습니다(예: today, -1h, \"2026-12-01 03:00\"): $since"
-[[ -z "$lines" || "$lines" =~ ^[0-9]{1,6}$ ]] || kasl_usage "--lines는 숫자로 적으세요: $lines"
-[[ "$action" == status || ${#units[@]} -gt 0 ]] || kasl_usage "유닛을 적으세요(예: $site-app.service)"
+[[ -z "$lines" || "$lines" =~ ^[0-9]{1,6}$ ]] || kasl_usage "--lines는 숫자로 지정하세요: $lines"
+[[ "$action" == status || ${#units[@]} -gt 0 ]] || kasl_usage "유닛을 지정하세요(예: $site-app.service)"
 
 [[ -d "$(kasl_conf_dir "$site")" ]] || kasl_die "이 서버에 설치된 사이트가 아닙니다: $site"
 # 페이저를 쓰지 않는다. --no-pager가 빠져도 셸을 열 수 없게 이중으로 막는다

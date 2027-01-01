@@ -1,32 +1,38 @@
 package dev.isaacwell.kasl.member.internal;
 
+import dev.isaacwell.kasl.core.ConflictException;
 import dev.isaacwell.kasl.core.FieldMessage;
 import dev.isaacwell.kasl.core.InvalidInputException;
+import dev.isaacwell.kasl.core.ConstraintMessages;
 import dev.isaacwell.kasl.core.NotFoundException;
 import dev.isaacwell.kasl.member.MemberConsentItem;
 import dev.isaacwell.kasl.member.MemberExtension;
-import dev.isaacwell.kasl.member.MemberField;
-import dev.isaacwell.kasl.member.MemberFieldClass;
+import dev.isaacwell.kasl.member.internal.MemberDtos.MemberExtensionChoice;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberExtensionField;
 import dev.isaacwell.kasl.member.internal.MemberDtos.MemberExtensionOption;
+import dev.isaacwell.kasl.member.internal.MemberExtensionFields.Converted;
+import dev.isaacwell.kasl.member.internal.MemberExtensionFields.Field;
 import dev.isaacwell.kasl.policy.PolicyFact;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Method;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSource;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 사이트 부가 정보({@link MemberExtension})의 등록과 처리.
@@ -36,6 +42,8 @@ import tools.jackson.databind.json.JsonMapper;
  * {@code sensitive-<key>}를 만들고, 동의 없이 민감정보 칸에 값이 오면 저장을 거부한다.
  */
 public class MemberExtensions {
+
+    private static final Logger log = LoggerFactory.getLogger(MemberExtensions.class);
 
     /** 민감정보 동의 항목 이름의 앞부분. */
     public static final String SENSITIVE_CONSENT_PREFIX = "sensitive-";
@@ -60,8 +68,6 @@ public class MemberExtensions {
 
     private final Validator validator;
 
-    private final JsonMapper mapper;
-
     private final MessageSource messages;
 
     /**
@@ -69,15 +75,15 @@ public class MemberExtensions {
      *            사이트가 등록한 부가 정보
      * @param validator
      *            입력 검증기
-     * @param mapper
-     *            요청의 JSON을 값으로 바꾸는 변환기
      * @param messages
      *            문구
+     * @param defaultLocale
+     *            기본 언어. 선택지의 문구가 이 언어의 사전에 있는지 확인한다
      * @throws IllegalStateException
-     *             분류하지 않은 칸이 있거나 등록이 규칙을 어길 때
+     *             분류하지 않은 칸이나 지원하지 않는 타입의 칸이 있거나 등록이 규칙을 어길 때
      */
-    public MemberExtensions(List<MemberExtension<?>> extensions, Validator validator, JsonMapper mapper,
-            MessageSource messages) {
+    public MemberExtensions(List<MemberExtension<?>> extensions, Validator validator,
+            MessageSource messages, Locale defaultLocale) {
         Map<String, Registered> byKey = new LinkedHashMap<>();
         for (MemberExtension<?> extension : extensions) {
             Registered entry = register(extension, validator);
@@ -85,9 +91,9 @@ public class MemberExtensions {
                 throw new IllegalStateException("같은 이름의 회원 부가 정보가 두 번 등록됐습니다: " + extension.key());
             }
         }
+        requireChoiceLabels(byKey.values(), messages, defaultLocale);
         this.registered = byKey;
         this.validator = validator;
-        this.mapper = mapper;
         this.messages = messages;
     }
 
@@ -96,7 +102,7 @@ public class MemberExtensions {
         String key = extension.key();
         if (!KEY.matcher(key)
                 .matches()) {
-            throw new IllegalStateException("회원 부가 정보의 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 쓸 수 있습니다: " + key);
+            throw new IllegalStateException("회원 부가 정보의 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 사용할 수 있습니다: " + key);
         }
         Class<?> type = extension.type();
         if (!type.isRecord()) {
@@ -104,34 +110,7 @@ public class MemberExtensions {
         }
         List<Field> fields = new ArrayList<>();
         for (RecordComponent component : type.getRecordComponents()) {
-            MemberField field = component.getAnnotation(MemberField.class);
-            if (field == null) {
-                throw new IllegalStateException(
-                        "회원 부가 정보의 항목을 분류하지 않았습니다: " + type.getName() + "." + component.getName()
-                                + " (@MemberField로 일반·민감정보 가운데 하나를 지정하세요)");
-            }
-            boolean sensitive = field.value() == MemberFieldClass.SENSITIVE;
-            if (sensitive && component.getType()
-                    .isPrimitive()) {
-                throw new IllegalStateException(
-                        "민감정보 항목은 null을 담을 수 있는 타입이어야 합니다(동의를 철회하면 비웁니다. int 대신 Integer를 쓰세요): " + type.getName() + "."
-                                + component.getName());
-            }
-            if (field.label()
-                    .isBlank()) {
-                throw new IllegalStateException(
-                        "회원 부가 정보의 항목에 이름(@MemberField의 label)이 없습니다: " + type.getName() + "." + component
-                                .getName());
-            }
-            boolean rejectsNull = !validator.validateValue(type, component.getName(), null)
-                    .isEmpty();
-            if (sensitive && rejectsNull) {
-                throw new IllegalStateException(
-                        "민감정보 항목에는 @NotNull이나 @NotBlank처럼 빈 값을 거부하는 검증을 붙일 수 없습니다(동의하지 않으면 비워 두고, 철회하면 비웁니다): " + type
-                                .getName() + "." + component.getName());
-            }
-            fields.add(new Field(component.getName(), field.label(), sensitive,
-                    !sensitive && (rejectsNull || !nullable(component)), component));
+            fields.add(MemberExtensionFields.read(type, component, validator));
         }
         if (fields.isEmpty()) {
             throw new IllegalStateException("회원 부가 정보의 record에 항목이 없습니다: " + type.getName());
@@ -146,9 +125,25 @@ public class MemberExtensions {
         return new Registered((MemberExtension<Record>) extension, List.copyOf(fields), consent);
     }
 
-    private static boolean nullable(RecordComponent component) {
-        return component.getAnnotatedType()
-                .isAnnotationPresent(Nullable.class);
+    /** 선택지의 문구가 없으면 화면에 상수의 이름이 그대로 나온다. 시작할 때 막는다. */
+    private static void requireChoiceLabels(Collection<Registered> entries, MessageSource messages,
+            Locale defaultLocale) {
+        List<String> missing = new ArrayList<>();
+        for (Registered entry : entries) {
+            for (Field field : entry.fields()) {
+                for (String choice : field.choices()) {
+                    String key = field.choiceLabelKey(choice);
+                    if (messages.getMessage(key, null, null, defaultLocale) == null) {
+                        missing.add(key);
+                    }
+                }
+            }
+        }
+        if (!missing.isEmpty()) {
+            throw new IllegalStateException(
+                    "회원 부가 정보의 선택지 문구가 문구 사전에 없습니다. 사이트 사전(messages/site…)에 <항목의 label>.<상수 이름> 키로 두세요: "
+                            + String.join(", ", missing));
+        }
     }
 
     /**
@@ -223,7 +218,14 @@ public class MemberExtensions {
             List<MemberExtensionField> fields = value.fields()
                     .stream()
                     .map(field -> new MemberExtensionField(field.name(), label(field.labelKey(), locale), field
-                            .sensitive(), requiredAtSignup(value, field)))
+                            .sensitive(), requiredAtSignup(value, field), field.mandatory(), field.type(),
+                            field
+                                    .choices()
+                                    .stream()
+                                    .map(choice -> new MemberExtensionChoice(choice, label(field.choiceLabelKey(
+                                            choice), locale)))
+                                    .toList(),
+                            field.maxLength(), field.min(), field.max()))
                     .toList();
             MemberConsentItem consent = value.consent();
             options.add(new MemberExtensionOption(entry.getKey(), value.extension()
@@ -266,15 +268,9 @@ public class MemberExtensions {
                 }
                 continue;
             }
-            Record value = convert(target, node);
+            Record value = convert(key, target, node, errors);
             if (value == null) {
-                errors.add(FieldMessage.of("extensions." + key, "kasl.member.error.extension-shape"));
                 continue;
-            }
-            errors.addAll(missing(key, target, value));
-            for (ConstraintViolation<Record> violation : validator.validate(value)) {
-                errors.add(FieldMessage.of("extensions." + key + "." + violation.getPropertyPath(),
-                        "kasl.member.error.extension-invalid", violation.getMessage()));
             }
             MemberConsentItem consent = target.consent();
             if (consent != null && !sensitiveFieldsPresent(target, value).isEmpty() && !consentAgreed.test(consent
@@ -338,32 +334,91 @@ public class MemberExtensions {
     }
 
     /**
-     * 그 회원의 부가 정보(이름 → 값, 없으면 {@code null}). 등록한 순서대로다.
+     * 그 회원의 부가 정보. 등록한 순서대로다.
+     *
+     * <p>
+     * 사이트의 {@code find}가 저장된 값을 읽지 못하면(없앤 enum 상수가 저장돼 있을 때 등) 그 부가 정보만 {@link Stored#unreadable()}에 넣고 나머지를 돌려준다. 값이
+     * 없는 것으로 다루지 않는다: 화면이 빈칸으로 보여 주면 회원이 다른 칸을 저장할 때 남아 있던 값이 말없이 지워진다.
      */
-    public Map<String, @Nullable Object> read(long memberId) {
+    public Stored read(long memberId) {
         Map<String, @Nullable Object> values = new LinkedHashMap<>();
+        List<String> unreadable = new ArrayList<>();
+        List<String> sensitive = new ArrayList<>();
         for (Map.Entry<String, Registered> entry : registered.entrySet()) {
-            values.put(entry.getKey(), entry.getValue()
-                    .extension()
-                    .find(memberId));
+            String key = entry.getKey();
+            Registered target = entry.getValue();
+            Record value;
+            try {
+                value = target.extension()
+                        .find(memberId);
+            } catch (RuntimeException e) {
+                reportUnreadable(key, memberId, e);
+                unreadable.add(key);
+                values.put(key, null);
+                continue;
+            }
+            values.put(key, value == null ? null : json(target, value));
+            if (value != null) {
+                sensitiveFieldsPresent(target, value).forEach(field -> sensitive.add(key + "." + field));
+            }
         }
-        return values;
+        return new Stored(values, unreadable, sensitive);
     }
 
     /**
-     * 읽은 부가 정보에서 값이 들어 있는 민감정보 칸의 이름({@code <부가 정보>.<칸>}). 관리자의 열람 기록에 쓴다(값은 넣지 않는다).
+     * 읽을 수 없는 값을 덮어쓰지 않게, 고치기 전에 저장된 값을 읽어 본다.
+     *
+     * @throws ConflictException
+     *             사이트의 {@code find}가 저장된 값을 읽지 못할 때
      */
-    public List<String> sensitiveFields(Map<String, @Nullable Object> values) {
-        List<String> names = new ArrayList<>();
-        for (Map.Entry<String, @Nullable Object> entry : values.entrySet()) {
-            Registered target = registered.get(entry.getKey());
-            if (target != null && entry.getValue() instanceof Record value) {
-                for (String field : sensitiveFieldsPresent(target, value)) {
-                    names.add(entry.getKey() + "." + field);
-                }
-            }
+    public void requireReadable(long memberId, String key) {
+        Registered target = registered.get(key);
+        if (target == null) {
+            return;
         }
-        return names;
+        try {
+            target.extension()
+                    .find(memberId);
+        } catch (RuntimeException e) {
+            reportUnreadable(key, memberId, e);
+            throw new ConflictException("kasl.member.error.extension-unreadable");
+        }
+    }
+
+    /** 예외의 글에는 저장된 값이 들어 있을 수 있어(enum의 valueOf 등) 종류와 자리만 남긴다. */
+    private static void reportUnreadable(String key, long memberId, RuntimeException e) {
+        StackTraceElement[] trace = e.getStackTrace();
+        String place = Arrays.stream(trace)
+                .filter(frame -> !frame.getClassName()
+                        .startsWith("java."))
+                .findFirst()
+                .map(StackTraceElement::toString)
+                .orElse("-");
+        log.error("회원 부가 정보 {}의 find가 저장된 값을 읽지 못했습니다. 회원 번호 {}, 예외 {}, 자리 {}. 저장된 값을 지금의 타입에 맞게 옮기세요", key,
+                memberId, e.getClass()
+                        .getName(),
+                place);
+    }
+
+    private static Map<String, @Nullable Object> json(Registered target, Record value) {
+        Map<String, @Nullable Object> fields = new LinkedHashMap<>();
+        for (Field field : target.fields()) {
+            fields.put(field.name(), field.toJson(value));
+        }
+        return fields;
+    }
+
+    /**
+     * 읽은 부가 정보.
+     *
+     * @param values
+     *            이름 → 칸 이름과 값. 아직 적지 않았거나 읽지 못했으면 {@code null}
+     * @param unreadable
+     *            저장된 값을 읽지 못한 부가 정보의 이름
+     * @param sensitive
+     *            값이 들어 있는 민감정보 칸의 이름({@code <부가 정보>.<칸>}). 관리자의 열람 기록에 쓴다(값은 넣지 않는다)
+     */
+    public record Stored(Map<String, @Nullable Object> values, List<String> unreadable, List<String> sensitive) {
     }
 
     /**
@@ -390,40 +445,71 @@ public class MemberExtensions {
         return false;
     }
 
-    private @Nullable Record convert(Registered target, JsonNode node) {
+    /**
+     * JSON을 값으로 바꾸고 검증한다. 문제는 칸마다 {@code errors}에 더한다.
+     *
+     * @return 문제가 있으면 {@code null}
+     */
+    private @Nullable Record convert(String key, Registered target, JsonNode node, List<FieldMessage> errors) {
+        String prefix = "extensions." + key;
         if (!node.isObject()) {
+            errors.add(FieldMessage.of(prefix, "kasl.member.error.extension-shape"));
             return null;
         }
-        try {
-            return mapper.treeToValue(node, target.extension()
-                    .type());
-        } catch (JacksonException e) {
-            return null;
-        }
-    }
-
-    /** 비울 수 없는 칸(@Nullable이 아닌 칸)이 빈 것. 검증 애너테이션이 거부하는 칸은 검증이 알리므로 넣지 않는다. */
-    private List<FieldMessage> missing(String key, Registered target, Record value) {
-        List<FieldMessage> errors = new ArrayList<>();
-        for (Field field : target.fields()) {
-            if (field.mandatory() && get(field.component(), value) == null && validator.validateProperty(value, field
-                    .name())
-                    .isEmpty()) {
-                errors.add(FieldMessage.of("extensions." + key + "." + field.name(),
-                        "kasl.member.error.extension-required"));
+        Class<Record> type = target.extension()
+                .type();
+        List<FieldMessage> found = new ArrayList<>();
+        @Nullable
+        Object[] arguments = new Object[target.fields()
+                .size()];
+        for (int i = 0; i < arguments.length; i++) {
+            Field field = target.fields()
+                    .get(i);
+            String path = prefix + "." + field.name();
+            Converted converted = MemberExtensionFields.convert(field, node.get(field.name()), path);
+            arguments[i] = converted.value();
+            if (converted.error() != null) {
+                found.add(converted.error());
+                continue;
+            }
+            Set<ConstraintViolation<Record>> violations = validator.validateValue(type, field.name(), converted
+                    .value());
+            for (ConstraintViolation<Record> violation : violations) {
+                found.add(invalid(path, violation));
+            }
+            if (field.mandatory() && converted.value() == null && violations.isEmpty()) {
+                found.add(FieldMessage.of(path, "kasl.member.error.extension-required"));
             }
         }
-        return errors;
+        if (!found.isEmpty()) {
+            errors.addAll(found);
+            return null;
+        }
+        Record value;
+        try {
+            value = create(type, target.fields(), arguments);
+        } catch (InvocationTargetException e) {
+            // record의 생성자가 값을 거부했다. 어느 칸인지는 알 수 없다
+            errors.add(FieldMessage.of(prefix, "kasl.member.error.extension-shape"));
+            return null;
+        }
+        // 칸의 검증은 위에서 했다. 여기서 더 나오는 것은 여러 칸을 함께 보는 검증이다
+        for (ConstraintViolation<Record> violation : validator.validate(value)) {
+            String path = violation.getPropertyPath()
+                    .toString();
+            errors.add(invalid(path.isEmpty() ? prefix : prefix + "." + path, violation));
+        }
+        return value;
+    }
+
+    private static FieldMessage invalid(String path, ConstraintViolation<Record> violation) {
+        return ConstraintMessages.fieldMessage(path, violation, "kasl.member.error.extension-invalid");
     }
 
     private static List<String> sensitiveFieldsPresent(Registered target, Record value) {
         List<String> present = new ArrayList<>();
         for (Field field : target.fields()) {
-            if (!field.sensitive()) {
-                continue;
-            }
-            Object fieldValue = get(field.component(), value);
-            if (fieldValue != null && !(fieldValue instanceof String text && text.isBlank())) {
+            if (field.sensitive() && field.filled(value)) {
                 present.add(field.name());
             }
         }
@@ -431,34 +517,34 @@ public class MemberExtensions {
     }
 
     private static Record withoutSensitive(Registered target, Record value) {
-        List<Field> fields = target.fields();
-        Class<?>[] types = new Class<?>[fields.size()];
         @Nullable
-        Object[] arguments = new Object[fields.size()];
-        for (int i = 0; i < fields.size(); i++) {
-            Field field = fields.get(i);
-            types[i] = field.component()
-                    .getType();
-            arguments[i] = field.sensitive() ? null : get(field.component(), value);
-        }
+        Object[] arguments = target.fields()
+                .stream()
+                .map(field -> field.sensitive() ? null : field.get(value))
+                .toArray();
         try {
-            Constructor<?> constructor = value.getClass()
-                    .getDeclaredConstructor(types);
-            constructor.setAccessible(true);
-            return (Record) constructor.newInstance(arguments);
-        } catch (ReflectiveOperationException e) {
+            return create(target.extension()
+                    .type(), target.fields(), arguments);
+        } catch (InvocationTargetException e) {
             throw new IllegalStateException("회원 부가 정보의 값을 다시 만들 수 없습니다: " + value.getClass()
                     .getName(), e);
         }
     }
 
-    private static @Nullable Object get(RecordComponent component, Record value) {
+    private static Record create(Class<Record> type, List<Field> fields, @Nullable Object[] arguments)
+            throws InvocationTargetException {
+        Class<?>[] types = fields.stream()
+                .map(field -> field.component()
+                        .getType())
+                .toArray(Class<?>[]::new);
         try {
-            Method accessor = component.getAccessor();
-            accessor.setAccessible(true);
-            return accessor.invoke(value);
+            Constructor<Record> constructor = type.getDeclaredConstructor(types);
+            constructor.setAccessible(true);
+            return constructor.newInstance(arguments);
+        } catch (InvocationTargetException e) {
+            throw e;
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("회원 부가 정보의 항목을 읽을 수 없습니다: " + component.getName(), e);
+            throw new IllegalStateException("회원 부가 정보의 값을 만들 수 없습니다: " + type.getName(), e);
         }
     }
 
@@ -469,13 +555,5 @@ public class MemberExtensions {
 
     private record Registered(MemberExtension<Record> extension, List<Field> fields,
             @Nullable MemberConsentItem consent) {
-    }
-
-    /**
-     * @param mandatory
-     *            부가 정보를 보내면 비울 수 없는 칸인지(@Nullable이 아니거나 검증이 빈 값을 거부한다)
-     */
-    private record Field(String name, String labelKey, boolean sensitive, boolean mandatory,
-            RecordComponent component) {
     }
 }

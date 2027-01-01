@@ -54,14 +54,14 @@ public final class ReviewAlertTypeCheck {
         if (!CODE.matcher(code)
                 .matches()) {
             throw new IllegalStateException("점검 알림의 종류 이름이 규칙에 맞지 않습니다: " + code + "(" + describe(type)
-                    + "). code()는 소문자로 시작하고 소문자, 숫자, 붙임표만 쓰세요");
+                    + "). code()는 소문자로 시작하고 소문자, 숫자, 붙임표만 사용하세요");
         }
         ReviewAlertType other = seen.putIfAbsent(code, type);
         // 제공자 여럿이 같은 종류를 함께 내놓는 것은 겹친 것이 아니다
         if (other != null) {
             if (!other.equals(type)) {
                 throw new IllegalStateException("같은 이름의 점검 알림 종류가 둘입니다: " + code + "(" + describe(other) + ", "
-                        + describe(type) + "). ReviewAlertType.code()마다 다른 이름을 쓰세요");
+                        + describe(type) + "). ReviewAlertType.code()마다 다른 이름을 사용하세요");
             }
             return;
         }
@@ -74,7 +74,7 @@ public final class ReviewAlertTypeCheck {
         if (menu != null && !menus.supports(menu, type.menuAction()) && !menus.withheld(menu)) {
             throw new IllegalStateException("점검 알림의 종류 " + code + "(" + describe(type) + ")가 볼 관리자를 정하는 메뉴 " + menu
                     + "가 등록되지 않았거나 그 메뉴에 " + type.menuAction()
-                    + " 동작이 없습니다. menu()에 등록한 AdminMenu의 키를 적고, menuAction()은 그 메뉴가 쓰는 동작으로 정하세요");
+                    + " 동작이 없습니다. menu()에 등록한 AdminMenu의 키를 지정하고, menuAction()은 그 메뉴가 사용하는 동작으로 정하세요");
         }
     }
 

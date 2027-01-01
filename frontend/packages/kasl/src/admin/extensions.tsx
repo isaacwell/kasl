@@ -1,3 +1,4 @@
+import type { ActionStatusControl } from './ActionStatus.tsx';
 import {
   type ComponentType,
   type ReactNode,
@@ -110,10 +111,38 @@ export interface SettingsSection {
   superAdminOnly?: boolean;
 }
 
+/** 관리자 회원 상세에 더한 구역의 부품이 받는 것 */
+export interface MemberDetailSectionProps {
+  /** 보고 있는 회원의 번호 */
+  memberId: number;
+  /**
+   * 구역의 끝에 있는 상태 줄. 저장을 시작하면 `start()`, 끝나면 `succeed()`나 `finish(문구)`, 실패하면 `fail(오류)`을 부른다. 줄은
+   * 화면이 그리고 화면 낭독기로 읽힌다: 부품에서 `<ActionStatus>`를 또 그리지 않는다
+   */
+  status: ActionStatusControl;
+}
+
+/** 사이트의 기능이 관리자 회원 상세(`/members/:id`)의 "회원 정보" 탭에 더하는 구역 (`defineFeatureAdmin({ memberDetailSections })`) */
+export interface MemberDetailSection {
+  /** 구역의 이름. 소문자·숫자·붙임표이고 사이트에서 겹치지 않는다 */
+  id: string;
+  /** 구역의 제목. 화면이 `<h2>`로 그린다 */
+  title: LocalizedText;
+  /**
+   * 구역의 API가 쓰는 메뉴 키(`@RequiresPermission(menu = …)`와 같은 글자). 이 메뉴의 조회 권한이 없는 관리자에게는 그리지 않는다.
+   * 서버에 개인정보를 다루는 메뉴(`AdminMenu.withPersonalData()`)로 등록해야 한다: 그래야 누가 누구의 정보를 열람했는지 감사 로그에
+   * 남는다. 등록하지 않았으면 내용 대신 안내를 보인다
+   */
+  menu: string;
+  component: ComponentType<MemberDetailSectionProps>;
+}
+
 export interface AdminExtensions {
   writingAssist?: ComponentType<WritingAssistProps>;
   /** 사이트 설정 화면의 전용 구역. 여러 모듈의 것을 이어 붙인다 */
   settingsSections?: readonly SettingsSection[];
+  /** 관리자 회원 상세의 사이트 구역. 기능의 선언(`defineFeatureAdmin`)에서 모은다 */
+  memberDetailSections?: readonly MemberDetailSection[];
   /** 게시판 편집 화면의 "이 게시판의 댓글" 줄(댓글 모듈). 쓸 수 없으면 아무것도 그리지 않는다 */
   boardCommentSummary?: ComponentType<BoardCommentSummaryProps>;
   /** 글 편집 화면의 게시 설정 단에 놓는 글 단위 댓글 상태와 [댓글 닫기](댓글 모듈). 쓸 수 없으면 아무것도 그리지 않는다 */
@@ -197,6 +226,13 @@ const NO_SECTIONS: readonly SettingsSection[] = [];
 /** 모듈이 사이트 설정 화면에 놓는 전용 구역 */
 export function useSettingsSections(): readonly SettingsSection[] {
   return useContext(ExtensionContext).extensions.settingsSections ?? NO_SECTIONS;
+}
+
+const NO_MEMBER_SECTIONS: readonly MemberDetailSection[] = [];
+
+/** 사이트의 기능이 회원 상세에 더한 구역 */
+export function useMemberDetailSections(): readonly MemberDetailSection[] {
+  return useContext(ExtensionContext).extensions.memberDetailSections ?? NO_MEMBER_SECTIONS;
 }
 
 /** 등록된 번역 종류 모두. 종류 키로 편집 화면을 찾는 화면(개인정보 노출 점검)이 쓴다 */

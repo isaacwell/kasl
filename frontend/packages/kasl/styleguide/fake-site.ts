@@ -77,7 +77,7 @@ interface FakePolicy {
   bodyHtml: string;
   majorChange: boolean;
   reconsentRequired: boolean;
-  /** 파는 사이트의 약관을 바꾸는 이유. 방문자에게 보인다 */
+  /** 파는 사이트의 약관을 변경하는 이유. 방문자에게 보인다 */
   changeReason?: string | null;
   approval: FakeApproval | null;
   /** 만들 때의 설정 요약 */
@@ -210,7 +210,7 @@ export interface SiteState {
   nextRedirectId: number;
   /** 점검 일정. 처음에는 없다 */
   maintenance: FakeMaintenance | null;
-  /** 기관의 법적 성격의 여섯 답. 처음에는 민간 비영리, 회원 사실이 민감정보가 아님, 규모에 따른 의무 없음 */
+  /** 운영 주체의 법적 성격의 여섯 답. 처음에는 민간 비영리, 회원 사실이 민감정보가 아님, 규모에 따른 의무 없음 */
   legal: FakeLegal;
   /** 처리방침에 적는 정보. 처음에는 처리자 이름만 있다(설정 파일의 처음 값과 같다) */
   contacts: FakeContacts;
@@ -248,7 +248,7 @@ const CONTACT_FIELDS = [
   'accessContact',
 ] as const;
 
-/** 기관의 법적 성격의 여섯 답 (`LegalProfileView`의 답 부분) */
+/** 운영 주체의 법적 성격의 여섯 답 (`LegalProfileView`의 답 부분) */
 export interface FakeLegal {
   organizationType: string;
   childProtectionFacilities: string[];
@@ -334,7 +334,7 @@ export interface FakeSitePatch {
   /** 다른 관리자가 점검 일정을 먼저 고친 상황(버전이 올라간다) */
   touchMaintenance?: boolean;
   /**
-   * 기관의 법적 성격. `all-duties`: 질문 2~7이 모두 의무가 있는 쪽의 답이다. `child-protection`: 민간 비영리이고
+   * 운영 주체의 법적 성격. `all-duties`: 질문 2~7이 모두 의무가 있는 쪽의 답이다. `child-protection`: 민간 비영리이고
    * 아청법 제34조 ②의 청소년활동시설이다. `sensitive`: 회원 사실이 민감정보다
    */
   legal?: 'all-duties' | 'child-protection' | 'sensitive';
@@ -767,7 +767,7 @@ const SETTING_DEFINITIONS: SettingDefinition[] = [
     key: 'kasl.access.admin-domestic-only',
     group: GROUP.security,
     label: '관리자 접속은 국내 IP만',
-    help: '지금 접속한 IP가 차단되지 않는지 먼저 검사해야 해서 전용 화면에서만 바꿀 수 있습니다.',
+    help: '지금 접속한 IP가 차단되지 않는지 먼저 검사해야 해서 전용 화면에서만 변경할 수 있습니다.',
     format: 'boolean',
     options: [],
     localized: false,
@@ -872,17 +872,17 @@ const SETTING_FORMS: Record<string, FakeSettingForm> = {
   },
   'ai-admin-limits': {
     title: '관리자 AI 사용 한도',
-    help: '관리자가 AI 기능을 너무 많이 사용해 비용이 늘지 않게 막는 한도입니다.',
+    help: '관리자가 AI 기능을 너무 많이 사용해 비용이 늘지 않게 제한하는 한도입니다.',
     basis: [],
     inactive: () => null,
   },
   'ai-visitor-limits': {
     title: '방문자 AI 질문 한도',
-    help: '방문자 AI에 질문이 몰려 비용이 늘거나 다른 방문자가 사용하지 못하는 일을 막는 한도입니다.',
+    help: '방문자 AI에 질문이 몰려 비용이 늘거나 다른 방문자가 사용하지 못하는 일을 방지하는 한도입니다.',
     basis: [],
     inactive: (host) =>
       host.ai?.visitor === false
-        ? '방문자 AI가 꺼져 있습니다. 방문자 질문 한도는 방문자 AI를 사용하도록 설정한 뒤에 정합니다.'
+        ? '방문자 AI가 비활성화되어 있습니다. 방문자 질문 한도는 방문자 AI를 사용하도록 설정한 뒤에 정합니다.'
         : null,
   },
 };
@@ -983,15 +983,40 @@ function moduleSettingDefinitions(): SettingDefinition[] {
       label: '신고 목록에 임시조치하거나 차단한 글의 제목 보이기',
       help: '임시조치하거나 차단한 글의 제목을 신고 목록에 보일지 정합니다. 기본은 숨김입니다.',
       format: 'boolean',
-      optionLabels: { true: '보임', false: '숨김' },
+      optionLabels: { true: '표시', false: '숨김' },
       readOnly: false,
       defaultValue: false,
+    },
+    {
+      ...base,
+      key: 'kasl.report.objection.channel',
+      group: GROUP.report,
+      label: '조치에 대한 게시자의 의견을 받는 방법',
+      help: '숨김 처리하거나 임시조치하거나 삭제한 게시물의 게시자에게 의견을 어디로 보내도록 안내할지 정합니다.',
+      format: 'enum',
+      options: ['CONTACT', 'FORM'],
+      optionLabels: { CONTACT: '문의처로 안내', FORM: '의견 제출 화면으로 안내' },
+      readOnly: true,
+      defaultValue: 'CONTACT',
+    },
+    {
+      ...base,
+      key: 'kasl.report.objection.removal-days',
+      group: GROUP.report,
+      label: '삭제를 알린 날부터 의견을 받는 날수',
+      help: '삭제한 게시물의 게시자가 의견을 제출할 수 있는 기간입니다.',
+      format: 'integer',
+      readOnly: true,
+      defaultValue: 0,
+      min: 0,
+      max: 180,
+      unit: '일',
     },
     blockLimit(
       'member-per-day',
       '회원 한 명의 신고로 하루에 숨김 처리되는 글의 수',
       '신고한 회원마다 처음 센 신고부터 24시간 동안 셉니다. 정식 신고서를 받아 숨김 처리되는 글은 같은 수까지 따로 셉니다.',
-      '값을 늘리면 여러 글을 신고한 피해자가 관리자의 확인을 기다리는 일이 줄지만, 거짓 신고로 숨김 처리되는 정상 글이 늘어날 수 있습니다. 값을 줄이면 거짓 신고의 피해는 줄지만, 불법촬영물이 관리자가 확인할 때까지 방문자에게 보이는 일이 늘어날 수 있습니다. 이미 숨김 처리된 글, 관리자가 전에 판단한 글, 같은 회원이 같은 글을 다시 신고한 것은 세지 않습니다. 변경한 값은 바로 적용되고, 그동안 센 수는 이어집니다.',
+      '값을 늘리면 여러 글을 신고한 피해자가 관리자의 확인을 기다리는 일이 줄지만, 거짓 신고로 숨김 처리되는 정상 글이 늘어날 수 있습니다. 값을 줄이면 거짓 신고의 피해는 줄지만, 불법촬영물이 관리자가 확인할 때까지 방문자에게 표시되는 일이 늘어날 수 있습니다. 이미 숨김 처리된 글, 관리자가 전에 판단한 글, 같은 회원이 같은 글을 다시 신고한 것은 세지 않습니다. 변경한 값은 바로 적용되고, 그동안 센 수는 이어집니다.',
       10,
       100,
     ),
@@ -999,22 +1024,22 @@ function moduleSettingDefinitions(): SettingDefinition[] {
       'guest-per-reporter-day',
       '비회원 한 사람의 신고로 하루에 숨김 처리되는 글의 수',
       '같은 인터넷 연결에서 온 비회원의 신고를 한 사람의 신고로 보고, 처음 센 신고부터 24시간 동안 셉니다. 정식 신고서를 받아 숨김 처리되는 글은 같은 수까지 따로 셉니다.',
-      '값을 늘리면 여러 글을 신고한 피해자가 관리자의 확인을 기다리는 일이 줄지만, 거짓 신고로 숨김 처리되는 정상 글이 늘어날 수 있습니다. 값을 줄이면 거짓 신고의 피해는 줄지만, 불법촬영물이 관리자가 확인할 때까지 방문자에게 보이는 일이 늘어날 수 있습니다. 이미 숨김 처리된 글, 관리자가 전에 판단한 글, 같은 사람이 같은 글을 다시 신고한 것은 세지 않습니다. 변경한 값은 바로 적용되고, 그동안 센 수는 이어집니다.',
+      '값을 늘리면 여러 글을 신고한 피해자가 관리자의 확인을 기다리는 일이 줄지만, 거짓 신고로 숨김 처리되는 정상 글이 늘어날 수 있습니다. 값을 줄이면 거짓 신고의 피해는 줄지만, 불법촬영물이 관리자가 확인할 때까지 방문자에게 표시되는 일이 늘어날 수 있습니다. 이미 숨김 처리된 글, 관리자가 전에 판단한 글, 같은 사람이 같은 글을 다시 신고한 것은 세지 않습니다. 변경한 값은 바로 적용되고, 그동안 센 수는 이어집니다.',
       3,
       100,
     ),
     blockLimit(
       'guest-per-site-hour',
       '비회원의 신고로 한 시간에 숨김 처리되는 글의 수(사이트 전체)',
-      '모든 비회원의 신고를 함께 세고, 정식 신고서를 받아 숨김 처리되는 글도 넣습니다. 회원의 신고는 세지 않습니다. 처음 센 신고부터 한 시간 동안 셉니다.',
-      '인터넷 연결을 바꿔 가며 사이트의 글을 한꺼번에 숨김 처리하는 일을 막는 값입니다. 값을 늘리면 여러 글을 신고한 피해자가 관리자의 확인을 기다리는 일이 줄지만, 거짓 신고로 숨김 처리되는 정상 글이 늘어날 수 있습니다. 값을 줄이면 거짓 신고의 피해는 줄지만, 불법촬영물이 관리자가 확인할 때까지 방문자에게 보이는 일이 늘어날 수 있습니다. 변경한 값은 바로 적용되고, 그동안 센 수는 이어집니다.',
+      '모든 비회원의 신고를 함께 세고, 정식 신고서를 받아 숨김 처리되는 글도 포함합니다. 회원의 신고는 세지 않습니다. 처음 센 신고부터 한 시간 동안 셉니다.',
+      '인터넷 연결을 변경해 가며 사이트의 글을 한꺼번에 숨김 처리하는 일을 방지하는 값입니다. 값을 늘리면 여러 글을 신고한 피해자가 관리자의 확인을 기다리는 일이 줄지만, 거짓 신고로 숨김 처리되는 정상 글이 늘어날 수 있습니다. 값을 줄이면 거짓 신고의 피해는 줄지만, 불법촬영물이 관리자가 확인할 때까지 방문자에게 표시되는 일이 늘어날 수 있습니다. 변경한 값은 바로 적용되고, 그동안 센 수는 이어집니다.',
       10,
       1000,
     ),
     copyright(
       'name',
       '저작권 수령인 성명',
-      '복제·전송의 중단과 재개 요구를 받을 사람입니다. 공개 페이지 "저작권 보호 안내"에 보입니다. 수령인을 공지하지 않으면 책임 제한을 받지 못할 수 있습니다.',
+      '복제·전송의 중단과 재개 요구를 받을 사람입니다. 공개 페이지 "저작권 보호 안내"에 표시됩니다. 수령인을 공지하지 않으면 책임 제한을 받지 못할 수 있습니다.',
       {
         moreHelp:
           '수령인을 공지하고 정해진 절차대로 복제·전송을 중단하거나 재개하면 다른 사람의 권리 침해에 대한 책임이 면제됩니다(저작권법 제102조 제1항, 제103조 제5항). 다만 침해를 알게 된 때부터 중단 요구를 받기 전까지 생긴 책임은 제103조 제5항으로 면제되지 않습니다.',
@@ -1037,7 +1062,7 @@ function moduleSettingDefinitions(): SettingDefinition[] {
         '수령인이 속한 부서가 따로 없으면 선택합니다. 소속 부서를 "대표"로 채우고, 선택한 사람과 일시는 변경 기록에 남습니다.',
         {
           moreHelp:
-            '시행령은 수령인의 "성명 및 소속부서명"을 표시하라고 하지만 부서가 없는 곳을 따로 정하지 않았습니다. 혼자 운영하면 대표가 수령인이 되어 소속 부서를 "대표"로 적을 수 있습니다.',
+            '시행령은 수령인의 "성명 및 소속부서명"을 표시하라고 하지만 부서가 없는 곳을 따로 정하지 않았습니다. 혼자 운영하면 대표가 수령인이 되어 소속 부서를 "대표"로 기재할 수 있습니다.',
         },
       ),
       format: 'boolean',
@@ -1066,16 +1091,16 @@ function moduleSettingDefinitions(): SettingDefinition[] {
     copyright(
       'fax',
       '저작권 수령인 팩스 번호',
-      '팩스가 없으면 "팩스 없음"을 고르고 그 이유를 적습니다.',
+      '팩스가 없으면 "팩스 없음"을 선택하고 그 이유를 입력합니다.',
       { basis: copyrightDecree('제44조 제2호') },
     ),
     copyright(
       'fax-none-reason',
       '팩스가 없는 사유',
-      '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 적어 두시기 바랍니다.',
+      '법령에 정해진 기준이 없어 직접 정해야 하는 항목입니다. 나중을 위해 사유를 함께 입력해 두시기 바랍니다.',
       {
         moreHelp:
-          '시행령은 팩스 번호를 표시 항목으로 들지만 팩스가 없는 경우를 정하지 않았습니다. "팩스 없음"을 골랐다면 이유를 적습니다(예: 기관에 팩스가 없어 이메일·우편으로 받음).',
+          '시행령은 팩스 번호를 표시 항목으로 들지만 팩스가 없는 경우를 정하지 않았습니다. "팩스 없음"을 골랐다면 이유를 적습니다(예: 팩스가 없어 이메일·우편으로 받음).',
       },
     ),
     copyright(
@@ -1591,7 +1616,7 @@ export const currentOf = (state: SiteState, kind: PolicyKind) =>
 
 /** 처리방침이 다루지 않는 기능의 글 (`kasl.review.alert.privacy-policy-missing.*-uncovered`의 가운데) */
 export function privacyGapText(gaps: SiteState['privacyGaps']): string {
-  const guests = '댓글을 쓰는 비회원에게서 이 사이트가 받는 개인정보(닉네임, 접속 정보 등)';
+  const guests = '댓글을 작성하는 비회원에게서 이 사이트가 받는 개인정보(닉네임, 접속 정보 등)';
   const ai = '이 사이트가 방문자의 질문을 지금 설정한 AI 서비스 업체와 국가로 보내는 것';
   if (gaps.length > 1) {
     return `${guests}와 ${ai}을 다루지 않아 지금은 비회원 댓글과 방문자 AI의 질문을 받지 않습니다.`;
@@ -2169,7 +2194,7 @@ function routeQuestionsPreview(
         return {
           id: question.id,
           fixed: [],
-          paragraphs: answered ? ['이 답으로 만든 문장이 들어갑니다.'] : [],
+          paragraphs: answered ? ['이 답변으로 만든 문장이 들어갑니다.'] : [],
           missing,
         };
       }),
@@ -2337,7 +2362,7 @@ function routeContacts(state: SiteState, host: SiteHost, request: ContentRequest
       {
         field: 'nameChange',
         message:
-          '이름이 바뀐 사유를 골라 주세요. 영업양도·합병으로 개인정보처리자가 바뀌면 정보주체에게 따로 알려야 합니다.',
+          '이름이 변경된 사유를 골라 주세요. 영업양도·합병으로 개인정보처리자가 변경되면 정보주체에게 따로 알려야 합니다.',
       },
     ]);
   }
@@ -3017,7 +3042,7 @@ function routePolicies(state: SiteState, host: SiteHost, request: ContentRequest
     if (notice && changeReason === '') {
       found.push({
         field: 'changeReason',
-        message: '약관을 바꾸는 이유를 입력해 주세요. 방문자에게 표시합니다.',
+        message: '약관을 변경하는 이유를 입력해 주세요. 방문자에게 표시합니다.',
       });
     }
     const reason = typeof body['earlyReason'] === 'string' ? body['earlyReason'].trim() : '';
@@ -3285,7 +3310,7 @@ function routeSettings(state: SiteState, host: SiteHost, request: ContentRequest
     throw new Problem(
       409,
       'setting-read-only',
-      '이 설정은 여기서 변경할 수 없습니다. 안내에 적힌 전용 화면에서 변경해 주세요.',
+      '이 설정은 여기서 변경할 수 없습니다. 안내에 기재된 전용 화면에서 변경해 주세요.',
     );
   }
   if (definition.requiresReauth) {
@@ -3712,14 +3737,25 @@ function routeMaintenance(state: SiteState, host: SiteHost, request: ContentRequ
   return { status: 200, body: maintenanceView(state.maintenance, now) };
 }
 
-/* ---------- 기관의 법적 성격 ---------- */
+/* ---------- 운영 주체의 법적 성격 ---------- */
 
 export const LEGAL_PROFILE_URL = '/api/admin/legal-profile';
 const LEGAL_NOTICES_URL = `${LEGAL_PROFILE_URL}/notices`;
 /** 답에서 끌어낸 판단 (`LegalNotices.of`) */
 export function legalNotices(legal: FakeLegal) {
   return {
-    commercial: legal.organizationType === 'COMMERCIAL',
+    provider:
+      legal.organizationType === 'COMMERCIAL' ||
+      legal.telecomBusiness === 'YES' ||
+      legal.ciso !== 'NOT_PROVIDER',
+    providerAnswersConflict:
+      legal.ciso !== 'NOT_PROVIDER'
+        ? null
+        : legal.telecomBusiness === 'YES'
+          ? 'TELECOM'
+          : legal.organizationType === 'COMMERCIAL'
+            ? 'COMMERCIAL'
+            : null,
     childProtectionReporter: legal.childProtectionFacilities.length > 0,
     sensitive: legal.sensitiveMembership === 'YES',
     communicationsSecrecyBasis: legal.telecomBusiness === 'YES',
@@ -3730,7 +3766,7 @@ export function legalNotices(legal: FakeLegal) {
   } as const;
 }
 
-/** 기관의 법적 성격의 보기 API (`LegalProfileController`): 최고관리자. 답은 설정 파일에만 있어 바꾸는 API는 없다 */
+/** 운영 주체의 법적 성격의 보기 API (`LegalProfileController`): 최고관리자. 답은 설정 파일에만 있어 바꾸는 API는 없다 */
 function routeLegal(state: SiteState, host: SiteHost, request: ContentRequest): Reply | null {
   const { method, path } = request;
   if (path === LEGAL_NOTICES_URL && method === 'GET') {
@@ -4079,7 +4115,7 @@ export function siteAlerts(state: SiteState): Record<string, unknown>[] {
       'privacy-policy-missing',
       '개인정보 처리방침',
       'uncovered',
-      `시행 중인 개인정보 처리방침이 ${privacyGapText(state.privacyGaps)} 문서 목록의 [새 버전 만들기]로 달라진 설정을 반영한 새 버전을 만들어 시행해 주세요. 본문에 이미 적었다면 새 버전을 만들어 그대로 시행하면 됩니다(개인정보 보호법 제28조의8, 제30조).`,
+      `시행 중인 개인정보 처리방침이 ${privacyGapText(state.privacyGaps)} 문서 목록의 [새 버전 만들기]로 달라진 설정을 반영한 새 버전을 만들어 시행해 주세요. 본문에 이미 기재했다면 새 버전을 만들어 그대로 시행하면 됩니다(개인정보 보호법 제28조의8, 제30조).`,
       'policy-documents',
     );
   } else {
@@ -4132,8 +4168,8 @@ export function siteAlerts(state: SiteState): Record<string, unknown>[] {
       '아동용 개인정보 안내 확인',
       check.privacyStatus === 'SCHEDULED' ? 'privacy-scheduled' : 'privacy-changed',
       check.privacyStatus === 'SCHEDULED'
-        ? `처리방침이 바뀝니다(버전 ${check.privacyVersion}, ${date} 시행). 아동용 개인정보 안내도 맞는지 확인하세요. 수정할 내용이 있으면 고친 안내를 같은 날(${date})이나 그 전에 시행하도록 예약하세요.`
-        : `처리방침이 바뀌었습니다(버전 ${check.privacyVersion}, ${date} 시행). 아동용 개인정보 안내도 맞는지 확인하세요.`,
+        ? `처리방침이 변경됩니다(버전 ${check.privacyVersion}, ${date} 시행). 아동용 개인정보 안내도 맞는지 확인하세요. 수정할 내용이 있으면 수정한 안내를 같은 날(${date})이나 그 전에 시행하도록 예약하세요.`
+        : `처리방침이 변경되었습니다(버전 ${check.privacyVersion}, ${date} 시행). 아동용 개인정보 안내도 맞는지 확인하세요.`,
       'policy-documents',
     );
   }

@@ -47,7 +47,7 @@ test.describe('폼 접수', () => {
     await expect(h1(page, '문의하기 접수')).toBeFocused();
     await expect(page).toHaveTitle('접수 목록 - 데모문화재단');
     await expect(main(page)).toContainText(
-      '개인정보가 보이는 화면입니다. 업무에 필요할 때만 열어 주세요. 누가 언제 열람했는지 감사 로그에 남습니다.',
+      '개인정보가 표시되는 화면입니다. 업무에 필요할 때만 열어 주세요. 누가 언제 열람했는지 감사 로그에 남습니다.',
     );
     await expect(submissions(page)).toContainText('모두 24건');
     await expect(submissions(page).getByRole('row')).toHaveCount(21);
@@ -123,15 +123,13 @@ test.describe('폼 접수', () => {
     await row(1).getByRole('link', { name: '접수 1번', exact: true }).click();
     await expect(h1(page, '문의하기 접수 1번')).toBeFocused();
     const listSection = page.getByRole('region', { name: '목록에서 가리기' });
-    await expect(listSection).toContainText('지금 접수 목록에 제목이 보입니다.');
+    await expect(listSection).toContainText('지금 접수 목록에 제목이 표시됩니다.');
     const hide = listSection.getByRole('button', { name: '목록에서 제목 가리기' });
     await tabTo(page, hide);
     await page.keyboard.press('Enter');
     await expect(actionStatus(page, '접수 1번의 제목을 목록에서 가렸습니다.')).toBeInViewport();
     await expect(listSection).toContainText('지금 접수 목록에서 제목을 가리고 있습니다.');
-    await expect(
-      listSection.getByRole('button', { name: '목록에 제목 다시 보이기' }),
-    ).toBeVisible();
+    await expect(listSection.getByRole('button', { name: '목록에 제목 다시 표시' })).toBeVisible();
     await expect(page.getByRole('region', { name: '제출 내용' })).toContainText(
       '강의실 대여 문의 1',
     );
@@ -372,7 +370,7 @@ test.describe('화면 구조: 폼 접수', () => {
       - heading "문의하기 접수" [level=1]
       - paragraph
       - link "폼 접수로 돌아가기"
-      - text: /개인정보가 보이는 화면입니다/
+      - text: /개인정보가 표시되는 화면입니다/
       - search:
         - combobox "처리 상태"
         - button "적용"
@@ -394,7 +392,7 @@ test.describe('화면 구조: 폼 접수', () => {
       - navigation "현재 위치"
       - heading "문의하기 접수 1번" [level=1]
       - link "문의하기 접수로 돌아가기"
-      - text: /개인정보가 보이는 화면입니다/
+      - text: /개인정보가 표시되는 화면입니다/
       - region "제출 내용":
         - heading "제출 내용" [level=2]
       - region "접수 기록":

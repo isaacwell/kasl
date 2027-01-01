@@ -26,6 +26,8 @@ import dev.isaacwell.kasl.test.KaslPostgres;
 import dev.isaacwell.kasl.testapp.TestApplication;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -76,6 +78,12 @@ class KaslSecurityAutoConfigurationTest {
         args.add("--kasl.scheduling.enabled=false");
         args.addAll(List.of(extra));
         return args.toArray(String[]::new);
+    }
+
+    private static String stackTrace(Throwable e) {
+        StringWriter text = new StringWriter();
+        e.printStackTrace(new PrintWriter(text));
+        return text.toString();
     }
 
     /** 운영 환경에서 꼭 있어야 하는 설정을 모두 채운 인자. */
@@ -208,12 +216,12 @@ class KaslSecurityAutoConfigurationTest {
         return args.toArray(String[]::new);
     }
 
-    /** 기관 백신을 부르는 사이트의 검사기를 흉내 낸다. 테스트 전용이라고 밝히지 않는다. */
+    /** 자체 백신을 부르는 사이트의 검사기를 흉내 낸다. 테스트 전용이라고 밝히지 않는다. */
     static final class SiteMalwareScanner implements MalwareScanner {
 
         @Override
         public ScanResult scan(InputStream content) {
-            return ScanResult.unavailable("시험: 기관 백신에 닿지 않음");
+            return ScanResult.unavailable("시험: 자체 백신에 닿지 않음");
         }
     }
 
@@ -417,6 +425,29 @@ class KaslSecurityAutoConfigurationTest {
             assertThat(db.sql("SELECT count(*) FROM kasl_audit.audit_log WHERE action = 'security.master-key.lost'")
                     .query(Long.class)
                     .single()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("운영 환경에서 서버 호출자를 등록하고 비밀 값을 넣지 않으면 그 이름을 알리고 시작을 거부한다")
+        void start_productionCallerWithoutSecret_fails() {
+            // Given
+            String[] args = createProductionArgs("--kasl.security.rate-limit.callers.partner.limit=1000");
+
+            // When & Then
+            assertThatThrownBy(() -> start(args)).isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("kasl.security.rate-limit.callers.partner.secret");
+        }
+
+        @Test
+        @DisplayName("비밀 값만 있고 한도가 없는 서버 호출자는 시작을 거부하고, 오류에 비밀 값을 넣지 않는다")
+        void start_callerWithoutLimit_failsWithoutSecretValue() {
+            // Given
+            String secret = "start-caller-secret-0123456789-abcdef";
+            String[] args = createArgs("--kasl.security.rate-limit.callers.partner.secret=" + secret);
+
+            // When & Then
+            assertThatThrownBy(() -> start(args)).hasStackTraceContaining("callers.partner.limit")
+                    .satisfies(e -> assertThat(stackTrace(e)).doesNotContain(secret));
         }
 
         @Test
@@ -722,7 +753,7 @@ class KaslSecurityAutoConfigurationTest {
 
             // When & Then
             assertThatThrownBy(() -> start(args)).rootCause()
-                    .hasMessageContaining("kasl.i18n.*는 환경별 설정으로 바꿀 수 없습니다");
+                    .hasMessageContaining("kasl.i18n.*는 환경별 설정으로 변경할 수 없습니다");
         }
     }
 

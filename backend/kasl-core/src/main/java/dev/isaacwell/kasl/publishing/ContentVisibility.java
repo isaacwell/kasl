@@ -65,7 +65,7 @@ public final class ContentVisibility {
         for (String name : tables) {
             if (!TABLE.matcher(name)
                     .matches()) {
-                throw new IllegalArgumentException("회원만 보는 글의 테이블은 스키마를 붙여 소문자로 적으세요(예: site.member_post): " + name);
+                throw new IllegalArgumentException("회원만 보는 글의 테이블은 스키마를 붙여 소문자로 지정하세요(예: site.member_post): " + name);
             }
         }
         return new ContentVisibility(true, access, tables);

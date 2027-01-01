@@ -27,6 +27,8 @@ import dev.isaacwell.kasl.publishing.ContentPurgeGuard;
 import dev.isaacwell.kasl.publishing.ContentPurges;
 import dev.isaacwell.kasl.publishing.ContentType;
 import dev.isaacwell.kasl.publishing.ContentTypes;
+import dev.isaacwell.kasl.publishing.InitialContent;
+import dev.isaacwell.kasl.publishing.internal.InitialContents;
 import dev.isaacwell.kasl.publishing.HeldPurgeHandler;
 import dev.isaacwell.kasl.publishing.PublicContentSearch;
 import dev.isaacwell.kasl.publishing.Publishing;
@@ -42,6 +44,7 @@ import dev.isaacwell.kasl.publishing.internal.ImageDescriptionRequestsController
 import dev.isaacwell.kasl.publishing.internal.MembersOnlyDataSourcePostProcessor;
 import dev.isaacwell.kasl.publishing.internal.MembersOnlyTables;
 import dev.isaacwell.kasl.publishing.internal.PublicExposure;
+import dev.isaacwell.kasl.publishing.internal.ReadOnlyDatabase;
 import dev.isaacwell.kasl.publishing.internal.ScheduledPublisher;
 import dev.isaacwell.kasl.publishing.internal.TranslationController;
 import dev.isaacwell.kasl.replay.ReplayHandler;
@@ -86,7 +89,7 @@ import java.util.Set;
 
 /**
  * 콘텐츠 기반의 자동 구성: HTML 정화와 본문 출력, 공개 상태({@code Publishing})와 예약 공개, 휴지통, 그 다시 적용 처리기 ({@code docs/recipes/README.md}
- * "코어가 해 주는 것").
+ * "코어가 제공하는 기능").
  *
  * <p>
  * 기능은 {@link ContentType} 빈으로 자기 종류를 알린다. 예약 작업({@code ContentScheduledJobs})은 {@link KaslSchedulingAutoConfiguration}이
@@ -188,12 +191,25 @@ public class KaslContentAutoConfiguration {
     }
 
     /**
-     * Spring이 관리하는 실행기({@code @Async}, 앱의 작업 실행기)로 넘긴 일에 공개 노출 범위를 잇는다. Spring Boot는 {@link TaskDecorator} 빈을 모두 함께
-     * 적용하므로 사이트의 것도 그대로 쓰인다.
+     * Spring이 관리하는 실행기({@code @Async}, 앱의 작업 실행기)로 넘긴 일에 공개 노출 범위와 DB에 쓰지 않는 범위를 잇는다. Spring Boot는
+     * {@link TaskDecorator} 빈을 모두 함께 적용하므로 사이트의 것도 그대로 쓰인다.
      */
     @Bean
     TaskDecorator kaslPublicExposureTaskDecorator() {
-        return PublicExposure::propagate;
+        return task -> PublicExposure.propagate(ReadOnlyDatabase.propagate(task));
+    }
+
+    /**
+     * 사이트가 선언한 처음 내용을 앱을 시작할 때 저장한다. 서버 명령은 자료를 만들지 않으므로 앱 모드에서만 등록한다.
+     */
+    @Bean
+    @ConditionalOnAppMode
+    @ConditionalOnBean(InitialContent.class)
+    InitialContents initialContents(ObjectProvider<InitialContent> contents, ContentTypes types, KaslLocales locales,
+            HtmlSanitizer sanitizer, AuditLog auditLog, JdbcClient jdbcClient,
+            PlatformTransactionManager transactionManager) {
+        return new InitialContents(contents.orderedStream()
+                .toList(), types, locales, sanitizer, auditLog, jdbcClient, transactionManager);
     }
 
     @Bean
@@ -251,7 +267,7 @@ public class KaslContentAutoConfiguration {
             }
         }
         if (!problems.isEmpty()) {
-            throw new IllegalStateException("등록에 적은 관리자 메뉴의 키가 잘못됐습니다:\n  " + String.join("\n  ", problems));
+            throw new IllegalStateException("등록에 지정한 관리자 메뉴의 키가 잘못됐습니다:\n  " + String.join("\n  ", problems));
         }
     }
 

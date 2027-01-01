@@ -168,6 +168,8 @@ describe('공개 폼', () => {
           maxLength: 2000,
           options: [],
           help: null,
+          min: null,
+          max: null,
         },
       ],
       purpose: '문의 확인',

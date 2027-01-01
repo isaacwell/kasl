@@ -31,13 +31,15 @@ const DUTY_KEY = { DAMAGE_GUARANTEE: 'damageGuarantee', CISO: 'ciso' } as const 
   string
 >;
 
-/** 규모가 커지면 생기는 의무와 근거 법령. 이용·제공 내역 통지만 기록하는 화면이 있다 */
+/** 규모가 커지거나 업종에 해당하면 생기는 의무와 근거 법령. 이용·제공 내역 통지만 기록하는 화면이 있다 */
 const SCALE_GUIDES = [
   { key: 'usageNotice', law: 'pipaDecree' },
   { key: 'dpo', law: 'pipa' },
   { key: 'transfer', law: 'pipa' },
+  { key: 'networkBlock', law: 'safetyStandard' },
   { key: 'youth', law: 'networkAct' },
   { key: 'isms', law: 'networkAct' },
+  { key: 'termsNotice', law: 'electronicFinanceAct' },
 ] as const;
 
 /**
@@ -202,8 +204,8 @@ function NotTargetGuide({ duty }: { duty: (typeof DUTY_KEY)[ScaleDuty] }) {
 }
 
 /**
- * 규모가 커지면 더 생기는 의무: 이용·제공 내역 통지, 보호책임자의 지정 절차와 신고, 개인정보 전송 요구, 청소년 보호 책임자, ISMS 인증.
- * 통지 밖의 넷은 이 사이트가 기록하지 않으므로 입력란·기록·알림 없이 접는 안내만 둔다.
+ * 규모가 커지면 더 생기는 의무: 이용·제공 내역 통지, 보호책임자의 지정 절차와 신고, 개인정보 전송 요구, 인터넷망 차단,
+ * 청소년 보호 책임자, ISMS 인증, 약관을 변경할 때 직접 알려야 하는 업종. 통지 밖의 것은 이 사이트가 기록하지 않으므로 입력란·기록·알림 없이 접는 안내만 둔다.
  * 공공시스템운영기관은 지원하지 않으므로 적지 않는다.
  */
 export function ScaleDutiesGuide() {

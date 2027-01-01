@@ -9,14 +9,15 @@ import org.jspecify.annotations.Nullable;
  * 사이트 저장소의 CI를 어디서 돌리나: 질문 {@link SiteQuestions#CI}의 값이고 사이트의 {@code gradle.properties}에 {@value #PROPERTY}로 적는다.
  *
  * <p>
- * 값마다 CI 워크플로 파일(관리 사본)이 다르다. {@link SiteGenerator}는 고른 곳의 파일만 만든다. {@code ./kasl upgrade}는 고른 곳의 파일을 맞추고 다른 곳의 관리 사본(첫
- * 줄에 표시가 있는 것)을 지운다. 관리 사본의 범위는 폴더가 아니라 정확한 파일이다: {@code .github/}는 사이트가 자기 파일(이슈 양식, 다른 워크플로)을 두는 폴더다.
+ * 값마다 CI 워크플로 파일(KASL이 관리하는 파일)이 다르다. {@link SiteGenerator}는 고른 곳의 파일만 만든다. {@code ./kasl upgrade}는 고른 곳의 파일을 맞추고 다른 곳의
+ * KASL이 관리하는 파일(첫 줄에 표시가 있는 것)을 지운다. KASL이 관리하는 파일의 범위는 폴더가 아니라 정확한 파일이다: {@code .github/}는 사이트가 자기 파일(이슈 양식, 다른 워크플로)을
+ * 두는 폴더다.
  */
 public enum SiteCi {
 
-    /** GitHub Actions(GitHub이 주는 ubuntu 러너). */
+    /** GitHub Actions(GitHub이 제공하는 ubuntu 러너). */
     GITHUB("github"),
-    /** Forgejo Actions(직접 둔 러너). */
+    /** Forgejo Actions(직접 운영하는 러너). */
     FORGEJO("forgejo"),
     /** KASL이 CI 파일을 만들지 않는다(CI가 없거나 사이트가 직접 만든다). */
     NONE("none");
@@ -35,7 +36,7 @@ public enum SiteCi {
         return value;
     }
 
-    /** 이 값의 CI 관리 사본(사이트 루트에 대한 경로). */
+    /** 이 값의 KASL이 관리하는 CI 파일(사이트 루트에 대한 경로). */
     public List<String> managedPaths() {
         return switch (this) {
             case GITHUB -> List.of(".github/workflows/ci.yml");
@@ -44,7 +45,7 @@ public enum SiteCi {
         };
     }
 
-    /** 모든 값의 CI 관리 사본. */
+    /** 모든 값의 KASL이 관리하는 CI 파일. */
     public static List<String> allManagedPaths() {
         List<String> all = new ArrayList<>();
         for (SiteCi ci : values()) {
@@ -75,7 +76,7 @@ public enum SiteCi {
         return null;
     }
 
-    /** 다른 값을 고른 사이트에는 두지 않는 CI 관리 사본인가(이 값의 파일이 아니면서 어느 값의 파일인가). */
+    /** 다른 값을 고른 사이트에는 두지 않는 KASL이 관리하는 CI 파일인가(이 값의 파일이 아니면서 어느 값의 파일인가). */
     public boolean otherCiPath(String path) {
         return !managedPaths().contains(path) && allManagedPaths().contains(path);
     }

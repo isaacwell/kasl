@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * 근무 시간 외 판정의 기관 근무 시간 이력과 계정별 제외 저장소 ({@code kasl.work_hours}, {@code kasl.work_hours_day},
+ * 근무 시간 외 판정에 쓰는 근무 시간 이력과 계정별 제외 저장소 ({@code kasl.work_hours}, {@code kasl.work_hours_day},
  * {@code kasl.work_hours_exemption}).
  */
 public class WorkHoursRepository {

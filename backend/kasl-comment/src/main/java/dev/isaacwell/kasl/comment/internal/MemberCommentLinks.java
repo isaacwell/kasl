@@ -254,7 +254,7 @@ public class MemberCommentLinks implements CommentMemberLinks, MemberContentHand
         return "kasl.comment.own-content";
     }
 
-    /** "내가 쓴 댓글"({@link Comments#mine})과 같은 댓글을 같은 차례로 돌려준다. */
+    /** "내가 작성한 댓글"({@link Comments#mine})과 같은 댓글을 같은 차례로 돌려준다. */
     @Override
     public List<OwnContent> ownContent(long memberId, int offset, int limit) {
         List<OwnContent> own = new ArrayList<>();

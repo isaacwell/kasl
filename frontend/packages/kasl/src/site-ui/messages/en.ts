@@ -3,6 +3,9 @@ import type { koSiteUi } from './ko.ts';
 
 export const enSiteUi: Dictionary<typeof koSiteUi> = {
   'kasl.shell.nav.label': 'Main menu',
+  'kasl.shell.nav.toggle': 'Menu',
+  'kasl.shell.notice.result': 'Result of your last action',
+  'kasl.shell.notice.language': 'Available languages',
   'kasl.shell.language.label': 'Language',
   // "Sharper" view on public pages (increase contrast)
   'kasl.shell.contrast.label': 'Sharper',

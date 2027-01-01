@@ -88,11 +88,11 @@ public final class Dispatcher {
         for (Command command : this.commands) {
             String path = command.name();
             if (!validPath(path)) {
-                throw new IllegalArgumentException("명령 경로의 형식이 틀립니다(소문자 낱말 1~" + MAX_WORDS + "개를 빈칸 하나로 띄움): \"" + path
+                throw new IllegalArgumentException("명령 경로의 형식이 틀립니다(소문자 단어 1~" + MAX_WORDS + "개를 빈칸 하나로 구분): \"" + path
                         + "\"");
             }
             if (path.equals("help") || path.startsWith("help ")) {
-                throw new IllegalArgumentException("help는 디스패처가 쓰는 이름입니다: " + path);
+                throw new IllegalArgumentException("help는 디스패처가 사용하는 이름입니다: " + path);
             }
             Set<Workspace.Kind> kinds = command.workspaces();
             if (kinds.isEmpty() || kinds.contains(Workspace.Kind.UNKNOWN)) {
@@ -165,7 +165,7 @@ public final class Dispatcher {
         }
         if (kind == Workspace.Kind.UNKNOWN) {
             context.err()
-                    .println(new GuideText().line("저장소 루트를 찾지 못했습니다. KASL 저장소나 사이트 저장소 안에서 실행하세요.")
+                    .println(new GuideText().line("저장소 루트를 찾지 못했습니다. KASL 저장소나 사이트 프로젝트 폴더 안에서 실행하세요.")
                             .blank()
                             .item("찾은 자리", context.root()
                                     .toString())
@@ -270,7 +270,7 @@ public final class Dispatcher {
                             .name()
                     : longestGroup(there, args);
             if (path != null) {
-                err.println("이 명령은 " + label(other) + "에서 씁니다: " + program + " " + path);
+                err.println("이 명령은 " + label(other) + "에서 사용합니다: " + program + " " + path);
                 return Exit.USAGE;
             }
         }
@@ -315,7 +315,7 @@ public final class Dispatcher {
     private static String label(Workspace.Kind kind) {
         return switch (kind) {
             case KASL -> "KASL 저장소";
-            case SITE -> "사이트 저장소";
+            case SITE -> "사이트 프로젝트";
             case UNKNOWN -> "알 수 없는 폴더";
         };
     }
@@ -512,7 +512,7 @@ public final class Dispatcher {
                 .append(program)
                 .append(" --list        명령 목록(한 줄에 하나)\n");
         if (kind == Workspace.Kind.UNKNOWN) {
-            text.append("저장소 밖이라 모든 명령을 보입니다. 명령은 KASL 저장소나 사이트 저장소 안에서 실행하세요.\n");
+            text.append("저장소 밖이라 모든 명령을 표시합니다. 명령은 KASL 저장소나 사이트 프로젝트 폴더 안에서 실행하세요.\n");
         }
         List<Command> shown = visible(kinds);
         List<Line> lines = new ArrayList<>();

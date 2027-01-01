@@ -227,7 +227,7 @@ describe('근무 시간 외 판정의 기준', () => {
     expect(backend.count(CHANGE)).toBe(0);
   });
 
-  it('기관 전체를 끌 때는 사유가 필요하고, 다른 이상 징후는 그대로 본다고 알린다', async () => {
+  it('모든 계정의 판정을 끌 때는 사유가 필요하고, 다른 이상 징후는 그대로 본다고 알린다', async () => {
     const backend = createBackend({
       [ME]: () => json(200, reviewer()),
       [PAGE]: () => json(200, page()),
@@ -237,7 +237,7 @@ describe('근무 시간 외 판정의 기준', () => {
     mountApp(backend.client, '/reviews/access/work-hours');
     await heading('근무 시간 외 판정의 기준');
     await openForm();
-    fireEvent.click(screen.getByLabelText('기관 전체에서 판정하지 않습니다'));
+    fireEvent.click(screen.getByLabelText('모든 계정을 판정하지 않습니다'));
     expect(screen.getByText(/반복 실패, 대량 조회, 새 IP.*그대로 봅니다/)).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: '새 기준 저장' }));
     expect(await screen.findByText('사유를 입력해 주세요.')).toBeDefined();
@@ -252,7 +252,7 @@ describe('근무 시간 외 판정의 기준', () => {
     });
   });
 
-  it('지금 기관 전체가 꺼져 있으면 사유를 보인다', async () => {
+  it('지금 모든 계정의 판정이 꺼져 있으면 사유를 보인다', async () => {
     const backend = createBackend({
       [ME]: () => json(200, reviewer()),
       [PAGE]: () =>

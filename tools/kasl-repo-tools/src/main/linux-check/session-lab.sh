@@ -213,7 +213,7 @@ settle
 same "겹침: 앞의 배포는 그대로 끝난다" "$(site_state)" "app=active maint=on image=2 deployed=1"
 
 reset_site
-cut_at close "점검 모드를 켰습니다" rollback "sudo -u kasl -H /opt/kasl/tools/kasl-deploy rollback $SITE"
+cut_at close "점검 모드를 활성화했습니다" rollback "sudo -u kasl -H /opt/kasl/tools/kasl-deploy rollback $SITE"
 same "되돌리기: 끊겨도 끝까지 간다" "$(site_state)" "app=active maint=on image=0 deployed=0"
 
 # --- 복구 -----------------------------------------------------------------------

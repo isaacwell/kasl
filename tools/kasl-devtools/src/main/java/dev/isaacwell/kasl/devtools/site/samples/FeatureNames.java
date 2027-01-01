@@ -57,17 +57,21 @@ public record FeatureNames(String kebab, String snake, String pascal, String cam
             throw DevToolException.usage("기능 이름이 너무 깁니다(" + MAX_LENGTH + "자까지): " + kebab);
         }
         if (kebab.contains("example")) {
-            throw DevToolException.usage("기능 이름에 견본의 이름(example)을 쓸 수 없습니다: " + kebab);
+            throw DevToolException.usage("기능 이름에는 샘플의 이름(example)을 사용할 수 없습니다: " + kebab);
         }
         FeatureNames names = derive(kebab);
         for (String form : List.of(names.flat(), names.camel())) {
             if ((SiteQuestions.RESERVED_WORDS.contains(form) && !YAML_ONLY.contains(form))
                     || JAVA_EXTRA.contains(form)) {
-                throw DevToolException.usage("자바 예약어라 패키지·변수 이름으로 쓸 수 없습니다(" + form + "): " + kebab);
+                throw DevToolException
+                        .usage("Java에서 특별한 뜻으로 사용하는 단어(class, true, null 등)는 패키지·변수 이름으로 사용할 수 없습니다. 다른 이름을 입력하세요("
+                                + form + "): " + kebab);
             }
         }
         if (JS_RESERVED.contains(names.camel())) {
-            throw DevToolException.usage("자바스크립트 예약어라 변수·함수 이름으로 쓸 수 없습니다(" + names.camel() + "): " + kebab);
+            throw DevToolException
+                    .usage("JavaScript에서 특별한 뜻으로 사용하는 단어(class, true, null 등)는 변수·함수 이름으로 사용할 수 없습니다. 다른 이름을 입력하세요("
+                            + names.camel() + "): " + kebab);
         }
         return names;
     }

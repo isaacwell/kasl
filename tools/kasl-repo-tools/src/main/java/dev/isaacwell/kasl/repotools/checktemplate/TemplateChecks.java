@@ -450,7 +450,7 @@ final class TemplateChecks {
             lines.add("OpenAPI 명세: " + size(openapi) + " 바이트");
         }
         if (!Files.isRegularFile(backend.resolve("build/kasl/bootstrap/bootstrap.sql"))) {
-            problems.add("부트스트랩 SQL을 꺼내지 못했습니다");
+            problems.add("부트스트랩 SQL을 추출하지 못했습니다");
         }
         TestCounts counts = testCounts(backend);
         lines.add("사이트 백엔드 테스트: " + counts.tests() + "개, 실패 " + counts.failures() + "개");
@@ -601,12 +601,12 @@ final class TemplateChecks {
                     + "년");
         }
         if (SiteQuestions.DOCUMENTS_MAX_MONTHS != Integer.parseInt(months.group(1))) {
-            problems.add("기관 요청 서류 상한: 생성기 " + SiteQuestions.DOCUMENTS_MAX_MONTHS + "달, 앱 " + months.group(1) + "달");
+            problems.add("기관 요청 서류 상한: 생성기 " + SiteQuestions.DOCUMENTS_MAX_MONTHS + "개월, 앱 " + months.group(1) + "개월");
         }
         List<String> lines = new ArrayList<>(problems);
         if (problems.isEmpty()) {
             lines.add("불법촬영물등 신고 " + report.group(1) + "년, 정기 권한 점검 " + account.group(1) + "년, 기관 요청 서류 상한 "
-                    + months.group(1) + "달이 같습니다");
+                    + months.group(1) + "개월이 같습니다");
         }
         return new Report(lines, problems.isEmpty());
     }
@@ -971,7 +971,8 @@ final class TemplateChecks {
     }
 
     /** 권장 인프라의 명령 경로(kasl-infra-tools의 명령 제공자). kaslInfra=none 사이트의 {@code ./kasl --list}에 없어야 한다. */
-    static final List<String> INFRA_COMMANDS = List.of("ops add server", "ops deploy", "ops push secrets",
+    static final List<String> INFRA_COMMANDS = List.of("ops prepare server", "ops add server", "ops deploy",
+            "ops push secrets",
             "ops install server-tools",
             "ops check site-conf");
 

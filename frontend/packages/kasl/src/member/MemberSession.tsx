@@ -17,7 +17,7 @@ import {
 } from '../site/member-hint.ts';
 import { setMemberTermsUnagreed, useMemberTermsUnagreed } from '../site/member-terms.ts';
 import { createSessionCountdownStore, useSessionTimeout } from '../site/session.ts';
-import { useMemberT } from './messages/index.ts';
+import { useMemberShellT } from './messages/shell.ts';
 import { useLocalePath } from '../routing/RouterShell.tsx';
 import {
   MEMBER_IDLE_TIMEOUT,
@@ -103,7 +103,7 @@ export const memberCountdown = createSessionCountdownStore();
  * 최대 유지 시간에 닿아 더 늘릴 수 없으면 [연장] 없이 남은 분만 보인다.
  */
 export function MemberSession({ classNames = {}, client = defaultClient }: MemberSessionProps) {
-  const t = useMemberT();
+  const t = useMemberShellT();
   const to = useLocalePath();
   const navigate = useNavigate();
   const { pathname, search, hash } = useLocation();

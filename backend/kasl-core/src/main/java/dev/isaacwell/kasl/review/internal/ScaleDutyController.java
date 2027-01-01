@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 규모에 따른 의무(손해배상책임 보장, 정보보호 최고책임자)의 이행 기록 API. "기관의 법적 성격" 화면이 쓰고 최고관리자 전용이다.
+ * 규모에 따른 의무(손해배상책임 보장, 정보보호 최고책임자)의 이행 기록 API. "운영 주체의 법적 성격" 화면이 쓰고 최고관리자 전용이다.
  */
 @RestController
 @SuperAdminOnly
@@ -33,7 +33,7 @@ public class ScaleDutyController {
         this.duties = duties;
     }
 
-    /** 이 기관이 대상인 의무와 마지막 답. 대상이 아닌 의무는 없다. */
+    /** 이 운영 주체가 대상인 의무와 마지막 답. 대상이 아닌 의무는 없다. */
     @GetMapping(BASE)
     List<ScaleDutyView> scaleDuties() {
         return duties.list();

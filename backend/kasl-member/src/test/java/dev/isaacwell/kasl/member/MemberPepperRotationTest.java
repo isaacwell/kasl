@@ -418,7 +418,7 @@ class MemberPepperRotationTest {
         @DisplayName("예전 페퍼의 회원이 남아 있지 않으면 지워도 된다고 처음 한 번, 그 뒤 7일마다 알린다. 메일에 페퍼는 나오지 않는다")
         void alert_nobodyLeft_alertsRemovableEverySevenDays() {
             // Given
-            String subject = "예전 회원 비밀번호 페퍼를 지워도 됩니다";
+            String subject = "예전 회원 비밀번호 페퍼를 삭제해도 됩니다";
 
             // When
             rotation.alert();
@@ -464,7 +464,7 @@ class MemberPepperRotationTest {
             assertThat(first + " " + within + " " + sent.size()).isEqualTo("1 1 2");
             assertThat(sent.getFirst()).contains("남은 회원(명): 2", "로그인하지 않은 회원(명): 1", OLD_ID)
                     .doesNotContain(OLD_PEPPER, NEW_PEPPER);
-            assertThat(opsMails("페퍼를 지워도 됩니다")).isEmpty();
+            assertThat(opsMails("페퍼를 삭제해도 됩니다")).isEmpty();
         }
     }
 }

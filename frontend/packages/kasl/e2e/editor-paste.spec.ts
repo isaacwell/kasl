@@ -170,7 +170,7 @@ test.describe('견본 붙여넣기: 글자는 그대로, 구조는 살리고, �
         '표 1개의 첫 행을 제목 행으로 지정했습니다. 제목 행이 아니면 해제해 주세요. ' +
         '이미지 1개는 붙여 넣지 못했습니다. 해당 위치에 표시를 남겼으니 이미지를 업로드해 교체해 주세요. ' +
         '제목 단계를 맞췄습니다: 제목 1 → 대제목, 제목 2 → 중제목, 제목 3 → 소제목. 단계가 많아 일부가 소제목으로 합쳐졌습니다. ' +
-        '제목처럼 보이는 굵은 문단 1개는 문단으로 넣었습니다. 제목이면 문단 모양에서 제목 단계를 선택해 주세요.',
+        '제목처럼 보이는 굵은 문단 1개는 문단으로 추가했습니다. 제목이면 문단 모양에서 제목 단계를 선택해 주세요.',
     );
     await expect(page.getByRole('heading', { name: '마지막 붙여넣기 결과' })).toBeVisible();
     await expect(pasteReport(page).getByRole('listitem')).toHaveCount(5);
@@ -216,7 +216,7 @@ test.describe('견본 붙여넣기: 글자는 그대로, 구조는 살리고, �
       '표 1개에 제목이 필요합니다.',
       '이미지 1개는 붙여 넣지 못했습니다.',
       '대비가 낮은 글자 색 1곳을 제거했습니다.',
-      '제목처럼 보이는 굵은 문단 4개는 문단으로 넣었습니다.',
+      '제목처럼 보이는 굵은 문단 4개는 문단으로 추가했습니다.',
     ]) {
       await expect(liveRegion(page)).toContainText(part);
     }
@@ -265,7 +265,7 @@ test.describe('견본 붙여넣기: 글자는 그대로, 구조는 살리고, �
     expect(await violations(page)).toEqual([]);
   });
 
-  test('엑셀(한 칸): 셀 그림과 함께 와도 이미지 넣기로 가지 않고 글자 한 문단이 된다', async ({
+  test('엑셀(한 칸): 셀 그림과 함께 와도 이미지 추가로 가지 않고 글자 한 문단이 된다', async ({
     page,
   }) => {
     const html = await pasteInto(page, {
@@ -278,7 +278,7 @@ test.describe('견본 붙여넣기: 글자는 그대로, 구조는 살리고, �
 
     expect(html).toBe('<p>화</p>');
     await expect(liveRegion(page)).toContainText(
-      '엑셀에서 복사한 내용을 붙여 넣었습니다. 셀이 하나뿐인 표 1개는 문단으로 넣었습니다.',
+      '엑셀에서 복사한 내용을 붙여 넣었습니다. 셀이 하나뿐인 표 1개는 문단으로 추가했습니다.',
     );
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
@@ -316,7 +316,7 @@ test.describe('견본 붙여넣기: 글자는 그대로, 구조는 살리고, �
     expect(html).toContain('<tr><th><p>창구</p></th><th><p>업무</p></th><th><p>시간</p></th></tr>');
     expect(html).toContain('<p>담당 부서: 민원봉사과</p>');
     expect(await savedText(page)).toBe(raw.replace(/\s+/g, ''));
-    await expect(liveRegion(page)).toContainText('탭으로 나뉜 줄을 표 1개로 넣었습니다.');
+    await expect(liveRegion(page)).toContainText('탭으로 나뉜 줄을 표 1개로 추가했습니다.');
   });
 });
 
@@ -432,7 +432,7 @@ test.describe('붙여넣기 동작', () => {
       html: '<p data-pm-slice="1 1 []">글</p><img data-kasl-file="f_301" data-pm-slice="0 0 []">',
     });
     await expect(liveRegion(page)).toContainText(
-      '다른 글의 이미지 1개를 이 글의 사본으로 넣었습니다.',
+      '다른 글의 이미지 1개를 이 글의 사본으로 추가했습니다.',
     );
 
     const saved = await snapshot(page);
@@ -454,7 +454,7 @@ test.describe('붙여넣기 동작', () => {
         '0b9f4c1e-7d2a-4e8b-9c3f-5a6d7e8f9012/image.png"></p>',
     });
     await expect(liveRegion(page)).toContainText(
-      '다른 글의 이미지 1개를 이 글의 사본으로 넣었습니다.',
+      '다른 글의 이미지 1개를 이 글의 사본으로 추가했습니다.',
     );
 
     const saved = await snapshot(page);
@@ -482,7 +482,7 @@ test.describe('붙여넣기 동작', () => {
     await expect(editorArea(page)).toContainText('조직도');
   });
 
-  test('글자 없이 이미지 파일만 있으면(화면 캡처) 이미지 넣기로 넘겨 바로 올린다', async ({
+  test('글자 없이 이미지 파일만 있으면(화면 캡처) 이미지 추가로 넘겨 바로 올린다', async ({
     page,
   }) => {
     await enterEditor(page, '?empty');
@@ -491,13 +491,13 @@ test.describe('붙여넣기 동작', () => {
       files: [{ name: 'capture.png', type: 'image/png', bytes: [...PNG_1X1] }],
     });
 
-    const dialog = page.getByRole('dialog', { name: '이미지 넣기' });
+    const dialog = page.getByRole('dialog', { name: '이미지 추가' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('capture.png, 가로 640px, 세로 360px')).toBeVisible();
     expect(await savedHtml(page)).toBe('');
 
     await dialog.getByLabel('장식용 이미지').check();
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     await expect(dialog).toBeHidden();
     expect(await savedHtml(page)).toMatch(/^<img data-kasl-file="f_\d+">$/);
   });
@@ -523,7 +523,7 @@ test.describe('붙여넣기 동작', () => {
     await expect(liveRegion(page)).toContainText('이미지가 있던 자리');
 
     await page.keyboard.press('Enter');
-    const dialog = page.getByRole('dialog', { name: '이미지 넣기' });
+    const dialog = page.getByRole('dialog', { name: '이미지 추가' });
     // 자리 표시에 남은 원본 설명을 "입력"으로 미리 채웠다고 알린다 (ATAG B.1.2.2)
     await expect(
       dialog.getByText(/원본의 설명\("조직도"\)을 대체 텍스트에 미리 채웠습니다/),
@@ -537,7 +537,7 @@ test.describe('붙여넣기 동작', () => {
     await expect(altBox).toHaveValue('조직도');
     // 미리 채운 값은 작성자가 고친다
     await altBox.fill('사무국 아래 세 팀이 있는 조직도');
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     await expect(dialog).toBeHidden();
 
     expect(await savedHtml(page)).toMatch(
@@ -693,7 +693,7 @@ test('clipboard-dump.html: 정보 파일(info.json)만 따로 받고, 받은 뒤
 });
 
 test.describe('이미지를 받지 않는 본문(images={false})', () => {
-  const REFUSED = '이미지 1개는 넣지 않았습니다. 이 본문에는 이미지를 넣을 수 없습니다.';
+  const REFUSED = '이미지 1개는 추가하지 않았습니다. 이 본문에는 이미지를 포함할 수 없습니다.';
   const capture = { name: 'capture.png', type: 'image/png', bytes: [...PNG_1X1] };
 
   test('도구 모음에 이미지 버튼이 없고 다른 넣기 버튼은 그대로다', async ({ page }) => {

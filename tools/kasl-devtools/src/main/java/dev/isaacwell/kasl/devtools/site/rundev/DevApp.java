@@ -30,12 +30,12 @@ import dev.isaacwell.kasl.devtools.core.EnvFile;
 import dev.isaacwell.kasl.devtools.core.Exit;
 import dev.isaacwell.kasl.devtools.core.FileOps;
 import dev.isaacwell.kasl.devtools.core.HostLocks;
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.Os;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
 import dev.isaacwell.kasl.devtools.core.Podman;
 import dev.isaacwell.kasl.devtools.core.Ports;
 import dev.isaacwell.kasl.devtools.core.Proc;
-import dev.isaacwell.kasl.devtools.core.ProcResult;
 import dev.isaacwell.kasl.devtools.core.ProcessTree;
 import dev.isaacwell.kasl.devtools.core.RunningProc;
 import dev.isaacwell.kasl.devtools.core.SetupLinkNotice;
@@ -55,7 +55,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * <li>설정 링크는 데이터마다 하나({@code <상태 폴더>/setup-link})다: 파일이 없거나, DB를 새로 만들었거나, {@code --setup-link}일 때만 발급한다.
  * <li>경계: {@code start}·{@code restart}·{@code stop}·{@code reset}은 도는 동안 {@code dev}와 같은 작업 트리 잠금을 쥔다. 잡지 못하면(dev나 다른
  * 터미널의 같은 명령) 거부한다. 앱이나 컨테이너가 실행 중이면 {@code reset}을 거부한다. 앱은 pid 파일과 jar 복사본의 경로·시작 시각이 맞을 때만 자기 것으로 본다.
- * <li>앱은 {@code build/libs}의 jar가 아니라 상태 폴더의 복사본({@value #APP_JAR})으로 실행한다.
+ * <li>앱은 {@code build/dev-libs}의 jar가 아니라 상태 폴더의 복사본({@value #APP_JAR})으로 실행한다.
  * <li>IDE에서 띄운 앱은 추적하지 않는다.
  * </ul>
  */
@@ -111,9 +111,11 @@ public final class DevApp {
     private final RunDevSettings dev;
     private final PrintStream out;
     private final Path stateDir;
+    private final Path ideEnv;
     private final Path appPidFile;
     private final Path appLog;
     private final Path appState;
+    private final Path builtJar;
     private final Path linkFile;
     private final Path migrateLog;
     private final Path buildLog;
@@ -129,9 +131,11 @@ public final class DevApp {
         this.appPidFile = stateDir.resolve("start-app.pid");
         this.appLog = stateDir.resolve("start-app.log");
         this.appState = stateDir.resolve("start-app.env");
+        this.builtJar = stateDir.resolve("built-jar.env");
         this.linkFile = stateDir.resolve("setup-link");
         this.migrateLog = stateDir.resolve("start-migrate.log");
         this.buildLog = stateDir.resolve("start-build.log");
+        this.ideEnv = stateDir.resolve(RunDev.IDE_ENV);
     }
 
     // ---- 경계 판단(순수 함수) ----
@@ -171,7 +175,7 @@ public final class DevApp {
                     .blank()
                     .item("상태 보기", commands + " status")
                     .item("다시 빌드해 실행", commands + " restart")
-                    .item("멈추기", commands + " stop")
+                    .item("중지", commands + " stop")
                     .toString());
         }
         return Verdict.go();
@@ -183,7 +187,7 @@ public final class DevApp {
             return Verdict.end(Exit.FAIL, new GuideText().line("dev가 실행 중입니다" + pidNote(state.devPid()))
                     .blank()
                     .text("dev를 실행한 터미널에서 Ctrl+C로 끝내세요.")
-                    .text("개발용 컨테이너까지 멈추려면 그 뒤에 아래 명령을 실행합니다.")
+                    .text("개발용 컨테이너까지 중지하려면 그 뒤에 아래 명령을 실행합니다.")
                     .command(commands + " stop")
                     .toString());
         }
@@ -216,7 +220,7 @@ public final class DevApp {
         if (!state.devRunning() && !state.appRunning() && state.containers() == 0) {
             return Verdict.go();
         }
-        GuideText guide = new GuideText().line("실행 중이라 데이터를 지울 수 없습니다.")
+        GuideText guide = new GuideText().line("실행 중이라 데이터를 삭제할 수 없습니다.")
                 .blank();
         if (state.devRunning()) {
             guide.item("dev", state.devPid() > 0 ? "실행 중 (pid " + state.devPid() + ")" : "실행 중");
@@ -262,7 +266,7 @@ public final class DevApp {
     // ---- 명령 ----
 
     /**
-     * {@code start}.
+     * {@code start}. {@code --no-app}이면 개발용 컨테이너만 실행하고, IDE의 앱에 필요한 값을 모두 담은 파일({@value RunDev#IDE_ENV})을 작성한다.
      *
      * @param options
      *            {@code --no-app}, {@code --skip-build}, {@code --setup-link}, {@code --app-port N},
@@ -283,6 +287,7 @@ public final class DevApp {
             if (newDb) {
                 deleteQuietly(linkFile);
             }
+            writeIdeEnv(parsed.appPort() == null ? RunDev.APP_PORT_BASE : parsed.appPort());
             out.println(noAppGuide());
             return Exit.OK;
         }
@@ -333,10 +338,10 @@ public final class DevApp {
             out.println();
         }
         out.println(new GuideText()
-                .line((state.appRunning() ? "사이트를 멈췄습니다." : "개발용 컨테이너를 멈췄습니다.") + " 데이터는 남아 있습니다.")
+                .line((state.appRunning() ? "사이트를 중지했습니다." : "개발용 컨테이너를 중지했습니다.") + " 데이터는 남아 있습니다.")
                 .blank()
                 .item("다시 실행", settings.commands() + " start")
-                .item("데이터까지 지우기", settings.commands() + " reset"));
+                .item("데이터까지 삭제", settings.commands() + " reset"));
         return Exit.OK;
     }
 
@@ -419,18 +424,18 @@ public final class DevApp {
         if (Files.exists(stateDir)) {
             FileOps.deleteRecursively(stateDir);
             removed.item("기록·상태 파일", relative(stateDir).toString());
-            removed.text("첫 관리자 설정 링크와 IDE용 환경 변수 파일(ide.env)도 이 폴더와 함께 지웠습니다.");
+            removed.text("첫 관리자 설정 링크와 IDE용 환경 변수 파일(ide.env)도 이 폴더와 함께 삭제했습니다.");
             any = true;
         }
         if (Files.exists(services.stateFile())) {
             deleteQuietly(services.stateFile());
         }
         if (any) {
-            out.println("이 PC의 개발용 데이터를 지웠습니다. 운영 서버와는 관계없습니다.");
+            out.println("이 PC의 개발용 데이터를 삭제했습니다. 운영 서버와는 관계없습니다.");
             out.println();
             out.println(removed);
         } else {
-            out.println("이 PC에 지울 개발용 데이터가 없습니다. 운영 서버와는 관계없습니다.");
+            out.println("이 PC에 삭제할 개발용 데이터가 없습니다. 운영 서버와는 관계없습니다.");
         }
         out.println();
         out.println(new GuideText().text("기기에 등록한 패스키는 남습니다.")
@@ -500,7 +505,7 @@ public final class DevApp {
             out.println("빌드합니다(화면 포함)…");
             out.flush();
             deleteQuietly(buildLog);
-            FailedStep failed = runSteps(settings.startPrepare(), step -> {
+            FailedStep failed = runSteps(settings.prepare(config), step -> {
                 if (step.notice() != null) {
                     out.println(step.notice());
                     out.flush();
@@ -532,11 +537,21 @@ public final class DevApp {
                     .blank()
                     .item("실행 jar", relative(jar).toString())
                     .blank()
-                    .text("dev가 만든 jar일 수 있습니다. --skip-build를 빼고 다시 실행하세요.")
+                    .text("dev가 만든 jar일 수 있습니다. --skip-build를 제외하고 다시 실행하세요.")
                     .toString());
         }
 
-        // 실행하는 동안 빌드(build, test e2e, dev)가 build/libs의 jar를 다시 써도 앱이 흔들리지 않게 복사본으로 실행한다(Windows는 실행 중인 jar를 잠근다)
+        if (!options.skipBuild()) {
+            recordBuild(jar, config);
+        } else {
+            String built = builtConfig(jar);
+            if (!settings.prepare(built)
+                    .equals(settings.prepare(config))) {
+                throw DevToolException.fail(otherBuild(built, config));
+            }
+        }
+
+        // 실행하는 동안 빌드(build, test e2e, dev)가 build/dev-libs의 jar를 다시 써도 앱이 흔들리지 않게 복사본으로 실행한다(Windows는 실행 중인 jar를 잠근다)
         Path source = jar;
         jar = stateDir.resolve(APP_JAR);
         copy(source, jar);
@@ -549,7 +564,7 @@ public final class DevApp {
 
         out.println("스키마를 변경합니다…");
         out.flush();
-        if (!jarProc(jar, List.of("--kasl.mode=migrate")).env(env)
+        if (!jarProc(jar, RunDev.MIGRATE_ARGS).env(env)
                 .stdout(Sink.file(migrateLog))
                 .mergeStderr()
                 .run()
@@ -561,14 +576,13 @@ public final class DevApp {
 
         int port = reservedPort;
         if (port == 0) {
-            port = options.appPort() == null ? Ports.freeFrom(RunDev.APP_PORT_BASE) : claim(options.appPort());
+            // 중지한 뒤 바로 다시 실행해도 같은 주소를 사용한다. 끝난 연결이 남은 포트도 Tomcat은 열 수 있다
+            port = options.appPort() == null
+                    ? Ports.listenableFrom(RunDev.APP_PORT_BASE)
+                    : claim(options.appPort());
         }
         String url = "http://localhost:" + port;
-        List<String> args = new ArrayList<>(List.of("--server.address=127.0.0.1", "--server.port=" + port,
-                "--kasl.site.base-url=" + url));
-        args.addAll(dev.extraAppArgs());
-        args.addAll(settings.configs()
-                .get(config));
+        List<String> args = appArgs(port, url, config);
         out.println("앱을 실행합니다…");
         out.flush();
         Proc proc = jarProc(jar, args).env(env)
@@ -616,8 +630,8 @@ public final class DevApp {
                 .line("자주 사용하는 명령")
                 .item("상태 보기", commands + " status")
                 .item("다시 빌드해 실행", commands + " restart")
-                .item("멈추기", commands + " stop")
-                .item("멈춘 뒤 데이터 지우기", commands + " reset")
+                .item("중지", commands + " stop")
+                .item("중지한 뒤 데이터 삭제", commands + " reset")
                 .blank()
                 .line("문제가 있을 때")
                 .item("앱 기록", relative(appLog).toString())
@@ -638,16 +652,50 @@ public final class DevApp {
         GuideText guide = new GuideText().blank()
                 .line("개발용 컨테이너를 실행했습니다. 앱은 IDE에서 실행하세요.")
                 .blank()
-                .item("앱에 줄 환경 변수", relative(services.stateFile()).toString());
+                .item("환경 변수 파일", relative(ideEnv).toString())
+                .text("앱에 필요한 값이 모두 들어 있습니다. IDE의 실행 설정이 이 파일을 읽게 하세요(VS Code: launch.json의 envFile).")
+                .text("빈 DB이거나 스키마 변경 파일을 수정했으면 앱보다 먼저 --kasl.mode=migrate 인자로 한 번 실행하세요.");
         String mailUrl = ServicesCommand.mailUrl(context, services);
         if (mailUrl != null) {
             guide.item("이메일 보기", mailUrl);
         }
         return guide.blank()
-                .line("멈출 때")
-                .text("IDE에서 실행한 앱을 먼저 끈 뒤 아래 명령을 실행합니다.")
-                .text("IDE의 앱은 이 명령이 멈추지 않습니다.")
+                .line("중지할 때")
+                .text("IDE에서 실행한 앱을 먼저 중지한 뒤 아래 명령을 실행합니다.")
+                .text("IDE의 앱은 이 명령이 중지하지 않습니다.")
                 .command(settings.commands() + " stop")
+                .toString();
+    }
+
+    /** 이 jar를 빌드한 구성을 기록한다. 화면이 다른 구성의 jar를 {@code --skip-build}로 실행하지 않게 한다. */
+    void recordBuild(Path jar, String config) {
+        EnvFile.writePrivate(builtJar, List.of("CONFIG=" + config, "MODIFIED=" + modified(jar)));
+    }
+
+    /** 이 jar를 빌드한 구성. 기록한 뒤에 다른 명령(build, test e2e)이 다시 만든 jar는 기본 구성이다. */
+    String builtConfig(Path jar) {
+        EnvFile built = EnvFile.readIfExists(builtJar);
+        String config = built.get("CONFIG");
+        return config != null && settings.configs()
+                .containsKey(config) && modified(jar).equals(built.get("MODIFIED")) ? config : DEFAULT_CONFIG;
+    }
+
+    private static String modified(Path jar) {
+        try {
+            return Files.getLastModifiedTime(jar)
+                    .toString();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    static String otherBuild(String built, String config) {
+        return new GuideText().line("실행 jar를 다른 구성으로 빌드했습니다.")
+                .blank()
+                .item("빌드한 구성", built)
+                .item("실행할 구성", config)
+                .blank()
+                .text("구성마다 화면이 다릅니다. --skip-build를 제외하고 다시 실행하세요.")
                 .toString();
     }
 
@@ -660,7 +708,7 @@ public final class DevApp {
         }
         if (skipBuild) {
             guide.blank()
-                    .text("--skip-build를 빼고 다시 실행하세요.");
+                    .text("--skip-build를 제외하고 다시 실행하세요.");
         }
         return guide.toString();
     }
@@ -688,6 +736,25 @@ public final class DevApp {
         return before.isEmpty() || !before.equals(state.getOrDefault("KASL_DEV_DB_SUPERUSER_PASSWORD", ""));
     }
 
+    /** 앱의 인자: 주소와 포트, 사이트 주소, 이 저장소의 추가 인자, 구성의 인자. */
+    private List<String> appArgs(int port, String url, String config) {
+        List<String> args = new ArrayList<>(List.of("--server.address=127.0.0.1", "--server.port=" + port,
+                "--kasl.site.base-url=" + url));
+        args.addAll(dev.extraAppArgs());
+        args.addAll(settings.configs()
+                .get(config));
+        return args;
+    }
+
+    /**
+     * IDE의 앱에 줄 값을 한 파일에 작성한다. 컨테이너의 상태 파일에는 접속 정보만 있어 그것만으로는 앱이 시작하지 않는다. {@code dev --no-app}과 같은 파일이라 IDE의 실행 설정 하나로
+     * 두 명령을 모두 사용할 수 있다. 다만 화면을 내주는 Vite가 없으므로 사이트 주소는 앱 자신의 주소다.
+     */
+    void writeIdeEnv(int port) {
+        EnvFile.writePrivate(ideEnv, RunDev.ideEnvLines(settings.commands() + " start --no-app", appEnv(),
+                appArgs(port, "http://localhost:" + port, DEFAULT_CONFIG)));
+    }
+
     private Map<String, String> appEnv() {
         ServicesSettings services = servicesSettings();
         Map<String, String> env = new LinkedHashMap<>(EnvFile.readIfExists(services.stateFile())
@@ -705,12 +772,10 @@ public final class DevApp {
     private void issueSetupLink(Path jar, Map<String, String> env, String url) {
         deleteQuietly(linkFile);
         Path log = stateDir.resolve("issue-reset-link.log");
-        ProcResult issued = jarProc(jar, List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + url,
-                "--username=" + dev.bootstrapUsername(), "--reason=개발 PC 첫 관리자 설정")).env(env)
-                .capture()
-                .stderr(Sink.file(log))
-                .run();
-        List<String> links = issued.ok() ? RunDev.setupLinks(issued.stdout(), url) : List.of();
+        List<String> links = LinkIssue.run(
+                jarProc(jar, List.of("--kasl.ops=issue-reset-link", "--kasl.site.base-url=" + url,
+                        "--username=" + dev.bootstrapUsername(), "--reason=개발 PC 첫 관리자 설정")).env(env),
+                LinkIssue.setupLink(url), log);
         if (links.isEmpty()) {
             context.err()
                     .println(new GuideText().blank()
@@ -861,7 +926,7 @@ public final class DevApp {
 
     private static int claim(int port) {
         if (!Ports.claim(port)) {
-            throw DevToolException.fail("포트 " + port + "을(를) 다른 프로그램이 사용하고 있습니다.\n--app-port를 빼면 빈 포트를 선택합니다.");
+            throw DevToolException.fail("포트 " + port + "을(를) 다른 프로그램이 사용하고 있습니다.\n--app-port를 제외하면 빈 포트를 선택합니다.");
         }
         return port;
     }
@@ -896,7 +961,7 @@ public final class DevApp {
         throw DevToolException.fail(new GuideText().line("앱(백엔드)이 " + HEALTH_TRIES + "초 안에 답하지 않았습니다.")
                 .blank()
                 .item("기록", relative(appLog).toString())
-                .item("멈추기", settings.commands() + " stop")
+                .item("중지", settings.commands() + " stop")
                 .toString());
     }
 
@@ -987,7 +1052,7 @@ public final class DevApp {
                         if (name.equals("--config")) {
                             if (!settings.configs()
                                     .containsKey(value)) {
-                                throw DevToolException.usage("모르는 구성: " + value + " (쓸 수 있는 것: " + String.join(", ",
+                                throw DevToolException.usage("모르는 구성: " + value + " (사용할 수 있는 것: " + String.join(", ",
                                         settings.configs()
                                                 .keySet())
                                         + ")");
@@ -1004,8 +1069,8 @@ public final class DevApp {
                     default -> throw DevToolException.usage(settings.usage());
                 }
             }
-            if (noApp && (skipBuild || setupLink || appPort != null || config != null)) {
-                throw DevToolException.usage("--no-app에는 다른 옵션을 함께 줄 수 없습니다");
+            if (noApp && (skipBuild || setupLink || config != null)) {
+                throw DevToolException.usage("--no-app에는 --app-port만 함께 줄 수 있습니다");
             }
             return new Options(noApp, skipBuild, setupLink, appPort, config);
         }

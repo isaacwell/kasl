@@ -83,7 +83,7 @@ export function defaultExpiresOn(certifiedOn: string): string {
 
 function valuesOf(mark: AccessibilityMark | null, image: ImageFieldValue) {
   if (mark === null) {
-    // 인증기관은 채워 두지 않는다: 지정 기관이 여럿이고 이름이 바뀐다. 마크에 적힌 이름을 그대로 적게 한다
+    // 인증기관은 채워 두지 않는다: 지정된 기관이 여럿이고 이름이 바뀐다. 마크에 적힌 이름을 그대로 적게 한다
     return { image, certifier: '', certifiedOn: '', expiresOn: '', scope: '' };
   }
   return {

@@ -53,7 +53,10 @@ export interface FileDropzoneProps {
   upload: UploadDocument;
   /** 한 건이 올라갈 때마다 받는다. 화면이 첨부 목록에 더한다 */
   onUploaded: (document: UploadedDocument) => void;
-  /** 받는 확장자(점 없이, 소문자). ZIP을 허용한 사이트는 여기에 더한다 */
+  /**
+   * 받는 확장자(점 없이, 소문자). ZIP을 허용한 사이트는 여기에 더한다. 문서 확장자(`DOCUMENT_EXTENSIONS`)가 하나도 없으면(ZIP만
+   * 받는 입력란 등) 문서에만 해당하는 안내(본문에도 입력, 문서 속성)를 표시하지 않는다
+   */
   extensions?: readonly string[];
   maxBytes?: number;
   /** 여러 개를 한 번에 고를 수 있는지. 기본 true. 그래도 한 건씩 차례로 보낸다 */
@@ -113,6 +116,7 @@ export function FileDropzone({
 
   const formats = extensions.map((extension) => extension.toUpperCase()).join(', ');
   const limit = formatBytes(maxBytes);
+  const documents = extensions.some((extension) => DOCUMENT_EXTENSIONS.includes(extension));
 
   const errorText = (code: UploadErrorCode): string => {
     switch (code) {
@@ -241,8 +245,13 @@ export function FileDropzone({
       </div>
       <div id={helpId} className="text-text-muted flex flex-col gap-1">
         <p>{t('kasl.dropzone.help.formats', { formats, limit })}</p>
-        <p>{t('kasl.dropzone.help.body')}</p>
-        <p>{t('kasl.dropzone.help.metadata')}</p>
+        {documents && (
+          <>
+            <p>{t('kasl.dropzone.help.body')}</p>
+            <p>{t('kasl.dropzone.help.metadata')}</p>
+          </>
+        )}
+        {/* 압축 파일 등에도 개인정보가 들어 있을 수 있어 형식과 관계없이 표시한다 */}
         <p>{t('kasl.dropzone.help.personalData')}</p>
       </div>
       <FilePicker

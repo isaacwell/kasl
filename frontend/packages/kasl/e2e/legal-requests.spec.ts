@@ -492,7 +492,7 @@ test.describe('기관 요청 상세', () => {
     await split.getByRole('checkbox', { name: /견본 회원 글 4/ }).check();
     await split.getByRole('button', { name: '글 나누기' }).click();
     const confirm = page.getByRole('alertdialog', { name: '글 나누기' });
-    await expect(confirm.getByRole('list', { name: '새 요청으로 옮기는 글' })).toContainText(
+    await expect(confirm.getByRole('list', { name: '새 요청으로 이동하는 글' })).toContainText(
       '견본 회원 글 4',
     );
     await expect(
@@ -505,7 +505,7 @@ test.describe('기관 요청 상세', () => {
     // 결과는 초점이 간 처리 기록 아래에 보이고, 화면을 올리지 않고 그 링크로 새 요청에 간다
     const history = main(page).getByRole('region', { name: '처리 기록', exact: true });
     await expect(history.getByRole('heading')).toBeFocused();
-    await expect(history.getByRole('status')).toContainText(/옮긴 글은 새 요청 \d+에 있고/);
+    await expect(history.getByRole('status')).toContainText(/이동한 글은 새 요청 \d+에 있고/);
     const toCreated = history.getByRole('link', { name: /^요청 \d+ 보기$/ });
     await expect(toCreated).toBeInViewport();
     await expectNoViolations(page);

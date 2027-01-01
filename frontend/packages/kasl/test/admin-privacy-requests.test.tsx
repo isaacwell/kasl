@@ -869,7 +869,7 @@ describe('결정 뒤 고치기와 취하함', () => {
 
   it('조치 내역을 다시 적을 때만 앞 글이 남지 않는다고 알린다', async () => {
     const decided = detail({ identityCheck: '방문', outcome: 'DONE', actionNote: '사본을 보냄' });
-    const warning = /바꾸거나 지운 글은 따로 남지 않으므로/;
+    const warning = /변경하거나 삭제하기 전의 글은 따로 남지 않으므로/;
     const open = async (row: PrivacyRequestDetail) => {
       const backend = createBackend({
         [ME]: () => json(200, staff('VIEW', 'UPDATE')),
@@ -1443,7 +1443,7 @@ describe('탈퇴한 회원이 남긴 글의 삭제 요구', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /^연락처/ }), {
       target: { value: 'requester@example.com' },
     });
-    expect(screen.getByText(/본인이 쓴 글인지 기록으로 확인할 수 없습니다/)).toBeDefined();
+    expect(screen.getByText(/본인이 작성한 글인지 기록으로 확인할 수 없습니다/)).toBeDefined();
     fireEvent.click(screen.getByRole('checkbox', { name: /탈퇴한 회원이 남긴 글의 삭제 요구/ }));
     fireEvent.click(screen.getByRole('button', { name: '접수' }));
     expect(
@@ -1486,14 +1486,18 @@ describe('탈퇴한 회원이 남긴 글의 삭제 요구', () => {
       [DECIDE]: () =>
         refusals++ === 0
           ? problem(400, 'invalid-input', {
-              errors: [{ field: 'identityCheck', message: '번호를 지우고 방법만 입력해 주세요.' }],
+              errors: [
+                { field: 'identityCheck', message: '번호를 삭제하고 방법만 입력해 주세요.' },
+              ],
             })
           : json(200, decided),
     });
     mountApp(backend.client, '/privacy-requests/5');
     await heading(DETAIL_HEADING);
 
-    expect(screen.getByText(/요구한 사람이 쓴 글인지 기록으로 확인할 수 없습니다/)).toBeDefined();
+    expect(
+      screen.getByText(/요구한 사람이 작성한 글인지 기록으로 확인할 수 없습니다/),
+    ).toBeDefined();
     const choice = within(screen.getByRole('radiogroup', { name: /^처리/ }));
     expect(choice.getAllByRole('radio').some((radio) => (radio as HTMLInputElement).checked)).toBe(
       false,
@@ -1542,7 +1546,7 @@ describe('탈퇴한 회원이 남긴 글의 삭제 요구', () => {
     fireEvent.click(dialog.getByRole('button', { name: '삭제하고 기록' }));
 
     // 대화상자가 닫히며 초점을 연 버튼으로 되돌린 뒤에도 오류가 난 칸에 초점이 있다
-    expect(await screen.findByText('번호를 지우고 방법만 입력해 주세요.')).toBeDefined();
+    expect(await screen.findByText('번호를 삭제하고 방법만 입력해 주세요.')).toBeDefined();
     await waitFor(() => {
       expect(document.activeElement).toBe(screen.getByRole('textbox', { name: /본인 확인 방법/ }));
     });

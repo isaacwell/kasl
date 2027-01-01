@@ -82,8 +82,8 @@ public final class ReportEdits {
     public Optional<Long> blockingReportId(ReportTarget target, long targetId) {
         if (target.editPolicy() instanceof ReportEditPolicy.NotEditable notEditable) {
             throw new IllegalStateException("신고 대상 " + target.type()
-                    + "은(는) 고치는 경로가 없다고 밝혔습니다(editPolicy: notEditable, " + notEditable.reason()
-                    + "). 고치는 경로를 더했으면 ReportEditPolicy.guarded()로 바꾸고 계약 테스트 ReportEditContractTest에 넣으세요");
+                    + "은(는) 수정 경로가 없다고 밝혔습니다(editPolicy: notEditable, " + notEditable.reason()
+                    + "). 수정 경로를 추가했으면 ReportEditPolicy.guarded()로 변경하고 계약 테스트 ReportEditContractTest에 추가하세요");
         }
         return lookup.pendingReportId(target.type(), targetId);
     }

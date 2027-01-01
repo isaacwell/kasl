@@ -1,5 +1,14 @@
 import { type Page, expect, test } from '@playwright/test';
-import { type Theme, expectNoViolations, main, open, openForAxe, tabTo, watch } from './helpers.ts';
+import {
+  type Theme,
+  expectNoHorizontalScroll,
+  expectNoViolations,
+  main,
+  open,
+  openForAxe,
+  tabTo,
+  watch,
+} from './helpers.ts';
 
 /*
  * 첫 화면의 팝업존: 공지 팝업을 대신하는, 처음부터 화면 배치 안에 있는 공지 영역.
@@ -101,7 +110,7 @@ test('페이지를 열 때 화면을 가리는 대화상자가 없다 (KWCAG 7.2
   const order = await page.evaluate(() =>
     [...document.querySelectorAll('main h1, main h2')].map((heading) => heading.textContent),
   );
-  expect(order).toEqual(['홈', '알림', '둘러보기']);
+  expect(order).toEqual(['홈', '알림', '둘러보기', '공지사항']);
 });
 
 test('키보드만으로: 정지, 이전, 다음, 전체 보기', async ({ page }) => {
@@ -149,68 +158,188 @@ test('키보드만으로: 정지, 이전, 다음, 전체 보기', async ({ page 
   );
 });
 
-test.describe('포스터 카드: 이미지 내용을 펼쳐 읽는다 (WCAG 1.4.5·2.2.2)', () => {
+test.describe('포스터 카드: 이미지 내용을 글로 읽는다 (WCAG 1.4.5·2.2.2)', () => {
   const toggle = (page: Page) => button(page, '이미지 내용 글로 보기');
+  const panel = (page: Page) => zone(page).getByRole('dialog', { name: '이미지 내용' });
+  const card = (page: Page) => zone(page).getByRole('group', { name: '1 / 3' });
+  /** 카드를 스크롤해야 하는 긴 글로 바꾼다 */
+  const lengthen = (page: Page) =>
+    zone(page)
+      .locator('[data-kasl-text-alternative]')
+      .first()
+      .evaluate((element) => {
+        element.textContent = Array.from({ length: 60 }, (_, line) => `${line + 1}번째 순서`).join(
+          '\n',
+        );
+      });
 
-  test('제목이 늘 보이고, 펼침은 링크 밖에 있으며 링크 이름에 이미지 내용이 들어가지 않는다', async ({
+  test('제목이 늘 보이고, 버튼은 링크 밖에 있으며 링크 이름에 이미지 내용이 들어가지 않는다', async ({
     page,
   }) => {
     await open(page, '/');
-    const card = zone(page).getByRole('group', { name: '1 / 3' });
-
-    await expect(card.getByText('봄 행사 안내', { exact: true })).toBeVisible();
-    const link = card.getByRole('link');
+    await expect(card(page).getByText('봄 행사 안내', { exact: true })).toBeVisible();
+    const link = card(page).getByRole('link');
     await expect(link).not.toContainText('잔디 광장');
     await expect(link.locator('button')).toHaveCount(0);
-    await expect(card.getByText(/잔디 광장/)).toBeHidden();
+    await expect(card(page).getByText(/잔디 광장/)).toBeHidden();
     // 버튼은 24px 이상 (WCAG 2.5.8)
     const box = await toggle(page).boundingBox();
     expect(box?.height).toBeGreaterThanOrEqual(24);
   });
 
-  test('키보드로 펼치면 글이 보이고, 펼친 동안은 초점이 밖으로 나가도 넘기지 않는다', async ({
+  test('버튼은 이미지의 오른쪽 아래에 있고, 열어도 카드와 아래 내용의 자리가 그대로다', async ({
+    page,
+  }) => {
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, '/');
+      await expect(toggle(page)).toHaveText('글로 보기');
+      // 이미지는 상자 안에 통째로 보여 양옆이 비어 있다. 그림이 그려진 자리를 본다
+      const image = await card(page)
+        .getByRole('img')
+        .evaluate(async (element: HTMLImageElement) => {
+          await element.decode();
+          const rect = element.getBoundingClientRect();
+          const scale = Math.min(
+            rect.width / element.naturalWidth,
+            rect.height / element.naturalHeight,
+          );
+          const [width, height] = [element.naturalWidth * scale, element.naturalHeight * scale];
+          return {
+            x: rect.x + (rect.width - width) / 2,
+            y: rect.y + (rect.height - height) / 2,
+            width,
+            height,
+          };
+        });
+      const box = (await toggle(page).boundingBox())!;
+      const right = image.x + image.width - (box.x + box.width);
+      const bottom = image.y + image.height - (box.y + box.height);
+      expect(right, `${width}px: 오른쪽 여백`).toBeGreaterThanOrEqual(0);
+      expect(right, `${width}px: 오른쪽 여백`).toBeLessThan(16);
+      expect(bottom, `${width}px: 아래 여백`).toBeGreaterThanOrEqual(0);
+      expect(bottom, `${width}px: 아래 여백`).toBeLessThan(16);
+
+      const places = () =>
+        page.evaluate(() =>
+          [
+            ...document.querySelectorAll('[data-site-popup-slot] section, [data-kasl-popup-card]'),
+            ...document.querySelectorAll('main h2'),
+          ].map((element) => {
+            const rect = element.getBoundingClientRect();
+            return [Math.round(rect.top + window.scrollY), Math.round(rect.height)];
+          }),
+        );
+      const before = await places();
+      await lengthen(page);
+      await toggle(page).click();
+      await expect(panel(page)).toBeVisible();
+      expect(await places(), `${width}px`).toEqual(before);
+      await expectNoHorizontalScroll(page);
+      // 덮은 상자가 카드와 같은 자리다
+      const [cover, base] = [await panel(page).boundingBox(), await card(page).boundingBox()];
+      expect(Math.round(cover!.height)).toBe(Math.round(base!.height));
+      expect(Math.round(cover!.width)).toBe(Math.round(base!.width));
+    }
+  });
+
+  test('키보드: 열면 그 자리에서 스크롤되고, 가려진 링크에는 초점이 가지 않으며, Esc로 닫으면 버튼으로 돌아간다', async ({
+    page,
+  }) => {
+    await open(page, '/');
+    await tabTo(page, toggle(page));
+    await lengthen(page);
+    await page.keyboard.press('Enter');
+    await expect(panel(page)).toBeFocused();
+    const scrolled = () => panel(page).evaluate((element) => element.scrollTop);
+    expect(await scrolled()).toBe(0);
+    await page.keyboard.press('PageDown');
+    await expect.poll(scrolled).toBeGreaterThan(20);
+
+    // [닫기]는 스크롤해도 상자 안에 보인다. 그 다음은 카드 밖이다
+    const close = panel(page).getByRole('button', { name: '닫기' });
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Tab');
+    await expect(button(page, '알림 전체 보기')).toBeFocused();
+    await page.keyboard.press('Shift+Tab');
+    await expect(close).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(panel(page)).toBeHidden();
+    await expect(toggle(page)).toBeFocused();
+  });
+
+  test('키보드로 열면 글이 보이고, 연 동안은 초점이 밖으로 나가도 넘기지 않는다', async ({
     page,
   }) => {
     await open(page, '/');
     await expect(zone(page)).toHaveAttribute('data-rotating', '');
 
-    // 펼침 버튼에 초점이 있는 동안 멈춘다
+    // 버튼에 초점이 있는 동안 멈춘다
     await tabTo(page, toggle(page));
     await expect(zone(page)).not.toHaveAttribute('data-rotating');
     await page.keyboard.press('Enter');
-    await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
-    const text = zone(page)
-      .getByRole('group', { name: '1 / 3' })
-      .getByText(/4월 12일\(토\) 오전 10시, 잔디 광장/);
-    await expect(text).toBeVisible();
-    // 펼친 글은 알림 영역 밖이라 저절로 읽히지 않는다
+    await expect(panel(page).getByText(/4월 12일\(토\) 오전 10시, 잔디 광장/)).toBeVisible();
+    // 연 글은 알림 영역 밖이라 저절로 읽히지 않는다
     await expect(live(page)).toHaveCount(1);
     await expect(zone(page).locator('[aria-live] [data-kasl-text-alternative]')).toHaveCount(0);
 
-    // 초점을 영역 밖으로 옮겨도 펼친 동안은 멈춰 있다
+    // 초점을 영역 밖으로 옮겨도 연 동안은 멈춰 있다
     await main(page).getByRole('heading', { level: 2, name: '둘러보기' }).click();
-    await expect(toggle(page)).not.toBeFocused();
+    await expect(panel(page)).toBeVisible();
+    await expect(panel(page)).not.toBeFocused();
     await expect(zone(page)).not.toHaveAttribute('data-rotating');
     await expect(live(page)).toHaveAttribute('aria-live', 'polite');
     await expect(position(page)).toHaveText('1 / 3');
 
-    // 접으면 다시 넘긴다(초점·마우스가 밖에 있을 때)
-    await toggle(page).focus();
-    await page.keyboard.press('Enter');
+    // 닫으면 다시 넘긴다(초점·마우스가 밖에 있을 때)
+    await panel(page).getByRole('button', { name: '닫기' }).click();
     await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
     await main(page).getByRole('heading', { level: 2, name: '둘러보기' }).click();
     await expect(zone(page)).toHaveAttribute('data-rotating', '');
   });
 
-  test('펼친 채 다음 카드로 넘기면 접힌다', async ({ page }) => {
+  test('연 채 다음 카드로 넘기면 닫히고 초점은 누른 버튼에 남는다', async ({ page }) => {
     await open(page, '/');
     await toggle(page).click();
-    await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel(page)).toBeVisible();
 
     await button(page, '다음').click();
     await button(page, '이전').click();
 
     await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(panel(page)).toBeHidden();
+  });
+
+  test.describe('글자를 두 배로 키우고 Windows 대비 테마를 써도', () => {
+    // 글자 크기를 바꾸는 스타일을 넣는다. 공개 화면의 CSP는 인라인 스타일을 막으므로 이 검사에서만 건너뛴다
+    test.use({ bypassCSP: true, forcedColors: 'active' });
+
+    test('버튼과 덮은 상자가 화면 폭을 넘지 않고 테두리로 구분된다', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      await open(page, '/');
+      await page.addStyleTag({ content: 'html { font-size: 200% }' });
+      const inside = async (target: ReturnType<typeof toggle>) => {
+        const [box, base] = [await target.boundingBox(), await card(page).boundingBox()];
+        expect(box!.x).toBeGreaterThanOrEqual(base!.x - 1);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(base!.x + base!.width + 1);
+        expect(
+          await target.evaluate((element) => {
+            const style = getComputedStyle(element);
+            return (
+              style.borderTopStyle === 'solid' && style.borderTopColor !== style.backgroundColor
+            );
+          }),
+        ).toBe(true);
+      };
+      await inside(toggle(page));
+      await toggle(page).click();
+      await inside(panel(page));
+      await inside(panel(page).getByRole('button', { name: '닫기' }));
+      await expectNoHorizontalScroll(page);
+    });
   });
 });
 
@@ -234,7 +363,7 @@ test('공지가 한 건이면 넘김 버튼을 그리지 않는다', async ({ pa
   await open(page, '/', { popupZone: 'single' });
 
   await expect(zone(page).getByRole('heading', { name: '알림' })).toBeVisible();
-  // 포스터 카드의 펼침만 있다
+  // 포스터 카드의 "글로 보기"만 있다
   await expect(zone(page).getByRole('button')).toHaveCount(1);
   await expect(button(page, '이미지 내용 글로 보기')).toBeVisible();
 });

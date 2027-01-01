@@ -69,7 +69,7 @@ public final class ImageSlots {
             if (Boolean.FALSE.equals(change.enabled())) {
                 if (REQUIRED.contains(name)) {
                     throw new IllegalStateException(
-                            "이미지 슬롯 " + name + "은 코어가 쓰므로 끌 수 없습니다(kasl.image-slots." + name + ".enabled)");
+                            "이미지 슬롯 " + name + "은 코어가 사용하므로 비활성화할 수 없습니다(kasl.image-slots." + name + ".enabled)");
                 }
                 resolved.remove(name);
                 continue;
@@ -94,7 +94,7 @@ public final class ImageSlots {
         int rules = (change.aspect() == null ? 0 : 1) + (change.fit() == null ? 0 : 1)
                 + (change.maxHeight() == null ? 0 : 1);
         if (rules > 1) {
-            throw new IllegalArgumentException("세로 규칙은 aspect, fit, max-height 가운데 하나만 적으세요");
+            throw new IllegalArgumentException("세로 규칙은 aspect, fit, max-height 가운데 하나만 지정하세요");
         }
         String aspect = change.aspect();
         String fit = change.fit();

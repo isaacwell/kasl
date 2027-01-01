@@ -29,7 +29,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 근무 시간 외 판정의 기관 근무 시간 이력과 계정별 제외: 요일별 판정, 지난 기간은 그때의 기준, 이미 적용된 기준의 삭제 거부, 기관 전체 끄기와 계정 제외, 감사 로그.
+ * 근무 시간 외 판정에 쓰는 근무 시간 이력과 계정별 제외: 요일별 판정, 지난 기간은 그때의 기준, 이미 적용된 기준의 삭제 거부, 모든 계정의 판정 끄기와 계정 제외, 감사 로그.
  *
  * <p>
  * 시계는 2026-06-10(수) 09:00(한국 시간)에 둔다. 판정할 로그인 기록은 superuser 연결로 원하는 시각에 넣고, 접속기록 점검과 같은
@@ -287,7 +287,7 @@ class WorkHoursTest {
         }
 
         @Test
-        @DisplayName("기관 전체를 끌 때 사유가 없으면 거부한다")
+        @DisplayName("모든 계정의 판정을 끌 때 사유가 없으면 거부한다")
         void change_disableWithoutReason_isRejected() {
             // Given
             AdminBrowser browser = admins.loginAsSuperAdmin()
@@ -301,7 +301,7 @@ class WorkHoursTest {
         }
 
         @Test
-        @DisplayName("기관 전체를 끄면 그 뒤의 기록만 근무 시간 외가 아니고, 사유가 감사 로그에 남는다")
+        @DisplayName("모든 계정의 판정을 끄면 그 뒤의 기록만 근무 시간 외가 아니고, 사유가 감사 로그에 남는다")
         void change_disable_stopsJudgmentFromThen() {
             // Given
             AdminBrowser browser = admins.loginAsSuperAdmin()
@@ -373,7 +373,7 @@ class WorkHoursTest {
             // Then
             assertThat(response.getStatus()).isEqualTo(409);
             assertThat(browser.json(response)
-                    .toString()).contains("지난 기록의 근무 시간 외 판정이 바뀌지 않게");
+                    .toString()).contains("지난 기록의 근무 시간 외 판정이 변경되지 않게");
         }
 
         @Test
@@ -521,7 +521,7 @@ class WorkHoursTest {
         }
 
         @Test
-        @DisplayName("기관 전체의 판정을 끄면 off로 적는다")
+        @DisplayName("모든 계정의 판정을 끄면 off로 적는다")
         void policyFact_disabled_isOff() {
             // Given
             AdminBrowser browser = admins.loginAsSuperAdmin()
@@ -541,7 +541,7 @@ class WorkHoursTest {
     class SummaryTest {
 
         @Test
-        @DisplayName("접속기록 점검 화면에 기간에 판정에서 뺀 계정 수와 기관 전체를 끈 상태가 보인다")
+        @DisplayName("접속기록 점검 화면에 기간에 판정에서 뺀 계정 수와 모든 계정의 판정을 끈 상태가 보인다")
         void summary_showsExemptionsAndDisabled() {
             // Given
             AdminBrowser browser = admins.loginAsSuperAdmin()

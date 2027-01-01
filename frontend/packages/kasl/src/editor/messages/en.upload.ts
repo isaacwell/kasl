@@ -29,7 +29,7 @@ export const enEditorUpload: Dictionary<typeof koEditorUpload> = {
   'kasl.altFields.textHelp':
     'Include all the text in the image, and describe what a diagram shows. Write text as body text rather than in an image where you can. Example for an organisation chart: "The office reports to the director, and the general affairs, programmes and communications teams report to the office."',
   'kasl.altFields.textHelp.more':
-    'Visitors see this text when they open "Read the image as text" below the image.',
+    'Visitors see this text when they press the "as text" button on or below the image.',
   'kasl.altFields.text.unsaved':
     'The image content you entered will not be saved. Check "The image has text or a diagram" again to bring it back.',
   'kasl.altFields.error.missingState':

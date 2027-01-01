@@ -3,6 +3,7 @@ import { FieldErrorIcon, useMoreHelp } from '../ui/form.tsx';
 import { usePublicCount } from '../ui/public-count.tsx';
 import { type ReactNode, useId, useState } from 'react';
 import { ConfirmDialog } from '../headless/ConfirmDialog.tsx';
+import { SelectCombobox } from '../headless/SelectCombobox.tsx';
 import type { TabsClassNames } from '../headless/Tabs.tsx';
 import { isApiError, isRateLimited } from '../api/errors.ts';
 import { fieldErrorsFromApi } from '../api/form-errors.ts';
@@ -28,7 +29,7 @@ export interface MemberClassNames {
   /** 레이블 끝의 " (선택)" 표시 */
   optional?: string;
   input?: string;
-  /** 선택 칸(신고 부품의 신고 사유)의 칸·꺾쇠·목록·선택지·고른 표시. 뜻은 `ReportClassNames`에 적었다 */
+  /** 선택 칸(신고 부품의 신고 사유, 부가 정보의 선택 항목)의 칸·꺾쇠·목록·선택지·고른 표시. 뜻은 `ReportClassNames`에 적었다 */
   select?: string;
   selectChevron?: string;
   selectListbox?: string;
@@ -81,7 +82,7 @@ export interface MemberClassNames {
   tabs?: TabsClassNames;
 }
 
-type Translate = ReturnType<typeof useMemberT>;
+export type Translate = ReturnType<typeof useMemberT>;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -316,6 +317,145 @@ export function TextRow({
         </p>
       )}
     </div>
+  );
+}
+
+interface TextAreaRowProps extends RowProps {
+  autoComplete: string;
+  maxLength?: number;
+}
+
+/** 여러 줄 글 칸. `maxLength`를 주면 글자 수와 한도를 알린다 */
+export function TextAreaRow({
+  label,
+  name,
+  value,
+  onChange,
+  error,
+  inputRef,
+  classNames,
+  help,
+  required = true,
+  autoComplete,
+  maxLength,
+}: TextAreaRowProps) {
+  const { labelProps, controlProps, helpProps, errorProps } = useField({
+    error,
+    hasHelp: help !== undefined,
+    required,
+  });
+  const count = usePublicCount({
+    value,
+    max: maxLength,
+    controlProps,
+    inputRef,
+    multiline: true,
+    errorClassName: classNames.error,
+  });
+  return (
+    <div className={classNames.field}>
+      <label {...labelProps} className={classNames.label}>
+        {label}
+        {required ? (
+          <RequiredMark classNames={classNames} />
+        ) : (
+          <OptionalMark classNames={classNames} />
+        )}
+      </label>
+      <textarea
+        {...count.inputProps}
+        name={name}
+        value={value}
+        rows={4}
+        autoComplete={autoComplete}
+        className={classNames.input}
+        onChange={(event) => {
+          onChange(event.target.value);
+        }}
+      />
+      {help !== undefined && (
+        <p {...helpProps} className={classNames.help}>
+          {help}
+        </p>
+      )}
+      {count.notes}
+      {error !== undefined && (
+        <p {...errorProps} className={classNames.error}>
+          <FieldErrorIcon />
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+interface SelectRowProps extends RowProps {
+  options: readonly { value: string; label: string }[];
+}
+
+/** 선택 칸: 고르기만 하는 콤보 상자. 신고 부품의 신고 사유와 같은 모양이다 */
+export function SelectRow({
+  label,
+  name,
+  value,
+  onChange,
+  error,
+  inputRef,
+  classNames,
+  help,
+  required = true,
+  options,
+}: SelectRowProps) {
+  const { controlProps, helpProps, errorProps } = useField({
+    error,
+    hasHelp: help !== undefined,
+    required,
+  });
+  return (
+    <SelectCombobox
+      label={
+        <>
+          {label}
+          {required ? (
+            <RequiredMark classNames={classNames} />
+          ) : (
+            <OptionalMark classNames={classNames} />
+          )}
+        </>
+      }
+      options={options}
+      value={value}
+      onChange={onChange}
+      id={controlProps.id}
+      name={name}
+      fieldProps={{
+        'aria-required': controlProps.required,
+        'aria-invalid': controlProps['aria-invalid'],
+        'aria-describedby': controlProps['aria-describedby'],
+      }}
+      comboboxRef={inputRef}
+      classNames={{
+        root: classNames.field,
+        label: classNames.label,
+        combobox: classNames.select ?? classNames.input,
+        chevron: classNames.selectChevron,
+        listbox: classNames.selectListbox,
+        option: classNames.selectOption,
+        indicator: classNames.selectIndicator,
+      }}
+    >
+      {help !== undefined && (
+        <p {...helpProps} className={classNames.help}>
+          {help}
+        </p>
+      )}
+      {error !== undefined && (
+        <p {...errorProps} className={classNames.error}>
+          <FieldErrorIcon />
+          {error}
+        </p>
+      )}
+    </SelectCombobox>
   );
 }
 

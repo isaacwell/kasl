@@ -51,7 +51,8 @@ import dev.isaacwell.kasl.devtools.core.SiteCode;
  * @param site
  *            사이트 코드. DB 이름과 상태 파일 이름이다
  * @param names
- *            컨테이너·볼륨 이름과 레이블의 접두어. 사이트 저장소는 사이트 코드와 같고, KASL 저장소는 같은 PC의 다른 작업 트리와 겹치지 않게 {@code <사이트>-<작업 트리 id>}다
+ *            컨테이너·볼륨 이름과 레이블의 접두어 {@code <사이트>-<작업 트리 id>}. 같은 PC의 다른 작업 트리와 겹치지 않게 한다. 0.1.x에서 만든 개발용 데이터를 이어 쓰는 사이트는
+ *            사이트 코드와 같다({@link DevDataNames})
  * @param imagesEnv
  *            이미지 목록({@code IMAGE_DB}, {@code IMAGE_IMAGING}, {@code IMAGE_DEV_MAIL})을 바꿀 때의 파일. 없으면(null) 리소스의 목록
  *            ({@link DevImages})
@@ -67,20 +68,24 @@ public record ServicesSettings(String site, String names, @Nullable Path imagesE
 
     private static final Pattern SITE_CODE = Pattern.compile("[a-z][a-z0-9]{1,15}");
 
-    /** 사이트 저장소의 기본값. */
+    /** 사이트 프로젝트의 기본값. 컨테이너·볼륨 이름은 {@link DevDataNames}가 정한다. */
     public static ServicesSettings forSite(Context context) {
         Path root = context.root();
         String site = context.env("KASL_DEV_SITE");
         if (site == null) {
             site = SiteCode.read(root);
         }
-        return withDefaults(context, validSite(site), root.resolve("backend/build/kasl/bootstrap/bootstrap.sql"));
+        ServicesSettings settings = withDefaults(context, validSite(site),
+                root.resolve("backend/build/kasl/bootstrap/bootstrap.sql"));
+        return settings.withNames(DevDataNames.of(root, settings)
+                .choose()
+                .names());
     }
 
     /**
      * 기본값을 주고 환경 변수({@code KASL_DEV_IMAGES_ENV}, {@code KASL_DEV_STATE_DIR}, {@code KASL_BOOTSTRAP_SQL},
-     * {@code KASL_DEV_MAIL_IMAGE})로 바꾼다. 상태 폴더의 기본은 {@code <루트>/build/dev-services}다. KASL 저장소의
-     * {@code DevServicesCommand}가 자기 기본값으로 부른다.
+     * {@code KASL_DEV_MAIL_IMAGE})로 바꾼다. 이름 접두어는 사이트 코드이고, 부르는 쪽이 작업 트리를 구분하는 것으로 바꾼다({@link #withNames}). 상태 폴더의 기본은
+     * {@code <루트>/build/dev-services}다. KASL 저장소의 {@code DevServicesCommand}가 자기 기본값으로 부른다.
      */
     public static ServicesSettings withDefaults(Context context, String site, Path bootstrapSql) {
         String images = context.env("KASL_DEV_IMAGES_ENV");

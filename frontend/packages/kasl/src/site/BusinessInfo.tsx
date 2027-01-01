@@ -20,8 +20,11 @@ export function businessCheckUrl(registrationNumber: string): string {
   return `https://www.ftc.go.kr/bizCommPop.do?wrkr_no=${registrationNumber.replaceAll('-', '')}`;
 }
 
-/** 첫 HTML에 실린 사업자 정보. 실린 것이 없으면 API를 부르지 않는다. 미리 만든 HTML에 이어 붙는 첫 렌더에서는 null이다 */
-function useBusinessInfo(always: boolean): PublicBusinessInfo | null {
+/**
+ * 첫 HTML에 실린 사업자 정보. 실린 것이 없으면 API를 부르지 않는다(`always`면 부른다). 미리 만든 HTML에 이어 붙는 첫 렌더에서는 null이다.
+ * 주문 화면이 판매자의 정보와 문의처를 같은 조회로 표시한다
+ */
+export function useBusinessInfo(always: boolean): PublicBusinessInfo | null {
   const { config } = useSite();
   const apiUrl = useApiUrl();
   const url = apiUrl(BUSINESS_INFO_URL);

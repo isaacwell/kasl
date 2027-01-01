@@ -53,7 +53,7 @@ class MemberInquiryTest {
 
     private static String questionBody(String email) {
         return MemberFixtures.json(Map.of("values", Map.of("email", email, "message", QUESTION_TEXT), "consent", Map
-                .of("collection", true, "transfer", true, "policyVersion", "1")));
+                .of("fourteenOrOlder", true, "collection", true, "transfer", true, "policyVersion", "1")));
     }
 
     private static long ask(AdminBrowser browser, String email) {

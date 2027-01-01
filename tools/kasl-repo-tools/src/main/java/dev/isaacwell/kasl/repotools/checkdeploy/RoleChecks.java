@@ -22,7 +22,7 @@ import dev.isaacwell.kasl.devtools.core.Sink;
  *
  * <ul>
  * <li>external마다 유닛·타이머가 빠지거나 바뀌는지, KASL이 보증하지 않는 것과 역할 문서를 알리는지
- * <li>EDGE=external: 기관 장비의 주소({@code EDGE_TRUSTED})가 필수이고(없음·전체 대역·틀린 형식은 거부, 넓은 대역은 경고), 호스트 포트를 PublishPort가 아니라 소켓
+ * <li>EDGE=external: 자체 장비의 주소({@code EDGE_TRUSTED})가 필수이고(없음·전체 대역·틀린 형식은 거부, 넓은 대역은 경고), 호스트 포트를 PublishPort가 아니라 소켓
  * 유닛이 열며, 채운 Caddyfile이 그 밖의 출발지를 403으로 막는지
  * <li>EDGE=direct: 앞단 장비 없이 Caddy가 80·443을 넘겨받아 인증서를 직접 받고, 방문자 IP를 TCP 연결의 주소로 덮어쓰는지. 그 밖(점검 모드·업로드 한도·안내 응답)은 기본 구성과
  * 글자까지 같은지
@@ -40,7 +40,7 @@ final class RoleChecks {
     static final List<String> OUTS = outs();
 
     private static final String IMAGE_APP = "localhost/" + SITE + ":0.0.0";
-    /** 기관 장비의 주소를 루프백으로 채운 결과 폴더: ⑥-4가 이 PC에서 띄워 "믿는 출발지"로 요청해 본다. */
+    /** 자체 장비의 주소를 루프백으로 채운 결과 폴더: ⑥-4가 이 PC에서 띄워 "믿는 출발지"로 요청해 본다. */
     static final String EDGE_LOOPBACK_OUT = "out-role-edge-loopback";
     /** 앞단 장비 없이(EDGE=direct) 채운 결과 폴더: ⑥-5가 이 PC에서 띄워 본다. */
     static final String EDGE_DIRECT_OUT = "out-role-edge-direct";
@@ -51,7 +51,7 @@ final class RoleChecks {
     private static final String EDGE_TRUSTED = "192.0.2.10,192.0.2.16/28";
     private static final String PROXY_LISTEN = "192.0.2.5:8080";
     private static final String PROXY_TRUSTED = "192.0.2.10,192.0.2.16/28";
-    /** 기관 프록시의 주소를 루프백으로 채운 결과 폴더(PROXY=external): ⑥-6이 이 PC에서 띄워 "믿는 출발지"로 요청해 본다. */
+    /** 자체 프록시의 주소를 루프백으로 채운 결과 폴더(PROXY=external): ⑥-6이 이 PC에서 띄워 "믿는 출발지"로 요청해 본다. */
     static final String PROXY_LOOPBACK_OUT = "out-role-proxy-loopback";
 
     private final Checker c;
@@ -189,7 +189,7 @@ final class RoleChecks {
             c.fail("기본 구성인데 호스트 포트를 엽니다");
         }
         if (c.grep(app, "^Environment=KASL_STATUS_EXTERNALROLES=")) {
-            c.fail("기본 구성인데 앱에 기관 것으로 바꾼 역할을 알립니다");
+            c.fail("기본 구성인데 앱에 자체 구성으로 바꾼 역할을 알립니다");
         }
         expectAbsent("기본", work.resolve("out/systemd-user"), "caddy.socket", "gate.socket");
         expectAbsent("기본", quadlet, "gate.container");
@@ -221,7 +221,7 @@ final class RoleChecks {
         BoxPath caddyfile = work.resolve("out/caddy/Caddyfile.emergency");
         String site = confValue("SITE_DOMAIN");
         expectLines("비상 설정", caddyfile, "\tbind fd/4 {", "\tbind fd/3 {", "\tredir https://{host}{uri} 308",
-                "\t\t\theader_up CF-Connecting-IP {remote_host}", "\tlog_append visitor_ip {remote_host}",
+                "\t\theader_up CF-Connecting-IP {remote_host}", "\tlog_append visitor_ip {remote_host}",
                 "http://" + site + ", http://www." + site + ", http://" + confValue("MEDIA_DOMAIN") + " {");
         if (c.count(caddyfile, "^\\s*reverse_proxy ") != 1) {
             c.fail("비상용 Caddyfile에 reverse_proxy가 하나가 아닙니다(80번은 HTTPS로 넘기기만 합니다)");
@@ -265,7 +265,7 @@ final class RoleChecks {
                 default -> c.say("KR_IP=external: 유닛은 그대로(갱신 타이머는 호스트의 server-setup --external kr-ip), 알림");
             }
         }
-        // 기관 clamd 주소 없이(사이트의 MalwareScanner 빈): 앱에 clamd 설정이 없다
+        // 자체 clamd 주소 없이(사이트의 MalwareScanner 빈): 앱에 clamd 설정이 없다
         c.write(siteConf, siteBase);
         c.write(serverConf, serverBase);
         c.setConfValue(siteConf, "MALWARE_SCAN", "external");
@@ -323,10 +323,10 @@ final class RoleChecks {
     private void checkProxy(String out, String notices) {
         BoxPath quadlet = work.resolve(out + "/quadlet");
         expectAbsent(out, quadlet, "tunnel.container", "caddy.container", "edge.network");
-        // 접속 로그는 기관 프록시에 있다: 이 서버에서 옮겨 적을 것이 없다
+        // 접속 로그는 자체 프록시에 있다: 이 서버에서 옮겨 적을 것이 없다
         expectAbsent(out, work.resolve(out + "/systemd-user"), "caddy.socket", "log-preserve.timer",
                 "log-preserve.service");
-        // 기관 프록시가 닿는 포트는 앱의 PublishPort가 아니라 소켓 유닛이 열어 게이트 컨테이너에 넘긴다: 앱은 넘겨받은 소켓에서 듣지 못하고,
+        // 자체 프록시가 닿는 포트는 앱의 PublishPort가 아니라 소켓 유닛이 열어 게이트 컨테이너에 넘긴다: 앱은 넘겨받은 소켓에서 듣지 못하고,
         // PublishPort를 거치면 출발지가 가려진다
         expectPresent(out, quadlet, "gate.container");
         expectPresent(out, work.resolve(out + "/systemd-user"), "gate.socket");
@@ -356,7 +356,7 @@ final class RoleChecks {
         expectLines(out, gateFile, "\tbind fd/3 {",
                 "\t@untrusted_source not remote_ip " + PROXY_TRUSTED.replace(',', ' '), "\thandle @untrusted_source {",
                 "\t\trespond 403", "\t\treverse_proxy " + SITE + "-app:8080 {");
-        // 게이트 컨테이너는 출발지 검사와 넘기기만 한다: 점검 모드·본문 한도·접속 로그·요청 헤더 고치기는 기관 프록시의 일이다
+        // 게이트 컨테이너는 출발지 검사와 넘기기만 한다: 점검 모드·본문 한도·접속 로그·요청 헤더 고치기는 자체 프록시의 일이다
         if (c.grep(gateFile, "^\\s*(request_body|log_append|header_up|request_header|import|file) ")) {
             c.fail("PROXY=external의 게이트 컨테이너 설정에 출발지 검사와 넘기기 밖의 처리가 있습니다");
         }
@@ -373,16 +373,16 @@ final class RoleChecks {
 
     private void checkMalwareScan(String out) {
         BoxPath app = work.resolve(out + "/quadlet/" + SITE + "-app.container");
-        // 기관 clamd에는 아웃바운드 프록시가 같은 포트로 잇는다
+        // 자체 clamd에는 아웃바운드 프록시가 같은 포트로 잇는다
         expectLines(out, app, "Environment=KASL_FILES_CLAMD_HOST=10.90.6.10",
                 "Environment=KASL_FILES_CLAMD_PORT=3310");
         if (!c.grep(work.resolve(out + "/outbound/haproxy.cfg"), "^\\tserver dest clamd\\.example\\.org:3310 ")) {
-            c.fail(out + ": 아웃바운드 프록시가 3310을 기관 clamd로 잇지 않습니다");
+            c.fail(out + ": 아웃바운드 프록시가 3310을 자체 clamd로 잇지 않습니다");
         }
         if (c.grep(app, "/run/clamav")) {
             c.fail("MALWARE_SCAN=external인데 앱에 호스트 clamd 소켓을 붙입니다");
         }
-        c.say("MALWARE_SCAN=external: 호스트 clamd 소켓 없음, 기관 clamd(TCP)는 아웃바운드 프록시로");
+        c.say("MALWARE_SCAN=external: 호스트 clamd 소켓 없음, 자체 clamd(TCP)는 아웃바운드 프록시로");
     }
 
     private void checkBackup(String out) {
@@ -427,7 +427,7 @@ final class RoleChecks {
         if (count != SINGLE_OUTS.size()) {
             c.fail("모두 external인데 알림이 역할마다 하나가 아닙니다(" + count + "줄)");
         }
-        c.say("모두 external: 앱·DB·imaging·스키마 변경·배포 직전 덤프와 기관 프록시가 닿는 문만 남고 역할마다 알림 " + count + "줄");
+        c.say("모두 external: 앱·DB·imaging·스키마 변경·배포 직전 덤프와 자체 프록시가 닿는 문만 남고 역할마다 알림 " + count + "줄");
     }
 
     /**
@@ -445,7 +445,7 @@ final class RoleChecks {
             c.fail("EDGE=direct인데 CDN·웹 방화벽 보호가 없다는 것을 운영자 PC(Role.DIRECT_NOTICE)와 같은 문구로 알리지 않았습니다");
         }
         if (notices.contains("=external")) {
-            c.fail("EDGE=direct인데 기관 것으로 바꾼 역할의 알림이 나왔습니다");
+            c.fail("EDGE=direct인데 자체 구성으로 바꾼 역할의 알림이 나왔습니다");
         }
         if (!Checker.hasLine(c.root()
                 .resolve("infra/server/lib/common.sh"), "KASL_DIRECT_CLIENT_IP_HEADER=" + DIRECT_CLIENT_IP_HEADER)) {
@@ -474,14 +474,14 @@ final class RoleChecks {
         String media = confValue("MEDIA_DOMAIN");
         expectLines(out, caddyfile, site + ", www." + site + ", " + media + " {", "\tbind fd/4 {",
                 "\timport access_log {remote_host}",
-                "\t\t\theader_up " + DIRECT_CLIENT_IP_HEADER + " {remote_host}", "\t\t\theader_up -CF-Connecting-IP",
-                "\t\t\theader_up -X-Real-IP", "\t\t\theader_up -Forwarded",
+                "\t\theader_up " + DIRECT_CLIENT_IP_HEADER + " {remote_host}", "\t\theader_up -CF-Connecting-IP",
+                "\t\theader_up -X-Real-IP", "\t\theader_up -Forwarded",
                 "http://" + site + ", http://www." + site + ", http://" + media + " {", "\tbind fd/3 {",
                 "\tredir https://{host}{uri} 308");
         if (c.grep(caddyfile, "^\\s*(auto_https off|@untrusted_source|import access_log \\{header\\.)")) {
             c.fail("EDGE=direct인데 앞단이 자동 HTTPS를 끄거나, 출발지를 가리거나, 접속 로그의 방문자 IP를 헤더에서 읽습니다");
         }
-        // 80번 블록은 넘기기만 한다: 앱에 닿는 reverse_proxy는 443 블록의 하나뿐이다
+        // 80번 블록은 넘기기만 한다: 앱에 닿는 reverse_proxy는 443 블록이 사용하는 app_proxy의 하나뿐이다
         if (c.count(caddyfile, "^\\s*reverse_proxy ") != 1) {
             c.fail("EDGE=direct의 Caddyfile에 reverse_proxy가 하나가 아닙니다(80번은 HTTPS로 넘기기만 합니다)");
         }
@@ -508,11 +508,11 @@ final class RoleChecks {
         return "";
     }
 
-    /** Caddyfile의 공통 부분: 접속 로그부터 리스너 블록 앞까지((access_log)·(notice)·(body_limits)·(errors)·(maintenance)). */
+    /** Caddyfile의 공통 부분: 접속 로그부터 앱으로 넘기는 부분 앞까지((access_log)·(notice)·(body_limits)·(errors)·(maintenance)). */
     private String sharedSnippets(BoxPath caddyfile) {
         String text = c.read(caddyfile);
         int from = text.indexOf("(access_log) {");
-        int to = text.indexOf("# 터널 리스너");
+        int to = text.indexOf("# 앱으로 넘기는 부분");
         return from < 0 || to < from ? "" : text.substring(from, to);
     }
 
@@ -529,7 +529,7 @@ final class RoleChecks {
                 List.of(), "EDGE=external에 EDGE_LISTEN 없음");
         expectRejected(siteBase, serverBase, Map.of(), "EDGE_LISTEN=" + EDGE_LISTEN + "\n", List.of(),
                 "EDGE=recommended에 EDGE_LISTEN");
-        // 기관 장비의 주소: 꼭 있어야 하고, 전체 대역과 틀린 형식은 받지 않는다
+        // 자체 장비의 주소: 꼭 있어야 하고, 전체 대역과 틀린 형식은 받지 않는다
         expectRejected(siteBase, serverBase, edgeSite, "EDGE_LISTEN=" + EDGE_LISTEN + "\n", List.of(),
                 "EDGE=external에 EDGE_TRUSTED 없음");
         for (String trusted : List.of("0.0.0.0/0", "::/0", "10.0.0.0/7", "192.0.2.300", "192.0.2.5/24",
@@ -546,7 +546,7 @@ final class RoleChecks {
                 List.of(), "PROXY=external에 EDGE_TRUSTED");
         expectRejected(siteBase, serverBase, Map.of("EDGE", "external", "EDGE_CLIENT_IP_HEADER", "X-Real-IP", "PROXY",
                 "external"), "PROXY_LISTEN=" + PROXY_LISTEN + "\n", List.of(), "PROXY=external에 PROXY_TRUSTED 없음");
-        // 기관 프록시의 주소: 게이트 컨테이너의 출발지 검사와 방화벽 규칙에 들어간다. EDGE_TRUSTED와 같은 규칙으로 거른다
+        // 자체 프록시의 주소: 게이트 컨테이너의 출발지 검사와 방화벽 규칙에 들어간다. EDGE_TRUSTED와 같은 규칙으로 거른다
         for (String trusted : List.of("0.0.0.0/0", "10.0.0.0/7", "192.0.2.300", "192.0.2.5/24", "192.0.2.10 192.0.2.11",
                 "proxy.example.org")) {
             expectRejected(siteBase, serverBase, Map.of("EDGE", "external", "EDGE_CLIENT_IP_HEADER", "X-Real-IP",
@@ -566,7 +566,7 @@ final class RoleChecks {
                 "MEDIA_DOMAIN의 모양이 틀림");
         expectRejected(siteBase, serverBase, edgeSite, edgeServer, List.of("--emergency"),
                 "EDGE=external에 --emergency");
-        // 앞단 장비 없이: 앞단 장비의 값과 기관 프록시, 비상 설정과 함께 쓰지 않는다. direct는 EDGE만의 값이다
+        // 앞단 장비 없이: 앞단 장비의 값과 자체 프록시, 비상 설정과 함께 쓰지 않는다. direct는 EDGE만의 값이다
         expectRejected(siteBase, serverBase, Map.of("EDGE", "direct", "EDGE_CLIENT_IP_HEADER", "X-Real-IP"), "",
                 List.of(), "EDGE=direct에 EDGE_CLIENT_IP_HEADER");
         expectRejected(siteBase, serverBase, Map.of("EDGE", "direct"), edgeServer, List.of(),
@@ -579,7 +579,7 @@ final class RoleChecks {
     }
 
     /**
-     * 기관 장비의 주소. 넓은 대역(/16보다 넓다)은 받되 경고한다. 서버({@code common.sh})와 운영자 PC({@link EdgeTrusted})가 같은 값에 같은 판정을 내는지 본다. 끝으로
+     * 자체 장비의 주소. 넓은 대역(/16보다 넓다)은 받되 경고한다. 서버({@code common.sh})와 운영자 PC({@link EdgeTrusted})가 같은 값에 같은 판정을 내는지 본다. 끝으로
      * 루프백을 믿는 구성을 채워 둔다(⑥-4가 띄워 본다).
      */
     private void edgeTrusted(String siteBase, String serverBase) {
@@ -619,7 +619,7 @@ final class RoleChecks {
         c.setConfValue(siteConf, "EDGE_CLIENT_IP_HEADER", "X-Real-IP");
         c.write(serverConf, serverBase + "EDGE_LISTEN=" + EDGE_LISTEN + "\nEDGE_TRUSTED=127.0.0.1\n");
         render(EDGE_LOOPBACK_OUT, "EDGE(루프백을 믿음)");
-        // 기관 프록시의 주소를 루프백으로(PROXY=external): ⑥-6이 띄워 본다
+        // 자체 프록시의 주소를 루프백으로(PROXY=external): ⑥-6이 띄워 본다
         c.setConfValue(siteConf, "PROXY", "external");
         c.write(serverConf, serverBase + "PROXY_LISTEN=" + PROXY_LISTEN + "\nPROXY_TRUSTED=127.0.0.1\n");
         render(PROXY_LOOPBACK_OUT, "PROXY(루프백을 믿음)");

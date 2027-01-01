@@ -175,20 +175,20 @@ test('숨긴 회원 글을 글쓴이가 내가 쓴 글에서 찾아 고치고, �
   const edit = main(author);
   await edit.getByRole('textbox', { name: '내용', exact: true }).fill('참가자 번호는 지웠습니다.');
   await edit.getByRole('button', { name: '수정한 내용 저장' }).click();
-  await expect(reason).toContainText('고친 글을 관리자가 확인하고 있습니다.');
+  await expect(reason).toContainText('수정한 글을 관리자가 확인하고 있습니다.');
   await main(author).getByRole('link', { name: '동호회 게시판 목록으로' }).click();
   await main(author).getByRole('link', { name: '내가 쓴 글만 보기' }).click();
   await expect(own).toContainText('숨김 처리된 글(관리자 확인 중)');
 
-  // 관리자: 고친 글을 열어 확인하고 [처리 정하기]의 "고친 뒤 공개"로 다시 공개한다. 두 번 연 것이 접속기록에 남는다
-  await openFindings(page, '작성자가 고침, 다시 확인 필요');
+  // 관리자: 고친 글을 열어 확인하고 [처리 정하기]의 "수정한 뒤 공개"로 다시 공개한다. 두 번 연 것이 접속기록에 남는다
+  await openFindings(page, '작성자가 수정함, 다시 확인 필요');
   await readContent(page, title, '참가자 번호는 지웠습니다.');
   await rowAction(page, title, '처리 정하기');
   const decide = page.getByRole('dialog', { name: '숨긴 글의 처리 정하기' });
-  await decide.getByRole('radio', { name: '고친 뒤 공개' }).check();
+  await decide.getByRole('radio', { name: '수정한 뒤 공개' }).check();
   await decide.getByRole('button', { name: '선택한 대로 진행' }).click();
   await expect(
-    actionStatus(page, /다시 검사에서 찾은 것이 없어 처리를 마쳤고 목록에서 빠졌습니다\./),
+    actionStatus(page, /다시 검사에서 찾은 것이 없어 처리를 마쳤고 목록에서 제외되었습니다\./),
   ).toBeVisible();
   // 처리 전으로 돌아가지 않고 모든 상태에서 빠졌다
   await openFindings(page, '모두');

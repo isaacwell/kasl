@@ -114,7 +114,15 @@ describe('기본 UI 부품 (src/ui)', () => {
 
   it('흰 글자를 얹는 대표 색·위험 색 바탕은 채움 토큰이다', () => {
     // 표시 토큰(primary, danger) 위에 on-primary·on-danger 글자를 얹지 않는다: 어두운 테마에서 흰 글자가 4.5:1이 못 된다
-    const roots = ['src/ui', 'src/admin', 'src/site-ui', 'src/member', 'src/comment', 'src/ai'];
+    const roots = [
+      'src/ui',
+      'src/admin',
+      'src/site-ui',
+      'src/member',
+      'src/comment',
+      'src/ai',
+      'src/commerce',
+    ];
     const found: string[] = [];
     for (const root of roots) {
       const dir = path.join(PACKAGE, root);
@@ -153,10 +161,11 @@ describe('관리자 화면의 넓은 배치 기준 폭', () => {
     for (const file of ['src/admin/AdminLayout.tsx', 'src/admin/SidePanel.tsx']) {
       const code = read(file);
       expect(code, file).toContain('admin-wide:');
-      // 줄·고정·숨김·덮기를 md로 바꾸지 않는다. 여백(p-*, px-*, pt-*, pb-*)만 창 폭(md)을 따른다
+      // 줄·고정·숨김·덮기를 md로 바꾸지 않는다. 여백(p-*, px-* 등)과 그 여백을 덮는 음수 바깥 여백(-mx-* 등)만
+      // 창 폭(md)을 따른다
       const layout = [...code.matchAll(/\b(?:max-)?md:([\w/-]+)/g)]
         .map((each) => each[1] ?? '')
-        .filter((name) => !/^p[xytbse]?-/.test(name));
+        .filter((name) => !/^(?:p|-m)[xytbse]?-/.test(name));
       expect(layout, file).toEqual([]);
     }
   });

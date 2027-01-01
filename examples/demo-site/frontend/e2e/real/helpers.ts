@@ -93,7 +93,7 @@ async function seedPasskey(context: BrowserContext, account: string): Promise<vo
 }
 
 /** 화면에서 일어난 문제. 테스트가 끝날 때 비어 있어야 한다 */
-interface Problems {
+export interface Problems {
   /** CSP 위반 (`securitypolicyviolation` 이벤트와 콘솔 메시지) */
   csp: string[];
   /** 잡히지 않은 예외와 React의 하이드레이션 오류 */
@@ -110,6 +110,42 @@ interface Fixtures {
   logLeakMarkers: undefined;
 }
 
+/** 그 브라우저의 화면에서 일어난 문제를 모은다. 테스트가 따로 연 브라우저(회원)는 직접 부르고 끝에 `expectNoProblems`로 확인한다 */
+export async function watchProblems(
+  context: BrowserContext,
+  browserName: string,
+  baseURL: string | undefined,
+): Promise<Problems> {
+  const problems: Problems = { csp: [], errors: [], serverErrors: [] };
+  await context.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      console.error(`kasl-e2e-csp ${event.violatedDirective} ${event.blockedURI}`);
+    });
+  });
+  context.on('console', (message) => {
+    const text = message.text();
+    if (/kasl-e2e-csp|Content[ -]Security[ -]Policy/i.test(text)) problems.csp.push(text);
+    else if (/Minified React error|Hydration failed|did not match/i.test(text)) {
+      problems.errors.push(text);
+    }
+  });
+  context.on('weberror', (error) => {
+    // 페이지 이동이 끊은 같은 출처 요청에 WebKit이 남기는 진단 글은 앱의 오류가 아니다
+    if (isWebKitCancelledSameOriginFetch(browserName, error.error(), baseURL)) return;
+    problems.errors.push(String(error.error()));
+  });
+  context.on('response', (response) => {
+    if (response.status() >= 500) {
+      problems.serverErrors.push(`${response.status()} ${response.url()}`);
+    }
+  });
+  return problems;
+}
+
+export function expectNoProblems(problems: Problems): void {
+  expect(problems, '화면에서 일어난 문제').toEqual({ csp: [], errors: [], serverErrors: [] });
+}
+
 /**
  * 모든 테스트에 붙는 감시: CSP 위반 0건, 잡히지 않은 예외와 하이드레이션 오류 0건, 5xx 응답 0건.
  * 401·404처럼 흐름에 들어 있는 4xx는 세지 않는다. 쿠키와 비밀번호 칸의 값은 로그 누출 검사의 표시 값으로 알린다.
@@ -117,31 +153,9 @@ interface Fixtures {
 export const test = base.extend<Fixtures>({
   problems: [
     async ({ context, browserName, baseURL }, provide) => {
-      const problems: Problems = { csp: [], errors: [], serverErrors: [] };
-      await context.addInitScript(() => {
-        document.addEventListener('securitypolicyviolation', (event) => {
-          console.error(`kasl-e2e-csp ${event.violatedDirective} ${event.blockedURI}`);
-        });
-      });
-      context.on('console', (message) => {
-        const text = message.text();
-        if (/kasl-e2e-csp|Content[ -]Security[ -]Policy/i.test(text)) problems.csp.push(text);
-        else if (/Minified React error|Hydration failed|did not match/i.test(text)) {
-          problems.errors.push(text);
-        }
-      });
-      context.on('weberror', (error) => {
-        // 페이지 이동이 끊은 같은 출처 요청에 WebKit이 남기는 진단 글은 앱의 오류가 아니다
-        if (isWebKitCancelledSameOriginFetch(browserName, error.error(), baseURL)) return;
-        problems.errors.push(String(error.error()));
-      });
-      context.on('response', (response) => {
-        if (response.status() >= 500) {
-          problems.serverErrors.push(`${response.status()} ${response.url()}`);
-        }
-      });
+      const problems = await watchProblems(context, browserName, baseURL);
       await provide(problems);
-      expect(problems, '화면에서 일어난 문제').toEqual({ csp: [], errors: [], serverErrors: [] });
+      expectNoProblems(problems);
     },
     { auto: true },
   ],

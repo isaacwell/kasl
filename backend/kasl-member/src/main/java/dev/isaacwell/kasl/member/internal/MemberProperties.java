@@ -1,5 +1,9 @@
 package dev.isaacwell.kasl.member.internal;
 
+import java.util.EnumSet;
+import java.util.Collections;
+import jakarta.validation.constraints.NotEmpty;
+import dev.isaacwell.kasl.files.DocumentType;
 import dev.isaacwell.kasl.compliance.ComplianceDefaults;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -142,17 +146,47 @@ public record MemberProperties(@DefaultValue("open") @NotNull SignupMode signupM
      * @param slots
      *            회원이 쓸 수 있는 이미지 슬롯(기본은 본문용 {@code content}). 관리자용 슬롯을 회원에게 열지 않게 따로 적는다
      * @param rate
-     *            올리기 횟수 제한
+     *            올리기 횟수 제한. 이미지와 문서를 합산한다
+     * @param documents
+     *            문서 올리기
      */
     public record Upload(@DefaultValue("false") boolean enabled, @DefaultValue("10MB") @NotNull DataSize imageMaxSize,
             @DefaultValue("500MB") @NotNull DataSize quota, @DefaultValue("content") @NotNull List<String> slots,
-            @DefaultValue @Valid UploadRate rate) {
+            @DefaultValue @Valid UploadRate rate, @DefaultValue @Valid UploadDocuments documents) {
 
         /**
          * 목록을 바뀌지 않게 복사한다.
          */
         public Upload {
             slots = List.copyOf(slots);
+        }
+    }
+
+    /**
+     * 회원의 문서 올리기. 이미지 올리기({@code kasl.member.upload.enabled})를 켠 사이트에서만 켤 수 있다.
+     *
+     * <p>
+     * 올린 문서는 관리자의 첨부와 같은 악성프로그램 검사와 형식 판정을 거친다. <b>검사하지 않는 것도 있다</b>: HWP·HWPX 문서에 든 스크립트는 확인하지 않고, 문서의 내용에 개인정보가 있는지도
+     * 확인하지 않는다. 옛 오피스 형식(doc, xls, ppt)은 매크로를 담을 수 있어 매크로가 확인되면 거부하지만 기본으로는 받지 않는다. ZIP은 풀어 본 내용을 확인할 수 없어 사이트 전체에서
+     * 허용했어도 회원에게는 받지 않는다.
+     *
+     * @param enabled
+     *            회원이 문서를 올리는 기능이 사이트에 있는지. 기본은 없음
+     * @param maxSize
+     *            문서 하나의 최대 크기. {@code kasl.files.document-max-size}보다 클 수 없다(켰을 때 시작 검사)
+     * @param types
+     *            받는 형식
+     */
+    public record UploadDocuments(@DefaultValue("false") boolean enabled,
+            @DefaultValue("10MB") @NotNull DataSize maxSize,
+            @DefaultValue({
+                    "pdf", "hwpx", "docx", "xlsx", "pptx", "txt"}) @NotEmpty Set<DocumentType> types) {
+
+        /**
+         * 늘 같은 순서로 안내하게 정렬해 복사한다.
+         */
+        public UploadDocuments {
+            types = types.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(types));
         }
     }
 
@@ -165,7 +199,7 @@ public record MemberProperties(@DefaultValue("open") @NotNull SignupMode signupM
      * @param memberPerDay
      *            회원 한 명이 하루에 이미지를 올리는 횟수의 상한. 거부된 올리기도 센다
      * @param ipPerMinute
-     *            방문자 IP(IPv6는 /64) 하나에서 1분에 이미지를 올리는 횟수의 상한. 여러 계정으로 나눠 올리는 것을 막는다. 기관 사무실처럼 여러 회원이 한 주소를 쓰는 경우를 생각해 회원
+     *            방문자 IP(IPv6는 /64) 하나에서 1분에 이미지를 올리는 횟수의 상한. 여러 계정으로 나눠 올리는 것을 막는다. 회사 사무실처럼 여러 회원이 한 주소를 쓰는 경우를 생각해 회원
      *            한도보다 넉넉하다
      * @param ipPerDay
      *            방문자 IP(IPv6는 /64) 하나에서 하루에 이미지를 올리는 횟수의 상한

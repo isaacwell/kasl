@@ -17,6 +17,7 @@ import dev.isaacwell.kasl.member.MemberBodies;
 import dev.isaacwell.kasl.member.MemberBodyRequest;
 import dev.isaacwell.kasl.member.MemberContentChoice;
 import dev.isaacwell.kasl.member.MemberContentHandler;
+import dev.isaacwell.kasl.member.MemberLookup;
 import dev.isaacwell.kasl.member.MemberPrincipal;
 import dev.isaacwell.kasl.member.MemberUploads;
 import dev.isaacwell.kasl.moderation.ReportEditPolicy;
@@ -102,6 +103,8 @@ public class MemberPostService
 
     private final MemberUploads uploads;
 
+    private final MemberLookup members;
+
     private final MemberBodies bodies;
 
     private final ReplayLog replayLog;
@@ -114,11 +117,15 @@ public class MemberPostService
 
     private final Exposures exposures;
 
+    private final MemberPostNotices notices;
+
     private final Clock clock;
 
-    MemberPostService(MemberPostRepository repository, StoredFiles files, MemberUploads uploads, MemberBodies bodies,
-            ReplayLog replayLog, ContentPurges purges, ReportLookup reports, ReportEdits reportEdits,
-            Exposures exposures, Clock clock) {
+    MemberPostService(MemberPostRepository repository, StoredFiles files, MemberUploads uploads, MemberLookup members,
+            MemberBodies bodies, ReplayLog replayLog, ContentPurges purges, ReportLookup reports,
+            ReportEdits reportEdits,
+            Exposures exposures, MemberPostNotices notices, Clock clock) {
+        this.notices = notices;
         this.exposures = exposures;
         this.reportEdits = reportEdits;
         this.repository = repository;
@@ -127,6 +134,7 @@ public class MemberPostService
         this.reports = reports;
         this.files = files;
         this.uploads = uploads;
+        this.members = members;
         this.bodies = bodies;
         this.clock = clock;
     }
@@ -150,10 +158,7 @@ public class MemberPostService
      */
     @Transactional(readOnly = true)
     public PageResponse<MemberPostItem> list(MemberPrincipal member, PageRequestParams page) {
-        List<MemberPostItem> items = repository.listVisible(page.size(), page.offset())
-                .stream()
-                .map(row -> item(row, member))
-                .toList();
+        List<MemberPostItem> items = items(repository.listVisible(page.size(), page.offset()), member);
         long total = repository.countVisible();
         return PageResponse.of(items, page, total);
     }
@@ -163,10 +168,7 @@ public class MemberPostService
      */
     @Transactional(readOnly = true)
     public PageResponse<MemberPostItem> mine(MemberPrincipal member, PageRequestParams page) {
-        List<MemberPostItem> items = repository.listByMember(member.id(), page.size(), page.offset())
-                .stream()
-                .map(row -> item(row, member))
-                .toList();
+        List<MemberPostItem> items = items(repository.listByMember(member.id(), page.size(), page.offset()), member);
         return PageResponse.of(items, page, repository.countByMember(member.id()));
     }
 
@@ -181,7 +183,26 @@ public class MemberPostService
         return measure == null ? MemberPostMeasure.HIDDEN : measure;
     }
 
-    private MemberPostItem item(Row row, MemberPrincipal member) {
+    /** 한 쪽의 글. 글쓴이의 이름은 저장하지 않고, 이 쪽의 회원 번호를 모아 지금 닉네임을 한 번에 묻는다. */
+    private List<MemberPostItem> items(List<Row> rows, MemberPrincipal member) {
+        Map<Long, String> nicknames = members.nicknames(rows.stream()
+                .map(Row::memberId)
+                .filter(Objects::nonNull)
+                .toList());
+        return rows.stream()
+                .map(row -> item(row, member, row.memberId() == null ? null : nicknames.get(row.memberId())))
+                .toList();
+    }
+
+    /** 글쓴이의 지금 닉네임. 탈퇴한 회원이면 {@code null}이고 화면이 "탈퇴한 회원"으로 보인다. */
+    private @Nullable String nickname(@Nullable Long memberId) {
+        return memberId == null
+                ? null
+                : members.nicknames(List.of(memberId))
+                        .get(memberId);
+    }
+
+    private MemberPostItem item(Row row, MemberPrincipal member, @Nullable String authorName) {
         if (placeOnly(row, member)) {
             return new MemberPostItem(row.id(), null, null, false, placeMeasure(row), row.createdAt(), null, false,
                     false);
@@ -189,7 +210,7 @@ public class MemberPostService
         boolean edited = row.exposureHidden() && exposures.hiddenNotice(owner(row.id()))
                 .filter(notice -> notice.authorEditedAt() != null)
                 .isPresent();
-        return new MemberPostItem(row.id(), listTitle(row, row.writtenBy(member)), row.authorName(),
+        return new MemberPostItem(row.id(), listTitle(row, row.writtenBy(member)), authorName,
                 row.writtenBy(member), row.measure(), row.createdAt(), row.editedAt(), row.exposureHidden(), edited);
     }
 
@@ -246,7 +267,8 @@ public class MemberPostService
         boolean measured = row.measure() != null;
         boolean mine = row.writtenBy(member);
         return new MemberPostDetail(row.id(), measured ? null : row.title(),
-                measured ? null : bodies.render(owner(id), row.body(), locale), row.authorName(), mine, row.measure(),
+                measured ? null : bodies.render(owner(id), row.body(), locale), nickname(row.memberId()), mine,
+                row.measure(),
                 row.createdAt(), row.editedAt(), blockBasis(row),
                 mine && !measured ? bodies.forEdit(owner(id), row.body()) : null, hiddenNotice,
                 mine ? row.version() : null);
@@ -286,10 +308,11 @@ public class MemberPostService
         String title = request.title()
                 .strip();
         // 이미지는 글의 id에 연결하므로 글을 먼저 넣고 본문을 채운다. 어느 검사에서 거부해도 트랜잭션이 글까지 되돌린다
-        long id = repository.insert(member.id(), member.nickname(), title, clock.instant());
+        long id = repository.insert(member.id(), title, clock.instant());
         SavedBody body = saveBody(member, id, request.body());
         exposures.checkWrite(owner(id), exposureFields(id, title, body.html()));
         repository.fillBody(id, body);
+        notices.posted(member.id());
         return get(member, id, locale);
     }
 
@@ -316,7 +339,7 @@ public class MemberPostService
      * 쓰기와 같이 이 회원이 올린 파일이어야 하고, 본문에서 뺀 이미지는 연결을 풀어 다른 글이 쓰지 않으면 지운다(글을 지울 때와 같다).
      *
      * <p>
-     * <b>개인정보 노출로 가린 글</b>: 글쓴이는 고칠 수 있다. 저장하면 바로 다시 검사해 노출 점검에 "작성자가 고침"으로 올리고, 글은 관리자가 확인해 숨김을 해제할 때까지 가린 채로
+     * <b>개인정보 노출로 가린 글</b>: 글쓴이는 고칠 수 있다. 저장하면 바로 다시 검사해 노출 점검에 "작성자가 수정함"으로 올리고, 글은 관리자가 확인해 숨김을 해제할 때까지 가린 채로
      * 둔다({@link Exposures#checkAuthorEdit}).
      *
      * @throws dev.isaacwell.kasl.member.MemberWriterChangedException
@@ -410,7 +433,7 @@ public class MemberPostService
 
     /**
      * 글쓴이의 삭제: 이 글이나 이 글의 댓글에 처리 중인 신고가 있으면 내용을 남기고 잠가 둔다. 신고 모듈의 행을 먼저 잠그므로 글을 고치기 전에 묻는다. 댓글은 글이 지워진 때처럼 지금 지워진다(코어가
-     * 남겨 둘 때도 영구 삭제 알림을 낸다. 신고가 걸린 댓글은 댓글 모듈이 따로 잠가 둔다): 글에 댓글을 단 사람의 "내가 쓴 댓글"이 일반 삭제와 다르지 않게 한다. 자동 삭제 보류는 보지
+     * 남겨 둘 때도 영구 삭제 알림을 낸다. 신고가 걸린 댓글은 댓글 모듈이 따로 잠가 둔다): 글에 댓글을 단 사람의 "내가 작성한 댓글"이 일반 삭제와 다르지 않게 한다. 자동 삭제 보류는 보지
      * 않는다(영장·법령 근거의 보류는 걸 때 사본을 떠 두었고, 근거가 "기타"인 보류는 본인의 삭제를 막지 않는다).
      */
     private boolean deleteOrHold(Row row) {
@@ -772,7 +795,7 @@ public class MemberPostService
     @Override
     public @Nullable HeldContent heldContent(long targetId) {
         return repository.findHeld(targetId)
-                .map(held -> new HeldContent(held.authorName(), held.title(), reviewText(targetId, held.body()),
+                .map(held -> new HeldContent(nickname(held.memberId()), held.title(), reviewText(targetId, held.body()),
                         heldFiles(
                                 targetId)))
                 .orElse(null);

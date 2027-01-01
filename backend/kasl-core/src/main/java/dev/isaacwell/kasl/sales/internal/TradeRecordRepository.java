@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -27,8 +28,14 @@ public class TradeRecordRepository {
 
     private static final int DELETE_BATCH = 1000;
 
+    /**
+     * 받지 않은 이름을 저장하는 값. 열이 NOT NULL이고, 그 제약을 없애면 NULL을 모르는 이전 버전의 앱이 배포 중이나 되돌린 뒤에 그 행을 읽는다. 읽을 때는 {@code null}로 돌려준다.
+     */
+    private static final String NO_NAME = "";
+
     private static final String COLUMNS = """
-            SELECT id, source_key, source_id, kinds, reference, completed_at, expires_on, separated_at, name, email,
+            SELECT id, source_key, source_id, kinds, reference, completed_at, expires_on, separated_at,
+                   NULLIF(name, '') AS name, email,
                    phone, address, fields::text AS fields
               FROM kasl_retained.trade_record
             """;
@@ -75,7 +82,7 @@ public class TradeRecordRepository {
                 .param("completedAt", Timestamp.from(record.completedAt()))
                 .param("expiresOn", Date.valueOf(expiresOn))
                 .param("now", Timestamp.from(now))
-                .param("name", record.name())
+                .param("name", Objects.requireNonNullElse(record.name(), NO_NAME))
                 .param("email", record.email(), Types.VARCHAR)
                 .param("phone", record.phone(), Types.VARCHAR)
                 .param("address", record.address(), Types.VARCHAR)
@@ -125,16 +132,34 @@ public class TradeRecordRepository {
                 .list();
     }
 
-    /** 파기하는 날이 된 기록. */
-    public List<Expired> expired(LocalDate today) {
+    /**
+     * 거래 번호가 같은 다른 기록. 먼저 끝난 것부터. 분리한 뒤의 청약철회나 불만은 별도 기록이고 넘긴 쪽도 다를 수 있어 거래 번호만 비교한다.
+     *
+     * @param limit
+     *            가장 많은 수
+     */
+    public List<StoredTradeRecord> findRelated(StoredTradeRecord record, int limit) {
+        return jdbcClient.sql(COLUMNS
+                + " WHERE reference = :reference AND id <> :id ORDER BY completed_at, id LIMIT :limit")
+                .param("reference", record.reference())
+                .param("id", record.id())
+                .param("limit", limit)
+                .query(TradeRecordRepository::read)
+                .list();
+    }
+
+    /** 파기하는 날이 된 기록과, 그 기록과 같은 거래의 다른 기록. */
+    public List<Candidate> expiredAndRelated(LocalDate today) {
         return jdbcClient.sql("""
-                SELECT id, source_key, source_id
-                  FROM kasl_retained.trade_record
-                 WHERE expires_on <= :today
+                SELECT t.id, t.source_key, t.source_id, t.reference, t.expires_on <= :today AS expired
+                  FROM kasl_retained.trade_record t
+                 WHERE (t.source_key, t.reference) IN (SELECT e.source_key, e.reference
+                                                         FROM kasl_retained.trade_record e
+                                                        WHERE e.expires_on <= :today)
                 """)
                 .param("today", Date.valueOf(today))
-                .query((result, rowNumber) -> new Expired(result.getLong("id"), result.getString("source_key"),
-                        result.getLong("source_id")))
+                .query((result, rowNumber) -> new Candidate(result.getLong("id"), result.getString("source_key"),
+                        result.getLong("source_id"), result.getString("reference"), result.getBoolean("expired")))
                 .list();
     }
 
@@ -175,7 +200,7 @@ public class TradeRecordRepository {
     }
 
     /**
-     * 파기하는 날이 된 기록의 번호.
+     * 파기할지 판단하는 기록.
      *
      * @param id
      *            번호
@@ -183,7 +208,11 @@ public class TradeRecordRepository {
      *            넘긴 쪽의 이름
      * @param sourceId
      *            원래 표의 번호
+     * @param reference
+     *            거래 번호
+     * @param expired
+     *            파기하는 날이 되었는지
      */
-    public record Expired(long id, String sourceKey, long sourceId) {
+    public record Candidate(long id, String sourceKey, long sourceId, String reference, boolean expired) {
     }
 }

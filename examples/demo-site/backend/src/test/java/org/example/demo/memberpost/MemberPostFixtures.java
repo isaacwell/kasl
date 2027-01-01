@@ -6,44 +6,31 @@ import dev.isaacwell.kasl.test.AdminBrowser;
 import dev.isaacwell.kasl.test.AdminTestClient;
 import dev.isaacwell.kasl.test.CapturedMails;
 import dev.isaacwell.kasl.test.KaslPostgres;
-import dev.isaacwell.kasl.test.LogLeakMarkers;
 import java.util.ArrayList;
 import java.util.List;
+import org.example.demo.DemoMembers;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 
 /**
- * 회원 글 테스트들이 함께 쓰는 도우미: 실제 가입·로그인으로 회원을 만들고 그 회원의 API로 글을 쓴다. 이메일과 비밀번호는 지어낸 값이고 로그 누출 검사에 알린다.
+ * 회원 글 테스트들이 함께 쓰는 도우미: {@link DemoMembers}가 만든 회원의 API로 글을 쓴다.
  */
 final class MemberPostFixtures {
 
     static final String BASE = MemberPostController.BASE;
 
-    static final String PASSWORD = "Maple-Harbor-Lantern-27";
+    static final String PASSWORD = DemoMembers.PASSWORD;
 
     private MemberPostFixtures() {
     }
 
     static String emailOf(String name) {
-        String local = "demo-post-" + name + "-0199";
-        LogLeakMarkers.register(local, PASSWORD);
-        return local + "@example.org";
+        return DemoMembers.emailOf(name);
     }
 
-    /** 코드로 이메일을 확인하고 가입한 뒤 로그인한 브라우저. 닉네임은 "회원 {name}"이다. */
     static AdminBrowser createMember(AdminTestClient admins, CapturedMails mails, String name) {
-        String email = emailOf(name);
-        AdminBrowser browser = admins.newBrowser();
-        // 가입은 이메일 → 6자리 코드 → 정보 순서다
-        browser.postJson("/api/member/auth/signup/code", "{\"email\":\"" + email + "\"}");
-        String code = mails.codeOf(mails.lastTo(email));
-        browser.postJson("/api/member/auth/signup/code/verify", "{\"code\":\"" + code + "\"}");
-        browser.postJson("/api/member/auth/signup", "{\"password\":\"" + PASSWORD + "\",\"nickname\":\"" + "회원 " + name
-                + "\",\"ageOver14\":true,\"termsVersion\":1}");
-        browser.postJson("/api/member/auth/login", "{\"email\":\"" + email + "\",\"password\":\"" + PASSWORD
-                + "\"}");
-        return browser;
+        return DemoMembers.create(admins, mails, name);
     }
 
     /** 요청의 {@code body} 값(JSON): 편집기가 내는 것과 같은 문단 하나와 그 아래의 이미지. 이미지에는 대체 텍스트 "모임 사진"을 넣고, 이 회원이 쓰기 시작한 글로 적는다. */

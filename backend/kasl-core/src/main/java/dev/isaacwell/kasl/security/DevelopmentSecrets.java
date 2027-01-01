@@ -45,8 +45,8 @@ public final class DevelopmentSecrets {
             return;
         }
         if (sameValue(configured, developmentValue)) {
-            throw new IllegalStateException(property + "에 코드에 적힌 개발용 값이 들어 있습니다. 이 값은 누구나 알 수 있으므로 운영 환경에서는 "
-                    + "새로 만든 무작위 값을 비밀 값 보관소에 넣으세요(비밀 값 폴더 kasl.secrets.dir 등)");
+            throw new IllegalStateException(property + "에 코드에 작성된 개발용 값이 들어 있습니다. 이 값은 누구나 알 수 있으므로 운영 환경에서는 "
+                    + "새로 만든 무작위 값을 비밀 값 보관소에 저장하세요(비밀 값 폴더 kasl.secrets.dir 등)");
         }
     }
 

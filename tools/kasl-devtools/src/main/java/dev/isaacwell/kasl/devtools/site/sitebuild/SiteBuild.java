@@ -49,8 +49,8 @@ import dev.isaacwell.kasl.devtools.core.Workspace;
  * {@code check all}(곧 CI)이 넘긴다. 다시 만든 파일은 되돌리지 않는다. 대상을 가르기 전에 인자에서 빼므로 Gradle에 넘어가지 않는다.
  * <li>백엔드 대상의 남은 인자는 Gradle 명령 뒤에 그대로 붙인다. Windows에서는 {@code gradlew.bat}가 배치 해석으로 바꿔 버리는 글자({@link #WINDOWS_UNSAFE})가
  * 든 인자를 실행 전에 거부한다. 프론트 대상은 인자를 받지 않는다: {@code npm run check}는 여러 스크립트를 잇고 {@code -- 인자}는 마지막 것에만 붙는다.
- * <li>{@code frontend/node_modules}가 없으면 {@code npm ci --ignore-scripts}를 먼저 한다({@link FrontendModules}. Gradle의
- * {@code frontendInstall}과 같다. 의존성의 설치 스크립트를 돌리지 않는다). 있지만 잠금 파일과 맞지 않는 경우는 판단하지 않는다.
+ * <li>{@code frontend/node_modules}가 없거나 잠금 파일과 다르면 {@code npm ci --ignore-scripts}를 먼저 한다({@link FrontendModules}.
+ * Gradle의 {@code frontendInstall}과 같다. 의존성의 설치 스크립트를 돌리지 않는다).
  * </ul>
  */
 public final class SiteBuild implements CommandAction {
@@ -74,7 +74,7 @@ public final class SiteBuild implements CommandAction {
     static final String GENERATED_DIR = "frontend/src/generated";
 
     static final String CHECK_GENERATED_ONLY = GeneratedFiles.CHECK_OPTION
-            + "는 ./kasl build와 ./kasl build backend에만 씁니다";
+            + "는 ./kasl build와 ./kasl build backend에만 사용합니다";
 
     static final String FRONTEND_ARGS = "npm 명령에는 인자를 넘기지 않습니다. npm 명령은 frontend/에서 직접 실행하세요";
 
@@ -83,12 +83,12 @@ public final class SiteBuild implements CommandAction {
               ./kasl build                    ./gradlew build (포맷·린트·컴파일·테스트, 프론트 검사와 빌드, 실행 jar)
               ./kasl build backend [인자…]    ./gradlew build -x frontendCheck -x frontendBuild [인자…]  예: ./kasl build backend --offline
               ./kasl build frontend           npm --prefix frontend run check 뒤에 ./gradlew :backend:frontendBuild
-                                              (API 타입은 다시 만들지 않습니다. 백엔드 API를 바꿨으면 ./kasl build)
-              --check-generated               생성 파일이 다시 만든 것과 다르면 실패합니다(check all과 CI가 씁니다)
+                                              (API 타입은 다시 만들지 않습니다. 백엔드 API를 변경했으면 ./kasl build)
+              --check-generated               생성 파일이 다시 만든 것과 다르면 실패합니다(check all과 CI가 사용합니다)
 
               build와 build backend는 백엔드 테스트가 뽑은 API 명세로 frontend/src/generated/site-api.ts를, application.yaml로
-              build-settings.ts를 먼저 다시 만듭니다. 바뀌면 끝에 알립니다. 함께 커밋하세요.
-              (백엔드 빌드는 API 타입을 만들 때 Node와 frontend/node_modules를 씁니다. node_modules가 없으면 npm ci에 네트워크가 필요합니다)""";
+              build-settings.ts를 먼저 다시 만듭니다. 변경되면 끝에 알립니다. 함께 커밋하세요.
+              (백엔드 빌드는 API 타입을 만들 때 Node와 frontend/node_modules를 사용합니다. 없거나 package-lock.json과 다르면 npm ci에 네트워크가 필요합니다)""";
 
     static final String TEST_USAGE = """
             사용법: ./kasl test unit [backend [gradle 인자…] | frontend]
@@ -208,7 +208,7 @@ public final class SiteBuild implements CommandAction {
             }
             case BOTH -> {
                 if (!rest.isEmpty()) {
-                    throw DevToolException.usage("대상(backend|frontend)을 적지 않으면 인자를 넘길 수 없습니다. 예: ./kasl "
+                    throw DevToolException.usage("대상(backend|frontend)을 지정하지 않으면 인자를 넘길 수 없습니다. 예: ./kasl "
                             + path() + " backend " + String.join(" ", rest) + "\n" + usage());
                 }
                 if (mode == Mode.BUILD) {
@@ -244,7 +244,7 @@ public final class SiteBuild implements CommandAction {
                 String unsafe = unsafe(arg);
                 if (unsafe != null) {
                     throw DevToolException.usage("Windows에서는 이 글자를 gradlew.bat에 안전하게 넘길 수 없습니다: " + unsafe
-                            + " (인자 " + arg + "). .\\gradlew.bat를 직접 쓰세요");
+                            + " (인자 " + arg + "). .\\gradlew.bat를 직접 사용하세요");
                 }
             }
         }

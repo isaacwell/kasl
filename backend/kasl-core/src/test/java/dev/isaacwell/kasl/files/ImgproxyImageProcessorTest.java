@@ -16,7 +16,7 @@ import dev.isaacwell.kasl.test.TestImages;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
-import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -262,19 +262,20 @@ class ImgproxyImageProcessorTest {
         @DisplayName("imaging에 접속할 수 없으면 쓸 수 없음으로 끝낸다")
         void render_connectionRefused_isUnavailable() throws IOException {
             // Given
-            int closedPort;
-            try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-                closedPort = socket.getLocalPort();
+            // 열었다 닫은 포트는 함께 도는 다른 프로세스가 가져가 접속이 될 수 있다. bind만 하고 listen하지 않은 소켓으로 잡아 두면 늘 거부된다.
+            try (Socket refusing = new Socket()) {
+                refusing.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+                processor.close();
+                processor = new ImgproxyImageProcessor(URI.create("http://127.0.0.1:" + refusing.getLocalPort()),
+                        sources,
+                        new ImagingGate(null, Duration.ofSeconds(10)), Duration.ofSeconds(5));
+
+                // When
+                Reason reason = renderFailure(ImageTransform.fit(480, 0, ImageFormat.JPEG));
+
+                // Then
+                assertThat(reason).isEqualTo(Reason.UNAVAILABLE);
             }
-            processor.close();
-            processor = new ImgproxyImageProcessor(URI.create("http://127.0.0.1:" + closedPort), sources,
-                    new ImagingGate(null, Duration.ofSeconds(10)), Duration.ofSeconds(5));
-
-            // When
-            Reason reason = renderFailure(ImageTransform.fit(480, 0, ImageFormat.JPEG));
-
-            // Then
-            assertThat(reason).isEqualTo(Reason.UNAVAILABLE);
         }
 
         @Test

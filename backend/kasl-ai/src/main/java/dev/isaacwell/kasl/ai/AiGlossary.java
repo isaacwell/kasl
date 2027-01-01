@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
  * @param terms
  *            낱말 쌍. 번역할 글에 나오는 말만 공급자로 보낸다
  * @param keep
- *            번역하지 않고 그대로 둘 말(기관 이름 등). 가명 기호로 바꿔 보내고 되돌린다
+ *            번역하지 않고 그대로 둘 말(회사·단체 이름 등). 가명 기호로 바꿔 보내고 되돌린다
  */
 public record AiGlossary(List<Term> terms, List<String> keep) {
 

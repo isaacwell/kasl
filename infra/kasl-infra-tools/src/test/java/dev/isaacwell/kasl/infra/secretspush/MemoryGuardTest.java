@@ -78,7 +78,7 @@ class MemoryGuardTest {
         void require_problems_fails() {
             // When, Then
             assertThatThrownBy(() -> MemoryGuard.require(List.of("-XX:+DisableAttachMechanism(지금 false)")))
-                    .hasMessageStartingWith("오류: 보관소를 열기 전에 멈춥니다.")
+                    .hasMessageStartingWith("오류: 보관소를 열기 전에 중단합니다.")
                     .hasMessageContaining("./kasl로 실행하고");
         }
     }

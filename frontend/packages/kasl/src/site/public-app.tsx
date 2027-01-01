@@ -7,7 +7,7 @@ import { readInitialData, seedInitialData } from '../api/query.ts';
 import type { SiteConfig } from '../config/site-config.ts';
 import { type PublicRoutesOptions, createPublicRoutes } from '../routing/createPublicRoutes.tsx';
 import { guardFileDrops } from '../routing/file-drop-guard.ts';
-import type { PublicRoute } from '../routing/routes.ts';
+import { type PublicRoute, routePreload } from '../routing/routes.ts';
 import {
   NoSignupContext,
   NoTermsPageContext,
@@ -84,6 +84,7 @@ const NO_TERMS_META = 'kasl-no-terms';
  * - 서버가 첫 HTML에 적은 사이트 이름이 있으면 제목과 배치의 머리글·바닥글에 그 이름을 쓴다(`servedSiteName`, `useSite().name`).
  *   화면에서 다른 언어로 옮겨 가도 서버가 함께 적은 그 언어의 이름을 쓴다.
  * - 고정 페이지는 미리 만든 HTML 위에 잇고(`hydrateRoot`), 데이터 페이지와 404는 서버 본문을 새로 그린다(`createRoot`).
+ *   처음 연 화면의 코드를 나중에 받는 라우트(`lazyPage`)면 받은 뒤에 한다. 그동안 서버의 첫 HTML이 그대로 있다.
  */
 export function createPublicApp(options: PublicAppOptions): PublicApp {
   const routes = createPublicRoutes(options.routes, options);
@@ -124,21 +125,38 @@ export function createPublicApp(options: PublicAppOptions): PublicApp {
     );
 
     const releaseDrops = guardFileDrops();
-    let reactRoot: Root;
-    if (root.getAttribute(PRERENDER_ATTRIBUTE) === 'prerender') {
-      reactRoot = hydrateRoot(root, app, {
-        onRecoverableError(error) {
-          // 미리 만든 HTML과 첫 화면이 다르다는 뜻이다. E2E가 이 로그를 실패로 본다.
-          console.error('[kasl] hydration 오류', error);
+    let reactRoot: Root | null = null;
+    let stopped = false;
+    const start = (complete: boolean) => {
+      if (stopped) return;
+      if (complete && root.getAttribute(PRERENDER_ATTRIBUTE) === 'prerender') {
+        reactRoot = hydrateRoot(root, app, {
+          onRecoverableError(error) {
+            // 미리 만든 HTML과 첫 화면이 다르다는 뜻이다. E2E가 이 로그를 실패로 본다.
+            console.error('[kasl] hydration 오류', error);
+          },
+        });
+      } else {
+        reactRoot = createRoot(root);
+        reactRoot.render(app);
+      }
+    };
+    const preload = routePreload(router.state.matches);
+    if (preload === undefined) start(true);
+    // 코드를 받지 못했으면 미리 만든 HTML에 이을 화면이 없다: 새로 그린다. 화면이 한 번 더 받아 보고, 그래도 안 되면 오류 안내와 [새로 고침]을 보인다
+    else
+      void preload().then(
+        () => {
+          start(true);
         },
-      });
-    } else {
-      reactRoot = createRoot(root);
-      reactRoot.render(app);
-    }
+        () => {
+          start(false);
+        },
+      );
     return () => {
+      stopped = true;
       releaseDrops();
-      reactRoot.unmount();
+      reactRoot?.unmount();
       router.dispose();
       queryClient.clear();
     };

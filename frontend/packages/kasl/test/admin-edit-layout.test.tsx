@@ -328,7 +328,7 @@ describe('게시글 편집 화면의 배치와 [저장하고 공개]', () => {
     fireEvent.change(screen.getByLabelText(/^제목( \(필수\))?$/), { target: { value: '새 소식' } });
     fireEvent.click(screen.getByRole('button', { name: '저장하고 공개' }));
     expect(
-      (await notice()).getByText('글을 만들고 공개했습니다. 방문자에게 보입니다.'),
+      (await notice()).getByText('글을 만들고 공개했습니다. 방문자에게 표시됩니다.'),
     ).toBeDefined();
     expect(backend.bodyOf(STATUS)).toEqual({ status: 'PUBLISHED', version: 0 });
     await waitFor(() => {
@@ -391,7 +391,7 @@ describe('게시글 편집 화면의 배치와 [저장하고 공개]', () => {
     const clear = screen.getByRole('button', { name: 'AI 표시 제거' });
     clear.focus();
     fireEvent.click(clear);
-    expect(screen.getByText(/^글을 저장하면 "AI 작성 보조" 표시가 지워집니다/)).toBeDefined();
+    expect(screen.getByText(/^글을 저장하면 "AI 작성 보조" 표시가 삭제됩니다/)).toBeDefined();
     // 누른 버튼은 이름만 바뀌고 초점을 잃지 않는다. 다시 누르면 되돌린다
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'AI 표시 유지' }));
     fireEvent.click(screen.getByRole('button', { name: '저장' }));

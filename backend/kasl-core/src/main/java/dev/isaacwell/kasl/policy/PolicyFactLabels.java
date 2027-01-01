@@ -24,7 +24,7 @@ import org.springframework.context.MessageSource;
  * <li>{@code kasl.policy.fact.<이름>.value.<값>}: 정해진 값(예: {@code true}, {@code off})
  * <li>{@code kasl.policy.fact.<이름>.value}: {@code ;}로 나눈 값이 차례로 들어가는 틀(예: {@code {0}일})
  * <li>기간(ISO 8601), 공통 값({@code kasl.policy.fact.value.<값>}), 문구 키, 쉼표로 이은 목록
- * <li>어느 것도 아니면 값 그대로(기관이 적은 글)
+ * <li>어느 것도 아니면 값 그대로(운영 주체가 적은 글)
  * </ol>
  *
  * <p>
@@ -114,7 +114,7 @@ public final class PolicyFactLabels {
         return framed == null ? known(base, value, value) : framed;
     }
 
-    /** 값 하나(목록이면 요소마다)의 말. 모든 요소에 말이 있을 때만 바꾼다: 기관이 적은 글은 그대로 둔다. */
+    /** 값 하나(목록이면 요소마다)의 말. 모든 요소에 말이 있을 때만 바꾼다: 운영 주체가 적은 글은 그대로 둔다. */
     private String known(String base, String value, String fallback) {
         String single = single(base, value);
         if (single != null) {

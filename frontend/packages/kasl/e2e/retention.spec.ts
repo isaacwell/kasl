@@ -149,7 +149,7 @@ test.describe('법적 보류의 법적 확인', () => {
     await detail.getByRole('textbox', { name: /제공 목적/ }).fill('사기 사건 수사');
     await detail.getByRole('textbox', { name: /제공한 항목과 범위/ }).fill('글 3건');
     await detail.getByRole('radio', { name: '영장' }).check();
-    await detail.getByRole('radio', { name: '보임' }).check();
+    await detail.getByRole('radio', { name: '표시' }).check();
     await detail.getByRole('textbox', { name: /선택한 사유/ }).fill('영장의 범위 그대로');
     await detail.getByRole('button', { name: '제공한 자료 추가', exact: true }).click();
 
@@ -275,7 +275,7 @@ test.describe('법적 보류의 법적 확인', () => {
     await expect(h1(page, '법적 보류')).toBeVisible();
     await expect(main(page).getByRole('button', { name: '보류 등록' })).toHaveCount(0);
     await expect(
-      main(page).getByRole('region', { name: '개인정보 열람 요구에 답변할 때 넣는 안내 문구' }),
+      main(page).getByRole('region', { name: '개인정보 열람 요구에 답변할 때 추가하는 안내 문구' }),
     ).toHaveCount(0);
 
     const settings = main(page).getByRole('link', {
@@ -284,7 +284,7 @@ test.describe('법적 보류의 법적 확인', () => {
     await expect(settings).toBeVisible();
     await expect(
       main(page).getByText(
-        /개인정보 열람 요구에 답변할 때 넣는 안내 문구를 어떻게 표시할지 아직 정하지 않았습니다/,
+        /개인정보 열람 요구에 답변할 때 추가하는 안내 문구를 어떻게 표시할지 아직 정하지 않았습니다/,
       ),
     ).toBeVisible();
     await main(page).getByRole('link', { name: '보류 등록' }).click();

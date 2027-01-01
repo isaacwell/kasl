@@ -183,7 +183,7 @@ class PolicyDocumentApiTest {
         }
 
         @Test
-        @DisplayName("처리자 이름이 정해지지 않았으면 도우미가 만드는 본문은 기관 종류에 맞는 이름 자리(영리면 상호)로 시작하는 서문부터 쓴다")
+        @DisplayName("처리자 이름이 정해지지 않았으면 도우미가 만드는 본문은 운영 주체의 종류에 맞는 이름 자리(영리면 상호)로 시작하는 서문부터 쓴다")
         void create_firstPrivacyPolicy_startsWithIntroduction() {
             // Given
             AdminBrowser browser = createSuperAdminBrowser();
@@ -257,7 +257,7 @@ class PolicyDocumentApiTest {
         }
 
         @Test
-        @DisplayName("답하기 전에 도우미가 만드는 내부 관리계획의 본문에는 기관 이름을 넣으면 18개 호의 작성할 자리 15곳(답하지 않은 질문과 채우지 않은 설정의 자리)만 남는다")
+        @DisplayName("답하기 전에 도우미가 만드는 내부 관리계획의 본문에는 운영 주체의 이름을 넣으면 18개 호의 작성할 자리 15곳(답하지 않은 질문과 채우지 않은 설정의 자리)만 남는다")
         void create_firstInternalPlan_hasFifteenPlaceholders() {
             // Given
             AdminBrowser browser = createSuperAdminBrowser();
@@ -1714,6 +1714,36 @@ class PolicyDocumentApiTest {
 
             // Then
             assertThat(changed).containsExactly("legal.ciso");
+        }
+
+        @Test
+        @DisplayName("제공자가 아니라고 적고 시행한 내부 관리계획은 판정이 제공자로 바뀌어도 갱신 필요만 뜨고 글은 그대로다")
+        void changedFacts_judgedProvider_keepsEnforcedText() {
+            // Given
+            AdminBrowser browser = createSuperAdminBrowser();
+            JsonNode current = PolicyTestSupport.createEnforced(browser, PolicyKind.INTERNAL_PLAN,
+                    "<p>제48조의3의 침해사고 신고는 해당하지 않는다.</p>", TODAY);
+            PolicyTestSupport.db()
+                    .sql("""
+                            UPDATE kasl.policy_document
+                               SET generated_from = jsonb_set(generated_from, '{facts,legal.ciso}', '"not-provider"')
+                             WHERE id = :id
+                            """)
+                    .param("id", id(current))
+                    .update();
+            boolean provider = documents.changedFacts(PolicyKind.INTERNAL_PLAN)
+                    .contains("legal.ciso");
+
+            // When
+            String body = PolicyTestSupport.db()
+                    .sql("SELECT body_html FROM kasl.policy_document WHERE id = :id")
+                    .param("id", id(current))
+                    .query(String.class)
+                    .single();
+
+            // Then
+            assertThat(provider).isTrue();
+            assertThat(body).contains("침해사고 신고는 해당하지 않는다");
         }
 
         @Test

@@ -25,6 +25,11 @@ final class BundleVersion {
 
     /** 번들의 {@code VERSION} 내용. 번들이 아니거나 그 항목이 없으면 null. */
     static @Nullable String read(Path bundle) {
+        return read(bundle, ENTRY);
+    }
+
+    /** 번들 안 파일 하나의 글. 번들이 아니거나 그 파일이 없으면 null. */
+    static @Nullable String read(Path bundle, String entry) {
         try (InputStream file = Files.newInputStream(bundle);
                 InputStream in = new GZIPInputStream(new BufferedInputStream(file))) {
             byte[] header = new byte[BLOCK];
@@ -39,7 +44,7 @@ final class BundleVersion {
                 String sizeField = field(header, 124, 12).strip();
                 long size = sizeField.isEmpty() ? 0 : Long.parseLong(sizeField, 8);
                 long padded = (size + BLOCK - 1) / BLOCK * BLOCK;
-                if (fullName.equals(ENTRY)) {
+                if (fullName.equals(entry)) {
                     byte[] content = in.readNBytes((int) size);
                     return new String(content, StandardCharsets.UTF_8);
                 }

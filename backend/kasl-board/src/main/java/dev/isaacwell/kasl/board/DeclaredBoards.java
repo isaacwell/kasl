@@ -104,7 +104,7 @@ public final class DeclaredBoards {
                 .matches()) {
             throw new IllegalStateException(
                     "kasl.board.boards의 주소 이름(slug, former-slugs)은 영문 소문자로 시작하고 소문자, 숫자, 붙임표로 50자까지 "
-                            + "적으세요: " + slug);
+                            + "지정하세요: " + slug);
         }
         if (!used.add(slug)) {
             throw new IllegalStateException(
@@ -118,9 +118,10 @@ public final class DeclaredBoards {
         for (Map.Entry<String, String> entry : configured.entrySet()) {
             Locale locale = locales.find(entry.getKey())
                     .orElseThrow(
-                            () -> new IllegalStateException("kasl.board.boards의 게시판 " + slug + "에 켜지 않은 언어의 이름이 있습니다: "
-                                    + entry.getKey() + ". 사이트의 언어는 " + String.join(", ", locales.tags())
-                                    + "입니다(kasl.i18n.locales)"));
+                            () -> new IllegalStateException(
+                                    "kasl.board.boards의 게시판 " + slug + "에 사용하지 않는 언어의 이름이 있습니다: "
+                                            + entry.getKey() + ". 사이트의 언어는 " + String.join(", ", locales.tags())
+                                            + "입니다(kasl.i18n.locales)"));
             found.put(locale.toLanguageTag(), entry.getValue()
                     .strip());
         }
@@ -129,7 +130,7 @@ public final class DeclaredBoards {
             String name = found.getOrDefault(tag, "");
             if (name.isEmpty() || name.length() > MAX_NAME) {
                 throw new IllegalStateException("kasl.board.boards의 게시판 " + slug + "에 " + tag + " 이름을 " + MAX_NAME
-                        + "자까지 적으세요(name." + tag + "). 사이트가 켠 언어마다 이름이 있어야 합니다");
+                        + "자까지 지정하세요(name." + tag + "). 사이트가 사용하는 언어마다 이름이 있어야 합니다");
             }
             names.put(tag, name);
         }

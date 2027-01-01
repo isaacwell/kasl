@@ -212,6 +212,7 @@ final class VerificationMetadata {
         List<String> command = new ArrayList<>(List.of(Tools.gradlew(tree)
                 .toString(), "--no-daemon", "--no-configuration-cache", "--project-dir", projectDir.toString(),
                 "--write-verification-metadata", "sha256", KOTLIN_IN_PROCESS));
+        command.addAll(DependencyLocksCommand.REPOSITORY_RETRY);
         command.addAll(tasks);
         // 출판 서명 키를 넘기지 않는다: 키가 있으면 signing 플러그인이 붙어 쓰지 않는 항목이 검증 파일에 들어간다
         ProcResult result = DependencyLocksCommand.withoutSigningKey(Proc.of(command))

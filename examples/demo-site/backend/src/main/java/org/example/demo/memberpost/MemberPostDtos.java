@@ -39,6 +39,15 @@ public final class MemberPostDtos {
     }
 
     /**
+     * 새 글 알림 설정. 요청과 응답이 같다.
+     *
+     * @param notice
+     *            새 글이 등록되면 이메일로 알릴지
+     */
+    public record MemberPostNoticeSetting(@NotNull Boolean notice) {
+    }
+
+    /**
      * 글 쓰기 요청.
      *
      * @param title

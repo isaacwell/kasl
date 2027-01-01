@@ -20,7 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpServletResponse;
 import tools.jackson.databind.JsonNode;
 
-/** 통지한 뒤에 바뀌는 보호위원회 신고 대상의 판단(시행령 제40조 ① 1호). 이용자라는 사실이 민감정보가 아닌 기관이라 사람 수로 판단한다. */
+/** 통지한 뒤에 바뀌는 보호위원회 신고 대상의 판단(시행령 제40조 ① 1호). 이용자라는 사실이 민감정보가 아닌 사이트이라 사람 수로 판단한다. */
 @KaslIntegrationTest(classes = TestApplication.class, properties = "kasl.legal.sensitive-membership=no")
 class IncidentReportRequiredTest {
 

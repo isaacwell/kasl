@@ -49,8 +49,6 @@ public class DefaultHomePublicPages implements PublicPageProvider {
                 .contains(PLACEMENT)) {
             return Optional.empty();
         }
-        return Optional.of(PublicPage.dataOnly()
-                .withData(request.apiUrl(PopupZone.PUBLIC_API, "placement", PLACEMENT.name()),
-                        popupZone.active(request.locale(), PLACEMENT)));
+        return Optional.of(popupZone.addTo(PublicPage.dataOnly(), request, PLACEMENT));
     }
 }

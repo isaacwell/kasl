@@ -1,6 +1,7 @@
 import type { Dictionary } from '../dictionary.ts';
 import { enAuth } from './en.auth.ts';
 import { enForms } from './en.forms.ts';
+import { enParts } from './en.parts.ts';
 import { enSite } from './en.site.ts';
 import { enTerms } from './en.terms.ts';
 import type { ko } from './ko.ts';
@@ -103,6 +104,19 @@ export const en: Dictionary<typeof ko> = {
   'kasl.tone.error': 'Error',
   'kasl.notice.dismiss': 'Dismiss notice',
   'kasl.breadcrumb.label': 'Breadcrumb',
+  'kasl.date.invalid': 'Enter the year, month and day of a date that exists.',
+  'kasl.date.range': 'You can enter a date from {min} to {max}.',
+  'kasl.date.range.min': 'You can enter {min} or a later date.',
+  'kasl.date.range.max': 'You can enter {max} or an earlier date.',
+  'kasl.date.outOfRange': 'Enter a date from {min} to {max}.',
+  'kasl.date.outOfRange.min': 'Enter {min} or a later date.',
+  'kasl.date.outOfRange.max': 'Enter {max} or an earlier date.',
+  'kasl.number.range': 'You can enter a number from {min} to {max}.',
+  'kasl.number.range.min': 'You can enter {min} or more.',
+  'kasl.number.range.max': 'You can enter {max} or less.',
+  'kasl.number.outOfRange': 'Enter a number from {min} to {max}.',
+  'kasl.number.outOfRange.min': 'Enter {min} or more.',
+  'kasl.number.outOfRange.max': 'Enter {max} or less.',
   'kasl.number.only': 'You can enter digits only.',
   'kasl.number.only.negative': 'You can enter only digits and a leading minus sign (-).',
   'kasl.number.only.decimal': 'You can enter only digits and a decimal point (.).',
@@ -121,6 +135,8 @@ export const en: Dictionary<typeof ko> = {
   'kasl.feed.more': 'Load more',
   'kasl.popupZone.showAll': 'Show all: {title}',
   'kasl.image.longDescription': 'Read the image as text',
+  'kasl.image.asText': 'As text',
+  'kasl.image.textTitle': 'Image content',
   'kasl.gallery.open': 'Enlarge {name}',
   'kasl.gallery.photo': 'photo {index}',
   'kasl.gallery.dialogTitle': 'Enlarged photo',
@@ -219,6 +235,7 @@ export const en: Dictionary<typeof ko> = {
     'AI translation: this post was translated by AI. The meaning may differ from the original.',
   ...enAuth,
   ...enForms,
+  ...enParts,
   ...enSite,
   ...enTerms,
 };

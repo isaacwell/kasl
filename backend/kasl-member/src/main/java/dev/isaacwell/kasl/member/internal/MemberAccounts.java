@@ -209,6 +209,8 @@ public class MemberAccounts {
 
     private final MemberWithdrawals withdrawals;
 
+    private final MemberWithdrawalNotices withdrawalNotices;
+
     private final MemberLoginIps loginIps;
 
     private final MemberPolicyVersions policyVersions;
@@ -262,6 +264,8 @@ public class MemberAccounts {
      *            사이트 부가 정보
      * @param withdrawals
      *            파기
+     * @param withdrawalNotices
+     *            탈퇴 화면에 표시하는 기능의 안내
      * @param loginIps
      *            로그인한 적이 있는 IP(새 기기 로그인 알림)
      * @param policyVersions
@@ -296,7 +300,8 @@ public class MemberAccounts {
     public MemberAccounts(MemberRepository members, MemberTokens tokens, MemberEmailCodes codes,
             MemberSessions sessions, MemberKeepLogins keepLogins,
             PasswordHasher hasher, PasswordPolicy passwordPolicy, MemberMails mails, MemberConsents consents,
-            MemberExtensions extensions, MemberWithdrawals withdrawals, MemberLoginIps loginIps,
+            MemberExtensions extensions, MemberWithdrawals withdrawals,
+            MemberWithdrawalNotices withdrawalNotices, MemberLoginIps loginIps,
             MemberPolicyVersions policyVersions, MemberTermsAgreements termsAgreements, MemberGuardians guardians,
             MemberSuspendedAccess suspendedAccess, MemberTwoStepAccess twoStepAccess, AuditLog auditLog,
             ReplayLog replayLog, RateLimiter rateLimiter, MemberMailLimitKeys mailLimitKeys,
@@ -316,6 +321,7 @@ public class MemberAccounts {
         this.consents = consents;
         this.extensions = extensions;
         this.withdrawals = withdrawals;
+        this.withdrawalNotices = withdrawalNotices;
         this.loginIps = loginIps;
         this.policyVersions = policyVersions;
         this.termsAgreements = termsAgreements;
@@ -1471,7 +1477,7 @@ public class MemberAccounts {
      */
     public MemberMe withdrawConsent(MemberPrincipal principal, String item) {
         if (consents.withdrawalRequiresLeaving(item)) {
-            // 회원이라는 사실 자체가 민감정보인 기관: 동의를 거두면 회원으로 남을 근거가 없어 탈퇴로 안내한다
+            // 회원이라는 사실 자체가 민감정보인 사이트: 동의를 거두면 회원으로 남을 근거가 없어 탈퇴로 안내한다
             throw new ConflictException("kasl.member.error.sensitive-membership-withdraw");
         }
         transaction.executeWithoutResult(status -> {
@@ -1506,7 +1512,7 @@ public class MemberAccounts {
      * @throws InvalidInputException
      *             값이 검증을 통과하지 못하거나 동의 없는 민감정보일 때
      * @throws ConflictException
-     *             화면이 읽은 뒤에 다른 탭이나 기기에서 먼저 바꿨거나 버전을 보내지 않았을 때
+     *             화면이 읽은 뒤에 다른 탭이나 기기에서 먼저 바꿨거나 버전을 보내지 않았을 때, 저장된 값을 읽지 못해 덮어쓸 수 없을 때
      */
     public MemberMe updateExtension(MemberPrincipal principal, String key, JsonNode body, @Nullable Long version) {
         MemberRow member = require(principal);
@@ -1518,6 +1524,7 @@ public class MemberAccounts {
             }
             // 동의는 회원 행을 잠근 지금 다시 확인한다: 위에서 확인한 뒤에 철회했으면 민감정보를 저장하지 않는다
             Record value = extensions.parseOne(key, body, item -> consents.agreedToCurrent(member.id(), item));
+            extensions.requireReadable(member.id(), key);
             extensions.store(member.id(), Map.of(key, value));
             auditLog.record(AuditEntry.builder(MemberAuditAction.PROFILE_UPDATE)
                     .actor(actor(member.id()))
@@ -1595,12 +1602,7 @@ public class MemberAccounts {
                     .isEmpty()) {
                 throw new SecondCheckRequiredException();
             }
-            auditLog.record(AuditEntry.builder(MemberAuditAction.WITHDRAW)
-                    .actor(actor(member.id()))
-                    .target(MemberFeature.MEMBER_TYPE, member.id())
-                    .subjectRef(MemberFeature.subjectRef(member.id()))
-                    .detail("contentChoice", choice.name())
-                    .build());
+            auditLog.record(withdrawal(member.id(), choice).build());
             withdrawals.destroy(member.id(), choice);
             sessions.end(request, response);
         });
@@ -1618,17 +1620,24 @@ public class MemberAccounts {
         transaction.executeWithoutResult(status -> {
             MemberRow member = members.lockSuspended(memberId)
                     .orElseThrow(ConflictException::new);
-            auditLog.record(AuditEntry.builder(MemberAuditAction.WITHDRAW)
-                    .actor(actor(memberId))
-                    .target(MemberFeature.MEMBER_TYPE, memberId)
-                    .subjectRef(MemberFeature.subjectRef(memberId))
-                    .detail("contentChoice", choice.name())
+            auditLog.record(withdrawal(memberId, choice)
                     .detail("whileSuspended", true)
                     .detail("suspendedDays", MemberTerminations.suspendedDays(member, now))
                     .build());
             withdrawals.destroy(memberId, choice);
         });
         suspendedAccess.clear(request);
+    }
+
+    /** 본인 탈퇴의 감사 기록. 선택과 관계없이 남는 것이 있으면 기능의 이름과 건수를 함께 남긴다: 선택 값만으로는 무엇이 남았는지 알 수 없다. */
+    private AuditEntry.Builder withdrawal(long memberId, MemberContentChoice choice) {
+        AuditEntry.Builder entry = AuditEntry.builder(MemberAuditAction.WITHDRAW)
+                .actor(actor(memberId))
+                .target(MemberFeature.MEMBER_TYPE, memberId)
+                .subjectRef(MemberFeature.subjectRef(memberId))
+                .detail("contentChoice", choice.name());
+        Map<String, Long> kept = withdrawalNotices.kept(memberId);
+        return kept.isEmpty() ? entry : entry.detail("keptRegardless", kept);
     }
 
     // ---- 다시 적용 ----
@@ -1859,9 +1868,10 @@ public class MemberAccounts {
     private MemberMe toMe(MemberRow member, MemberPrincipal session) {
         Locale locale = mails.locale(member.locale());
         String current = policyVersions.current();
+        MemberExtensions.Stored extra = extensions.read(member.id());
         return new MemberMe(member.id(), member.email(), member.nickname(), member.locale(), member.status(),
-                member.createdAt(), member.lastLoginAt(), consents.states(member.id(), locale), extensions.read(member
-                        .id()),
+                member.createdAt(), member.lastLoginAt(), consents.states(member.id(), locale), extra.values(),
+                extra.unreadable(),
                 new MemberPolicyState(member.policyVersion(), current, policyVersions
                         .reconsentRequired(member.policyVersion())),
                 termsState(member),

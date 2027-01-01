@@ -8,6 +8,7 @@ import dev.isaacwell.kasl.devtools.core.CommandProvider;
 import dev.isaacwell.kasl.infra.deploy.DeployCommand;
 import dev.isaacwell.kasl.infra.secretspush.SecretsPushCommand;
 import dev.isaacwell.kasl.infra.servers.AddServerCommand;
+import dev.isaacwell.kasl.infra.servers.PrepareServerCommand;
 import dev.isaacwell.kasl.infra.servertools.ServerToolsCommand;
 import dev.isaacwell.kasl.infra.site.InfraCommand;
 
@@ -21,6 +22,7 @@ public final class InfraCommands implements CommandProvider {
     @Override
     public List<Command> commands() {
         List<Command> commands = new ArrayList<>();
+        commands.add(new PrepareServerCommand());
         commands.add(new AddServerCommand());
         commands.add(new DeployCommand());
         commands.addAll(InfraCommand.commands());

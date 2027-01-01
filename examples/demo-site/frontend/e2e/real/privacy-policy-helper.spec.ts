@@ -131,7 +131,7 @@ test('재수탁자를 공개한 페이지의 주소는 표에서 열어 볼 수 
   await chooseOption(trustee, '가나클라우드');
   await dialog.getByRole('textbox', { name: /^페이지 주소/u }).fill('https://gana.example/list');
   await dialog.getByRole('button', { name: '표에 추가' }).click();
-  await question.getByRole('button', { name: '직접 적는 재수탁자 추가' }).click();
+  await question.getByRole('button', { name: '직접 입력하는 재수탁자 추가' }).click();
   await chooseOption(trustee, '가나클라우드');
   await dialog.getByRole('textbox', { name: /^재수탁자 이름/u }).fill('다라호스팅');
   await dialog.getByRole('textbox', { name: /^재위탁 업무/u }).fill('백업 보관');

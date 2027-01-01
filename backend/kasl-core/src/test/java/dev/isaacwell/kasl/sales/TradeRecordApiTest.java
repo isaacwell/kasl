@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -42,11 +43,14 @@ class TradeRecordApiTest {
                 .truncateAll();
     }
 
-    private void createRecord(long sourceId, String name, String reference) {
-        repository.insert("test-order", new SeparatedTradeRecord(sourceId, Set.of(TradeRecordKind.CONTRACT,
-                TradeRecordKind.PAYMENT_AND_SUPPLY), reference, Instant.parse("2025-12-30T15:30:00Z"), name,
-                "buyer@example.org", "010-0000-0000", null, List.of(new RetainedField("kasl.sales.record.field.address",
-                        "달력 2부"))),
+    private void createRecord(long sourceId, @Nullable String name, String reference) {
+        repository.insert("test-order", SeparatedTradeRecord.builder(sourceId, Set.of(TradeRecordKind.CONTRACT,
+                TradeRecordKind.PAYMENT_AND_SUPPLY), reference, Instant.parse("2025-12-30T15:30:00Z"))
+                .name(name)
+                .email("buyer@example.org")
+                .phone("010-0000-0000")
+                .fields(List.of(new RetainedField("kasl.sales.record.field.address", "달력 2부")))
+                .build(),
                 LocalDate.parse("2031-01-01"), Instant.parse("2026-01-01T00:00:00Z"));
     }
 
@@ -163,6 +167,52 @@ class TradeRecordApiTest {
     }
 
     @Nested
+    @DisplayName("이름을 받지 않은 구매자의 기록 테스트")
+    class WithoutNameTest {
+
+        @Test
+        @DisplayName("연락처로 찾고, 목록과 연 기록의 이름은 비어 있다")
+        void search_withoutName_findsByContact() {
+            // Given
+            createRecord(1, null, "T-1");
+            AdminBrowser admin = admins.loginAsSuperAdmin()
+                    .reauthenticate();
+
+            // When
+            JsonNode found = admin.json(admin.get(PATH + "?q=buyer@"))
+                    .get("items")
+                    .get(0);
+            JsonNode opened = admin.json(admin.get(PATH + "/" + found.get("id")
+                    .asLong()));
+
+            // Then
+            assertThat(List.of(found.get("name")
+                    .isNull(),
+                    opened.get("name")
+                            .isNull(),
+                    opened.get("email")
+                            .asString()))
+                    .containsExactly(true, true, "buyer@example.org");
+        }
+
+        @Test
+        @DisplayName("법적 보류의 대상을 찾으면 이름 대신 연락처로 알아볼 수 있다")
+        void holdTargets_withoutName_showContact() {
+            // Given
+            createRecord(1, null, "ORDER-1");
+            AdminBrowser admin = admins.loginAsSuperAdmin()
+                    .reauthenticate();
+
+            // When
+            String targets = admin.json(admin.get("/api/admin/audit-logs/targets/separated-trade-record?q=ORDER-1"))
+                    .toString();
+
+            // Then
+            assertThat(targets).contains("buyer@example.org", "ORDER-1");
+        }
+    }
+
+    @Nested
     @DisplayName("감사 로그 화면의 대상 찾기 테스트")
     class AuditTargetTest {
 
@@ -220,6 +270,40 @@ class TradeRecordApiTest {
                     .containsExactly("buyer@example.org", "false", "no-store");
             assertThat(accessed()).last()
                     .isEqualTo("trade-records separated-trade-record:" + id);
+        }
+
+        @Test
+        @DisplayName("거래 번호가 같은 다른 기록을 종류와 날짜로 함께 보이고 구매자의 정보는 넣지 않는다")
+        void open_sameReference_listsRelatedRecords() {
+            // Given
+            createRecord(1, "김구매", "T-1");
+            createRecord(2, "이구매", "T-2");
+            repository.insert("test-withdrawal", SeparatedTradeRecord.builder(9, Set.of(TradeRecordKind.CONTRACT),
+                    "T-1", Instant.parse("2026-03-01T03:00:00Z"))
+                    .name("김구매")
+                    .build(),
+                    LocalDate.parse(
+                            "2031-03-02"),
+                    Instant.parse("2026-03-02T00:00:00Z"));
+            AdminBrowser admin = admins.loginAsSuperAdmin()
+                    .reauthenticate();
+            JsonNode items = admin.json(admin.get(PATH + "?q=T-1"))
+                    .get("items");
+            long later = items.get(0)
+                    .get("id")
+                    .asLong();
+            long first = items.get(1)
+                    .get("id")
+                    .asLong();
+
+            // When
+            String related = admin.json(admin.get(PATH + "/" + first))
+                    .get("related")
+                    .toString();
+
+            // Then
+            assertThat(related).isEqualTo("[{\"id\":" + later + ",\"kinds\":[\"계약 또는 청약철회 등에 관한 기록\"],"
+                    + "\"completedOn\":\"2026-03-01\",\"expiresOn\":\"2031-03-02\"}]");
         }
 
         @Test

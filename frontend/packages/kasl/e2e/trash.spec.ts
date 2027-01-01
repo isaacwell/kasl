@@ -89,7 +89,7 @@ test.describe('휴지통', () => {
     await expect(row(page, POST_5)).toContainText('행사 안내');
     await expect(row(page, POST_5)).toContainText('김관리 (나)');
     await expect(row(page, ITEM_5)).toContainText('사업 분야');
-    await expect(table(page)).toContainText('모두 3건. 최근에 삭제한 글부터 보입니다.');
+    await expect(table(page)).toContainText('모두 3건. 최근에 삭제한 글부터 표시됩니다.');
   });
 
   test('언어 열에 언어 이름을 글자로 보이고, 언어 필터는 [적용] 뒤에 그 언어의 글만 보인다(언어가 없는 종류는 남는다)', async ({
@@ -254,7 +254,7 @@ test.describe('휴지통', () => {
     await chooseAction(page, ITEM_5, '영구 삭제');
     const dialog = page.getByRole('alertdialog', { name: '영구 삭제' });
     await expect(dialog).toHaveAccessibleDescription(
-      `"${ITEM_5}"을 영구 삭제합니다. 연결된 파일도 함께 삭제되며 되돌릴 수 없습니다.`,
+      `"${ITEM_5}"을 영구 삭제합니다. 연결된 파일도 함께 삭제되며 되돌릴 수 없습니다. 이미 본 사람의 브라우저에는 이미지가 최대 1일 더 남을 수 있습니다.`,
     );
     // 처음 초점은 취소다. Enter를 잘못 눌러 지워지지 않는다
     await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused();
@@ -334,7 +334,7 @@ test.describe('휴지통', () => {
 
     await expect(page.getByText('휴지통이 비어 있습니다')).toBeVisible();
     await expect(
-      page.getByText('글을 삭제하면 여기로 옮겨지고, 보관 기간 동안 복구할 수 있습니다.'),
+      page.getByText('글을 삭제하면 여기로 이동되고, 보관 기간 동안 복구할 수 있습니다.'),
     ).toBeVisible();
     await expect(page.getByRole('table')).toHaveCount(0);
     await expect(page.getByRole('combobox', { name: '종류' })).toHaveCount(0);
@@ -445,6 +445,7 @@ test.describe('화면 구조: 휴지통', () => {
       '정보주체 요구',
       '개인정보 노출 점검',
       '유출 사고 대응',
+      '침해사고 기록',
       '제공 기록·대장',
       '개인정보 이용·제공 내역 통지',
       '개인정보 처리방침',
@@ -461,7 +462,7 @@ test.describe('화면 구조: 휴지통', () => {
       '옛 주소 연결',
       '사이트 설정',
       '시스템 점검 예정 안내',
-      '기관의 법적 성격',
+      '운영 주체의 법적 성격',
       '웹 접근성 인증마크',
       '버전 정보',
       '본문 에디터',

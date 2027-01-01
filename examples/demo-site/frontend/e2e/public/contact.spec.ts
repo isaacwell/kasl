@@ -16,11 +16,12 @@ import { chooseOption } from '../select-helpers.ts';
 
 /*
  * 공개 폼: 문의하기. 항목과 개인정보 안내·동의는 서버의 폼 정의로 그린다.
- * 가짜 서버의 `contact` 폼은 항목 종류 여섯 가지(제목 포함 일곱 칸)와 동의 체크박스 둘을 갖는다.
+ * 가짜 서버의 `contact` 폼은 항목 종류 여섯 가지(제목 포함 일곱 칸)와 확인·동의 체크박스 셋을 갖는다.
  */
 
 const field = (page: Page, name: string | RegExp) => main(page).getByLabel(name);
 const submit = (page: Page) => main(page).getByRole('button', { name: '보내기' });
+const FOURTEEN = /^만 14세 이상입니다/;
 const COLLECTION = /개인정보 수집·이용에 동의합니다/;
 const TRANSFER = /개인정보의 국외 이전에 동의합니다/;
 
@@ -83,6 +84,9 @@ test.describe('화면 구조', () => {
       - paragraph
       - paragraph:
         - link "개인정보 처리방침 보기 (새 창)"
+      - checkbox "만 14세 이상입니다 (필수)"
+      - text: 만 14세 이상입니다 (필수)
+      - paragraph: /만 14세가 되지 않았으면 이 양식을 보내지 말고 보호자와 함께/
       - checkbox "개인정보 수집·이용에 동의합니다 (필수)"
       - text: 개인정보 수집·이용에 동의합니다 (필수)
       - heading "개인정보의 국외 이전 안내" [level=2]
@@ -181,9 +185,15 @@ test.describe('보내기 (키보드만으로)', () => {
     const before = await received(page);
     await fill(page);
 
-    // 동의 체크박스는 처음에 꺼져 있다
+    // 확인·동의 체크박스는 처음에 꺼져 있다
+    await expect(field(page, FOURTEEN)).not.toBeChecked();
     await expect(field(page, COLLECTION)).not.toBeChecked();
     await expect(field(page, TRANSFER)).not.toBeChecked();
+    await tabTo(page, field(page, FOURTEEN));
+    await expect(field(page, FOURTEEN)).toHaveAccessibleDescription(
+      /보호자\(법정대리인\)의 동의가 있어야 합니다.*전화 02-0000-0000/,
+    );
+    await page.keyboard.press('Space');
     await tabTo(page, field(page, COLLECTION));
     await page.keyboard.press('Space');
     await tabTo(page, field(page, TRANSFER));
@@ -202,7 +212,7 @@ test.describe('보내기 (키보드만으로)', () => {
     await expect(main(page).getByText(/주소가 틀렸다면 답변을 받을 수 없으니/)).toBeVisible();
     // 답변 링크 다시 받기는 언제 쓰는지와 함께 맨 아래에 있다
     await expect(page.locator('[data-kasl-form-reply-link]')).toContainText(
-      '답변 알림 이메일을 잃어버렸다면 답변 보는 링크 다시 받기',
+      '답변 알림 이메일을 분실했다면 답변 보는 링크 다시 받기',
     );
     // 폼은 사라지고 완료 안내만 남는다
     await expect(submit(page)).toHaveCount(0);
@@ -237,7 +247,7 @@ test.describe('보내기 (키보드만으로)', () => {
     );
     await expect(
       liveRegion(page).or(page.locator('[data-kasl-live] [role="alert"]')),
-    ).toContainText([/오류가 7개 있습니다/]);
+    ).toContainText([/오류가 8개 있습니다/]);
     expect(await received(page)).toBe(before);
 
     // 값을 고치면 그 칸의 오류만 사라지고 입력한 값은 남는다
@@ -251,6 +261,7 @@ test.describe('보내기 (키보드만으로)', () => {
     await open(page, '/contact');
     await fill(page);
     await field(page, /^이메일/).fill('visitor');
+    await field(page, FOURTEEN).check();
     await field(page, COLLECTION).check();
     await field(page, TRANSFER).check();
 
@@ -267,6 +278,7 @@ test.describe('보내기 (키보드만으로)', () => {
     await fill(page);
     // 화면의 검사는 통과하지만 서버는 거부하는 전화번호
     await field(page, /^전화번호/).fill('전화 주세요');
+    await field(page, FOURTEEN).check();
     await field(page, COLLECTION).check();
     await field(page, TRANSFER).check();
 
@@ -283,6 +295,7 @@ test.describe('보내기 (키보드만으로)', () => {
   test('횟수 제한(429): 기다릴 시간을 알리고 입력한 값은 그대로 둔다', async ({ page }) => {
     await open(page, '/contact', { formRateLimited: 1 });
     await fill(page);
+    await field(page, FOURTEEN).check();
     await field(page, COLLECTION).check();
     await field(page, TRANSFER).check();
 
@@ -304,6 +317,7 @@ test.describe('보내기 (키보드만으로)', () => {
     await open(page, '/contact');
     const before = await received(page);
     await fill(page);
+    await field(page, FOURTEEN).check();
     await field(page, COLLECTION).check();
     await field(page, TRANSFER).check();
 
@@ -335,6 +349,7 @@ test.describe('보내기 (키보드만으로)', () => {
     // [새로 작성하기]는 새 제출이다: 키가 바뀐다
     await main(page).getByRole('button', { name: '새로 작성하기' }).click();
     await fill(page);
+    await field(page, FOURTEEN).check();
     await field(page, COLLECTION).check();
     await field(page, TRANSFER).check();
     await submit(page).click();
@@ -346,7 +361,7 @@ test.describe('보내기 (키보드만으로)', () => {
 });
 
 test.describe('쓰던 문의를 두고 떠날 때', () => {
-  const MESSAGE = '아직 보내지 않았습니다. 이 화면에서 나가면 이 양식에 입력한 내용이 지워집니다.';
+  const MESSAGE = '아직 보내지 않았습니다. 이 화면에서 나가면 이 양식에 입력한 내용이 삭제됩니다.';
   const back = (page: Page) =>
     page.evaluate(() => {
       history.back();
@@ -397,7 +412,7 @@ test.describe('쓰던 문의를 두고 떠날 때', () => {
 
     await page.keyboard.press('Enter');
     await leaving(page).getByRole('button', { name: '나가기' }).click();
-    await expect(h1(page, '기관 소개')).toBeFocused();
+    await expect(h1(page, '재단 소개')).toBeFocused();
     await expect(leaving(page)).toHaveCount(0);
     expect(problems.errors).toEqual([]);
   });
@@ -419,6 +434,7 @@ test.describe('쓰던 문의를 두고 떠날 때', () => {
     expect(asked).toEqual(['beforeunload']);
     await expect(field(page, /^이름/)).toHaveValue('김민지');
 
+    await field(page, FOURTEEN).check();
     await field(page, COLLECTION).check();
     await field(page, TRANSFER).check();
     await submit(page).click();
@@ -472,7 +488,7 @@ test.describe('접근성 검사 (axe)', () => {
       await openForAxe(page, '/contact', theme, {}, 'main form button[type="submit"]');
       await page.locator('main form button[type="submit"]').click();
       await page.waitForFunction(
-        () => document.querySelectorAll('main form [aria-invalid="true"]').length >= 7,
+        () => document.querySelectorAll('main form [aria-invalid="true"]').length >= 8,
       );
       await expectNoViolations(page);
     });
@@ -487,6 +503,7 @@ test.describe('접근성 검사 (axe)', () => {
       );
       await page.locator('main form input[name="title"]').fill('견학 문의');
       await page.locator('main form textarea[name="message"]').fill('문의입니다 (테스트).');
+      await page.locator('main form input[name="consent.fourteenOrOlder"]').check();
       await page.locator('main form input[name="consent.collection"]').check();
       await page.locator('main form input[name="consent.transfer"]').check();
       await page.locator('main form button[type="submit"]').click();

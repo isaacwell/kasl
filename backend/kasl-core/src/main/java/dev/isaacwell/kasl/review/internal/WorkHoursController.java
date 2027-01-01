@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 근무 시간 외 판정의 기관 근무 시간과 계정별 제외 API.
+ * 근무 시간 외 판정에 쓰는 근무 시간과 계정별 제외 API.
  *
  * <p>
  * 최고관리자만 쓴다. 보기는 휴일 목록처럼 재인증이 없고, 바꾸는 것(새 기준, 앞으로 적용될 기준 지우기, 계정 빼기와 다시 판정하기)은 휴일을 더하는 것과 같이 재인증이 필요하다: 근무 시간 외 판정이 달라져
@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class WorkHoursController {
 
-    /** 기관 근무 시간. */
+    /** 근무 시간. */
     public static final String WORK_HOURS = "/api/admin/reviews/work-hours";
 
     /** 판정에서 뺀 계정. */
@@ -37,7 +37,7 @@ public class WorkHoursController {
 
     /**
      * @param workHours
-     *            기관 근무 시간과 계정별 제외
+     *            근무 시간과 계정별 제외
      */
     public WorkHoursController(WorkHours workHours) {
         this.workHours = workHours;
@@ -53,7 +53,7 @@ public class WorkHoursController {
     }
 
     /**
-     * 새 기준을 적용 시작일과 함께 더한다(기관 전체 끄기도 여기서, 사유와 함께).
+     * 새 기준을 적용 시작일과 함께 더한다(모든 계정의 판정 끄기도 여기서, 사유와 함께).
      */
     @PostMapping(WORK_HOURS)
     @SuperAdminOnly

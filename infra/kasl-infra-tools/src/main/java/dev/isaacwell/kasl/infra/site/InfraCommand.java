@@ -41,7 +41,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  *
  * <p>
  * 서버의 {@code kasl-render}가 거부할 값(모르는 이름·값, 맞지 않는 조합)을 배포 전에 알리고, {@code external}로 바꾼 역할마다 KASL이 보증하지 않는 것을 알린다. 종료 코드:
- * 0 문제 없음, 1 문제가 있다, 2 사용법. {@code --server-conf}를 주면 서버에 올릴 {@code server.conf}의 기관 장비 주소({@code EDGE_LISTEN}·
+ * 0 문제 없음, 1 문제가 있다, 2 사용법. {@code --server-conf}를 주면 서버에 올릴 {@code server.conf}의 자체 장비 주소({@code EDGE_LISTEN}·
  * {@code EDGE_TRUSTED})도 본다: 없음·전체 대역은 문제, 지나치게 넓은 대역은 경고다. 그 파일의 다른 값은 서버에서만 본다.
  *
  * <p>
@@ -99,7 +99,7 @@ public final class InfraCommand implements CommandAction {
     }
 
     /**
-     * {@code deploy/site.conf}를 보고, {@code serverConf}를 주면 그 파일의 기관 장비 주소({@code EDGE_LISTEN}·{@code EDGE_TRUSTED})도
+     * {@code deploy/site.conf}를 보고, {@code serverConf}를 주면 그 파일의 자체 장비 주소({@code EDGE_LISTEN}·{@code EDGE_TRUSTED})도
      * 본다.
      *
      * @return 종료 코드(문제가 있으면 1)
@@ -126,6 +126,7 @@ public final class InfraCommand implements CommandAction {
         checkDomain(values, yaml, "SITE_DOMAIN", "kasl.site.base-url", problems);
         checkDomain(values, yaml, "MEDIA_DOMAIN", "kasl.media.base-url", problems);
         List<String> notices = new ArrayList<>(result.notices());
+        ApiCallerNames.checkApp(values, yaml, problems);
         SiteConf.checkAccessLog(values, SiteConf.appAccessLogDays(yaml), problems, notices);
         SiteConf.checkDbBackup(values, SiteConf.appBackupDays(yaml), problems, notices);
         if (serverConf != null) {
@@ -143,19 +144,19 @@ public final class InfraCommand implements CommandAction {
             notices.addAll(server.notices());
         } else if (Role.EXTERNAL.equals(values.get(Role.EDGE.key())) && !Role.EXTERNAL.equals(values.get(Role.PROXY
                 .key()))) {
-            notices.add("EDGE=external: 서버의 server.conf에 EDGE_LISTEN과 EDGE_TRUSTED(기관 장비의 주소, 필수)를 적고 같은 값을"
-                    + " 서버 파일(deploy/servers/<별칭>.conf)의 EDGE_LISTEN·EDGE_TRUSTED에 적으세요(ops install server-tools가 server-setup에 넘깁니다)."
+            notices.add("EDGE=external: 서버의 server.conf에 EDGE_LISTEN과 EDGE_TRUSTED(자체 장비의 주소, 필수)를 기재하고 같은 값을"
+                    + " 서버 파일(deploy/servers/<별칭>.conf)의 EDGE_LISTEN·EDGE_TRUSTED에 기재하세요(ops install server-tools가 server-setup에 넘깁니다)."
                     + " 서버에 복사하기 전에 ./kasl ops check site-conf --server-conf <파일>로 확인할 수 있습니다");
         }
         if (serverConf == null && Role.EXTERNAL.equals(values.get(Role.PROXY.key()))) {
-            notices.add("PROXY=external: 서버의 server.conf에 PROXY_LISTEN과 PROXY_TRUSTED(기관 프록시의 주소, 필수)를 적고 같은 값을"
-                    + " 서버 파일(deploy/servers/<별칭>.conf)의 EDGE_LISTEN·EDGE_TRUSTED에 적으세요(ops install server-tools가 server-setup에 넘깁니다). 게이트 컨테이너(<사이트>-gate)가 그 포트를 받아 그 밖의 출발지를 막습니다."
+            notices.add("PROXY=external: 서버의 server.conf에 PROXY_LISTEN과 PROXY_TRUSTED(자체 프록시의 주소, 필수)를 기재하고 같은 값을"
+                    + " 서버 파일(deploy/servers/<별칭>.conf)의 EDGE_LISTEN·EDGE_TRUSTED에 기재하세요(ops install server-tools가 server-setup에 넘깁니다). 게이트 컨테이너(<사이트>-gate)가 그 포트를 받아 그 밖의 출발지를 차단합니다."
                     + " 서버에 복사하기 전에 ./kasl ops check site-conf --server-conf <파일>로 확인할 수 있습니다");
         }
         if (Role.DIRECT.equals(values.get(Role.EDGE.key()))) {
             notices.add(
                     "EDGE=direct: ops install server-tools가 server-setup에 --edge-direct를 넘깁니다(80·443을 열고 서비스 사용자가 그 포트를 열 수 있게 합니다)."
-                            + " 캐시 퍼지는 서버가 없음(none)으로 정합니다: application.yaml의 kasl.cache-purge.provider는 쓰이지 않습니다");
+                            + " 캐시 퍼지는 서버가 없음(none)으로 정합니다: application.yaml의 kasl.cache-purge.provider는 사용되지 않습니다");
         }
         notices.forEach(notice -> out.println("[알림] " + notice));
         problems.forEach(problem -> out.println("[문제] " + problem));
@@ -166,7 +167,7 @@ public final class InfraCommand implements CommandAction {
 
     /**
      * 서버 파일({@code deploy/servers/<별칭>.conf})을 모두 본다. 서버 파일은 {@code site.conf}의 역할 스위치와 함께 봐야 뜻이
-     * 있다({@code EDGE=external}인데 기관 장비의 주소가 없는 것 등). 하나도 없으면 문제가 아니라 알림이다(개발만 하는 사람).
+     * 있다({@code EDGE=external}인데 자체 장비의 주소가 없는 것 등). 하나도 없으면 문제가 아니라 알림이다(개발만 하는 사람).
      *
      * @return 문제가 없으면 true
      */
@@ -212,7 +213,7 @@ public final class InfraCommand implements CommandAction {
         String host = host(url.strip());
         if (!host.equals(domain)) {
             problems.add(
-                    key + "(" + domain + ")이 application.yaml의 " + yamlKey + " 호스트(" + host + ")와 다릅니다. 둘을 같게 고치세요");
+                    key + "(" + domain + ")이 application.yaml의 " + yamlKey + " 호스트(" + host + ")와 다릅니다. 둘을 같게 수정하세요");
         }
     }
 
@@ -224,7 +225,7 @@ public final class InfraCommand implements CommandAction {
         if (!Files.isRegularFile(file)) {
             throw DevToolException
                     .fail(MODULES_FILE
-                            + "가 없습니다: 사이트 저장소에서 ./kasl로 실행하세요(실행 스크립트가 Gradle로 백엔드 의존성의 선택 모듈 목록을 만듭니다)");
+                            + "가 없습니다: 사이트 프로젝트 폴더에서 ./kasl로 실행하세요(실행 스크립트가 Gradle로 백엔드 의존성의 선택 모듈 목록을 만듭니다)");
         }
         SortedSet<String> modules = new TreeSet<>();
         try {
@@ -236,7 +237,7 @@ public final class InfraCommand implements CommandAction {
                 for (String module : content.split("\\s+", -1)) {
                     if (!SiteConf.MODULES.contains(module)) {
                         throw DevToolException.fail(MODULES_FILE + "에 알 수 없는 모듈이 있습니다: " + module
-                                + " (이 도구보다 새 플러그인이 쓴 목록이면 KASL 버전을 맞추세요)");
+                                + " (이 도구보다 새 플러그인이 작성한 목록이면 KASL 버전을 맞추세요)");
                     }
                     modules.add(module);
                 }
@@ -250,7 +251,7 @@ public final class InfraCommand implements CommandAction {
     private static Map<String, String> applicationYaml(Path root) {
         Path file = root.resolve(SiteCode.APPLICATION_YAML);
         if (!Files.isReadable(file)) {
-            throw DevToolException.fail(SiteCode.APPLICATION_YAML + "가 없습니다. 사이트 저장소의 루트에서 실행하세요");
+            throw DevToolException.fail(SiteCode.APPLICATION_YAML + "가 없습니다. 사이트 프로젝트 폴더에서 실행하세요");
         }
         try {
             return YamlKeys.scalars(Files.readString(file, StandardCharsets.UTF_8));

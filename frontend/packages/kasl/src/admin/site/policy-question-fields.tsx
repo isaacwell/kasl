@@ -478,6 +478,7 @@ export function FieldInput({
                 {...(index === 0 ? { inputRef: register(name) } : {})}
                 error={errors[name]}
                 errorAt={groupErrorId}
+                announceError={index === 0}
                 onChange={(checked) => {
                   const next = field.options.filter((item) =>
                     item === option ? checked : listValue.includes(item),

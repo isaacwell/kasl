@@ -81,8 +81,8 @@ public final class PgauditDbImage implements ReleaseExtension {
             throw new DevToolException(e.exitCode(), """
                     DB 이미지를 만들지 못했습니다. 위에 "Version '…' for 'postgresql-18-pgaudit' was not found"가 있으면 \
                     PostgreSQL 저장소(PGDG)가 KASL이 고정한 pgaudit 버전을 더 제공하지 않는 것입니다.
-                      새 pgaudit 버전으로 바꾼 KASL 버전이 있는지 확인해 업그레이드하세요(./kasl help upgrade). \
-                    이미 만들어 둔 DB 이미지는 계속 쓸 수 있습니다.""");
+                      새 pgaudit 버전으로 변경한 KASL 버전이 있는지 확인해 업그레이드하세요(./kasl help upgrade). \
+                    이미 만들어 둔 DB 이미지는 계속 사용할 수 있습니다.""");
         }
         Files.deleteIfExists(dbArchive);
         containers.save(dbImage, dbArchive);
@@ -168,7 +168,7 @@ public final class PgauditDbImage implements ReleaseExtension {
                 .line("이어서 할 일")
                 .text("서버에 배포합니다. 서버가 같은 id인지 다시 확인합니다.")
                 .command(deploy)
-                .text("DB를 pgaudit 이미지로 바꿀 때만 --db-image를 붙입니다. DB가 다시 시작됩니다.")
+                .text("DB를 pgaudit 이미지로 변경할 때만 --db-image를 붙입니다. DB가 다시 시작됩니다.")
                 .command(deploy + " --db-image " + record.value("DB_IMAGE"))
                 .toString()
                 .lines()

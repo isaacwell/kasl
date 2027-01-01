@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SiteConfig } from '../src/config/site-config.ts';
 import { renderPath } from '../src/prerender/index.tsx';
+import { SignupLink } from '../src/member/index.ts';
 import { member } from '../src/member/site.tsx';
 import { PageHeading } from '../src/routing/RouterShell.tsx';
 import { defineSite } from '../src/site/define.ts';
@@ -271,6 +272,51 @@ describe('방문자의 회원 가입을 받지 않는 사이트의 회원 가입
   it('새로 그리는 화면은 처음부터 링크를 그리지 않는다', () => {
     open(true);
     expect(signupLinks()).toBe(0);
+  });
+
+  it('사이트가 자기 화면에 둔 `SignupLink`도 첫 HTML부터 숨길 수 있게 표시가 있고, 이은 뒤에 빠진다', async () => {
+    const own = createSitePublicApp(
+      defineSite({
+        name: '하늘 협회',
+        routes: [
+          {
+            path: '/start',
+            page: () => (
+              <>
+                <PageHeading>시작하기</PageHeading>
+                <SignupLink className="start">가입하고 시작하기</SignupLink>
+              </>
+            ),
+            render: 'prerender',
+            title: '시작하기',
+            description: '시작하기',
+          },
+        ],
+        modules: [member()],
+      }),
+      { config },
+    );
+    const html = await renderPath(own, '/start');
+    const template = document.createElement('div');
+    template.innerHTML = html;
+    const link = template.querySelector('a.start');
+    expect(link?.getAttribute('href')).toBe('/member/signup');
+    expect(link?.hasAttribute('data-kasl-signup-entry')).toBe(true);
+
+    window.history.replaceState(null, '', '/start');
+    document.head.innerHTML = '<meta name="kasl-no-signup" content="true">';
+    const root = document.createElement('div');
+    root.id = 'root';
+    root.setAttribute('data-kasl-render', 'prerender');
+    root.innerHTML = html;
+    document.body.append(root);
+    act(() => {
+      track(own.mount());
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: '가입하고 시작하기' })).toBeNull();
+    });
+    expect(screen.getByRole('heading', { name: '시작하기' })).toBeDefined();
   });
 
   it('가입을 받는 사이트에는 머리글과 로그인 화면에 그대로 있다', async () => {

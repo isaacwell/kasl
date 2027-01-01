@@ -3,15 +3,18 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   type ChunkInfo,
+  checkFirstLoad,
   checkPrerendered,
   checkPublicTemplate,
   checkBusinessInfo,
   checkSiteMapLink,
+  emptyEnglishMessages,
   fillPrerenderTemplate,
   findAdminLeaks,
   findAdminMessageLeaks,
   findEditorLeaks,
   findInlineScripts,
+  firstLoadSize,
   htmlEntryFiles,
   inlineScriptHash,
 } from '../src/vite/checks.ts';
@@ -29,6 +32,10 @@ import { koMemberAdmin } from '../src/member/admin/messages/ko.ts';
 import { koMember } from '../src/member/messages/ko.ts';
 import { koCommentAdmin } from '../src/comment/admin/messages/ko.ts';
 import { koComment } from '../src/comment/messages/ko.ts';
+import { koCommerceAdmin } from '../src/commerce/admin/messages/ko.ts';
+import { koCommerce } from '../src/commerce/messages/ko.ts';
+import { koSubscriptionAdmin } from '../src/commerce/subscription/admin/messages/ko.ts';
+import { koSubscription } from '../src/commerce/subscription/messages/ko.ts';
 import { koReportsAdmin } from '../src/moderation/admin/messages/ko.ts';
 import { koLegalRequests } from '../src/moderation/admin/messages/legal-ko.ts';
 import { koReport } from '../src/moderation/messages/ko.ts';
@@ -307,6 +314,22 @@ describe('findAdminMessageLeaks', () => {
     expect(problems[0]).toContain('kasl.admin.name');
   });
 
+  it('허용한 키는 문제로 보지 않고, 같은 번들의 다른 키는 그대로 잡는다', () => {
+    const chunks = { 'assets/index.js': chunk() };
+    const code = '"kasl.admin.name" "kasl.editor.bold"';
+
+    const problems = findAdminMessageLeaks(
+      ['assets/index.js'],
+      chunks,
+      () => code,
+      adminKeys,
+      new Set(['kasl.admin.name']),
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('kasl.editor.bold');
+    expect(problems[0]).not.toContain('kasl.admin.name');
+  });
+
   it('키의 앞부분만 같은 글자는 문제가 아니다', () => {
     const chunks = { 'assets/index.js': chunk() };
     const code = '"kasl.admin.name.short" "kasl.admin"';
@@ -356,6 +379,87 @@ describe('findEditorLeaks', () => {
   });
 });
 
+describe('emptyEnglishMessages', () => {
+  const file = '/x/node_modules/@isaacwell/kasl/dist/member/messages/en.js';
+  const code =
+    "import { enMemberShell } from './en.shell.js';\nexport const enMember = {\n  ...enMemberShell,\n  'kasl.a': 'A',\n};\n";
+
+  it('영어를 켜지 않은 사이트에서는 영어 사전이 비고, 내보내는 이름은 그대로다', () => {
+    expect(emptyEnglishMessages(code, file, ['ko'])?.code).toBe('export const enMember = {};\n');
+    expect(emptyEnglishMessages(code, file, ['ko', 'ja'])?.code).toBe(
+      'export const enMember = {};\n',
+    );
+  });
+
+  it('영어를 켠 사이트에서는 바꾸지 않는다(지역이 붙은 영어 포함)', () => {
+    expect(emptyEnglishMessages(code, file, ['ko', 'en'])).toBeNull();
+    expect(emptyEnglishMessages(code, file, ['ko', 'en-GB'])).toBeNull();
+  });
+
+  it('KASL의 영어 사전이 아닌 파일은 바꾸지 않는다: 한국어 사전, 사전의 묶음 파일, 사이트의 파일', () => {
+    for (const other of [
+      '/x/node_modules/@isaacwell/kasl/dist/member/messages/ko.js',
+      '/x/node_modules/@isaacwell/kasl/dist/member/messages/index.js',
+      '/x/node_modules/@isaacwell/kasl/dist/member/messages/shell.js',
+      '/site/src/messages/en.ts',
+    ]) {
+      expect(emptyEnglishMessages(code, other, ['ko'])).toBeNull();
+    }
+  });
+
+  it('KASL의 모든 영어 사전을 알아보고, 모든 이름을 비운다', () => {
+    const files = import.meta.glob<string>('../src/**/messages/*en*.ts', {
+      eager: true,
+      query: '?raw',
+      import: 'default',
+    });
+    const english = Object.entries(files).filter(([name]) =>
+      /(?:^|[-/])en(?:\.|$)/.test(name.slice(name.lastIndexOf('/'))),
+    );
+    expect(english.length).toBeGreaterThan(20);
+    for (const [name, source] of english) {
+      const id = name.replace('../src/', '/repo/packages/kasl/src/');
+      const emptied = emptyEnglishMessages(source, id, ['ko'])?.code;
+      expect(emptied, name).toMatch(/^(?:export const \w+ = \{\};\n)+$/);
+      expect(emptied?.match(/export/g)?.length, name).toBe(source.match(/^export /gm)?.length);
+    }
+  });
+
+  it('내보내는 이름을 찾지 못하면 던진다(조용히 넘어가면 사전이 다시 묶음에 들어간다)', () => {
+    expect(() => emptyEnglishMessages('const a = {};', file, ['ko'])).toThrow('찾지 못했습니다');
+  });
+});
+
+describe('처음 받는 스크립트의 크기', () => {
+  const chunks: Record<string, ChunkInfo> = {
+    'index.js': { modules: [], imports: ['shared.js'], dynamicImports: ['page.js'] },
+    'shared.js': { modules: [], imports: [], dynamicImports: [] },
+    'page.js': { modules: [], imports: [], dynamicImports: [] },
+  };
+  /** 압축해도 줄지 않는 글자 */
+  const noise = (seed: string, blocks: number) =>
+    Array.from({ length: blocks }, (_, index) =>
+      createHash('sha256').update(`${seed}${index}`).digest('base64'),
+    ).join('');
+  const size = firstLoadSize(['index.js'], chunks, (file) =>
+    noise(file, file === 'shared.js' ? 200 : 20),
+  );
+
+  it('정적으로 이어진 묶음만 세고, 화면을 열 때 받는 묶음은 세지 않는다', () => {
+    expect(size.files.map(({ file }) => file)).toEqual(['shared.js', 'index.js']);
+    expect(size.rawKb).toBeCloseTo((220 * 44) / 1024, 0);
+    expect(size.gzipKb).toBeLessThan(size.rawKb);
+  });
+
+  it('상한을 넘으면 큰 파일부터 알리고, 상한이 없거나 넘지 않으면 문제가 없다', () => {
+    expect(checkFirstLoad(size, undefined)).toEqual([]);
+    expect(checkFirstLoad(size, size.gzipKb)).toEqual([]);
+    const [problem] = checkFirstLoad(size, 1);
+    expect(problem).toContain('상한 1KB');
+    expect(problem).toMatch(/shared\.js [\d.]+KB, index\.js/);
+  });
+});
+
 /** 코어와 선택 모듈의 공개·관리자 사전 */
 const DICTIONARIES: Record<string, Readonly<Record<string, unknown>>> = {
   ko,
@@ -371,7 +475,11 @@ const DICTIONARIES: Record<string, Readonly<Record<string, unknown>>> = {
   koReportsAdmin,
   koLegalRequests,
   koComment,
+  koCommerce,
   koCommentAdmin,
+  koCommerceAdmin,
+  koSubscription,
+  koSubscriptionAdmin,
   koAi,
   koAiAdmin,
 };
@@ -441,6 +549,10 @@ describe('선택 모듈의 사전', () => {
     expect(areas(koComment)).toEqual(['comment']);
     expect(areas(koCommentAdmin)).toEqual(['commentIncident', 'commentSettings', 'comments']);
     expect(areas(koAi)).toEqual(['ai']);
+    expect(areas(koCommerce)).toEqual(['commerce']);
+    expect(areas(koCommerceAdmin)).toEqual(['commerceAdmin']);
+    expect(areas(koSubscription)).toEqual(['subscription']);
+    expect(areas(koSubscriptionAdmin)).toEqual(['subscriptionAdmin']);
     expect(areas(koAiAdmin)).toEqual(['ai']);
   });
 

@@ -451,7 +451,7 @@ describe('저장 전 검사의 도움말과 직접 확인할 내용', () => {
     expect(text?.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
     expect(container.textContent).toContain('도구 모음 "편집"의 "현재 서식 읽기"를');
     expect(container.textContent).toContain('도구 모음 "서식"의 "문단 모양"을');
-    expect(container.textContent).toContain('도구 모음 "삽입"의 "표 넣기"로');
+    expect(container.textContent).toContain('도구 모음 "삽입"의 "표 추가"로');
     // 채우지 않은 자리 표시가 남지 않는다
     expect(container.textContent).not.toMatch(/[{}]/);
   });

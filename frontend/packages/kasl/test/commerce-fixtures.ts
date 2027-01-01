@@ -1,0 +1,165 @@
+import type {
+  MyOrderDetail,
+  MyWithdrawal,
+  OrderConfirmationPage,
+  OrderLineItem,
+  PaymentStatus,
+  WithdrawalItem,
+} from '../src/commerce/api.ts';
+
+/* 주문 화면의 테스트가 함께 사용하는 응답 */
+
+export const line = (change: Partial<OrderLineItem> = {}): OrderLineItem => ({
+  seq: 1,
+  name: '원목 책장',
+  option: '밝은 색',
+  quantity: 1,
+  unitPriceWon: 50_000,
+  amountWon: 50_000,
+  kind: 'GOODS',
+  info: [{ label: '제조국', value: '대한민국' }],
+  supplyTerms: '결제한 날부터 3영업일 안에 택배로 발송합니다.',
+  supplyStartedAt: null,
+  suppliedAt: null,
+  withdrawalDays: 7,
+  withdrawalLimit: null,
+  withdrawalRule: 'UNRESTRICTED',
+  withdrawnQuantity: 0,
+  ...change,
+});
+
+const BUYER = { name: '홍길동', email: 'buyer@example.com', phone: '02-0000-0000', address: null };
+
+export const confirmation = (
+  change: Partial<OrderConfirmationPage> = {},
+): OrderConfirmationPage => ({
+  orderNumber: 'A-1',
+  action: 'PAY',
+  lines: [line()],
+  charges: [{ kind: 'SHIPPING', label: '배송비', amountWon: 3_000 }],
+  totalWon: 53_000,
+  buyer: BUYER,
+  recipient: null,
+  recurring: null,
+  payableUntil: '2027-01-02T03:00:00Z',
+  notices: [
+    {
+      item: 'summary',
+      lineSeq: null,
+      checkbox: false,
+      text: '계약의 내용은 위와 같습니다.',
+      textHash: 'h0',
+    },
+    {
+      item: 'terms',
+      lineSeq: null,
+      checkbox: true,
+      text: '주문 내용을 확인했습니다.',
+      textHash: 'h1',
+    },
+    {
+      item: 'made-to-order',
+      lineSeq: 1,
+      checkbox: true,
+      text: '원목 책장은 청약철회가 제한됩니다.',
+      textHash: 'h2',
+    },
+    {
+      item: 'terms-of-use',
+      lineSeq: null,
+      checkbox: false,
+      text: '이 주문에는 판매자가 2026. 12. 1.에 시행한 이용약관(버전 3)이 적용됩니다.',
+      textHash: 'h3',
+    },
+  ],
+  termsVersion: 3,
+  ...change,
+});
+
+export const order = (change: Partial<MyOrderDetail> = {}): MyOrderDetail => ({
+  orderNumber: 'A-1',
+  status: 'CONFIRMED',
+  payment: 'DONE',
+  lines: [line()],
+  charges: [],
+  totalWon: 50_000,
+  refundedWon: 0,
+  buyer: BUYER,
+  recipient: null,
+  recurring: null,
+  placedAt: '2027-01-01T00:00:00Z',
+  payableUntil: null,
+  confirmedAt: '2027-01-01T00:10:00Z',
+  completedAt: null,
+  paid: {
+    amountWon: 50_000,
+    method: 'CARD',
+    approvalNumber: '123456',
+    approvedAt: '2027-01-01T00:10:00Z',
+    installmentMonths: 0,
+  },
+  refunds: [],
+  refundCorrections: [],
+  contractAvailable: true,
+  replacedBy: null,
+  voidCause: null,
+  subscriptionId: null,
+  cycleNo: null,
+  returnCost: null,
+  withdrawal: {
+    open: true,
+    available: [{ lineSeq: 1, quantity: 1 }],
+    requests: [],
+    restrictedLines: [],
+    until: null,
+    untilNotAsAgreed: null,
+  },
+  ...change,
+});
+
+export const payment = (change: Partial<PaymentStatus> = {}): PaymentStatus => ({
+  state: 'DONE',
+  failure: null,
+  reason: null,
+  replacedBy: null,
+  enrollmentFailed: false,
+  ...change,
+});
+
+export const withdrawalItem = (change: Partial<WithdrawalItem> = {}): WithdrawalItem => ({
+  lineSeq: 1,
+  name: '원목 책장',
+  option: '밝은 색',
+  unitPriceWon: 50_000,
+  quantity: 1,
+  acceptedQuantity: 0,
+  rejectedQuantity: 0,
+  rejectionBasis: null,
+  rejectionReason: null,
+  ordinaryRejectionBasis: null,
+  ordinaryRejectionReason: null,
+  ...change,
+});
+
+export const withdrawal = (change: Partial<MyWithdrawal> = {}): MyWithdrawal => ({
+  id: 7,
+  status: 'REQUESTED',
+  ground: 'CHANGE_OF_MIND',
+  declaredOn: '2027-01-01',
+  receivedAt: '2027-01-01T01:00:00Z',
+  decidedAt: null,
+  closedAt: null,
+  items: [withdrawalItem()],
+  partlyRejected: false,
+  returnedOn: null,
+  refundDueOn: null,
+  refundDueRule: 'FROM_RETURN',
+  refundDueUnknown: false,
+  acceptedRefundWon: null,
+  acceptedGround: null,
+  acceptedGroundReason: null,
+  shortfallBasis: null,
+  shortfallReason: null,
+  corrections: [],
+  ...change,
+});

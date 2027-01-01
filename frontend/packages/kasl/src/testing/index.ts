@@ -4,7 +4,7 @@
  * ```ts
  * // test/kasl.test.ts
  * import { kaslSuites } from '@isaacwell/kasl/testing';
- * kaslSuites({ sitePatterns: ['/notices', '/notices/:id'] });
+ * kaslSuites();
  * ```
  *
  * 빌드 결과가 백엔드가 요구하는 모양인지(`kasl-manifest.json`, 진입 HTML의 자리, CSP, 관리자 코드 분리), 그리고 공개 앱이
@@ -21,34 +21,15 @@ import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SiteConfig } from '../config/site-config.ts';
 import type { SitePublicApp } from '../site/public.tsx';
-import type { SiteDefinition, SiteModule } from '../site/define.ts';
+import type { SiteDefinition } from '../site/define.ts';
 import { renderPath, routeManifest } from '../prerender/index.tsx';
+import { type PublicPages, publicPageMismatches } from './public-pages.ts';
 import { announceThenNavigate } from './source-checks.ts';
 
 export interface KaslSuitesOptions {
-  /**
-   * 사이트 백엔드의 `PublicPageProvider`(사이트 기능)가 맡는 주소 패턴. 프론트의 `server` 라우트와 **같은 글자**여야 한다.
-   * 코어(처리방침)와 쓰는 선택 모듈(게시판, 회원, 신고)의 패턴은 이 테스트 묶음이 더한다.
-   */
-  sitePatterns?: readonly string[];
   /** 사이트 프론트 폴더. 기본은 지금 폴더(`npm run test:only`를 도는 곳) */
   root?: string;
 }
-
-/** 코어와 선택 모듈의 백엔드가 늘 내놓는 `PublicPageProvider`의 패턴 */
-export const CORE_PAGE_PATTERNS: Readonly<Record<'core' | SiteModule['id'], readonly string[]>> = {
-  // 코어의 `PolicyPublicPages`(처리방침)·`ChildPrivacyPublicPages`(아동용 개인정보 안내)
-  core: ['/privacy', '/privacy/:version', '/privacy/:version/comparison', '/privacy/children'],
-  // `kasl-board`의 `BoardPublicPages`
-  board: ['/boards/:slug', '/boards/:slug/:id'],
-  // `kasl-member`의 `MemberSocialCallbackPages`(소셜 제공자가 돌려보내는 화면)
-  member: ['/member/social/callback/:provider'],
-  // `kasl-moderation`의 `CopyrightPublicPages`(저작권 보호 안내)와, 신고 묶음이 라우트를 더하는 코어의 `TermsPublicPages`(이용약관)
-  moderation: ['/copyright', '/terms', '/terms/:version', '/terms/:version/comparison'],
-  // `kasl-comment`는 첫 HTML 제공자가 없다(댓글은 첫 HTML에 넣지 않는다)
-  comment: [],
-  ai: [],
-};
 
 const HEAD_MARK = '<!--kasl:head-->';
 const BODY_MARK = '<!--kasl:body-->';
@@ -166,11 +147,18 @@ export function kaslSuites(options: KaslSuitesOptions = {}): void {
   }
 
   const moduleIds = () => (site.modules ?? []).map((module) => module.id);
-  const providerPatterns = () => [
-    ...CORE_PAGE_PATTERNS.core,
-    ...moduleIds().flatMap((id) => CORE_PAGE_PATTERNS[id]),
-    ...(options.sitePatterns ?? []),
-  ];
+  /** 백엔드가 맡는 공개 주소. 백엔드의 테스트가 쓴 명세로 만든 파일이라 손으로 적은 목록이 아니다 */
+  async function publicPages(): Promise<readonly PublicPages[]> {
+    const { publicPages: pages } = (await import(path.join(root, 'src/generated/site-api.ts'))) as {
+      publicPages?: readonly PublicPages[];
+    };
+    if (pages === undefined) {
+      throw new Error(
+        'src/generated/site-api.ts에 publicPages가 없습니다. ./kasl build로 다시 만드세요',
+      );
+    }
+    return pages;
+  }
 
   beforeAll(async () => {
     rmSync(dist, { recursive: true, force: true });
@@ -255,22 +243,15 @@ export function kaslSuites(options: KaslSuitesOptions = {}): void {
       for (const route of manifest.routes) expect(() => basePattern(route)).not.toThrow();
     });
 
-    it('데이터 페이지(render: "server")마다 백엔드에 같은 글자의 패턴이 있다', () => {
-      const serverPatterns = [
-        ...new Set(manifest.routes.filter((route) => route.render === 'server').map(basePattern)),
-      ];
-      expect(serverPatterns.sort()).toEqual([...new Set(providerPatterns())].sort());
-    });
-
-    it('백엔드 제공자의 패턴이 모두 라우트 목록에 있다 (언어마다)', () => {
-      for (const locale of siteConfig.i18n.locales) {
-        const patterns = manifest.routes
-          .filter((route) => route.locale === locale)
-          .map(basePattern);
-        for (const pattern of providerPatterns()) {
-          expect(patterns, `${locale} ${pattern}`).toContain(pattern);
-        }
-      }
+    it('프론트의 server 라우트와 백엔드가 맡는 공개 주소가 같다', async () => {
+      const problems = publicPageMismatches(
+        manifest.routes.map((route) => ({ pattern: basePattern(route), render: route.render })),
+        await publicPages(),
+      );
+      expect(
+        problems,
+        '공개 주소가 백엔드와 다릅니다. 이대로 배포하면 앱이 시작하지 않습니다. 백엔드를 수정했다면 ./kasl build로 목록을 다시 만드세요',
+      ).toEqual([]);
     });
 
     it('같은 언어에 같은 패턴이 두 번 나오지 않는다', () => {
@@ -433,6 +414,8 @@ export function kaslSuites(options: KaslSuitesOptions = {}): void {
         { id: 'comment', admin: true, areas: 'comments' },
         { id: 'ai', admin: false, areas: 'ai\\.(?:chat|error|visitor)' },
         { id: 'ai', admin: true, areas: 'ai\\.(?:alt|assistant|glossary|usage|writing)' },
+        { id: 'commerce', admin: false, areas: 'commerce' },
+        { id: 'commerce', admin: true, areas: 'commerceAdmin' },
       ] as const;
       for (const { id, admin, areas } of modules) {
         const used = moduleIds().includes(id);

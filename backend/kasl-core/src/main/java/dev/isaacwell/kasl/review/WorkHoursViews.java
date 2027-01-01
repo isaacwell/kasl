@@ -8,7 +8,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 /**
- * 근무 시간 외 판정의 기관 근무 시간과 계정별 제외의 응답 모양.
+ * 근무 시간 외 판정에 쓰는 근무 시간과 계정별 제외의 응답 모양.
  */
 @ModuleApi
 public final class WorkHoursViews {
@@ -30,14 +30,14 @@ public final class WorkHoursViews {
     }
 
     /**
-     * 기관 근무 시간 기준 하나.
+     * 근무 시간 기준 하나.
      *
      * @param id
      *            id
      * @param effectiveFrom
      *            적용 시작. 처음 값(설정 파일)은 1970-01-01이다
      * @param enabled
-     *            근무 시간 외 판정을 하는지(거짓이면 기관 전체를 끈 기준)
+     *            근무 시간 외 판정을 하는지(거짓이면 모든 계정의 판정을 끈 기준)
      * @param reason
      *            끈 사유. 켠 기준이면 {@code null}
      * @param holidaysOff
@@ -137,7 +137,7 @@ public final class WorkHoursViews {
      * 접속기록 점검 화면에 보이는 근무 시간 외 기준의 요약.
      *
      * @param enabled
-     *            지금 기관 전체의 근무 시간 외 판정을 하는지
+     *            지금 모든 계정의 근무 시간 외 판정을 하는지
      * @param reason
      *            지금 끈 사유. 켜 있으면 {@code null}
      * @param holidaysOff
@@ -145,7 +145,7 @@ public final class WorkHoursViews {
      * @param days
      *            지금 기준의 근무하는 요일
      * @param disabledInPeriod
-     *            점검 기간에 기관 전체의 판정을 끈 때가 있었는지
+     *            점검 기간에 모든 계정의 판정을 끈 때가 있었는지
      * @param changedInPeriod
      *            점검 기간 안에 기준이 바뀌었는지(바뀌기 전의 기록은 그때의 기준으로 판정한다)
      * @param exemptedAccounts

@@ -186,7 +186,7 @@ function createDefaultBoard(now: number): BoardState {
         slug: 'notice',
         names: { ko: '공지사항', en: 'Notices' },
         open: true,
-        description: '기관의 새 소식과 안내를 올립니다.',
+        description: '재단의 새 소식과 안내를 올립니다.',
         descriptions: { en: 'News and announcements from us.' },
         categories: [
           { id: 1, name: '안내', names: { en: 'Information' } },
@@ -406,7 +406,7 @@ function readBoard(body: Record<string, unknown>, board: FakeBoard) {
   if (description.length > 500) throw fieldError('description', '500자까지 입력할 수 있습니다.');
   const descriptions = readDescriptions(body);
   const raw = Array.isArray(body['categories']) ? (body['categories'] as unknown[]) : [];
-  if (raw.length > 50) throw fieldError('categories', '50개까지 넣을 수 있습니다.');
+  if (raw.length > 50) throw fieldError('categories', '50개까지 추가할 수 있습니다.');
   // 이름은 같은 게시판·같은 언어 안에서만 겹치지 않으면 된다
   const seen = new Map<string, Set<string>>();
   const unique = (field: string, locale: string, value: string) => {
@@ -478,7 +478,7 @@ function moveRemovedPosts(
     if (hasPosts && !moves.has(category.id)) {
       throw fieldError(
         'categoryRemovals',
-        `글이 있는 분류 "${category.name}"을(를) 삭제하려면 그 글을 옮길 분류를 선택해야 합니다.`,
+        `글이 있는 분류 "${category.name}"을(를) 삭제하려면 그 글을 이동할 분류를 선택해야 합니다.`,
       );
     }
     for (const post of state.posts) {

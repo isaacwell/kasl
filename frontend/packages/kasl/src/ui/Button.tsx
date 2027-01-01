@@ -41,6 +41,7 @@ export const QUIET_DISABLED_CLASS =
  * - 주·위험 버튼: 흰 글자를 얹는 채움 토큰(`primary-fill`, `danger-fill`)이고 투명한 테두리를 둔다. Windows 대비 테마에서는 채우지 않고 ButtonFace
  *   바탕 + ButtonText 2px 테두리다(`kasl-button-fill`, `controls.css`). 선택됨·지금 위치·누름 상태도 Highlight로 채우지 않고 2px
  *   Highlight 테두리로 그린다.
+ *   인쇄할 때는 배경이 찍히지 않으므로 글자색 테두리로 모양을 남긴다.
  * - 보조 버튼: 테두리는 바탕과 3:1인 `line-button`이고, 마우스를 올리면 한 단 진해진다(보조 글자 색).
  * - 테두리 굵기: 테두리 있는 보통 크기 버튼(주·보조·위험)은 2px이다(1px은 약해 보인다). 옆 여백을 1px 줄여(`kasl-button-px`, `controls.css`) 크기는
  *   1px 테두리일 때와 같다. 작은 버튼(`sm`, 머리글 등)은 1px이다(작은 크기에 2px은 무겁다). 테두리 없는 아이콘 버튼은 1px 투명 테두리다.
@@ -56,11 +57,11 @@ const BORDERED: Record<ButtonSize, string> = { md: 'border-2', sm: 'border' };
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary:
-    'kasl-button-fill bg-primary-fill text-on-primary-fill border-transparent hover:brightness-110',
+    'kasl-button-fill bg-primary-fill text-on-primary-fill border-transparent hover:brightness-110 print:border-current',
   secondary:
     'bg-surface text-text border-line-button transition-colors hover:border-text-muted hover:bg-surface-raised',
   danger:
-    'kasl-button-fill bg-danger-fill text-on-danger-fill border-transparent hover:brightness-110',
+    'kasl-button-fill bg-danger-fill text-on-danger-fill border-transparent hover:brightness-110 print:border-current',
 };
 
 /**
@@ -69,7 +70,7 @@ const VARIANT: Record<ButtonVariant, string> = {
  * 테두리의 있고 없음이 표시다(크기는 고정이라 그대로, 관리자 메뉴의 지금 위치와 같은 규칙).
  */
 const ICON =
-  'text-text-muted hover:not-aria-pressed:not-aria-disabled:not-disabled:kasl-overlay-fill hover:text-text not-forced-colors:aria-pressed:bg-primary-fill not-forced-colors:aria-pressed:text-on-primary-fill border border-transparent forced-colors:aria-pressed:border-2 forced-colors:aria-pressed:border-primary';
+  'text-text-muted hover:not-aria-pressed:not-aria-disabled:not-disabled:kasl-overlay-fill hover:text-text not-forced-colors:aria-pressed:bg-primary-fill not-forced-colors:aria-pressed:text-on-primary-fill border border-transparent forced-colors:aria-pressed:border-2 forced-colors:aria-pressed:border-primary print:aria-pressed:border-current';
 
 const SIZE: Record<ButtonSize, string> = {
   md: 'min-h-10 kasl-button-px py-1',

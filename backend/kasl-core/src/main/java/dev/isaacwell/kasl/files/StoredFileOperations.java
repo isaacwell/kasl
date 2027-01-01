@@ -6,6 +6,7 @@ import dev.isaacwell.kasl.core.ConflictException;
 import dev.isaacwell.kasl.core.InvalidInputException;
 import dev.isaacwell.kasl.core.ModuleApi;
 import dev.isaacwell.kasl.core.NotFoundException;
+import dev.isaacwell.kasl.files.internal.DocumentRules;
 import dev.isaacwell.kasl.files.internal.FileAuditAction;
 import dev.isaacwell.kasl.files.internal.FilePurgeJobs;
 import dev.isaacwell.kasl.files.internal.FileRepository.FileRow;
@@ -20,8 +21,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -66,6 +69,8 @@ public class StoredFileOperations implements StoredFiles {
 
     private final Predicate<String> privateOnlyOwnerTypes;
 
+    private final DocumentRules documentRules;
+
     private final OgImageJobs ogJobs;
 
     private final MediaUrls mediaUrls;
@@ -91,11 +96,14 @@ public class StoredFileOperations implements StoredFiles {
      *            연결되지 않은 임시 파일을 두는 시간(24시간)
      * @param privateOnlyOwnerTypes
      *            파일을 공개하지 않는 소유자 종류인지(회원만 보는 콘텐츠 종류와 신고 대상)
+     * @param documentRules
+     *            자리마다 받을 문서의 형식과 크기
      */
     public StoredFileOperations(FileRepository repository, FilePurgeJobs purgeJobs, OgImageJobs ogJobs,
             MediaUrls mediaUrls,
             FileOwnerTypes ownerTypes, AuditLog auditLog, ReplayLog replayLog, Clock clock,
-            Duration temporaryRetention, Predicate<String> privateOnlyOwnerTypes) {
+            Duration temporaryRetention, Predicate<String> privateOnlyOwnerTypes,
+            DocumentRules documentRules) {
         this.repository = repository;
         this.purgeJobs = purgeJobs;
         this.ogJobs = ogJobs;
@@ -106,6 +114,7 @@ public class StoredFileOperations implements StoredFiles {
         this.clock = clock;
         this.temporaryRetention = temporaryRetention;
         this.privateOnlyOwnerTypes = privateOnlyOwnerTypes;
+        this.documentRules = documentRules;
     }
 
     // ---- 조회 ----
@@ -171,13 +180,35 @@ public class StoredFileOperations implements StoredFiles {
     @Override
     @Transactional(readOnly = true)
     public List<PublicImage> publicImages(Owner owner, String role) {
-        return images(owner, role, false);
+        return List.copyOf(images(owner, role, false).values());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<String, PublicImage> publicImagesByFile(Owner owner, String role) {
+        return Collections.unmodifiableMap(images(owner, role, false));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Owner, List<PublicImage>> publicImages(Collection<Owner> owners, String role) {
+        Map<Owner, List<FileLink>> links = new LinkedHashMap<>();
+        for (Owner owner : owners) {
+            links.put(owner, new ArrayList<>());
+        }
+        for (FileLink link : repository.links(links.keySet(), role)) {
+            links.computeIfAbsent(link.owner(), key -> new ArrayList<>())
+                    .add(link);
+        }
+        Map<Owner, List<PublicImage>> images = new LinkedHashMap<>();
+        images(links, false).forEach((owner, found) -> images.put(owner, List.copyOf(found.values())));
+        return images;
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<PublicImage> previewImages(Owner owner, String role) {
-        return images(owner, role, true);
+        return List.copyOf(images(owner, role, true).values());
     }
 
     @Override
@@ -195,7 +226,7 @@ public class StoredFileOperations implements StoredFiles {
     @Override
     @Transactional(readOnly = true)
     public List<PublicImage> signedImages(Owner owner, String role) {
-        return images(owner, role, true);
+        return List.copyOf(images(owner, role, true).values());
     }
 
     @Override
@@ -225,9 +256,16 @@ public class StoredFileOperations implements StoredFiles {
                 : mediaUrls.url(storageKey);
     }
 
-    private List<PublicImage> images(Owner owner, String role, boolean preview) {
-        List<FileLink> links = repository.links(owner, role)
+    private Map<String, PublicImage> images(Owner owner, String role, boolean preview) {
+        return images(Map.of(owner, repository.links(owner, role)), preview)
+                .getOrDefault(owner, Map.of());
+    }
+
+    /** 글마다의 연결을 공개 응답의 이미지로 바꾼다. 사본은 모든 글의 것을 한 번에 읽는다. 글마다 파일 id로 찾을 수 있고 연결의 순서를 유지한다. */
+    private Map<Owner, Map<String, PublicImage>> images(Map<Owner, List<FileLink>> linksByOwner, boolean preview) {
+        List<FileLink> links = linksByOwner.values()
                 .stream()
+                .flatMap(List::stream)
                 .filter(link -> link.file()
                         .kind() == FileKind.IMAGE
                         && !link.file()
@@ -239,7 +277,10 @@ public class StoredFileOperations implements StoredFiles {
                 .map(link -> link.file()
                         .id())
                 .toList());
-        List<PublicImage> images = new ArrayList<>();
+        Map<Owner, Map<String, PublicImage>> images = new LinkedHashMap<>();
+        for (Owner owner : linksByOwner.keySet()) {
+            images.put(owner, new LinkedHashMap<>());
+        }
         for (FileLink link : links) {
             StoredFile file = link.file();
             Integer width = file.width();
@@ -252,14 +293,15 @@ public class StoredFileOperations implements StoredFiles {
                     .filter(variant -> widthVariant(variant.name()))
                     .map(variant -> new PublicImage.Variant(variant.width(), address(variant.storageKey(), preview)))
                     .toList();
-            String alt = link.altState() == AltState.DESCRIBED && link.altText() != null ? link.altText() : "";
+            String alt = alt(link);
             BigDecimal focalX = link.focalX();
             BigDecimal focalY = link.focalY();
             PublicImage.FocalPoint focalPoint = focalX == null || focalY == null
                     ? null
                     : new PublicImage.FocalPoint(focalX.doubleValue(), focalY.doubleValue());
-            images.add(new PublicImage(address(file.storageKey(), preview), width, height, sized, alt,
-                    link.longDescription(), focalPoint));
+            images.computeIfAbsent(link.owner(), key -> new LinkedHashMap<>())
+                    .put(file.id(), new PublicImage(address(file.storageKey(), preview), width, height, sized, alt,
+                            link.longDescription(), focalPoint));
         }
         return images;
     }
@@ -292,20 +334,29 @@ public class StoredFileOperations implements StoredFiles {
         }
         List<FileVariant> variants = variants(file.id());
         String name = OgImageJobs.variantName(link.focalX(), link.focalY());
-        OgImage nearest = new OgImage(mediaUrls.url(file.storageKey()), width, height, false);
+        String alt = alt(link);
+        OgImage nearest = new OgImage(mediaUrls.url(file.storageKey()), width, height, false, alt);
         for (FileVariant variant : variants) {
             if (variant.name()
                     .equals(name)) {
                 return Optional
-                        .of(new OgImage(mediaUrls.url(variant.storageKey()), variant.width(), variant.height(), true));
+                        .of(new OgImage(mediaUrls.url(variant.storageKey()), variant.width(), variant.height(), true,
+                                alt));
             }
             // 차이가 같으면 넓은 쪽을 쓴다(사본은 폭 오름차순이다).
             if (widthVariant(variant.name()) && Math.abs(variant.width() - ImageTransform.OG_WIDTH) <= Math
                     .abs(nearest.width() - ImageTransform.OG_WIDTH)) {
-                nearest = new OgImage(mediaUrls.url(variant.storageKey()), variant.width(), variant.height(), false);
+                nearest = new OgImage(mediaUrls.url(variant.storageKey()), variant.width(), variant.height(), false,
+                        alt);
             }
         }
         return Optional.of(nearest);
+    }
+
+    /** 대체 텍스트. 장식용이거나 아직 적지 않았으면 빈 글자다. */
+    private static String alt(FileLink link) {
+        String text = link.altText();
+        return link.altState() == AltState.DESCRIBED && text != null ? text : "";
     }
 
     private static boolean widthVariant(String name) {
@@ -396,6 +447,10 @@ public class StoredFileOperations implements StoredFiles {
                 if (row.file()
                         .quarantined()) {
                     throw InvalidInputException.of("fileIds", "kasl.files.error.quarantined");
+                }
+                // 번역 글처럼 같은 종류의 다른 글이 같은 자리에 쓰고 있는 파일은 다시 보지 않는다: 그 사이 설정을 좁혔어도 원문의 첨부를 복사할 수 있다
+                if (!repository.linkedAt(row.dbId(), owner.type(), role)) {
+                    documentRules.requireLinkable(owner.type(), role, row.file());
                 }
                 added.add(row);
             }

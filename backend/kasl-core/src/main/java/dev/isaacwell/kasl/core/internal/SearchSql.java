@@ -51,7 +51,7 @@ public final class SearchSql {
         this.optional = optional;
         if (!sql.sql()
                 .contains(":id")) {
-            throw new IllegalArgumentException("찾기 SQL에 번호 조건(id = :id)이 없습니다. 번호로 찾기와 고른 것을 다시 보이기에 씁니다: "
+            throw new IllegalArgumentException("찾기 SQL에 번호 조건(id = :id)이 없습니다. 번호로 찾기와 선택한 것을 다시 표시할 때 사용합니다: "
                     + sql);
         }
     }

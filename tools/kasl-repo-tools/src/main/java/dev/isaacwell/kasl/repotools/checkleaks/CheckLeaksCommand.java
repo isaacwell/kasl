@@ -43,7 +43,7 @@ import dev.isaacwell.kasl.repotools.text.PyText;
  * <ol>
  * <li>gitleaks({@link Gitleaks}): 비밀 값 유출 검사. 고정 이미지를 받지 못하면 그 검사만 건너뛴 검사({@code SKIPPED:} 줄)로 적고 다음으로 간다.
  * {@code --require-gitleaks}면 실패다.
- * <li>규칙 검사: 저장소에 비밀 값·개인정보 형식, 내부 주소·홈 경로, 실제 고객·기관 이름(금지 단어)이 없는지. gitleaks가 없는 환경에서도 돈다.
+ * <li>규칙 검사: 저장소에 비밀 값·개인정보 형식, 내부 주소·홈 경로, 실제 고객·단체 이름(금지 단어)이 없는지. gitleaks가 없는 환경에서도 돈다.
  * </ol>
  * 둘 중 하나라도 실패하면 1이다(하나가 실패해도 다른 것은 끝까지 돌린다). {@code --rule}을 주면 규칙 검사의 그 규칙만 돌고 gitleaks는 돌지 않는다.
  *
@@ -68,7 +68,7 @@ import dev.isaacwell.kasl.repotools.text.PyText;
  * <li>{@code phone}: 전화번호 형식(휴대폰, 지역 번호)
  * <li>{@code private-doc}: 공개하지 않는 설계 문서(계획, 결정 기록, 미결 목록, 사람 할 일, 화면 안내 감사, 법령 대조)의 파일 이름이나 설계 폴더 아래의 그 경로. 공개 저장소에는 그
  * 문서가 없어 참조가 깨진다. 다른 폴더의 같은 이름 파일과 설계 폴더의 다른 문서(주제별 설계)는 보지 않는다
- * <li>{@code forbidden-word}: {@code internal-docs/forbidden-words.txt}의 단어(실제 고객·기관·내부 시스템 이름)
+ * <li>{@code forbidden-word}: {@code internal-docs/forbidden-words.txt}의 단어(실제 고객·단체·내부 시스템 이름)
  * <li>{@code internal-ref}: 공개할 파일에 남은 내부 설계 기록의 참조(결정 번호 형식, 설계 문서 이름, 내부 문서 폴더의 경로, 결정의 경위). 공개 저장소에서는 그 기록을 찾아갈 수
  * 없으므로 이유는 그 자리에 적는다. 코드 주석·테스트 이름·설정까지 모두 본다. 허용 목록의 주석과 근거 칸도 보되, 그 줄이 허용하는 글자를 근거가 말하는 것은 통과한다. 같은 폴더에 있는
  * {@code NN-이름.md}(설명서의 장 파일)도 통과한다
@@ -452,7 +452,7 @@ public final class CheckLeaksCommand implements Command {
                             .fold("금지 단어: 해당 없음(공개 트리: 공개하지 않는 경로가 빠져 금지 단어 목록도 없습니다. 내보낼 때 내부 저장소에서 확인했습니다)"));
                 } else {
                     out.println("규칙 검사 실패: 금지 단어 목록(" + WORDS_FILE + ")이 없거나 비어 있습니다");
-                    out.println(GuideText.fold("실제 고객·기관·내부 시스템 이름을 한 줄에 하나씩 적으세요. 이 파일은 공개하지 않습니다(exclude.txt)"));
+                    out.println(GuideText.fold("실제 고객·단체·내부 시스템 이름을 한 줄에 하나씩 적으세요. 이 파일은 공개하지 않습니다(exclude.txt)"));
                     out.flush();
                     return Exit.FAIL;
                 }

@@ -89,7 +89,7 @@ public class AccessReviews {
      * @param settings
      *            점검 설정
      * @param workHours
-     *            근무 시간 외 판정의 기관 근무 시간(화면의 기준 요약)
+     *            근무 시간 외 판정에 쓰는 근무 시간(화면의 기준 요약)
      * @param recordRetention
      *            접속기록 점검 기록의 보관 기간. 이보다 앞은 점검했는지 알 수 없다
      * @param clock

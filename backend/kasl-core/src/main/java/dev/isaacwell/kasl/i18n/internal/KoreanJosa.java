@@ -96,8 +96,8 @@ public final class KoreanJosa {
     }
 
     /**
-     * 글 안의 자리 표시 낱말({@code token})을 모두 {@code replacement}로 바꾸고, 바로 뒤의 조사 표기를 {@code value}의 끝소리로 고른다. 처리방침 초안이 본문의 기관
-     * 이름에 쓴다: 이름을 HTML로 이스케이프해 넣어도 조사는 원래 이름으로 고른다.
+     * 글 안의 자리 표시 낱말({@code token})을 모두 {@code replacement}로 바꾸고, 바로 뒤의 조사 표기를 {@code value}의 끝소리로 고른다. 처리방침 초안이 본문의 운영
+     * 주체 이름에 쓴다: 이름을 HTML로 이스케이프해 넣어도 조사는 원래 이름으로 고른다.
      *
      * @param text
      *            자리 표시 낱말이 든 글

@@ -39,11 +39,11 @@ public final class AdminMenuKeys {
         if (actions == null) {
             return Optional.of(declaration + "의 메뉴 키 '" + menu
                     + "'가 등록된 관리자 메뉴(AdminMenu 빈)에 없습니다. 어느 역할에도 줄 수 없어 최고관리자만 사용할 수 있게 됩니다."
-                    + " 메뉴를 AdminMenu 빈으로 등록하거나 키를 고치세요. " + nearestKeys(menu, menus.keySet()));
+                    + " 메뉴를 AdminMenu 빈으로 등록하거나 키를 수정하세요. " + nearestKeys(menu, menus.keySet()));
         }
         if (action != null && !actions.contains(action)) {
-            return Optional.of(declaration + "의 메뉴 '" + menu + "'는 동작 " + action + "을 쓰지 않습니다(등록한 동작: " + actions
-                    + "). 역할에 줄 수 없어 최고관리자만 사용할 수 있게 됩니다. AdminMenu 등록에 동작을 더하거나 선언의 동작을 고치세요");
+            return Optional.of(declaration + "의 메뉴 '" + menu + "'는 동작 " + action + "을 사용하지 않습니다(등록한 동작: " + actions
+                    + "). 역할에 줄 수 없어 최고관리자만 사용할 수 있게 됩니다. AdminMenu 등록에 동작을 추가하거나 선언의 동작을 수정하세요");
         }
         return Optional.empty();
     }

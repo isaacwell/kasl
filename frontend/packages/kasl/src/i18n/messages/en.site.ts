@@ -113,5 +113,15 @@ export const enSite: Dictionary<typeof koSite> = {
     'A staff member will contact you at this address or number to confirm your identity. If it is wrong, please send the request again.',
   'kasl.privacy.requestLink':
     'Request access, correction, deletion or suspension of your personal data',
+  'kasl.publicWrite.failed.rateLimited':
+    'There were too many requests. Please try again in a moment. Requests from others on the same internet connection also count.',
+  'kasl.publicWrite.failed.rateLimitedFor':
+    'There were too many requests. Please try again in about {minutes} min. Requests from others on the same internet connection also count.',
+  'kasl.publicWrite.failed.rateLimitedForHours':
+    'The daily limit has been reached. Please try again in about {hours} h. Requests from others on the same internet connection also count.',
+  'kasl.publicWrite.failed.tooLarge':
+    'What you entered is too long. Please shorten it and try again.',
+  'kasl.publicWrite.failed.generic':
+    'We could not confirm that this went through. Check your internet connection and try again in a moment.',
   'kasl.body.table': 'Table',
 };

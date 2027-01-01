@@ -174,7 +174,7 @@ public final class BrowserContainer {
         String pinned = version();
         if (!installed.equals(pinned)) {
             return "설치된 Playwright(" + installed + ")와 브라우저 컨테이너 이미지의 버전(" + pinned
-                    + ")이 다릅니다. @playwright/test를 " + pinned + "로 맞추거나 KASL을 새 버전으로 바꾸세요";
+                    + ")이 다릅니다. @playwright/test를 " + pinned + "로 맞추거나 KASL을 새 버전으로 변경하세요";
         }
         return null;
     }
@@ -206,7 +206,7 @@ public final class BrowserContainer {
         String tool = context.env("KASL_CONTAINER", "podman");
         if (!Tools.has(tool)) {
             throw DevToolException
-                    .fail("화면 E2E의 브라우저는 컨테이너에서 돕니다. " + tool + "가 없습니다(KASL 저장소에서는 ./kasl-repo doctor로 설치 방법을 보세요)");
+                    .fail("화면 E2E의 브라우저는 컨테이너에서 실행됩니다. " + tool + "가 없습니다(KASL 저장소에서는 ./kasl-repo doctor로 설치 방법을 보세요)");
         }
         return Podman.using(tool);
     }
@@ -241,7 +241,7 @@ public final class BrowserContainer {
         String name = NAME_PREFIX + ProcessHandle.current()
                 .pid() + "-" + SEQUENCE.incrementAndGet();
         context.cleanups()
-                .register("브라우저 컨테이너 지우기", () -> podman.command("rm", "--force", "--ignore", name)
+                .register("브라우저 컨테이너 삭제", () -> podman.command("rm", "--force", "--ignore", name)
                         .quiet()
                         .run());
         ProcResult started = podman.command(runArgs(name, image(context), corePath(frontend).toAbsolutePath(), cpus))
@@ -327,11 +327,11 @@ public final class BrowserContainer {
         String detail = output.isBlank() ? "" : ": " + output.strip();
         if (exitCode == 1) {
             return "브라우저 컨테이너 이미지의 WebKit(" + WEBKIT_LIBRARY_GLOB + ")에 환경 변수 " + WEBKIT_CPU_RENDERING_ENV
-                    + "의 이름이 없습니다. Playwright 버전을 바꾸며 이름이 바뀌었을 수 있습니다. 그 버전의 WebKit에서 CPU 렌더링을 켜는 방법을 확인해 "
-                    + "BrowserContainer를 고치세요(KASL 문서 docs/dev-setup/build-and-run.md \"브라우저 컨테이너\")";
+                    + "의 이름이 없습니다. Playwright 버전을 변경하며 이름이 변경되었을 수 있습니다. 그 버전의 WebKit에서 CPU 렌더링을 활성화하는 방법을 확인해 "
+                    + "BrowserContainer를 수정하세요(KASL 문서 docs/dev-setup/build-and-run.md \"브라우저 컨테이너\")";
         }
         return "브라우저 컨테이너 이미지의 WebKit이 환경 변수 " + WEBKIT_CPU_RENDERING_ENV + "를 아는지 확인하지 못했습니다(종료 코드 " + exitCode
-                + "). 라이브러리 경로(" + WEBKIT_LIBRARY_GLOB + ")가 바뀌었거나 컨테이너가 멈췄을 수 있습니다(KASL 문서 "
+                + "). 라이브러리 경로(" + WEBKIT_LIBRARY_GLOB + ")가 변경되었거나 컨테이너가 중지되었을 수 있습니다(KASL 문서 "
                 + "docs/dev-setup/build-and-run.md \"브라우저 컨테이너\")" + detail;
     }
 
@@ -426,14 +426,14 @@ public final class BrowserContainer {
             try {
                 result = tool.apply(List.of("rm", "--force", "--ignore", name));
             } catch (RuntimeException e) {
-                err.println("경고: 남은 브라우저 컨테이너를 지우지 못했습니다(" + name + "): " + e.getMessage());
+                err.println("경고: 남은 브라우저 컨테이너를 삭제하지 못했습니다(" + name + "): " + e.getMessage());
                 continue;
             }
             if (result.ok()) {
-                out.println("주인 프로세스(pid " + pid + ")가 없어 남은 브라우저 컨테이너를 지웠습니다: " + name);
+                out.println("주인 프로세스(pid " + pid + ")가 없어 남은 브라우저 컨테이너를 삭제했습니다: " + name);
                 removed.add(name);
             } else {
-                err.println("경고: 남은 브라우저 컨테이너를 지우지 못했습니다(" + name + "): " + result.stderr()
+                err.println("경고: 남은 브라우저 컨테이너를 삭제하지 못했습니다(" + name + "): " + result.stderr()
                         .strip());
             }
         }

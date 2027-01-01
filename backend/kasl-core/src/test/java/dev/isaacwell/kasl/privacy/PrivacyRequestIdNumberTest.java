@@ -91,7 +91,7 @@ class PrivacyRequestIdNumberTest {
 
             // Then
             assertThat(errorField(admin, response)).isEqualTo("400 identityCheck");
-            assertThat(response.getContentAsString()).contains("번호를 지우고 방법만 입력해 주세요.")
+            assertThat(response.getContentAsString()).contains("번호를 삭제하고 방법만 입력해 주세요.")
                     .doesNotContain(number);
         }
 

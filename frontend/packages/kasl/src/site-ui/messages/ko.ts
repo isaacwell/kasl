@@ -4,20 +4,23 @@
  */
 export const koSiteUi = {
   'kasl.shell.nav.label': '주 메뉴',
+  'kasl.shell.nav.toggle': '메뉴',
+  'kasl.shell.notice.result': '처리 결과 안내',
+  'kasl.shell.notice.language': '제공 언어 안내',
   'kasl.shell.language.label': '언어',
   // 공개 화면의 "선명하게"(대비 높이기). 관리자 화면의 같은 선택과 문구를 맞춘다
   'kasl.shell.contrast.label': '선명하게',
-  'kasl.shell.contrast.on': '선명하게 보기를 켰습니다.',
-  'kasl.shell.contrast.off': '선명하게 보기를 껐습니다.',
+  'kasl.shell.contrast.on': '선명하게 보기를 활성화했습니다.',
+  'kasl.shell.contrast.off': '선명하게 보기를 비활성화했습니다.',
   'kasl.shell.footer.privacy': '개인정보 처리방침',
   'kasl.shell.siteMap.privacyRequest': '개인정보 열람·정정·삭제·처리정지 요구',
   // 사이트맵 페이지 (`/site-map`, 2.4.5 여러 방법). 검색엔진용 `sitemap.xml`과 다른, 방문자가 읽는 페이지다
   'kasl.shell.siteMap.title': '사이트맵',
-  'kasl.shell.siteMap.description': '이 사이트의 모든 메뉴와 페이지를 한 화면에 모아 보여 줍니다.',
+  'kasl.shell.siteMap.description': '이 사이트의 모든 메뉴와 페이지를 한 화면에 모아 표시합니다.',
   'kasl.shell.siteMap.lead': '주 메뉴의 모든 항목과 그 밖의 페이지를 한곳에 모았습니다.',
   'kasl.shell.siteMap.more': '그 밖의 페이지',
   'kasl.shell.notFound.title': '페이지를 찾을 수 없습니다',
-  'kasl.shell.notFound.body': '주소가 바뀌었거나 삭제된 페이지입니다.',
+  'kasl.shell.notFound.body': '주소가 변경되었거나 삭제된 페이지입니다.',
   'kasl.shell.notFound.pendingTitle': '준비 중인 페이지입니다',
   'kasl.shell.notFound.pending': '메뉴에는 있지만 아직 내용이 등록되지 않았습니다.',
   'kasl.shell.notFound.home': '첫 화면으로 가기',
@@ -34,14 +37,14 @@ export const koSiteUi = {
 
   // 스타일 가이드 (개발 서버에서만 열린다)
   'kasl.shell.styleguide.title': '스타일 가이드',
-  'kasl.shell.styleguide.description': '이 사이트의 토큰과 공개 화면 부품을 한 화면에 보여 줍니다.',
+  'kasl.shell.styleguide.description': '이 사이트의 토큰과 공개 화면 부품을 한 화면에 표시합니다.',
   'kasl.shell.styleguide.lead':
     '현재 토큰 값으로 그린 부품입니다. 개발 서버에서만 열리고 배포하는 빌드에는 들어가지 않습니다.',
   'kasl.shell.styleguide.colors': '색 토큰',
   'kasl.shell.styleguide.colors.sample': '가나다 Aa 123',
   'kasl.shell.styleguide.type': '글자',
   'kasl.shell.styleguide.type.heading': '제목 글자',
-  'kasl.shell.styleguide.type.body': '본문 글자입니다. 읽기 좋은 폭과 줄 간격을 확인합니다.',
+  'kasl.shell.styleguide.type.body': '본문 글자입니다. 읽기 좋은 너비와 줄 간격을 확인합니다.',
   'kasl.shell.styleguide.type.muted': '보조 글자 (날짜, 도움말)',
   'kasl.shell.styleguide.type.link': '글 안의 링크',
   'kasl.shell.styleguide.controls': '누르는 요소와 입력란',
@@ -53,10 +56,10 @@ export const koSiteUi = {
   'kasl.shell.styleguide.states': '상태 화면',
   'kasl.shell.styleguide.pagination': '페이지 이동',
   'kasl.shell.styleguide.slots': '이미지 슬롯',
-  'kasl.shell.styleguide.slots.caption': '이미지 슬롯의 표시 폭과 사본 폭',
+  'kasl.shell.styleguide.slots.caption': '이미지 슬롯의 표시 너비와 사본 너비',
   'kasl.shell.styleguide.slots.name': '이름',
-  'kasl.shell.styleguide.slots.displayWidth': '표시 폭',
-  'kasl.shell.styleguide.slots.variants': '사본 폭',
+  'kasl.shell.styleguide.slots.displayWidth': '표시 너비',
+  'kasl.shell.styleguide.slots.variants': '사본 너비',
   'kasl.shell.styleguide.slots.aspect': '비율',
   'kasl.shell.styleguide.slots.anyAspect': '자유',
   'kasl.shell.styleguide.components': '기본 UI 부품',
@@ -74,12 +77,12 @@ export const koSiteUi = {
   'kasl.shell.styleguide.components.confirm.open': '확인 대화상자 열기',
   'kasl.shell.styleguide.components.confirm.title': '글을 삭제할까요?',
   'kasl.shell.styleguide.components.confirm.body':
-    '삭제한 글은 되돌릴 수 없습니다. 견본이라 실제로 삭제하지는 않습니다.',
+    '삭제한 글은 되돌릴 수 없습니다. 샘플이라 실제로 삭제하지는 않습니다.',
   'kasl.shell.styleguide.components.confirm.action': '삭제',
   // 글을 쓰는 폼의 개인정보 노출 경고 (보호법 제34조의2 ①). 찾은 값 자체는 보이지 않는다
   'kasl.shell.exposure.title': '개인정보가 들어 있는 것 같습니다',
   'kasl.shell.exposure.body':
-    '아래 값은 주민등록번호, 계좌번호처럼 다른 사람에게 보이면 안 되는 개인정보일 수 있습니다. 등록하면 이 글을 보는 사람 모두에게 공개됩니다. 지우거나 일부를 *로 바꾼 뒤 등록해 주세요.',
+    '아래 값은 주민등록번호, 계좌번호처럼 다른 사람에게 표시되면 안 되는 개인정보일 수 있습니다. 등록하면 이 글을 보는 사람 모두에게 공개됩니다. 삭제하거나 일부를 *로 변경한 뒤 등록해 주세요.',
   'kasl.shell.exposure.finding': '{field}: {kind} {count}건',
   'kasl.shell.exposure.finding.list': '{field}: {kind} {count}건(명단으로 보임)',
   'kasl.shell.exposure.field.title': '제목',
@@ -97,9 +100,9 @@ export const koSiteUi = {
   // 개인정보 노출로 가린 글: 작성자에게만 보이는 안내
   'kasl.shell.exposureHidden.title': '개인정보 노출 우려로 숨김 처리된 글입니다',
   'kasl.shell.exposureHidden.body':
-    '아래 내용이 다른 사람에게 보이면 안 되는 개인정보로 보여 관리자가 이 글을 숨김 처리했습니다. 지금은 작성자만 볼 수 있습니다.',
+    '아래 내용이 다른 사람에게 표시되면 안 되는 개인정보로 보여 관리자가 이 글을 숨김 처리했습니다. 지금은 작성자만 볼 수 있습니다.',
   'kasl.shell.exposureHidden.fix':
-    '해당 내용을 지우거나 일부를 *로 가려 고쳐 주세요. 고친 글은 관리자가 확인한 뒤 다시 보입니다.',
+    '해당 내용을 삭제하거나 일부를 *로 가려 수정해 주세요. 수정한 글은 관리자가 확인한 뒤 다시 표시됩니다.',
   'kasl.shell.exposureHidden.edited':
-    '고친 글을 관리자가 확인하고 있습니다. 고친 글은 관리자가 확인한 뒤 다시 보입니다.',
+    '수정한 글을 관리자가 확인하고 있습니다. 수정한 글은 관리자가 확인한 뒤 다시 표시됩니다.',
 } as const;

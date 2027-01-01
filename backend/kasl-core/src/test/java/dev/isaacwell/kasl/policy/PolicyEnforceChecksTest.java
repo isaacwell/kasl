@@ -430,7 +430,7 @@ class PolicyEnforceChecksTest {
         }
 
         @Test
-        @DisplayName("손대지 않은 항목이 다시 만들면 달라지면 알리고, 달라진 사이트 설정 때문에만 바뀌거나 직접 고친 항목은 여기서 묻지 않는다")
+        @DisplayName("손대지 않은 항목이 다시 만들면 달라지면 알리고, 달라진 사이트 설정 때문에만 바뀌거나 직접 수정한 항목은 여기서 묻지 않는다")
         void review_answersChanged_asksStaleSections() {
             // Given
             String entrustment = heading(PolicyKind.PRIVACY_POLICY, "entrustment");
@@ -462,7 +462,7 @@ class PolicyEnforceChecksTest {
         void review_ownDocument_asksEveryRequiredItem() {
             // Given
             Draft draft = new Draft(golden("plan-team"));
-            draft.body = "<p>우리 기관의 관리계획입니다.</p>";
+            draft.body = "<p>우리 재단의 관리계획입니다.</p>";
             draft.generated = Map.of();
 
             // When

@@ -168,7 +168,8 @@ public class LegalRequestFiles {
      * @param size
      *            크기(바이트)
      */
-    public record FileView(long id, Kind kind, String name, String contentType, long size, String createdByName,
+    public record LegalRequestFileView(long id, Kind kind, String name, String contentType, long size,
+            String createdByName,
             Instant createdAt) {
     }
 
@@ -203,12 +204,12 @@ public class LegalRequestFiles {
         if (vault.get() == null || scanner == null) {
             throw new ConflictException("kasl.legal-request.error.files-unavailable");
         }
-        List<FileView> existing = requestId == null ? List.of() : list(requestId);
+        List<LegalRequestFileView> existing = requestId == null ? List.of() : list(requestId);
         if (existing.size() + files.size() > MAX_FILES) {
             throw InvalidInputException.of("files", "kasl.legal-request.error.files-count", MAX_FILES);
         }
         Map<Kind, Long> totals = new EnumMap<>(Kind.class);
-        for (FileView file : existing) {
+        for (LegalRequestFileView file : existing) {
             totals.merge(file.kind(), file.size(), Long::sum);
         }
         List<Checked> checked = new ArrayList<>();
@@ -341,7 +342,7 @@ public class LegalRequestFiles {
     }
 
     /** 요청에 붙은 서류(올린 순). */
-    public List<FileView> list(long requestId) {
+    public List<LegalRequestFileView> list(long requestId) {
         return jdbcClient.sql("""
                 SELECT f.id, f.kind, v.original_name, v.content_type, v.size_bytes, f.created_by_name, f.created_at
                   FROM kasl.legal_request_file f
@@ -350,8 +351,10 @@ public class LegalRequestFiles {
                  ORDER BY f.id
                 """)
                 .param("requestId", requestId)
-                .query((result, rowNumber) -> new FileView(result.getLong("id"), Kind.valueOf(result.getString(
-                        "kind")), result.getString("original_name"), result.getString("content_type"), result
+                .query((result, rowNumber) -> new LegalRequestFileView(result.getLong("id"),
+                        Kind.valueOf(result.getString(
+                                "kind")),
+                        result.getString("original_name"), result.getString("content_type"), result
                                 .getLong("size_bytes"),
                         result.getString("created_by_name"), result.getTimestamp("created_at")
                                 .toInstant()))

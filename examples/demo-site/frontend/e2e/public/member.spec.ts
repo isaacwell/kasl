@@ -18,6 +18,7 @@ import {
   watch,
   world,
 } from './helpers.ts';
+import { chooseOption } from '../select-helpers.ts';
 
 /*
  * 회원 화면 (선택 모듈 `kasl-member`): 가입(이메일 → 인증 코드 → 정보), 로그인, 비밀번호 재설정,
@@ -173,7 +174,7 @@ test.describe('가입에서 탈퇴까지', () => {
     await expect(withdraw.getByRole('radio', { checked: true })).toHaveCount(0);
     await withdraw.getByRole('button', { name: '탈퇴하기' }).click();
     await expect(
-      withdraw.getByText('내가 쓴 글과 댓글을 남길지 삭제할지 선택해 주세요.'),
+      withdraw.getByText('내가 작성한 글과 댓글을 남길지 삭제할지 선택해 주세요.'),
     ).toBeVisible();
     await expect(withdraw.getByRole('radio', { name: /남깁니다/ })).toBeFocused();
     await expect(page.locator('[data-kasl-live]')).toContainText('오류가 2개 있습니다');
@@ -183,7 +184,7 @@ test.describe('가입에서 탈퇴까지', () => {
     // 되돌릴 수 없으므로 고른 것을 다시 보이고 확인받는다(WCAG 3.3.4). 처음 초점은 [취소]라 Enter로는 탈퇴하지 않는다
     const confirm = page.getByRole('alertdialog', { name: '정말 탈퇴할까요?' });
     await expect(confirm).toContainText('되돌릴 수 없습니다');
-    await expect(confirm).toContainText('내가 쓴 글과 댓글도 모두 삭제합니다.');
+    await expect(confirm).toContainText('내가 작성한 글과 댓글도 모두 삭제합니다.');
     await expect(confirm.getByRole('button', { name: '취소' })).toBeFocused();
     // [취소]가 앞이고 [탈퇴하기]는 반대쪽 끝에 떨어져 있다(관리자 확인 대화상자와 같다)
     const cancelBox = await confirm.getByRole('button', { name: '취소' }).boundingBox();
@@ -464,7 +465,7 @@ test.describe('가입에서 탈퇴까지', () => {
     await expect(agree).toHaveAccessibleName(/버전 2/);
     await expect(agree).toBeFocused();
     await expect(agree).not.toBeChecked();
-    await expect(agree).toHaveAccessibleDescription(/이용약관이 방금 바뀌었습니다/);
+    await expect(agree).toHaveAccessibleDescription(/이용약관이 방금 변경되었습니다/);
     await expect(field(main(page), /^닉네임/)).toHaveValue('약관');
     await agree.check();
     await submit.click();
@@ -768,7 +769,7 @@ test.describe('내 정보', () => {
     // 저장하지 않은 입력이 있으면 화면을 떠나기 전에 묻는다. 취소하면 그대로 남는다
     await page.getByRole('banner').getByRole('link').first().click();
     const leaving = page.getByRole('alertdialog');
-    await expect(leaving).toContainText('이 화면에서 나가면 입력한 내용이 지워집니다');
+    await expect(leaving).toContainText('이 화면에서 나가면 입력한 내용이 삭제됩니다');
     await leaving.getByRole('button', { name: '계속 작성' }).click();
     await expect(page).toHaveURL(/\/member\/me/);
     await expect(nickname).toHaveValue('쓰던 이름');
@@ -877,8 +878,8 @@ test.describe('내 정보', () => {
 
     // 처리방침이 바뀌었으면 다시 확인하게 한다
     const policy = page.locator('[data-kasl-member-policy]');
-    await expect(policy).toContainText('개인정보 처리방침이 바뀌었습니다');
-    await policy.getByRole('button', { name: '바뀐 개인정보 처리방침을 확인했습니다' }).click();
+    await expect(policy).toContainText('개인정보 처리방침이 변경되었습니다');
+    await policy.getByRole('button', { name: '변경된 개인정보 처리방침을 확인했습니다' }).click();
     await expect(policy).toHaveCount(0);
     await expect(liveRegion(page)).toContainText('개인정보 처리방침 확인을 기록했습니다.');
 
@@ -930,6 +931,39 @@ test.describe('내 정보', () => {
       .getByRole('button', { name: '민감정보(직분) 수집·이용 동의', exact: true })
       .click();
     await expect(field(extra, /^직분/)).toHaveValue('');
+  });
+
+  test('추가 정보: 형식에 맞는 입력란으로 받고, 틀린 칸은 그 칸의 오류로 알리며, 저장한 값이 다시 보인다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openLoggedIn(page);
+    const extra = section(page, '추가 정보');
+    const term = field(extra, /^기수/);
+    await term.fill('100');
+    await extra.getByRole('button', { name: '추가 정보 저장' }).click();
+    // 받는 범위는 입력하기 전부터 보이고, 틀리면 칸의 오류로 알리며 초점이 간다
+    await expect(term).toBeFocused();
+    await expect(term).toHaveAttribute('aria-invalid', 'true');
+    await expect(term).toHaveAccessibleDescription(/99/);
+    await expectNoHorizontalScroll(page);
+    expect(await smallTargets(page)).toEqual([]);
+    await expectNoViolations(page);
+
+    await term.fill('12');
+    await chooseOption(extra.getByRole('combobox', { name: /^활동 지역/ }), 'BUSAN');
+    await field(extra, /^활동을 시작한 날/).fill('2020-03-01');
+    await extra.getByRole('checkbox', { name: /^새 회원 안내/ }).check();
+    await field(extra, /^소개/).fill('첫 줄\n둘째 줄');
+    await extra.getByRole('button', { name: '추가 정보 저장' }).click();
+    await expect(liveRegion(page)).toContainText('저장했습니다.');
+
+    await page.reload();
+    await expect(field(extra, /^기수/)).toHaveValue('12');
+    await expect(extra.getByRole('combobox', { name: /^활동 지역/ })).toContainText('부산');
+    await expect(field(extra, /^활동을 시작한 날/)).toHaveValue('2020-03-01');
+    await expect(extra.getByRole('checkbox', { name: /^새 회원 안내/ })).toBeChecked();
+    await expect(field(extra, /^소개/)).toHaveValue('첫 줄\n둘째 줄');
   });
 
   test('이메일 변경: 새 주소의 코드를 같은 화면에 넣어야 바뀌고 새 이메일로 다시 로그인한다', async ({

@@ -1,13 +1,21 @@
-# 데모를 판매하는 사이트로 실행하는 설정의 견본(프로필 selling). 방법은 README.md의 "판매하는 사이트로 실행해 보기"에 있다.
-# 실제 사이트는 프로필로 나누지 않고 application.yaml의 kasl.legal.sales에 적는다: 판매 여부는 프론트 빌드에도 들어가 환경별로 바꿀 수 없다.
+# 데모를 판매하는 사이트로 실행하는 설정의 견본(프로필 selling). ./kasl-repo demo start --selling이 사용한다(README.md의 "판매하는 사이트로 실행해 보기").
+# 실제 사이트는 프로필로 나누지 않고 application.yaml의 kasl.legal.sales에 작성한다: 판매 여부는 프론트 빌드에도 들어가 환경별로 변경할 수 없다.
+spring:
+  autoconfigure:
+    # application.yaml에서 제외한 주문·결제 모듈과 모의 결제를 활성화한다
+    exclude: []
 kasl:
   legal:
     sales:
-      # 배송하는 물건과 디지털 콘텐츠를 함께 판매한다
-      kinds: [goods, digital]
-      # 가입하지 않은 사람도 주문한다
-      buyers: anyone
-      # 정기 결제를 해지하면 이용이 바로 끝나고 이용하지 않은 만큼 환급한다
-      recurring: prorated-refund
+      # 배송하는 물건, 디지털 콘텐츠, 용역(맞춤 견적으로 진행하는 작업)을 판매한다
+      kinds: [goods, digital, service]
+      # 회원만 주문한다. 주문·결제 모듈은 회원의 주문만 지원한다
+      buyers: members
+      # 구매자가 정기 결제를 해지할 때 기간의 끝까지 이용할지, 바로 끝내고 이용하지 않은 만큼 환급받을지 선택한다
+      recurring: period-end-or-refund
       # 호스팅서비스 제공자의 상호(지어낸 이름)
       hosting-provider: "주식회사 데모호스팅"
+  commerce:
+    payment:
+      # 모의 결제. 실제 대금은 결제되지 않는다. 실제 사이트는 결제대행 업체를 연결한 구현의 이름을 지정한다
+      provider: mock

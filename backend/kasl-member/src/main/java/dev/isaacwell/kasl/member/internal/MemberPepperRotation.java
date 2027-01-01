@@ -134,8 +134,8 @@ public class MemberPepperRotation {
             return;
         }
         String message = String.join("\n", problems) + "\n지금 설정된 페퍼: " + describe(null)
-                + ".\n그 페퍼를 kasl.member.previous-peppers.<라벨>로 넣으세요. 값을 잃었거나 그 회원들이 비밀번호를 재설정하게 하려면 "
-                + "운영자 설명서 3장 \"예전 페퍼를 지우는 때\"를 보세요.";
+                + ".\n그 페퍼를 kasl.member.previous-peppers.<라벨>로 추가하세요. 값을 분실했거나 그 회원들이 비밀번호를 재설정하게 하려면 "
+                + "운영자 설명서 \"비밀 값 넣기와 변경하기\"의 \"예전 페퍼를 지우는 때\"를 보세요.";
         if (production) {
             throw new IllegalStateException(message);
         }
@@ -243,7 +243,7 @@ public class MemberPepperRotation {
                     }
                     Remaining left = counts.get(id);
                     return withLabel(id) + ": " + (left == null
-                            ? "남은 회원 없음, 지워도 됩니다"
+                            ? "남은 회원 없음, 삭제해도 됩니다"
                             : "남은 회원 " + left.members() + "명");
                 })
                 .collect(Collectors.joining(", "));

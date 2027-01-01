@@ -12,7 +12,7 @@ import { createMemberApi } from '../src/member/api.ts';
 import { LoginPage, pageContext } from '../src/member/auth-pages.tsx';
 import { MePage } from '../src/member/MePage.tsx';
 import { MemberSession, useMember } from '../src/member/MemberSession.tsx';
-import { MemberTermsBanner } from '../src/member/TermsReagree.tsx';
+import { MemberTermsBanner } from '../src/member/TermsBanner.tsx';
 import { createPublicRoutes } from '../src/routing/createPublicRoutes.tsx';
 import type { PublicRoute } from '../src/routing/routes.ts';
 import { setMemberHint } from '../src/site/member-hint.ts';
@@ -32,7 +32,7 @@ afterEach(() => {
 const REQUIRED = () =>
   new ApiError('forbidden', 403, {
     code: 'terms-agreement-required',
-    detail: '바뀐 이용약관에 동의한 뒤에 이용할 수 있습니다.',
+    detail: '변경된 이용약관에 동의한 뒤에 이용할 수 있습니다.',
   });
 
 function me(currentVersion: number, agreedVersion: number) {
@@ -133,7 +133,7 @@ function renderRoutes(pages: Record<string, () => React.JSX.Element>, path: stri
   return router;
 }
 
-const agreeButton = () => screen.findByRole('button', { name: '바뀐 이용약관에 동의합니다' });
+const agreeButton = () => screen.findByRole('button', { name: '변경된 이용약관에 동의합니다' });
 
 describe('내 정보의 재동의 구역', () => {
   it('다시 동의한 회원에게 전에 동의한 버전과 미성년자의 취소 방법을 알리고, 다시 동의한 적이 없으면 알리지 않는다', async () => {
@@ -174,7 +174,7 @@ describe('내 정보의 재동의 구역', () => {
 
     const button = await agreeButton();
     expect(
-      screen.getByRole('link', { name: /^바뀐 이용약관\(버전 3\) 보기/ }).getAttribute('href'),
+      screen.getByRole('link', { name: /^변경된 이용약관\(버전 3\) 보기/ }).getAttribute('href'),
     ).toBe('/terms/3');
     expect(
       screen
@@ -185,7 +185,7 @@ describe('내 정보의 재동의 구역', () => {
 
     const done = await screen.findByText('이용약관(버전 3)에 동의했습니다.', { selector: 'p' });
     expect(calls.find((call) => call.key.startsWith('POST'))?.body).toEqual({ version: 3 });
-    expect(screen.queryByRole('heading', { name: '이용약관이 바뀌었습니다' })).toBeNull();
+    expect(screen.queryByRole('heading', { name: '이용약관이 변경되었습니다' })).toBeNull();
     // 누른 버튼은 사라졌다: 결과를 적은 줄이 초점을 받는다
     await waitFor(() => {
       expect(document.activeElement).toBe(done);
@@ -212,10 +212,10 @@ describe('내 정보의 재동의 구역', () => {
 
     expect(
       await screen.findByText(
-        '동의하기 전에 이용약관이 다시 바뀌었습니다. 버전 3을 확인하고 다시 동의해 주세요.',
+        '동의하기 전에 이용약관이 다시 변경되었습니다. 버전 3을 확인하고 다시 동의해 주세요.',
       ),
     ).toBeDefined();
-    expect(screen.getByRole('link', { name: /^바뀐 이용약관\(버전 3\) 보기/ })).toBeDefined();
+    expect(screen.getByRole('link', { name: /^변경된 이용약관\(버전 3\) 보기/ })).toBeDefined();
     expect(document.activeElement).toBe(button);
     fireEvent.click(button);
     await screen.findByText('이용약관(버전 3)에 동의했습니다.', { selector: 'p' });
@@ -232,7 +232,7 @@ describe('내 정보의 재동의 구역', () => {
     });
     renderRoutes({ '/': () => <MePage {...context(client)} /> }, '/');
     await screen.findByRole('heading', { name: '기본 정보' });
-    expect(screen.queryByRole('button', { name: '바뀐 이용약관에 동의합니다' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '변경된 이용약관에 동의합니다' })).toBeNull();
     expect(screen.queryByRole('link', { name: '시행 예정인 약관 보기' })).toBeNull();
   });
 
@@ -257,7 +257,7 @@ describe('내 정보의 재동의 구역', () => {
 });
 
 describe('머리글 아래의 띠', () => {
-  const banner = () => screen.queryByRole('region', { name: '바뀐 이용약관 안내' });
+  const banner = () => screen.queryByRole('region', { name: '변경된 이용약관 안내' });
   const Banner = ({ client }: { client: ApiClient }) => {
     useMember(createMemberApi(client));
     return <MemberTermsBanner classNames={{}} />;
@@ -269,7 +269,7 @@ describe('머리글 아래의 띠', () => {
     const Page = () => <Banner client={client} />;
     const router = renderRoutes({ '/': Page, '/member/me': Page }, '/');
 
-    const link = await screen.findByRole('link', { name: '바뀐 약관 확인하고 동의하기' });
+    const link = await screen.findByRole('link', { name: '변경된 약관 확인하고 동의하기' });
     expect(link.getAttribute('href')).toBe('/member/me');
     await act(() => router.navigate('/member/me'));
     expect(banner()).toBeNull();
@@ -355,7 +355,7 @@ describe('로그인한 뒤 갈 곳', () => {
 
 describe('동의하기 전의 댓글', () => {
   const TERMS_NEXT =
-    '작성한 댓글은 댓글 입력란에 그대로 있습니다. 새 창에서 바뀐 이용약관에 동의한 뒤 이 화면으로 돌아와 [댓글 등록]을 눌러 주세요.';
+    '작성한 댓글은 댓글 입력란에 그대로 있습니다. 새 창에서 변경된 이용약관에 동의한 뒤 이 화면으로 돌아와 [댓글 등록]을 눌러 주세요.';
   const page = (audience: 'BOTH' | 'MEMBERS', membersAvailable: boolean): CommentPage => ({
     items: [],
     page: 1,
@@ -400,10 +400,10 @@ describe('동의하기 전의 댓글', () => {
     setMemberHint(true);
     const calls = renderComments('BOTH', []);
     expect(
-      await screen.findByText(/바뀐 이용약관에 동의하면 회원으로 댓글을 쓸 수 있습니다\./),
+      await screen.findByText(/변경된 이용약관에 동의하면 회원으로 댓글을 작성할 수 있습니다\./),
     ).toBeDefined();
     expect(
-      screen.getByRole('link', { name: '바뀐 약관 확인하고 동의하기' }).getAttribute('href'),
+      screen.getByRole('link', { name: '변경된 약관 확인하고 동의하기' }).getAttribute('href'),
     ).toBe('/member/me');
     expect(screen.queryByLabelText(/^닉네임/)).toBeNull();
     expect(calls.some((url) => url.startsWith('/api/public/comments?'))).toBe(true);
@@ -412,7 +412,7 @@ describe('동의하기 전의 댓글', () => {
   it('회원만 댓글을 쓰는 글에서는 로그인이 아니라 동의하는 자리로 안내한다', async () => {
     setMemberHint(true);
     renderComments('MEMBERS', []);
-    const link = await screen.findByRole('link', { name: '바뀐 약관 확인하고 동의하기' });
+    const link = await screen.findByRole('link', { name: '변경된 약관 확인하고 동의하기' });
     expect(link.getAttribute('href')).toBe('/member/me');
     expect(screen.queryByRole('link', { name: '로그인' })).toBeNull();
   });
@@ -421,7 +421,7 @@ describe('동의하기 전의 댓글', () => {
     setMemberHint(true);
     renderComments('MEMBERS', ['post']);
     expect(
-      await screen.findByText(/바뀐 이용약관에 동의하면 댓글을 보고 쓸 수 있습니다/),
+      await screen.findByText(/변경된 이용약관에 동의하면 댓글을 보고 작성할 수 있습니다/),
     ).toBeDefined();
   });
 
@@ -445,11 +445,11 @@ describe('동의하기 전의 댓글', () => {
     fireEvent.click(screen.getByRole('button', { name: /등록/ }));
     // 거절된 자리에서 새 창으로 동의하고 돌아와 다시 등록하라고 알린다
     const refused = await screen.findByText(
-      /^로그인한 회원이 바뀐 이용약관에 아직 동의하지 않아 댓글을 등록하지 못했습니다\./,
+      /^로그인한 회원이 변경된 이용약관에 아직 동의하지 않아 댓글을 등록하지 못했습니다\./,
     );
     expect(refused.closest('[role="alert"]')).not.toBeNull();
     expect(refused.textContent).toContain(TERMS_NEXT);
-    const link = within(refused).getByRole('link', { name: /^바뀐 약관 확인하고 동의하기/ });
+    const link = within(refused).getByRole('link', { name: /^변경된 약관 확인하고 동의하기/ });
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('href')).toBe('/member/me');
     expect(screen.getByRole<HTMLTextAreaElement>('textbox').value).toBe('쓰던 댓글');
@@ -544,7 +544,7 @@ describe('동의하기 전의 댓글', () => {
       setMemberHint(true);
     });
     await waitFor(() => {
-      expect(screen.queryByRole('region', { name: '바뀐 이용약관 안내' })).not.toBeNull();
+      expect(screen.queryByRole('region', { name: '변경된 이용약관 안내' })).not.toBeNull();
     });
     return { server, box, posts, meCalls };
   };
@@ -590,7 +590,7 @@ describe('동의하기 전의 댓글', () => {
       expect(alert.textContent).not.toContain('복사해 주세요');
       expect(
         within(alert)
-          .getByRole('link', { name: /^바뀐 약관 확인하고 동의하기/ })
+          .getByRole('link', { name: /^변경된 약관 확인하고 동의하기/ })
           .getAttribute('target'),
       ).toBe('_blank');
 
@@ -609,7 +609,7 @@ describe('동의하기 전의 댓글', () => {
       server.agreed = true;
       comeBack();
       await waitFor(() => {
-        expect(screen.queryByRole('region', { name: '바뀐 이용약관 안내' })).toBeNull();
+        expect(screen.queryByRole('region', { name: '변경된 이용약관 안내' })).toBeNull();
       });
       // 회원의 목록을 받는 동안에도 로그인이 끝났다거나 비회원으로 등록하라고 하지 않는다
       expect(blocked()).not.toBeNull();
@@ -655,7 +655,7 @@ describe('동의하기 전의 댓글', () => {
     async (kind) => {
       const { server, box } = await signedOutThenHeld(false, { kind, meFails: true });
       await waitFor(() => {
-        expect(concealed()?.textContent).toContain('작성한 회원에게만 보입니다');
+        expect(concealed()?.textContent).toContain('작성한 회원에게만 표시됩니다');
       });
       expect(box.isConnected).toBe(true);
       expect(shown(box)).toBe(false);
@@ -668,7 +668,7 @@ describe('동의하기 전의 댓글', () => {
       expect(shown(box)).toBe(true);
       expect(box.value).toBe('쓰던 댓글');
       const alert = within(box.closest('form') as HTMLElement).getByRole('alert');
-      expect(alert.textContent).toContain('새 창에서 바뀐 이용약관에 동의한 뒤');
+      expect(alert.textContent).toContain('새 창에서 변경된 이용약관에 동의한 뒤');
       expect(document.querySelector('[data-kasl-comment-signed-out]')).toBeNull();
     },
   );
@@ -713,7 +713,7 @@ describe('동의하기 전의 댓글', () => {
     });
     const alert = within(form).getByRole('alert');
     expect(alert.textContent).toContain('이 화면으로 돌아와 [수정 내용 저장]을 눌러 주세요.');
-    const link = within(alert).getByRole('link', { name: /^바뀐 약관 확인하고 동의하기/ });
+    const link = within(alert).getByRole('link', { name: /^변경된 약관 확인하고 동의하기/ });
     expect(link.getAttribute('target')).toBe('_blank');
     expect(box.value).toBe('고친 댓글');
     act(() => {
@@ -734,7 +734,7 @@ describe('동의하기 전의 댓글', () => {
     expect(posts).toEqual([]);
   });
 
-  it('내가 쓴 댓글은 목록과 [삭제]만 있고 [수정]은 없다', async () => {
+  it('내가 작성한 댓글은 목록과 [삭제]만 있고 [수정]은 없다', async () => {
     const mine: MyCommentPage = {
       total: 1,
       page: 1,
@@ -767,7 +767,7 @@ describe('동의하기 전의 댓글', () => {
     expect(screen.getByRole('button', { name: /삭제/ })).toBeDefined();
     expect(
       screen.getByText(
-        '바뀐 약관에 동의하기 전에도 내가 쓴 글과 댓글을 확인하고 삭제할 수 있습니다.',
+        '변경된 약관에 동의하기 전에도 내가 작성한 글과 댓글을 확인하고 삭제할 수 있습니다.',
       ),
     ).toBeDefined();
   });

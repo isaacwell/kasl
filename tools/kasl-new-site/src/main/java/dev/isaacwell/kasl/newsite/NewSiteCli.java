@@ -33,8 +33,8 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * {@code --set}을 쓴다.</li>
  * <li>{@code --answers-template <파일>}: 모든 질문의 설명·값·기본값을 답변 파일 견본으로 쓰고 끝난다(사이트를 만들지 않는다). 파일이 있으면 덮어쓰지 않는다.</li>
  * <li>Java 패키지는 묻지 않고 본 사이트 도메인에서 만든다({@link SitePackages}). {@code --set package_name=…}으로 주면 그 값을 쓴다.</li>
- * <li>{@code --yes}: 묻지 않고 기본값을 쓴다. 기본값이 없는 값(사이트 코드, 도메인, 기관의 종류 등)이 빠지면 사용법 오류로 멈추고, 빠진 값을 모두 설명과 받는 값까지 알린다.</li>
- * <li>기관의 종류가 {@code public}(공공기관·학교)이면 지원 대상이 아니라는 안내와 근거를 찍고, 아무것도 쓰지 않고 값 검증 오류(4)로 멈춘다. 대화형과 {@code --yes}가
+ * <li>{@code --yes}: 묻지 않고 기본값을 쓴다. 기본값이 없는 값(사이트 코드, 도메인, 운영 주체의 종류 등)이 빠지면 사용법 오류로 멈추고, 빠진 값을 모두 설명과 받는 값까지 알린다.</li>
+ * <li>운영 주체의 종류가 {@code public}(공공기관·학교)이면 지원 대상이 아니라는 안내와 근거를 찍고, 아무것도 쓰지 않고 값 검증 오류(4)로 멈춘다. 대화형과 {@code --yes}가
  * 같다.</li>
  * <li>{@code --kasl-repo}: 공개 저장소에 아직 없는 KASL을 받을 Maven 폴더 저장소. 사이트의 {@code gradle.properties}에 {@code kaslRepo}로
  * 적는다.</li>
@@ -61,7 +61,7 @@ public final class NewSiteCli {
 
     static final String USAGE = "사용법: kasl-new-site <폴더> [--set 이름=값 …] [--answers <파일>] [--yes] [--kasl-repo <폴더>]"
             + " [--npm-dir <폴더>] [--no-git]\n       kasl-new-site " + ANSWERS_TEMPLATE
-            + " <파일>   (모든 질문의 설명·값·기본값을 답변 파일 견본으로 씁니다)";
+            + " <파일>   (모든 질문의 설명·값·기본값을 답변 파일 샘플로 저장합니다)";
 
     private final InputStream in;
     private final PrintStream out;
@@ -148,7 +148,7 @@ public final class NewSiteCli {
             if (template >= 0) {
                 String file = value(args, template + 1, ANSWERS_TEMPLATE);
                 if (args.size() != 2) {
-                    throw NewSiteException.usage(ANSWERS_TEMPLATE + "는 파일 하나만 받고 다른 인자와 함께 쓰지 않습니다(사이트는 만들지 않습니다)");
+                    throw NewSiteException.usage(ANSWERS_TEMPLATE + "는 파일 하나만 받고 다른 인자와 함께 사용하지 않습니다(사이트는 만들지 않습니다)");
                 }
                 return writeAnswersTemplate(absolute(file));
             }
@@ -225,7 +225,7 @@ public final class NewSiteCli {
         if (init.adminPathGenerated() || init.adminUsernameGenerated()) {
             out.println(new GuideText().blank()
                     .line("관리자 주소와 첫 관리자 아이디를 이 PC에서 무작위로 정했습니다.")
-                    .item("적힌 곳", "kasl.admin (backend/src/main/resources/application.yaml)"));
+                    .item("기재된 곳", "kasl.admin (backend/src/main/resources/application.yaml)"));
         }
         if (parsed.git()) {
             SiteWriter.GitInit git = SiteWriter.gitInit(target, files, out);
@@ -276,10 +276,10 @@ public final class NewSiteCli {
         } catch (FileAlreadyExistsException e) {
             throw NewSiteException.fail("파일이 이미 있습니다(덮어쓰지 않습니다): " + file);
         }
-        out.println(new GuideText().line("답변 파일 견본을 만들었습니다.")
+        out.println(new GuideText().line("답변 파일 샘플을 만들었습니다.")
                 .item("파일", file.toString())
                 .blank()
-                .text("값을 채우고 줄 맨 앞의 #을 지운 뒤(#이 있는 줄은 읽지 않습니다) 새 사이트를 만들 때 아래 옵션을 붙입니다.")
+                .text("값을 채우고 줄 맨 앞의 #을 삭제한 뒤(#이 있는 줄은 읽지 않습니다) 새 사이트를 만들 때 아래 옵션을 붙입니다.")
                 .command("--answers " + file + " --yes"));
         return 0;
     }
@@ -288,13 +288,13 @@ public final class NewSiteCli {
     static String infraNextStep(SiteRequest request) {
         if (request.recommendedInfra()) {
             return new GuideText().line("운영 서버: 권장 인프라를 사용합니다 (kaslInfra=recommended)")
-                    .text("deploy/site.conf를 만들었습니다. 기관 장비나 외부 DB를 사용하면 그 파일의 역할 스위치를 고치세요.")
+                    .text("deploy/site.conf를 만들었습니다. 자체 장비나 외부 DB를 사용하면 그 파일의 역할 스위치를 수정하세요.")
                     .item("site.conf 확인", "./kasl ops check site-conf")
                     .item("서버 등록", "./kasl ops add server <별칭>")
                     .toString();
         }
         return new GuideText().line("운영 서버: 권장 인프라를 사용하지 않습니다 (kaslInfra=none)")
-                .text("운영 서버와 배포는 기관의 방식으로 갖추세요.")
+                .text("운영 서버와 배포는 자체 방식으로 갖추세요.")
                 .text("앱에 필요한 조건과 법적 의무는 KASL 문서의 \"운영 환경 조건\"에 있습니다.")
                 .command("docs/environment/README.md")
                 .toString();
@@ -306,19 +306,19 @@ public final class NewSiteCli {
             case GITHUB ->
                 new GuideText().line("CI: GitHub Actions를 사용합니다 (kaslCi=github)")
                         .item("만든 파일", ".github/workflows/ci.yml")
-                        .text("GitHub이 주는 러너(ubuntu-24.04)에서 main push와 pull request마다 ./kasl check all의 단계를 실행합니다.")
-                        .text("비공개 저장소는 사용 시간에 따라 요금이 나올 수 있습니다.")
+                        .text("GitHub이 제공하는 러너(ubuntu-24.04)에서 main push와 pull request마다 ./kasl check all의 단계를 실행합니다.")
+                        .text("비공개 저장소는 사용 시간에 따라 요금이 발생할 수 있습니다.")
                         .toString();
             case FORGEJO ->
                 new GuideText().line("CI: Forgejo Actions를 사용합니다 (kaslCi=forgejo)")
                         .item("만든 파일", ".forgejo/workflows/ci.yml")
                         .item("", ".forgejo/actionlint.yaml")
-                        .text("직접 둔 러너(라벨 docker)에 JDK 25, Node.js, uv, tar와 루트 없는 Podman 소켓이 있어야 합니다.")
+                        .text("직접 운영하는 러너(라벨 docker)에 JDK 25, Node.js, uv, tar와 루트 없는 Podman 소켓이 있어야 합니다.")
                         .toString();
             case NONE -> new GuideText().line("CI: KASL이 만든 CI 파일이 없습니다 (kaslCi=none)")
                     .text("직접 둔 CI가 없다면 push 전에 아래 명령을 실행하세요.")
                     .command("./kasl check all")
-                    .text("나중에 CI를 두려면 gradle.properties의 kaslCi를 고친 뒤 아래 명령을 실행합니다.")
+                    .text("나중에 CI를 두려면 gradle.properties의 kaslCi를 수정한 뒤 아래 명령을 실행합니다.")
                     .command("./kasl upgrade")
                     .toString();
         };

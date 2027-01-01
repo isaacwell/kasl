@@ -14,7 +14,7 @@ public record AiToolSpec(String name, String description, String inputSchema) {
 
     public AiToolSpec {
         if (!name.matches("[a-z][a-z0-9_]{0,63}")) {
-            throw new IllegalArgumentException("도구 이름은 소문자로 시작하고 소문자, 숫자, 밑줄만 쓸 수 있습니다: " + name);
+            throw new IllegalArgumentException("도구 이름은 소문자로 시작하고 소문자, 숫자, 밑줄만 사용할 수 있습니다: " + name);
         }
     }
 }

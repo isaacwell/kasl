@@ -51,7 +51,7 @@ import { ReviewRetentionNote } from '../site/ReviewRetentionSection.tsx';
 import { useLeaveGuard } from '../content/edit.tsx';
 import { checkName, plusYears } from './PlanFollowUp.tsx';
 
-/** [이행 점검 답 저장] 버튼의 id */
+/** [이행 점검 답변 저장] 버튼의 id */
 const PLAN_SAVE_ID = 'kasl-plan-save';
 
 /**

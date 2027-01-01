@@ -11,7 +11,7 @@ plugins {
 // kasl-new-site: 새 사이트 템플릿을 만드는 생성기. 다른 KASL 모듈처럼 같은 버전으로 내보내고, 실행 jar 하나로 돈다:
 //   java -jar kasl-new-site-<버전>.jar <폴더> [--set 이름=값 …] [--answers <파일>] [--yes] [--kasl-repo <폴더>] [--npm-dir <폴더>] [--no-git]
 // jar 하나만 받아 돌리므로 실행 의존성을 두지 않는다. 생성 핵심(SiteRequest → 파일 목록)은 입출력과 떼어 두어 웹 생성기도 같은 코드를 쓴다.
-// kasl-devtools가 이 모듈에 의존한다: site init(비밀 값 만들기)과 upgrade(관리 사본)가 같은 원본과 코드를 쓴다.
+// kasl-devtools가 이 모듈에 의존한다: site init(비밀 값 만들기)과 upgrade(KASL이 관리하는 파일)가 같은 원본과 코드를 쓴다.
 description = "KASL 새 사이트 생성기(의존성 없는 실행 jar)"
 
 dependencies {
@@ -31,7 +31,7 @@ tasks.named<dev.isaacwell.kasl.gradle.CheckKaslMessages>("checkKaslMessages") {
     messageFiles.from(fileTree("src/main/site-template") { include("backend/" + dev.isaacwell.kasl.gradle.CheckKaslMessages.PATTERN) })
 }
 
-// 템플릿 원본(src/main/site-template)과 KASL 문서의 관리 사본(docs/recipes, docs/site-guide → .claude/kasl/docs/)을 zip 하나로
+// 템플릿 원본(src/main/site-template)과 KASL 문서의 사본(docs/recipes, docs/site-guide → .claude/kasl/docs/)을 zip 하나로
 // jar에 넣는다. 문서의 링크는 생성기(ManagedDocs)가 읽을 때 사본에 맞게 바꾼다.
 // Gradle의 복사는 .gitignore·.gitattributes를 기본으로 빼므로(Ant 기본 제외) 직접 묶는다.
 // 같은 원본이면 같은 바이트가 나오게 항목은 이름 순으로 넣고 시각은 고정한다.
@@ -92,7 +92,7 @@ abstract class PackSiteTemplate : DefaultTask() {
 
 val packSiteTemplate =
     tasks.register<PackSiteTemplate>("packSiteTemplate") {
-        description = "사이트 템플릿 원본과 KASL 문서의 관리 사본을 kasl/new-site/template.zip으로 묶습니다"
+        description = "사이트 템플릿 원본과 KASL 문서의 사본을 kasl/new-site/template.zip으로 묶습니다"
         source = layout.projectDirectory.dir("src/main/site-template")
         docs = layout.projectDirectory.dir("../../docs")
         // ManagedDocs.SECTIONS와 같다 (ManagedDocsTest가 본다)

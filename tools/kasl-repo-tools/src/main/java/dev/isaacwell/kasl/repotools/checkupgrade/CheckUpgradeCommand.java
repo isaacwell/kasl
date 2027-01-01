@@ -67,7 +67,7 @@ import dev.isaacwell.kasl.repotools.DevServicesCommand;
  *
  * <p>
  * 기준선 하나를 확인하는 순서: ① 개발용 컨테이너를 새로 띄운다(PostgreSQL 18, 부트스트랩 SQL까지) ② 기준선을 복원한다 ③ 테이블마다 행 수를 적어 둔다 ④ 지금 버전의 실행 jar로
- * {@code --kasl.mode=migrate} ⑤ 새로 적용된 변경의 수를 센다 ⑥ 남아 있는 테이블에서 행이 줄지 않았는지 본다(일부러 지우는 변경이면
+ * {@code --kasl.mode=migrate}(점검 표시가 있는 파일도 허용) ⑤ 새로 적용된 변경의 수를 센다 ⑥ 남아 있는 테이블에서 행이 줄지 않았는지 본다(일부러 지우는 변경이면
  * {@code scripts/upgrade/row-loss-allowed.txt}에 테이블을 적는다) ⑦ 앱을 띄워(개발 환경) /health, 견본 게시물의 공개 API와 서버가 만든 HTML, 게시판의
  * HTML, 리다이렉트, sitemap을 본다.
  *
@@ -534,11 +534,22 @@ public final class CheckUpgradeCommand implements Command {
 
         private void migrate(String name) {
             Path log = stateDir.resolve("migrate-" + name + ".log");
-            if (!jarProc("--kasl.mode=migrate").stdout(Sink.file(log))
+            // 업그레이드 안내대로 점검 모드의 배포와 같게 실행한다. 점검 표시가 있는 파일도 적용한다
+            if (!jarProc("--kasl.mode=migrate", "--kasl.migrate.allow-maintenance=true").stdout(Sink.file(log))
                     .mergeStderr()
                     .run()
                     .ok()) {
-                throw DevToolException.fail("migrate 실패: " + log);
+                throw DevToolException.fail("migrate 실패: " + log + "\n" + lastLines(log));
+            }
+        }
+
+        /** CI는 이 폴더를 첨부하지 않으므로 원인을 출력에 남긴다. */
+        private static String lastLines(Path log) {
+            try (Stream<String> lines = Files.lines(log)) {
+                List<String> all = lines.toList();
+                return String.join("\n", all.subList(Math.max(0, all.size() - 40), all.size()));
+            } catch (IOException e) {
+                return "기록을 읽지 못했습니다: " + e.getMessage();
             }
         }
 

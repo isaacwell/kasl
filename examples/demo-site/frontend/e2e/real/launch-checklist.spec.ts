@@ -97,7 +97,7 @@ async function finish(page: Page, step: Step): Promise<void> {
       // 법정 최소(성명, 전화번호)만 채워도 끝난다. 나머지(부서, 이메일)는 화면이 선택이라고 알린다
       await fill('성명', '김하늘');
       await fill('전화번호', '02-0000-0000');
-      await page.getByRole('button', { name: '개인정보 처리방침에 적는 정보 저장' }).click();
+      await page.getByRole('button', { name: '개인정보 처리방침에 기재하는 정보 저장' }).click();
       await expect(actionStatus(page, SAVED_AT)).toBeVisible();
       return;
     }
@@ -234,7 +234,7 @@ test('새 사이트의 첫 관리자가 준비 목록을 따라 단계를 끝내
     .soft(afterPolicy, `처리방침과 이용약관 단계 뒤 대시보드 ${String(afterPolicy)}px`)
     .toBeLessThanOrEqual(HEIGHT_LIMIT.dashboard);
 
-  // 권장 단계 하나를 미뤘다가 되돌린다: 미룬 일로 옮겨 진행 글에 "미룬 일 N건"이 붙고, 되돌리면 할 일로 돌아온다
+  // 권장 단계 하나를 미뤘다가 되돌린다: 연기한 일로 옮겨 진행 글에 "연기한 일 N건"이 붙고, 되돌리면 할 일로 돌아온다
   const sample = first.steps.find(
     (step) => step.deferrable && step.deferred === null && step.state === 'OPEN',
   );
@@ -245,9 +245,9 @@ test('새 사이트의 첫 관리자가 준비 목록을 따라 단계를 끝내
     await expect(
       launch(page).getByRole('heading', { name: '사이트 공개 준비', level: 2 }),
     ).toBeFocused();
-    const deferredTitle = launch(page).getByRole('heading', { name: '미룬 일', level: 3 });
+    const deferredTitle = launch(page).getByRole('heading', { name: '연기한 일', level: 3 });
     await expect(deferredTitle).toBeVisible();
-    await expect(launch(page)).toContainText(`미룬 일 ${String(first.deferred + 1)}건`);
+    await expect(launch(page)).toContainText(`연기한 일 ${String(first.deferred + 1)}건`);
     expect(
       (await checklist(page)).steps.find((step) => step.code === sample.code)?.deferred,
     ).not.toBeNull();
@@ -280,7 +280,7 @@ test('새 사이트의 첫 관리자가 준비 목록을 따라 단계를 끝내
       await launch(page)
         .getByRole('button', { name: `${step.label} 나중에 하기` })
         .click();
-      // 미룬 일로 옮겨 [다시 할 일로]가 생긴 뒤에 다음 상태를 읽는다
+      // 연기한 일로 옮겨 [다시 할 일로]가 생긴 뒤에 다음 상태를 읽는다
       await expect(
         launch(page).getByRole('button', { name: `${step.label} 다시 할 일로` }),
       ).toBeVisible();
@@ -321,7 +321,7 @@ test('새 사이트의 첫 관리자가 준비 목록을 따라 단계를 끝내
     list = await checklist(page);
   }
 
-  // 남은 것은 미룬 일과 갈 화면이 없는 단계(첫 백업의 기다림)뿐이다
+  // 남은 것은 연기한 일과 갈 화면이 없는 단계(첫 백업의 기다림)뿐이다
   await openDashboard(page);
   const last = await checklist(page);
   for (const step of last.steps) {
@@ -334,9 +334,9 @@ test('새 사이트의 첫 관리자가 준비 목록을 따라 단계를 끝내
   }
   const onlyDeferred = last.steps.every((step) => step.deferred !== null || step.state === 'DONE');
   if (onlyDeferred && last.deferred > 0) {
-    // 남은 것이 미룬 일뿐이면 한 줄로 접힌다
+    // 남은 것이 연기한 일뿐이면 한 줄로 접힌다
     await expect(launch(page)).toContainText(
-      `사이트 공개 준비: 미룬 일 ${String(last.deferred)}건`,
+      `사이트 공개 준비: 연기한 일 ${String(last.deferred)}건`,
     );
     await launch(page).getByRole('button', { name: '펴기' }).click();
   } else if (last.done === last.total) {

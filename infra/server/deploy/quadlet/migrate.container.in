@@ -5,8 +5,7 @@
 Description=KASL @SITE@ 스키마 변경 (migrate)
 # DB 유닛과의 관계: 이 서버의 DB 컨테이너면 Requires·After 줄, 외부 PostgreSQL(DB_MODE=external)이면 설명 한 줄이다(kasl-render)
 @DB_UNIT_DEPS@
-# 앱과 함께 뜨지 않는다. single 배포는 기존 앱을 먼저 멈춘 뒤 실행한다
-Conflicts=@SITE@-app.service
+@MIGRATE_CONFLICTS@
 @DB_GATE_DEPS@
 
 [Container]

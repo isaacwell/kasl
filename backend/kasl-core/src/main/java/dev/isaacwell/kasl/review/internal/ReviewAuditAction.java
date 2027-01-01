@@ -86,12 +86,12 @@ public enum ReviewAuditAction implements AuditActionType {
     HOLIDAY_CHECK("review.holiday.check", AuditCategory.SYSTEM),
 
     /**
-     * 근무 시간 외 판정의 기관 근무 시간에 새 기준을 더했다. 최고관리자가 화면에서 더했거나, 앱이 처음 뜰 때 설정 파일의 처음 값을 넣었다(행위자 {@code work-hours-config}).
+     * 근무 시간 외 판정에 쓰는 근무 시간에 새 기준을 더했다. 최고관리자가 화면에서 더했거나, 앱이 처음 뜰 때 설정 파일의 처음 값을 넣었다(행위자 {@code work-hours-config}).
      * {@code detail}에 적용 시작, 판정 여부와 끈 사유, 휴일 여부, 요일별 근무 시간이 있다.
      */
     WORK_HOURS_CHANGE("review.work-hours.change", AuditCategory.SYSTEM),
 
-    /** 아직 적용되지 않은 기관 근무 시간 기준을 지웠다. {@code detail}은 {@link #WORK_HOURS_CHANGE}와 같다. */
+    /** 아직 적용되지 않은 근무 시간 기준을 지웠다. {@code detail}은 {@link #WORK_HOURS_CHANGE}와 같다. */
     WORK_HOURS_CANCEL("review.work-hours.cancel", AuditCategory.SYSTEM),
 
     /** 관리자 계정 하나를 근무 시간 외 판정에서 뺐다. 대상은 그 계정이고 {@code detail}에 표시 이름과 사유가 있다. */

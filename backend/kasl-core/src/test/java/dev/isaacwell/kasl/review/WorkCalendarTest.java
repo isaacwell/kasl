@@ -3,6 +3,7 @@ package dev.isaacwell.kasl.review;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.isaacwell.kasl.access.internal.IpAccess;
+import dev.isaacwell.kasl.compliance.BusinessDays;
 import dev.isaacwell.kasl.settings.Settings;
 import dev.isaacwell.kasl.test.AdminBrowser;
 import dev.isaacwell.kasl.test.AdminTestClient;
@@ -56,6 +57,9 @@ class WorkCalendarTest {
     @Autowired
     private WorkCalendar calendar;
 
+    @Autowired
+    private BusinessDays businessDays;
+
     @BeforeEach
     void cleanUp() {
         ReviewTestSupport.cleanUp(settings, ipAccess, clock);
@@ -103,6 +107,28 @@ class WorkCalendarTest {
                 .param("action", action)
                 .query(Long.class)
                 .single();
+    }
+
+    @Nested
+    @DisplayName("영업일 계산 테스트")
+    class BusinessDaysBeanTest {
+
+        @Test
+        @DisplayName("관리자가 등록한 임시공휴일은 영업일에서 빼고 자체 휴무일은 영업일로 센다")
+        void add_registeredHolidays_skipsOnlyPublicOnes() {
+            // Given: 12월 23일(수)부터 3영업일은 24, 28, 29일이다
+            clock.set(JUNE);
+            AdminBrowser browser = admins.loginAsSuperAdmin()
+                    .reauthenticate();
+            int temporary = addHoliday(browser, "2026-12-24", "TEMPORARY", "임시공휴일").getStatus();
+            int organization = addHoliday(browser, "2026-12-28", "ORGANIZATION", "창립기념일").getStatus();
+
+            // When
+            LocalDate last = businessDays.add(LocalDate.of(2026, 12, 23), 3, BusinessDays.Saturday.DAY_OFF);
+
+            // Then
+            assertThat(temporary + " " + organization + " " + last).isEqualTo("201 201 2026-12-30");
+        }
     }
 
     @Nested
@@ -411,7 +437,7 @@ class WorkCalendarTest {
             assertThat(response.getStatus()).isEqualTo(409);
             assertThat(browser.json(response)
                     .toString()).contains(
-                            "지난 기록의 근무 시간 외 판정이 바뀌지 않게");
+                            "지난 기록의 근무 시간 외 판정이 변경되지 않게");
             assertThat(rows()).hasSize(1);
         }
 

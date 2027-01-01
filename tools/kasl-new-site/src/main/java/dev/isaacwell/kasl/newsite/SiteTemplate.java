@@ -27,7 +27,7 @@ public final class SiteTemplate {
     private final Map<String, byte[]> files;
 
     /**
-     * 경로 → 내용으로 만든다. KASL 문서의 관리 사본({@link ManagedDocs#PREFIX} 아래)은 여기서 사본에 맞게 바꾼다({@link ManagedDocs#rewriteAll}). 그래서
+     * 경로 → 내용으로 만든다. KASL 문서의 사본({@link ManagedDocs#PREFIX} 아래)은 여기서 사본에 맞게 바꾼다({@link ManagedDocs#rewriteAll}). 그래서
      * jar에서 읽든 KASL 저장소의 작업 폴더에서 읽든 같은 글이 된다.
      */
     public SiteTemplate(Map<String, byte[]> files) {

@@ -5,7 +5,7 @@ import dev.isaacwell.kasl.audit.AuditCategory;
 import dev.isaacwell.kasl.legal.RetentionSettingSource;
 
 /**
- * 기관의 법적 성격이 감사 로그에 남기는 작업 종류.
+ * 운영 주체의 법적 성격이 감사 로그에 남기는 작업 종류.
  */
 public enum LegalAuditAction implements AuditActionType {
 

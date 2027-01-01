@@ -283,6 +283,7 @@ export function PlanGroup({
                   {...(checksError === undefined
                     ? {}
                     : { error: checksError, errorAt: `${id}-which-error` })}
+                  announceError={index === 0}
                   inputRef={(element: HTMLInputElement | null) => {
                     if (index === 0) registerRef(checksField, element);
                   }}

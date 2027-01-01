@@ -19,16 +19,19 @@ export {
   noticeClass,
 } from './Alert.tsx';
 export { type BreadcrumbItem, type BreadcrumbProps, Breadcrumb } from './Breadcrumb.tsx';
-export { type CarouselProps, Carousel } from './Carousel.tsx';
+export { CAROUSEL_CLASS_NAMES, type CarouselProps, Carousel } from './Carousel.tsx';
 export { type ChatBubbleProps, type ChatLogProps, ChatBubble, ChatLog } from './ChatBubble.tsx';
 export { type CheckboxGroupProps, type CheckboxOption, CheckboxGroup } from './CheckboxGroup.tsx';
+export { type DateFieldProps, DateField } from './DateField.tsx';
 export { type DisclosureProps, Disclosure } from './Disclosure.tsx';
 export { type FeedProps, Feed } from './Feed.tsx';
+export { type ImageFilePreviewProps, ImageFilePreview } from './ImageFilePreview.tsx';
 export { type MeterProps, Meter } from './Meter.tsx';
 export { type MultiThumbSliderProps, MultiThumbSlider } from './MultiThumbSlider.tsx';
 export { type NumberFieldProps, NumberField } from './NumberField.tsx';
 export { type SliderProps, Slider } from './Slider.tsx';
 export { type SpinbuttonProps, Spinbutton } from './Spinbutton.tsx';
+export { type StatusBadgeProps, StatusBadge } from './StatusBadge.tsx';
 export { type TableColumn, type TableProps, Table } from './Table.tsx';
 export { type ToggleButtonProps, ToggleButton, toggleButtonClass } from './ToggleButton.tsx';
 export { type Tone, TONE_CLASS, TONE_ICON, TONE_SURFACE_CLASS, TONE_TEXT_CLASS } from './tone.ts';
@@ -103,6 +106,8 @@ export { type ComboboxProps, Combobox } from './Combobox.tsx';
 export { type ListboxProps, Listbox } from './Listbox.tsx';
 export { type MenuButtonProps, MenuButton } from './MenuButton.tsx';
 export { type MenubarProps, Menubar } from './Menubar.tsx';
+export { type ReorderListProps, type ReorderMove, ReorderList } from './ReorderList.tsx';
+export { type SearchPickerPage, type SearchPickerProps, SearchPicker } from './SearchPicker.tsx';
 export { type TooltipProps, Tooltip } from './Tooltip.tsx';
 export { type UiColorToken, UI_COLOR_TOKENS, UI_RADIUS_TOKENS } from './tokens.ts';
 // 구조와 탐색

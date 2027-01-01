@@ -240,7 +240,7 @@ class FrontendManifestTest {
             // When & Then
             assertThatThrownBy(() -> manifest.requireSameImageSlots(createRuntimeSlots()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("kasl.image-slots.*는 환경별 설정으로 바꿀 수 없습니다");
+                    .hasMessageContaining("kasl.image-slots.*는 환경별 설정으로 변경할 수 없습니다");
         }
 
         @Test

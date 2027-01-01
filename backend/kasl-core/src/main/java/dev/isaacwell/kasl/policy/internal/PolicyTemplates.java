@@ -83,6 +83,9 @@ public class PolicyTemplates {
     /** 불법촬영물 심의 요청 때 신고서 정보를 제공하는 곳(신고 모듈). {@code kcsc}면 방송미디어통신심의위원회다. 부가통신사업자인 사이트만 낸다. */
     static final String MEMBER_REVIEW_PROVISION = "report.review-provision";
 
+    /** 조치에 대한 게시자의 의견을 화면에서 받는지(신고 모듈). 값은 신고 기록의 보관 기간이다(예: {@code P3Y}). 문의처로 안내하는 사이트에는 없다. */
+    static final String REPORT_OBJECTIONS = "report.objections";
+
     /**
      * 권리침해 신고에서 비회원 신고인의 이메일을 받는지(신고 모듈). 값은 {@code <처리 완료 뒤의 보유 기간>;consent-<동의서 버전>}(예: {@code PT120H;consent-1}). 받지
      * 않으면 없다.
@@ -109,6 +112,12 @@ public class PolicyTemplates {
 
     /** 회원 업로드를 켰는지(회원 모듈). 켰으면 {@code on}. */
     public static final String MEMBER_UPLOAD = "member.upload";
+
+    /**
+     * 회원의 문서 업로드를 활성화했는지(회원 모듈). 활성화했으면 {@code on}이고, {@link #MEMBER_UPLOAD}도 함께 있다. 처리방침의 업로드 항목은 이미지와 문서에 공통이라 이용약관만
+     * 읽는다.
+     */
+    public static final String MEMBER_UPLOAD_DOCUMENTS = "member.upload-documents";
 
     /** 초대 가입의 초대 기한(회원 모듈). 가입 방식이 {@code invite}일 때만 있다. 초대받는 사람의 이메일은 가입하거나 기한이 지나면 지운다. */
     static final String MEMBER_INVITE_RETENTION = "member.invite-retention";
@@ -346,7 +355,7 @@ public class PolicyTemplates {
             new Section("destruction", facts -> true), new Section("third-party", facts -> true),
             new Section("additional-use", facts -> true), new Section("entrustment", facts -> true),
             new Section("overseas", facts -> true), new Section("safety", facts -> true),
-            // 회원이라는 사실이 민감정보인 기관(질문 3)에서 회원 글·댓글의 닉네임이 공개된다: 법 제30조 ① 3의3호, 제23조 ③
+            // 회원이라는 사실이 민감정보인 사이트(질문 3)에서 회원 글·댓글의 닉네임이 공개된다: 법 제30조 ① 3의3호, 제23조 ③
             new Section("sensitive-disclosure", PolicyTemplates::sensitiveMembership),
             new Section("pseudonymized", facts -> true), new Section("auto-collection", facts -> true),
             new Section("rights", facts -> true), new Section("officer", facts -> true),
@@ -386,7 +395,7 @@ public class PolicyTemplates {
      * 이용약관의 내용과 이어지는 사실. 바뀌면 이용약관에 "갱신 필요"가 뜬다. 그 밖의 사실(폼, 기록 보관, 관리자 설정 등)은 약관과 상관없다.
      */
     public static final Set<String> TERMS_FACTS = Set.of(MEMBER_SIGNUP_MODE, MEMBER_UNDER_14,
-            MEMBER_APPROVAL_RETENTION, MEMBER_DORMANT_PURGE, MEMBER_UPLOAD, COMMENT_MEMBER,
+            MEMBER_APPROVAL_RETENTION, MEMBER_DORMANT_PURGE, MEMBER_UPLOAD, MEMBER_UPLOAD_DOCUMENTS, COMMENT_MEMBER,
             RetentionChoices.FACT_BACKUP_DAYS, PolicyContacts.FACT_PROCESSOR_NAME, PolicyContacts.FACT_SITE_NAME,
             PolicyContacts.FACT_OFFICER, PolicyContacts.FACT_OFFICER_CONTACT, PolicyContacts.FACT_OFFICER_DEPARTMENT,
             wordingFact(PolicyKind.TERMS), REPORT_TARGETS, COMMENT_GUEST,
@@ -470,7 +479,7 @@ public class PolicyTemplates {
     }
 
     /**
-     * 그 종류의 초안(HTML). 기관 이름은 작성할 자리로 남긴다.
+     * 그 종류의 초안(HTML). 운영 주체의 이름은 작성할 자리로 남긴다.
      *
      * @param facts
      *            지금의 사실(이름과 값)
@@ -483,7 +492,7 @@ public class PolicyTemplates {
      * 그 종류의 초안(HTML). 저장하기 전에 정화기를 거친다.
      *
      * <p>
-     * 본문은 개인정보처리자를 "처리자"로 줄여 부르지 않고 기관 이름으로 부른다. 문구 사전에는 {@value #PROCESSOR_TOKEN}으로 적고 다 만든 뒤 이름으로 바꾸며, 바로 뒤의
+     * 본문은 개인정보처리자를 "처리자"로 줄여 부르지 않고 운영 주체의 이름으로 부른다. 문구 사전에는 {@value #PROCESSOR_TOKEN}으로 적고 다 만든 뒤 이름으로 바꾸며, 바로 뒤의
      * 조사({@code 은(는)} 등)를 이름에 맞춘다. 이름이 정해지지 않았으면 그 자리마다 작성할 자리다.
      *
      * @param facts
@@ -661,7 +670,7 @@ public class PolicyTemplates {
         return new TermsTemplates(messages, this, facts).shippingLines();
     }
 
-    /** 처리자 이름이 없을 때의 자리. 칸 이름은 기관 종류를 따른다(사이트 설정·생성기 질문과 같다). */
+    /** 처리자 이름이 없을 때의 자리. 칸 이름은 운영 주체의 종류를 따른다(사이트 설정·생성기 질문과 같다). */
     private static String processorNameKey(Map<String, String> facts) {
         return PRIVACY + "intro.name." + ("commercial".equals(facts.get(SiteLegalProfiles.FACT_ORGANIZATION_TYPE))
                 ? "commercial"
@@ -1050,7 +1059,7 @@ public class PolicyTemplates {
             case "overseas" -> overseas(html, facts);
             case "safety" -> {
                 heading(html, key);
-                // 코어가 하는 조치만 적는다(작성지침 49쪽 "실제 수행하고 있는 조치"). 기관이 더 하는 조치는 편집기에서 적는다.
+                // 코어가 하는 조치만 적는다(작성지침 49쪽 "실제 수행하고 있는 조치"). 운영 주체가 더 하는 조치는 편집기에서 적는다.
                 // 내부 관리계획은 적지 않는다: 처리방침을 먼저 시행하고 계획을 나중에 세우거나 생략하면 문장이 사실과 달라진다
                 html.p(text(PRIVACY + "safety.lead"))
                         .list(text(PRIVACY + "safety.administrative"), text(PRIVACY + "safety.technical"),
@@ -1058,7 +1067,7 @@ public class PolicyTemplates {
             }
             case "sensitive-disclosure" -> {
                 heading(html, key);
-                // 드러나는 민감정보의 종류는 기관이 적는다(작성지침 50쪽). 닉네임이 보이는 곳은 회원 댓글과, 사이트 기능이 선언한 것이다
+                // 드러나는 민감정보의 종류는 운영 주체가 적는다(작성지침 50쪽). 닉네임이 보이는 곳은 회원 댓글과, 사이트 기능이 선언한 것이다
                 html.p(text(PRIVACY + "sensitive-disclosure.1", placeholder(PRIVACY + "processing.sensitive.items")));
                 if (enabled(facts, COMMENT_MEMBER)) {
                     html.p(text(PRIVACY + "sensitive-disclosure.comment"));
@@ -1223,6 +1232,25 @@ public class PolicyTemplates {
                             text(PRIVACY + "processing.report.purpose"), text(PRIVACY + "processing.report.items"),
                             reportRetention(reports, facts))));
         }
+        if (enabled(facts, REPORT_OBJECTIONS)) {
+            // 화면에서 받은 의견. 의견을 받는 절차는 이용약관에 따른 것이고, 신고 기록에 연결되어 함께 지워진다
+            Set<Subject> authors = EnumSet.noneOf(Subject.class);
+            if (member) {
+                authors.add(Subject.MEMBER);
+            }
+            if (enabled(facts, COMMENT_GUEST)) {
+                authors.add(Subject.GUEST_COMMENTER);
+            }
+            String retention = retentionOf(facts.get(REPORT_OBJECTIONS));
+            rows.add(new ProcessingRow(authors.isEmpty() ? Set.of(Subject.VISITOR) : authors,
+                    List.of(text(PRIVACY + "processing.objection.basis"),
+                            text(PRIVACY + "processing.objection.purpose"), text(PRIVACY + (member
+                                    ? "processing.objection.items-member"
+                                    : "processing.objection.items")),
+                            retention == null
+                                    ? placeholder(PRIVACY + "processing.report.retention-blank")
+                                    : text(PRIVACY + "processing.objection.retention", retention))));
+        }
         rows.add(ProcessingRow.of(Subject.PRIVACY_REQUESTER, text(PRIVACY + "processing.privacy-records.basis"),
                 text(PRIVACY + "processing.privacy-records.purpose"),
                 text(PRIVACY + "processing.privacy-records.items"),
@@ -1298,7 +1326,7 @@ public class PolicyTemplates {
                 chosenReason(facts.get(RetentionChoices.FACT_PRIVACY_RECORDS_REASON)));
     }
 
-    /** 사전조치의무사업자인지(기관의 법적 성격, 전기통신사업법 제22조의5 ②). */
+    /** 사전조치의무사업자인지(운영 주체의 법적 성격, 전기통신사업법 제22조의5 ②). */
     private static boolean preventiveMeasureOperator(Map<String, String> facts) {
         return "yes".equals(facts.get(SiteLegalProfiles.FACT_PREVENTIVE_MEASURE));
     }
@@ -1469,7 +1497,7 @@ public class PolicyTemplates {
         }
         String invite = retentionOf(facts.get(MEMBER_INVITE_RETENTION));
         if (invites(facts) && invite != null) {
-            // 초대받는 사람은 아직 회원이 아니다. 받는 근거는 기관이 초대하는 이유에 달려 칸으로 둔다
+            // 초대받는 사람은 아직 회원이 아니다. 받는 근거는 운영 주체가 초대하는 이유에 달려 칸으로 둔다
             rows.add(ProcessingRow.of(Subject.INVITEE, placeholder(PRIVACY + "processing.invite.basis"),
                     text(PRIVACY + "processing.invite.purpose"), text(PRIVACY + "processing.invite.items"),
                     text(PRIVACY + "processing.invite.retention", invite)));
@@ -1997,7 +2025,7 @@ public class PolicyTemplates {
         String provider = facts.get(AI_PROVIDER);
         boolean aiTrustee = false;
         if (provider != null) {
-            // 학습에 쓰는 업체는 위탁인지 제3자 제공인지 기관이 확인해 고른다 (도우미의 공유 질문)
+            // 학습에 쓰는 업체는 위탁인지 제3자 제공인지 운영 주체가 확인해 고른다 (도우미의 공유 질문)
             String role = aiTrainingUsed(facts) ? facts.get(ANSWER_AI_ROLE) : ENTRUSTMENT;
             if (role == null) {
                 rows.add(List.of(placeholder(PRIVACY + "entrustment.ai.trustee-training",
@@ -2201,7 +2229,7 @@ public class PolicyTemplates {
         return PREFIX + (key.startsWith(OVERSEAS) ? OVERSEAS : key.substring(0, key.indexOf("other"))) + "table.";
     }
 
-    /** 국외 이전 표의 이용 목적과 보유 기간. 업체가 입력을 학습에 쓰면 그 목적을 기관이 더 적는다. */
+    /** 국외 이전 표의 이용 목적과 보유 기간. 업체가 입력을 학습에 쓰면 그 목적을 운영 주체가 더 적는다. */
     private String aiTransferPurpose(Map<String, String> facts) {
         String purpose = text(PRIVACY + "overseas.ai.purpose",
                 factOrPlaceholder(facts, AI_TRANSFER_RETENTION, PRIVACY + "overseas.ai.retention"));
@@ -2247,7 +2275,7 @@ public class PolicyTemplates {
         String notice = facts.getOrDefault(RETENTION_ACCESS_RESPONSE_NOTICE, "UNDECIDED");
         if ("INCLUDE".equals(notice)) {
             String text = facts.get(RETENTION_ACCESS_RESPONSE_NOTICE_TEXT);
-            // 답변에 넣는 글은 "이 응답"처럼 답변을 가리킨다: 처리방침에는 처리방침용 문장을 쓰고, 기관이 고친 글은 답변에 넣는 안내라고 밝혀 옮긴다
+            // 답변에 넣는 글은 "이 응답"처럼 답변을 가리킨다: 처리방침에는 처리방침용 문장을 쓰고, 운영 주체가 고친 글은 답변에 넣는 안내라고 밝혀 옮긴다
             html.p(text == null || text.isBlank()
                     ? text(PRIVACY + "rights.restricted")
                     : text(PRIVACY + "rights.restricted-custom", text));
@@ -2663,7 +2691,7 @@ public class PolicyTemplates {
     }
 
     /**
-     * 다른 나라로 가는 정보. 방문자 AI가 있으면 아동이 입력한 글이 간다고 적고, 관리자만 AI를 쓰면 아동의 정보가 가는지는 기관이 확인해 적는다(관리자가 무엇을 넣는지 KASL이 모른다).
+     * 다른 나라로 가는 정보. 방문자 AI가 있으면 아동이 입력한 글이 간다고 적고, 관리자만 AI를 쓰면 아동의 정보가 가는지는 운영 주체가 확인해 적는다(관리자가 무엇을 넣는지 KASL이 모른다).
      */
     private void childOverseas(Html html, Map<String, String> facts) {
         String provider = facts.get(AI_PROVIDER);
@@ -3015,7 +3043,7 @@ public class PolicyTemplates {
         return days == null ? period(value) : days;
     }
 
-    /** 회원 모듈이 있고 회원이라는 사실이 민감정보인 기관인지(질문 3이 예). */
+    /** 회원 모듈이 있고 회원이라는 사실이 민감정보인 사이트인지(질문 3이 예). */
     private static boolean sensitiveMembership(Map<String, String> facts) {
         return enabled(facts, MODULE_MEMBER) && enabled(facts, SiteLegalProfiles.FACT_SENSITIVE);
     }

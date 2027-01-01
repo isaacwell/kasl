@@ -10,8 +10,10 @@ import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -73,13 +75,17 @@ public final class LogLeaks {
         }
     }
 
-    /** 찾은 누출 하나: 종류(표시 값이면 {@code marker}, 앞부분만이면 {@code marker-head}, 아니면 모양 이름), 값, 나온 파일 이름. */
-    public record Finding(String kind, String value, String file) {
+    /** 찾은 누출 하나: 종류(표시 값이면 {@code marker}, 앞부분만이면 {@code marker-head}, 아니면 모양 이름), 값, 나온 파일 이름, 그 파일에서 처음 나온 줄 번호. */
+    public record Finding(String kind, String value, String file, int line) {
 
         /** 값 전체를 찍지 않는 형태: 앞 두 글자와 길이. */
         public String masked() {
-            return value.substring(0, Math.min(2, value.length())) + "…(" + value.length() + "자)";
+            return LogLeaks.masked(value);
         }
+    }
+
+    private static String masked(String value) {
+        return value.substring(0, Math.min(2, value.length())) + "…(" + value.length() + "자)";
     }
 
     /** 표시 값 파일의 내용: 찾을 값과 일부러 내보낸 값. */
@@ -148,7 +154,8 @@ public final class LogLeaks {
         find.removeAll(allowed);
         for (String value : find) {
             if (value.length() < MIN_LENGTH) {
-                throw DevToolException.fail("로그 누출 검사: " + MIN_LENGTH + "자보다 짧은 표시 값이 있습니다(찾을 수 없어 조용히 빠집니다): " + file);
+                throw DevToolException
+                        .fail("로그 누출 검사: " + MIN_LENGTH + "자보다 짧은 표시 값이 있습니다(찾을 수 없어 조용히 검사에서 제외됩니다): " + file);
             }
         }
         return new Markers(find, allowed);
@@ -184,7 +191,7 @@ public final class LogLeaks {
     }
 
     static List<Finding> scan(List<Path> logs, Markers markers, List<Shape> shapeList) {
-        Set<Finding> found = new LinkedHashSet<>();
+        List<Finding> found = new ArrayList<>();
         for (Path log : logs) {
             if (!Files.isRegularFile(log)) {
                 continue;
@@ -199,14 +206,18 @@ public final class LogLeaks {
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
-            Set<String> whole = new LinkedHashSet<>();
-            Set<String> head = new LinkedHashSet<>();
+            // 같은 값은 파일마다 처음 나온 줄 하나만 알린다
+            Map<String, Integer> whole = new LinkedHashMap<>();
+            Map<String, Integer> head = new LinkedHashMap<>();
+            Map<List<String>, Finding> shaped = new LinkedHashMap<>();
+            int number = 0;
             for (String line : lines) {
+                number++;
                 for (String marker : markers.find()) {
                     if (line.contains(marker)) {
-                        whole.add(marker);
+                        whole.putIfAbsent(marker, number);
                     } else if (marker.length() >= HEAD_FROM && line.contains(marker.substring(0, HEAD_LENGTH))) {
-                        head.add(marker);
+                        head.putIfAbsent(marker, number);
                     }
                 }
                 for (Shape shape : shapeList) {
@@ -214,19 +225,19 @@ public final class LogLeaks {
                         if (markers.allowed()
                                 .stream()
                                 .noneMatch(allowed -> allowed.contains(value))) {
-                            found.add(new Finding(shape.name(), value, name));
+                            shaped.putIfAbsent(List.of(shape.name(), value),
+                                    new Finding(shape.name(), value, name, number));
                         }
                     }
                 }
             }
-            for (String marker : whole) {
-                found.add(new Finding("marker", marker, name));
-            }
-            for (String marker : head) {
-                if (!whole.contains(marker)) {
-                    found.add(new Finding("marker-head", marker, name));
+            found.addAll(shaped.values());
+            whole.forEach((marker, first) -> found.add(new Finding("marker", marker, name, first)));
+            head.forEach((marker, first) -> {
+                if (!whole.containsKey(marker)) {
+                    found.add(new Finding("marker-head", marker, name, first));
                 }
-            }
+            });
         }
         return List.copyOf(found);
     }
@@ -244,12 +255,12 @@ public final class LogLeaks {
                         .reversed())
                 .toList();
         for (String marker : longestFirst) {
-            masked = masked.replace(marker, new Finding("marker", marker, "").masked());
+            masked = masked.replace(marker, masked(marker));
         }
         for (String marker : longestFirst) {
             if (marker.length() >= HEAD_FROM) {
                 masked = masked.replace(marker.substring(0, HEAD_LENGTH),
-                        new Finding("marker-head", marker, "").masked());
+                        masked(marker));
             }
         }
         StringBuilder result = new StringBuilder();
@@ -260,7 +271,7 @@ public final class LogLeaks {
                     if (markers.allowed()
                             .stream()
                             .noneMatch(allowed -> allowed.contains(value))) {
-                        rest = rest.replace(value, new Finding(shape.name(), value, "").masked());
+                        rest = rest.replace(value, masked(value));
                     }
                 }
             }
@@ -272,7 +283,7 @@ public final class LogLeaks {
     /** 찾은 것을 사람이 읽을 글로. 값 전체는 찍지 않는다. */
     public static String report(String where, List<Finding> found) {
         StringBuilder text = new StringBuilder("로그 누출(" + where
-                + "): 개인정보·비밀 값(E2E가 알린 값, 또는 이메일·주민등록번호·전화번호·토큰의 모양)이 앱 기록에 나왔습니다\n");
+                + "): 개인정보·비밀 값(E2E가 알린 값, 또는 이메일·주민등록번호·전화번호·토큰의 모양)이 앱 기록에서 발견되었습니다\n");
         int shown = 0;
         for (Finding finding : found) {
             if (shown == REPORT_LIMIT) {
@@ -287,10 +298,14 @@ public final class LogLeaks {
                     .append(finding.masked())
                     .append(": ")
                     .append(finding.file())
+                    .append(':')
+                    .append(finding.line())
                     .append('\n');
             shown++;
         }
-        text.append("  그 기록에서 값을 남긴 로그를 찾아 고치세요");
+        text.append("  콜론 뒤의 숫자는 기록에서 값이 처음 나온 줄입니다. 그 줄을 열어 값을 남긴 로그를 찾아 수정하세요. 값의 앞부분(")
+                .append(HEAD_LENGTH)
+                .append("자)만 나와도 누출로 봅니다. 그 줄에 폴더·패키지·계정 이름처럼 값과 앞부분만 같은 글자가 있으면 E2E에서 사용하는 값을 겹치지 않게 변경하세요");
         return text.toString();
     }
 

@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { takeEarlyPresses } from '../src/headless/early-press.ts';
 import {
   ADMIN_CONTRAST_STORAGE_KEY,
+  EARLY_PRESS_ATTRIBUTE,
+  MENU_OPEN_ATTRIBUTE,
+  MENU_TOGGLE_ATTRIBUTE,
   PUBLIC_CONTRAST_STORAGE_KEY,
   THEME_STORAGE_KEY,
   WAIT_CLASS,
@@ -44,6 +48,63 @@ afterEach(() => {
   root.removeAttribute('data-contrast');
   root.className = '';
   document.head.replaceChildren();
+  document.body.replaceChildren();
+});
+
+describe('준비되기 전에 누른 펼침 버튼', () => {
+  const button = () => {
+    const element = document.createElement('button');
+    element.setAttribute(EARLY_PRESS_ATTRIBUTE, '');
+    element.innerHTML = '<span>메뉴</span>';
+    document.body.append(element);
+    return element;
+  };
+
+  it('좁은 화면의 메뉴 버튼은 기다리지 않고 바로 다음의 메뉴를 펼친다', () => {
+    run(publicHeadScript({ theme: false }));
+    const [target, other] = [button(), button()];
+    target.setAttribute(MENU_TOGGLE_ATTRIBUTE, '');
+    const [panel, plain] = [document.createElement('div'), document.createElement('div')];
+    target.after(panel);
+    other.after(plain);
+    target.click();
+    other.click();
+    expect(panel.hasAttribute(MENU_OPEN_ATTRIBUTE)).toBe(true);
+    expect(target.getAttribute('aria-expanded')).toBe('true');
+    expect(plain.hasAttribute(MENU_OPEN_ATTRIBUTE)).toBe(false);
+  });
+
+  it('여러 번 눌러도 준비된 뒤 한 번만 누르고, 그 뒤의 누름은 기억하지 않는다', () => {
+    run(publicHeadScript({ theme: false }));
+    const target = button();
+    target.querySelector('span')?.click();
+    target.click();
+    const pressed = vi.fn();
+    target.addEventListener('click', pressed);
+
+    takeEarlyPresses()();
+    expect(pressed).toHaveBeenCalledOnce();
+
+    target.click();
+    takeEarlyPresses()();
+    expect(pressed).toHaveBeenCalledTimes(2);
+  });
+
+  it('표시가 없는 버튼과 화면에서 사라진 버튼은 누르지 않는다', () => {
+    run(publicHeadScript({ theme: false }));
+    const plain = button();
+    plain.removeAttribute(EARLY_PRESS_ATTRIBUTE);
+    const gone = button();
+    plain.click();
+    gone.click();
+    gone.remove();
+    const pressed = vi.fn();
+    plain.addEventListener('click', pressed);
+    gone.addEventListener('click', pressed);
+
+    takeEarlyPresses()();
+    expect(pressed).not.toHaveBeenCalled();
+  });
 });
 
 describe('공개 화면 인라인 스크립트', () => {

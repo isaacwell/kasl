@@ -84,6 +84,11 @@ final class Logs {
                 .anyMatch(line -> line.contains(text));
     }
 
+    /** 이 문구가 있는가. 긴 안내는 80칸에서 줄이 나뉘므로 줄바꿈과 들여쓰기를 공백 하나로 본다. */
+    static boolean containsFoldedText(Path file, String text) {
+        return String.join(" ", lines(file)).replaceAll("\\s+", " ").contains(text);
+    }
+
     /** 이 글과 전체가 같은 줄이 있는가. */
     static boolean hasLine(Path file, String line) {
         return lines(file).contains(line);

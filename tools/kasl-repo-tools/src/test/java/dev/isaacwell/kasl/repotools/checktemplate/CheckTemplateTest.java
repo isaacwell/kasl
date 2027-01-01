@@ -181,7 +181,7 @@ class CheckTemplateTest {
             }
 
             // Then
-            assertThat(BadValues.all()).hasSize(104);
+            assertThat(BadValues.all()).hasSize(105);
             assertThat(problems).isEmpty();
         }
     }
@@ -397,7 +397,7 @@ class CheckTemplateTest {
 
             // Then
             assertThat(report.ok()).isTrue();
-            assertThat(report.lines()).containsExactly("불법촬영물등 신고 3년, 정기 권한 점검 3년, 기관 요청 서류 상한 120달이 같습니다");
+            assertThat(report.lines()).containsExactly("불법촬영물등 신고 3년, 정기 권한 점검 3년, 기관 요청 서류 상한 120개월이 같습니다");
         }
 
         @Test
@@ -710,7 +710,7 @@ class CheckTemplateTest {
         void listedCommands_listOutput_pathsBeforeTwoSpaces() {
             // When
             List<String> names = TemplateChecks.listedCommands(List.of("  start --no-app           개발용 컨테이너를 다룹니다", "",
-                    "  release build  운영용 릴리스를 만듭니다", "  ops install server-tools  서버 도구 (사이트 저장소에서)"));
+                    "  release build  운영용 릴리스를 만듭니다", "  ops install server-tools  서버 도구 (사이트 프로젝트에서)"));
 
             // Then
             assertThat(names).containsExactly("start --no-app", "release build", "ops install server-tools");

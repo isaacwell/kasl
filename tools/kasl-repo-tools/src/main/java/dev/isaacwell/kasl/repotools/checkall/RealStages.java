@@ -9,10 +9,12 @@ import java.util.Map;
 
 import dev.isaacwell.kasl.devtools.core.FileOps;
 import dev.isaacwell.kasl.devtools.core.FrontendModules;
+import dev.isaacwell.kasl.devtools.core.InstalledModules;
 import dev.isaacwell.kasl.devtools.core.Os;
 import dev.isaacwell.kasl.devtools.core.Tools;
 import dev.isaacwell.kasl.repotools.e2econtainer.EngineScope;
 import dev.isaacwell.kasl.repotools.e2econtainer.FailedRerun;
+import dev.isaacwell.kasl.repotools.e2ereal.E2eReal;
 
 /**
  * 실제 검사의 단계. 검사 명령은 저장소 루트의 실행 스크립트({@code kasl-repo}, Windows는 {@code kasl-repo.cmd})로 경로를 주어 부른다. 실행 스크립트가 준
@@ -56,14 +58,19 @@ final class RealStages implements StageTable {
     }
 
     /**
-     * 프론트 단계가 쓰는 의존성. 저장소에 없으므로(깨끗한 복제본) 없으면 잠금 파일대로 받는다({@link FrontendModules}와 같은 명령).
+     * 프론트 단계가 쓰는 의존성. 저장소에 없으므로(깨끗한 복제본) 없거나 잠금 파일과 다르면 잠금 파일대로 받는다({@link FrontendModules}와 같은 명령).
      */
     private int ensureFrontendModules(StageIo io) {
         Path frontend = root.resolve("frontend");
-        if (FrontendModules.installed(frontend)) {
+        if (FrontendModules.state(frontend) == InstalledModules.State.CURRENT) {
             return 0;
         }
-        return io.exec(npm("--prefix", frontend.toString(), "ci", "--ignore-scripts", "--no-audit", "--no-fund"));
+        InstalledModules.beforeInstall(frontend);
+        int code = io.exec(npm("--prefix", frontend.toString(), "ci", "--ignore-scripts", "--no-audit", "--no-fund"));
+        if (code == 0) {
+            InstalledModules.afterInstall(frontend);
+        }
+        return code;
     }
 
     /** 명령을 차례로 돌리고 처음 실패한 종료 코드에서 멈춘다. */
@@ -180,6 +187,17 @@ final class RealStages implements StageTable {
                     return 1;
                 }
             }
+            if (parts.sellingJar()) {
+                // 같은 dist/에 기록하므로 다른 작업이 읽는 기본 구성보다 먼저 만든다
+                io.log()
+                        .println("== 판매하는 데모 사이트의 프론트 빌드와 실행 jar");
+                if (all(() -> io.exec(List.of("node", "frontend/scripts/link-demo-site.js")),
+                        () -> io.exec(npm("--prefix", "examples/demo-site/frontend", "run", "build:selling")),
+                        () -> io.exec(demoJarTask("bootDevJar"))) != 0) {
+                    return 1;
+                }
+                E2eReal.keepSellingJar(root);
+            }
             if (parts.demo()) {
                 io.log()
                         .println("== 데모 사이트 프론트 빌드");
@@ -195,16 +213,27 @@ final class RealStages implements StageTable {
                     return 1;
                 }
             }
-            if (parts.jar()) {
+            if (parts.devJar()) {
                 io.log()
-                        .println("== 데모 사이트 실행 jar (:demo-site:bootJar)");
-                if (io.exec(List.of(Tools.gradlew(root)
-                        .toString(), "--no-daemon", "--quiet", ":demo-site:bootJar")) != 0) {
+                        .println("== 데모 사이트의 개발용 실행 jar (:demo-site:bootDevJar)");
+                if (io.exec(demoJarTask("bootDevJar")) != 0) {
+                    return 1;
+                }
+            }
+            if (parts.releaseJar()) {
+                io.log()
+                        .println("== 데모 사이트의 배포용 실행 jar (:demo-site:bootJar)");
+                if (io.exec(demoJarTask("bootJar")) != 0) {
                     return 1;
                 }
             }
             return 0;
         };
+    }
+
+    private List<String> demoJarTask(String task) {
+        return List.of(Tools.gradlew(root)
+                .toString(), "--no-daemon", "--quiet", ":demo-site:" + task);
     }
 
     @Override

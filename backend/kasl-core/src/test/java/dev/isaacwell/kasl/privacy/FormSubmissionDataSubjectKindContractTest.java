@@ -30,7 +30,7 @@ class FormSubmissionDataSubjectKindContractTest extends DataSubjectKindContractT
         MockHttpServletResponse response = admins.newBrowser()
                 .postJson("/api/public/forms/" + TestForms.INQUIRY + "/submissions",
                         "{\"values\":{\"name\":\"김가상\",\"email\":\"visitor@example.com\",\"phone\":\"010-0000-1234\","
-                                + "\"message\":\"후원 방법을 알고 싶습니다\"},\"consent\":{\"collection\":true,\"transfer\":true,"
+                                + "\"message\":\"후원 방법을 알고 싶습니다\"},\"consent\":{\"fourteenOrOlder\":true,\"collection\":true,\"transfer\":true,"
                                 + "\"policyVersion\":\"1\"}}");
         assertThat(response.getStatus()).as("제출 응답")
                 .isEqualTo(201);

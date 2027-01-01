@@ -9,7 +9,9 @@ import dev.isaacwell.kasl.test.KaslIntegrationTest;
 import dev.isaacwell.kasl.test.MutableClock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -19,7 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * 사이트의 기능이 회원 번호로 메일 주소와 가입 시각을 얻는 자리. 활성 회원만 답하는지 본다.
+ * 사이트의 기능이 회원 번호로 메일 주소와 가입 시각, 지금 닉네임을 얻는 자리. 주소와 가입 시각은 활성 회원만, 닉네임은 탈퇴하지 않은 회원을 모두 답하는지 본다.
  */
 @KaslIntegrationTest(classes = MemberTestApplication.class)
 class MemberLookupTest {
@@ -156,6 +158,48 @@ class MemberLookupTest {
         @DisplayName("없는 회원이면 비어 있다")
         void joinedAt_unknownMember_isEmpty() {
             assertThat(members.joinedAt(Long.MAX_VALUE)).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("nicknames 테스트")
+    class NicknamesTest {
+
+        @Test
+        @DisplayName("여러 회원의 지금 닉네임을 한 번에 주고, 닉네임을 바꾸면 바꾼 것을 준다")
+        void nicknames_afterRename_returnsCurrentNicknames() {
+            // Given
+            long renamed = createMember("renamed");
+            long other = createMember("other");
+            MemberFixtures.superuser()
+                    .sql("UPDATE kasl.member SET nickname = '바꾼이름' WHERE id = :id")
+                    .param("id", renamed)
+                    .update();
+
+            // When
+            Map<Long, String> nicknames = members.nicknames(List.of(renamed, other, renamed));
+
+            // Then
+            assertThat(nicknames).containsOnly(Map.entry(renamed, "바꾼이름"), Map.entry(other, "회원 other"));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"SUSPENDED", "APPROVAL_PENDING", "GUARDIAN_REQUIRED"})
+        @DisplayName("활성이 아니어도 탈퇴하지 않은 회원이면 닉네임을 준다")
+        void nicknames_inactiveMember_isIncluded(String status) {
+            // Given
+            long id = createMember("inactive");
+            setStatus(id, status);
+
+            // When & Then
+            assertThat(members.nicknames(List.of(id))).containsOnly(Map.entry(id, "회원 inactive"));
+        }
+
+        @Test
+        @DisplayName("없는 회원은 결과에 없고, 아무도 묻지 않으면 비어 있다")
+        void nicknames_unknownOrNone_isEmpty() {
+            assertThat(members.nicknames(List.of(Long.MAX_VALUE))).isEmpty();
+            assertThat(members.nicknames(List.of())).isEmpty();
         }
     }
 }

@@ -20,7 +20,7 @@ public record ReplayResult(ReplayStatus status, @Nullable String note) {
     }
 
     /**
-     * 대상이 이미 그 상태이거나 없어서 건너뛰었다.
+     * 대상이 이미 그 상태이거나 없어서 건너뛰었다. 이 결과를 돌려주는 처리기는 저장한 것이 없어야 한다({@link ReplayHandler}).
      */
     public static ReplayResult skipped(String note) {
         return new ReplayResult(ReplayStatus.SKIPPED, note);

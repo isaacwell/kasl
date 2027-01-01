@@ -32,7 +32,7 @@ final class StatusChecks {
             kasl_status_begin "$site" malware-scan 26h
             kasl_status_end "$site" malware-scan ok "탐지 1건" 26h '{"files": 3, "detections": [{"path": "uploads/2026/11/x/file.pdf", "signature": "Eicar-Test-Signature"}]}'
             kasl_status_begin "$site" kr-ip-ranges 8d
-            kasl_status_end "$site" kr-ip-ranges rejected "대역 수가 5% 넘게 달라 목록을 바꾸지 않았습니다" 8d
+            kasl_status_end "$site" kr-ip-ranges rejected "대역 수가 5% 넘게 달라 목록을 변경하지 않았습니다" 8d
             kasl_status_begin "$site" signature-update 26h
             kasl_status_fail_after "$site" signature-update 26h "freshclam 실패"
             kasl_status_begin "$site" clamd-recover

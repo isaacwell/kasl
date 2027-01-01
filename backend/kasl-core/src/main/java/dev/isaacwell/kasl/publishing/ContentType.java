@@ -81,7 +81,7 @@ public final class ContentType<T> {
             @Nullable TranslationSource translation, LongPredicate publicCondition) {
         if (!TYPE.matcher(type)
                 .matches()) {
-            throw new IllegalArgumentException("콘텐츠 종류는 소문자로 시작하고 소문자, 숫자, 붙임표만 쓸 수 있습니다: " + type);
+            throw new IllegalArgumentException("콘텐츠 종류는 소문자로 시작하고 소문자, 숫자, 붙임표만 사용할 수 있습니다: " + type);
         }
         requireIdentifier(titleColumn);
         htmlColumns.forEach(ContentType::requireIdentifier);
@@ -181,7 +181,7 @@ public final class ContentType<T> {
          */
         public ContentType<T> publicContentWithSearch() {
             if (!Publishable.class.isAssignableFrom(entityClass)) {
-                throw new IllegalStateException("공개 상태가 없는 종류는 공개 검색에 넣을 수 없습니다: " + type);
+                throw new IllegalStateException("공개 상태가 없는 종류는 공개 검색에 추가할 수 없습니다: " + type);
             }
             return create(ContentVisibility.publicContent(), true);
         }
@@ -380,7 +380,7 @@ public final class ContentType<T> {
     private static void requireIdentifier(String name) {
         if (!IDENTIFIER.matcher(name)
                 .matches()) {
-            throw new IllegalArgumentException("테이블과 열의 이름은 소문자, 숫자, 밑줄만 쓸 수 있습니다: " + name);
+            throw new IllegalArgumentException("테이블과 열의 이름은 소문자, 숫자, 밑줄만 사용할 수 있습니다: " + name);
         }
     }
 }

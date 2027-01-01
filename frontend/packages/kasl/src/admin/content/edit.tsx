@@ -20,7 +20,7 @@ import { ConfirmDialog } from '../AdminDialog.tsx';
 import { LOGIN_PATH } from '../auth/AuthProvider.tsx';
 import { Button, LinkButton } from '../Button.tsx';
 import { useShowFailure } from '../Failure.tsx';
-import { describeManageError } from '../manage/actions.ts';
+import { describeManageError, reloadedResultsShown } from '../manage/actions.ts';
 import { Notice, useNotify } from '../Notice.tsx';
 import {
   bodyErrorFromApi,
@@ -76,28 +76,37 @@ export function ConflictNotice({ reason, onReload }: ConflictNoticeProps) {
 }
 
 /**
- * 편집 화면의 [최신 내용 다시 불러오기]. 최신 내용을 받은 뒤에만 `onLoaded`(폼을 새로 만들기)를 부른다.
+ * 편집 화면의 [최신 내용 다시 불러오기]. 최신 내용을 받아 화면에 반영한 뒤에만 `onLoaded`(폼을 새로 만들기)를 부른다.
+ * 반영되기 전에 부르면 목록 화면이 조회한 항목을 받아 여는 수정 대화상자처럼 값을 상위 컴포넌트에서 받는 폼이 이전 버전으로 다시
+ * 만들어져, 저장하면 또 409를 받는다. `refetch()`의 결과도 넘긴다: 폼의 값을 직접 채우는 화면은 화면의 값이 아니라 그 `data`를 쓴다.
  * 받지 못하면 폼과 입력한 내용을 그대로 두고 까닭을 알린다: `refetch()`는 실패해도 던지지 않으므로 그 뒤에 폼을 새로 만들면
  * 옛 내용으로 덮여 입력한 내용을 말없이 잃는다.
- * 폼을 새로 만들면 누른 버튼(안내 상자)이 사라지므로 초점을 본문으로 옮긴다.
+ * 폼을 새로 만들면 누른 버튼(안내 상자)이 사라지므로 초점을 본문으로 옮긴다. 대화상자의 폼이면 옮기지 않는다: 본문은 대화상자
+ * 뒤에 있고, 새로 만든 대화상자가 첫 입력란으로 초점을 옮긴다.
  *
  * ```tsx
  * const reloadLatest = useReloadLatest();
  * onReload={() => reloadLatest(post, () => setReloads((count) => count + 1))}
+ * // 받은 내용으로 폼을 채울 때
+ * onReload={() => reloadLatest(list, ({ data }) => setOpened(data?.find((each) => each.id === opened.id)))}
  * ```
  */
-export function useReloadLatest(): (
-  query: { refetch: (options: { throwOnError: true }) => Promise<unknown> },
-  onLoaded: () => void,
+export function useReloadLatest(): <Result>(
+  query: { refetch: (options: { throwOnError: true }) => Promise<Result> },
+  onLoaded: (result: Result) => void,
 ) => void {
   const showFailure = useShowFailure();
   const focusAfterRender = useFocusAfterRender();
   return useCallback(
     (query, onLoaded) => {
       query.refetch({ throwOnError: true }).then(
-        () => {
-          onLoaded();
-          focusAfterRender(() => document.getElementById(ADMIN_MAIN_ID));
+        async (result) => {
+          await reloadedResultsShown();
+          onLoaded(result);
+          focusAfterRender(() => {
+            const main = document.getElementById(ADMIN_MAIN_ID);
+            return main?.closest('[inert]') === null ? main : null;
+          });
         },
         (error: unknown) => {
           showFailure(error);
@@ -195,14 +204,14 @@ export function useLeaveGuard(
 export interface SaveBarProps {
   /** 저장 중인지(`form.submitting`). 저장 버튼을 다시 누르지 못하게 하고 "저장 중"을 알린다 */
   saving: boolean;
-  /** 둘째 버튼이 돌아갈 곳(목록). 저장하지 않은 변경이 있으면 나가기 경고가 묻는다 */
+  /** 둘째 버튼이 돌아갈 곳의 주소(보통 목록). 저장하지 않은 변경이 있으면 나가기 경고가 묻는다 */
   cancelTo: string;
   /**
    * 둘째 버튼이 돌아갈 곳의 종류. 버튼 글은 이것으로 부품이 정한다(화면마다 "취소"·"목록으로"로 갈리지 않게): `list` "목록으로"(기본),
-   * `dashboard` "대시보드로"(목록이 없는 단일 페이지), `original` "원문으로"(번역 만들기). 저장한 뒤에도 남는 버튼이라 "취소"는 쓰지
-   * 않는다(저장을 되돌리는 것처럼 읽힌다)
+   * `detail` "상세 화면으로"(상세 화면에서 연 수정·하위 항목 등록), `dashboard` "대시보드로"(목록이 없는 단일 페이지), `original`
+   * "원문으로"(번역 만들기). 저장한 뒤에도 남는 버튼이라 "취소"는 쓰지 않는다(저장을 되돌리는 것처럼 읽힌다)
    */
-  back?: 'list' | 'dashboard' | 'original';
+  back?: 'list' | 'detail' | 'dashboard' | 'original';
   /** 저장 버튼의 글. 기본 "저장" */
   saveLabel?: string;
   /** 저장할 권한이 있는지. 없으면 버튼을 쓸 수 없는 상태로 두고 이유를 적는다. 기본 true */
@@ -226,6 +235,7 @@ export interface SaveBarProps {
 
 const BACK_LABELS = {
   list: 'kasl.content.save.backToList',
+  detail: 'kasl.content.save.backToDetail',
   dashboard: 'kasl.admin.toDashboard',
   original: 'kasl.content.save.backToOriginal',
 } as const;

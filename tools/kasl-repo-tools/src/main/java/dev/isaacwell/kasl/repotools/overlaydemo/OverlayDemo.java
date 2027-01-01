@@ -35,11 +35,10 @@ import dev.isaacwell.kasl.devtools.core.DevToolException;
  * <li>프론트: src/features/example-*, src/pages/contact, 첫 화면, 기능의 화면 테스트를 복사하고, 사이트 선언(src/site.ts)의 {@code features}·
  * {@code routes}·{@code menu}에 더한다. 기능의 관리자 쪽(admin/index.ts)과 문구 사전(messages.ts)은 폴더를 복사하면 함께 온다. 사이트
  * 사전(src/i18n.ts)에는 견본 기능의 사전을 가져와 {@code mergeMessages}에 더하고, 데모의 공통 사전에서 견본이 쓰는 공통 키(주 메뉴, 첫 화면, 문의하기)만 옮긴다(한국어와 영어).
- * KASL 기본 테스트(test/kasl.test.ts)의 {@code sitePatterns}에 견본의 주소를 적는다
  * </ul>
  *
- * 더하지 않는 것: 회원·AI 모듈과 그 견본(memberpost, 방문자 AI 화면), 데모의 사이트 배치(src/ui/SiteLayout.tsx), 가짜 백엔드(KASL 저장소 안에서만 통한다), E2E.
- * 등록 파일은 템플릿의 문구를 찾아 고친다. 템플릿이 바뀌어 그 문구가 없으면 멈추고 무엇을 찾지 못했는지 알린다(템플릿과 이 도구를 함께 고친다).
+ * 더하지 않는 것: 회원·AI 모듈과 그 견본(memberpost, openpost, 방문자 AI 화면), 데모의 사이트 배치(src/ui/SiteLayout.tsx), 가짜 백엔드(KASL 저장소 안에서만
+ * 통한다), E2E. 등록 파일은 템플릿의 문구를 찾아 고친다. 템플릿이 바뀌어 그 문구가 없으면 멈추고 무엇을 찾지 못했는지 알린다(템플릿과 이 도구를 함께 고친다).
  */
 public final class OverlayDemo {
 
@@ -69,9 +68,6 @@ public final class OverlayDemo {
     /** 데모의 공통 사전에서 옮기는 키(접두어). 그 밖의 키(회원 글 메뉴, 방문자 AI)는 옮기지 않는다. 기능의 키는 기능 폴더의 messages.ts에 있다. */
     static final List<String> I18N_PREFIXES = List.of("site.nav.examplePosts", "site.nav.exampleOrdered",
             "site.nav.examplePage", "site.nav.contact", "site.home.", "site.contact.");
-    /** 견본 기능의 백엔드 {@code PublicPageProvider}가 맡는 패턴 (KASL 기본 테스트의 sitePatterns). */
-    static final List<String> SITE_PATTERNS = List.of("/example-posts", "/example-posts/:id",
-            "/example-posts/tags", "/example-posts/tags/:tag", "/example-ordered", "/example-page");
     /** 더하는 선택 모듈(site.ts의 {@code modules} 순서). 신고 모듈은 댓글 모듈이 백엔드에서 데려온다(빌드 파일에 적지 않는다). */
     static final List<String> MODULES = List.of("board", "moderation", "comment");
     /** 의존성 주석을 푸는 선택 모듈(템플릿의 build.gradle.kts에 주석으로 있다). */
@@ -488,12 +484,6 @@ public final class OverlayDemo {
                   ],
                   footer: {\
                 """);
-        // KASL 기본 테스트: 백엔드의 PublicPageProvider가 맡는 견본의 패턴 (게시판·댓글 모듈의 패턴은 modules의 board()·comment()로 안다)
-        replaceOnce(front.resolve("test/kasl.test.ts"), "\nkaslSuites();\n", "\nkaslSuites({\n  sitePatterns: [\n"
-                + String.join("", SITE_PATTERNS.stream()
-                        .map(pattern -> "    '" + pattern + "',\n")
-                        .toList())
-                + "  ],\n});\n");
         return overlayI18n(demo, site);
     }
 

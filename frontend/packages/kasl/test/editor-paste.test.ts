@@ -600,7 +600,7 @@ describe('결과 알림 문장', () => {
     const lines = describeReport(paste(fixture('web-page.html')).report, t);
 
     expect(lines[0]).toBe('붙여 넣었습니다.');
-    expect(lines).toContain('표 안의 표 1개는 풀어서 글자로 넣었습니다.');
+    expect(lines).toContain('표 안의 표 1개는 풀어서 글자로 추가했습니다.');
     expect(lines).toContain(
       '이미지 2개는 붙여 넣지 못했습니다. 해당 위치에 표시를 남겼으니 이미지를 업로드해 교체해 주세요.',
     );
@@ -622,7 +622,7 @@ describe('결과 알림 문장', () => {
     expect(renumbered('<ol style="list-style-type:decimal"><li>항목</li></ol>')).toBe(0);
     expect(cleanPastedHTML(fixture('word-online-chrome.html')).report.listsRenumbered).toBe(1);
     expect(describeReport(cleanPastedHTML(item('l0', '가.')).report, t)).toContain(
-      '목록 1개는 번호 모양(가나다, ①, a 등)이 1, 2, 3으로 바뀌었습니다. 본문에 "나.항"처럼 번호로 가리킨 곳이 있으면 확인해 주세요.',
+      '목록 1개는 번호 모양(가나다, ①, a 등)이 1, 2, 3으로 변경되었습니다. 본문에 "나.항"처럼 번호로 가리킨 곳이 있으면 확인해 주세요.',
     );
   });
 
@@ -704,7 +704,7 @@ describe('이미지를 받지 않는 본문', () => {
     expect(report).toMatchObject({ imagesOmitted: 3, imagesDropped: 0, imagesToCopy: 0 });
     expect(describeReport(report, t)).toEqual([
       '붙여 넣었습니다.',
-      '이미지 3개는 넣지 않았습니다. 이 본문에는 이미지를 넣을 수 없습니다.',
+      '이미지 3개는 추가하지 않았습니다. 이 본문에는 이미지를 포함할 수 없습니다.',
     ]);
   });
 

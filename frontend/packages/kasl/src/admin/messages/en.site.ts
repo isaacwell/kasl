@@ -1287,7 +1287,7 @@ export const enSiteAdmin: Dictionary<typeof koSiteAdmin> = {
   'kasl.policyContacts.officer.help':
     'The privacy policy must state the name of the chief privacy officer or the name of the department, and a contact, so that people can reach them with questions and complaints. If a small business does not designate a chief privacy officer, the business owner or representative becomes the chief privacy officer, so enter the representative\'s name and the position "Representative".',
   'kasl.policyContacts.officer.help.more':
-    'Under Article 31(1) proviso and (2) of the Personal Information Protection Act and Article 32(1) of its Enforcement Decree, a small business (fewer than 5 regular employees, or fewer than 10 in mining, manufacturing, construction and transport) may choose not to designate a chief privacy officer, and then the business owner or representative becomes the chief privacy officer. The owner or representative may also be designated (Article 32(2), item 2(a) of the Enforcement Decree).',
+    'Under Article 31(1) proviso and (2) of the Personal Information Protection Act and Article 32(1) of its Enforcement Decree, a small business (fewer than 5 regular employees, or fewer than 10 in mining, manufacturing, construction and transport) may choose not to designate a chief privacy officer, and then the business owner or representative becomes the chief privacy officer. The owner or representative may also be designated (Article 32(2), item 2(a) of the Enforcement Decree). If no business contact is set, the contact form on the site may also show this phone number and email as another way to reach you.',
   'kasl.policyContacts.officer.help.basis.article': 'Article 30(1), item 6',
   'kasl.policyContacts.officer.help.basis.summary':
     'The privacy policy must state the name of the chief privacy officer, or the department in charge, and their contact details.',
@@ -1510,7 +1510,7 @@ export const enSiteAdmin: Dictionary<typeof koSiteAdmin> = {
     'Deleting the schedule removes the system maintenance notice from the public site and the admin screens right away.',
   'kasl.maintenanceSchedule.deleted': 'The system maintenance schedule was deleted.',
   'kasl.maintenanceSchedule.preview': 'What visitors see',
-  // 기관의 법적 성격. 질문의 글은 새 사이트 생성기(LegalQuestionTexts)와 같게 둔다
+  // 운영 주체의 법적 성격. 질문의 글은 새 사이트 생성기(LegalQuestionTexts)와 같게 둔다
   'kasl.legal.title': 'Legal profile',
   'kasl.legal.description':
     'The site adjusts feature defaults, on-screen guidance and the privacy policy draft to the answers to seven questions about your organization. This page is read-only.',
@@ -1633,6 +1633,8 @@ export const enSiteAdmin: Dictionary<typeof koSiteAdmin> = {
     'A value-added telecommunications business runs, as a business, an internet service that connects the communications of other people. Online communities, social media and chat rooms where users exchange posts or messages are such services. Go through the list from the top.',
   'kasl.legal.q4.criteria.registered':
     'If you filed a report of a value-added telecommunications business with the Ministry of Science and ICT, the answer is "Yes".',
+  'kasl.legal.q4.criteria.special':
+    'If your business is a service whose main purpose is to let users send files to each other, such as web storage or P2P file sharing (Article 104 of the Copyright Act), or a text message sending service, you must register instead of filing a report (Article 2, subparagraph 14 and Article 22(2) of the Telecommunications Business Act). You must register even if your capital is KRW 100 million or less, and the answer is "Yes".',
   'kasl.legal.q4.criteria.deemed':
     'Even if you did not file one, you are deemed to have filed it if you run such a service as a business and your capital is KRW 100 million or less (Article 22(5)1 of the Telecommunications Business Act, Article 30(1) of its Enforcement Decree). The answer is "Yes".',
   'kasl.legal.q4.criteria.required':
@@ -1643,7 +1645,7 @@ export const enSiteAdmin: Dictionary<typeof koSiteAdmin> = {
     'The law gives no clear criteria on whether a board or comments run by a nonprofit organization, or inquiries and comments on a company website, are a value-added telecommunications business. The site does not decide this for you: choose from the criteria above, tell your developer, and keep a record of why you chose it.',
   'kasl.legal.q7.title': '7. Are you a preventive measure operator?',
   'kasl.legal.q7.why':
-    'Larger value-added telecommunications operators must take measures in advance to stop illegally filmed material from spreading (Article 22-5(2) of the Telecommunications Business Act). They are called "preventive measure operators" (Article 30-6(1) of the Enforcement Decree). If question 4 is "No", this cannot apply and the answer is "No".',
+    'Larger value-added telecommunications operators and operators of web storage or P2P file sharing services must take measures in advance to stop illegally filmed material from spreading (Article 22-5(2) of the Telecommunications Business Act). They are called "preventive measure operators" (Article 30-6(1) of the Enforcement Decree). They are chosen from value-added telecommunications operators (those that filed a report, are deemed to have filed one, or registered), so if question 4 is "No", the answer is "No".',
   'kasl.legal.q7.changes':
     '"Yes": the app checks at startup, or enforces on the handling screens, the duties of the "Standards for technical and administrative measures to prevent the distribution of illegally filmed material" that this site provides. "No": nothing is checked.',
   'kasl.legal.q7.changes.reports':
@@ -1657,7 +1659,11 @@ export const enSiteAdmin: Dictionary<typeof koSiteAdmin> = {
   'kasl.legal.q7.changes.other':
     'Search restrictions for reported material, filtering of uploaded videos with government-designated technology (Articles 6 and 7 of the Standards for Technical and Administrative Measures to Prevent the Distribution of Illegally Filmed Material) and the prevention plan (Article 3 of the same standards) are not part of this site. Organizations answering "Yes" provide them separately.',
   'kasl.legal.q7.criteria.title':
-    'Criteria (Article 30-6(1) 2 of the Enforcement Decree of the Telecommunications Business Act, Annex 3-2)',
+    'Criteria (Article 30-6(1) of the Enforcement Decree of the Telecommunications Business Act, Annex 3-2)',
+  'kasl.legal.q7.criteria.special':
+    'If you run a service whose main purpose is to let users send files to each other, such as web storage or P2P file sharing (Article 104 of the Copyright Act), the answer is "Yes" whatever your revenue or number of users (Article 30-6(1) 1). This covers services that reward people for uploading files with points or storage space, services that charge people for downloading, and services that earn revenue from sharing with P2P technology (the notice of the Ministry of Culture, Sports and Tourism on the scope of special types of online service providers).',
+  'kasl.legal.q7.criteria.general':
+    'For other value-added telecommunications operators, the answer is "Yes" if you provide a service below and your size also meets the threshold (Article 30-6(1) 2).',
   'kasl.legal.q7.criteria.service':
     'You provide a service where users post text, photos or videos to share with many people (social media, online communities, chat rooms), personal broadcasting, or search.',
   'kasl.legal.q7.criteria.excluded':
@@ -1665,7 +1671,7 @@ export const enSiteAdmin: Dictionary<typeof koSiteAdmin> = {
   'kasl.legal.q7.criteria.scale':
     'Revenue from value-added telecommunications services in the previous year was KRW 1 billion or more, or the average daily users over the last 3 months of the previous year were 100,000 or more.',
   'kasl.legal.q7.criteria.yearly':
-    'If both apply, the answer is "Yes". The criteria use the previous year, so check again each year.',
+    'The size threshold uses the previous year, so check again each year.',
   'kasl.legal.q5.title':
     '5. Must you guarantee liability for damages (insurance, mutual aid or a reserve)?',
   'kasl.legal.q5.why':
@@ -2018,9 +2024,9 @@ export const enSiteAdmin: Dictionary<typeof koSiteAdmin> = {
     'A controller meeting the Presidential Decree criteria on revenue and data volume must obtain a board resolution (for corporations) when designating, changing or removing the privacy officer and report it to the Personal Information Protection Commission.',
   'kasl.legal.scale.transfer.title': 'Requests to transmit personal information',
   'kasl.legal.scale.transfer.body':
-    "Organizations with average revenue over 180 billion won that process sensitive or unique identifying information of 50,000 or more people or personal information of 1 million or more people (from 20 February 2027), and designated organizations in health care, telecommunications and energy, must follow data subjects' requests to transmit their personal information.",
+    "Organizations with average revenue over 180 billion won that process sensitive or unique identifying information of 50,000 or more people or personal information of 1 million or more people (from 20 February 2027), and designated organizations in health care, telecommunications and energy, must follow data subjects' requests to transmit their personal information. From 30 December 2027 this also covers universities with 20,000 or more enrolled students, and providers of online job information designated by notice of the Personal Information Protection Commission.",
   'kasl.legal.scale.transfer.body.more':
-    'The number of data subjects is the daily average over the last three months of the previous year. Schools and medical institutions are excluded from the revenue criterion. Data subjects can ask for their personal information to be sent to themselves or to another organization. This site has no such feature, so if your organization qualifies, tell your developer so it can be built separately. The scope is set by Article 42-2 of the Enforcement Decree of the Personal Information Protection Act.',
+    'The number of data subjects is the daily average over the last three months of the previous year. Schools and medical institutions are excluded from the revenue criterion. The number of university students includes graduate students and is counted as of 1 April of the previous year. Data subjects can ask for their personal information to be sent to themselves or to another organization. This site has no such feature, so if your organization qualifies, tell your developer so it can be built separately. The scope is set by Article 42-2 of the Enforcement Decree of the Personal Information Protection Act.',
   'kasl.legal.scale.transfer.body.basis.article': 'Article 35-2 (1)',
   'kasl.legal.scale.transfer.body.basis.summary':
     'A data subject may ask a controller meeting the Presidential Decree criteria on processing capacity to transmit to them their own personal information processed on the basis of consent, a contract and similar grounds.',
@@ -2040,6 +2046,24 @@ export const enSiteAdmin: Dictionary<typeof koSiteAdmin> = {
   'kasl.legal.scale.isms.body.basis.article': 'Article 47 (2)',
   'kasl.legal.scale.isms.body.basis.summary':
     'A provider whose revenue or income in the previous year is 150 billion won or more, whose information and communications service revenue is 10 billion won or more, or whose daily average users in the previous year are 1 million or more, and who meets the Presidential Decree criteria, must obtain ISMS certification.',
+  'kasl.legal.scale.networkBlock.title':
+    'Blocking the internet on computers that handle personal information',
+  'kasl.legal.scale.networkBlock.body':
+    'This applies to organizations that stored and managed the personal information of a daily average of 1 million or more users over the last three months of the previous year. Block the internet on the computers of people who can set access rights for administrators or who can download or destroy personal information. If the site runs in the cloud, block all internet access other than to that service.',
+  'kasl.legal.scale.networkBlock.body.more':
+    'This site can limit the IP addresses administrators connect from, but it cannot block the internet on their computers, so your organization must block it on those computers or on your internal network. The computer of a person who can only download or destroy personal information may be left unblocked if the risk analysis set out in your internal management plan finds the risk to be markedly low, or if you have applied measures that reduce it. This exception does not cover computers of people who can download or destroy sensitive information or personal information that must be encrypted, such as passwords, resident registration numbers and account numbers (Article 7 (1) and (2) of the same standards).',
+  'kasl.legal.scale.networkBlock.body.basis.article': 'Article 6-2',
+  'kasl.legal.scale.networkBlock.body.basis.summary':
+    'A controller that stores and manages the personal information of a daily average of 1 million or more users over the last three months of the previous year must block the internet on the computers of personnel who can set access rights or can download or destroy personal information.',
+  'kasl.legal.scale.termsNotice.title':
+    'Businesses that must tell users directly when terms change',
+  'kasl.legal.scale.termsNotice.body':
+    'Regardless of scale, this applies to financial companies and electronic financial business operators (such as prepaid credit accepted by other businesses, or simple payment services). When you change the terms for electronic financial transactions, post the change and tell your users one month before it takes effect, even if the change is not unfavorable to them.',
+  'kasl.legal.scale.termsNotice.body.more':
+    'This site announces changes on the terms of use page but does not email members about them. If this applies to you, set the effective date at least one month ahead and ask the site developer to build a way to tell users and to record that they were told. Also tell users that they can end the contract up to the business day before the effective date. In other industries, the governing law, license conditions or standard terms may also require direct notice, so check them.',
+  'kasl.legal.scale.termsNotice.body.basis.article': 'Article 24 (3) and (4)',
+  'kasl.legal.scale.termsNotice.body.basis.summary':
+    'A financial company or electronic financial business operator that changes its terms must post the change and tell users one month before the effective date, and users may end the contract up to the business day before that date.',
   'kasl.legal.duty.title': 'Records of duties done',
   'kasl.legal.duty.lead':
     'Record here whether your organization has done the duties the answers above say apply to it. Each save adds a record, and records cannot be changed or deleted.',

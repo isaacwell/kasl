@@ -7,17 +7,19 @@ import dev.isaacwell.kasl.core.ConflictException;
 import dev.isaacwell.kasl.core.InvalidInputException;
 import dev.isaacwell.kasl.core.NotFoundException;
 import dev.isaacwell.kasl.core.Reorder;
-import dev.isaacwell.kasl.files.StoredFiles;
 import dev.isaacwell.kasl.files.ImageDescriptionRequest;
 import dev.isaacwell.kasl.files.ImageDescriptionView;
 import dev.isaacwell.kasl.files.LinkedImages;
 import dev.isaacwell.kasl.files.Owner;
 import dev.isaacwell.kasl.files.OwnerVisibility;
 import dev.isaacwell.kasl.files.PublicImage;
+import dev.isaacwell.kasl.files.StoredFiles;
 import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.popupzone.internal.PopupZoneItemEntity;
 import dev.isaacwell.kasl.popupzone.internal.PopupZoneItemRepository;
 import dev.isaacwell.kasl.trash.Trash;
+import dev.isaacwell.kasl.web.PublicPage;
+import dev.isaacwell.kasl.web.PublicPageRequest;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Clock;
@@ -34,13 +36,13 @@ import org.springframework.transaction.annotation.Transactional;
  * 관리자가 공지마다 게시 기간·순서·위치를 정한다. 방문자에게는 <b>게시 기간 안의 공지만</b> 나가고, 기간이 끝나면 따로 내리지 않아도 사라진다. 공지가 없으면 화면은 영역 자체를 그리지 않는다.
  *
  * <p>
- * 사이트의 첫 화면처럼 팝업존을 그리는 페이지의 {@code PublicPageProvider}는 {@link #active}의 결과를 초기 데이터로 넘길 수 있다(공개 API와 같은 응답이다).
+ * 사이트의 첫 화면처럼 팝업존을 그리는 페이지의 {@code PublicPageProvider}는 {@link #addTo}로 공지를 초기 데이터에 추가한다(공개 API와 같은 응답이다).
  */
 public class PopupZone {
 
     /**
-     * 게시 중인 공지를 내주는 공개 API의 주소. 팝업존이 든 화면(첫 화면 등)의 {@code PublicPageProvider}가 초기 데이터의 주소를 만들 때 쓴다:
-     * {@code request.apiUrl(PopupZone.PUBLIC_API, "placement", "CONTENT")}.
+     * 게시 중인 공지를 내주는 공개 API의 주소. 팝업존이 든 화면(첫 화면 등)의 {@code PublicPageProvider}는 {@link #addTo}를 쓴다: 이 주소와 데이터, 공지가 있다는
+     * 표시를 함께 넣는다.
      */
     public static final String PUBLIC_API = "/api/public/popup-zone";
 
@@ -125,6 +127,30 @@ public class PopupZone {
                 .filter(item -> placements.contains(item.getPlacement()))
                 .map(this::card)
                 .toList();
+    }
+
+    /**
+     * 팝업존이 있는 페이지의 첫 HTML에 그 자리의 공지를 초기 데이터로 추가한다. 게시 중인 공지가 있으면 {@code popup-zone-<위치>} 표시(예:
+     * {@code popup-zone-content})도 추가한다: 프리렌더한 화면의 스타일이 공지가 들어올 자리를 미리 확보할 수 있다({@link PublicPage#withFlag}). 데이터와 표시가
+     * 같은 조회에서 나온다.
+     *
+     * @param page
+     *            추가할 페이지
+     * @param request
+     *            {@code PublicPageProvider}가 받은 요청
+     * @param placement
+     *            위치
+     * @throws InvalidInputException
+     *             사이트 화면이 그리지 않는 위치일 때
+     */
+    @Transactional(readOnly = true)
+    public PublicPage addTo(PublicPage page, PublicPageRequest request, PopupZonePlacement placement) {
+        List<PopupZoneCard> notices = active(request.locale(), placement);
+        PublicPage added = page.withData(request.apiUrl(PUBLIC_API, "placement", placement.name()), notices);
+        return notices.isEmpty()
+                ? added
+                : added.withFlag("popup-zone-" + placement.name()
+                        .toLowerCase(Locale.ROOT));
     }
 
     // ---- 관리용 ----

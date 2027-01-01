@@ -14,9 +14,9 @@ import dev.isaacwell.kasl.devtools.core.Exit;
 import dev.isaacwell.kasl.repotools.newsite.RepoSiteTemplate;
 
 /**
- * 템플릿 지문({@code test new-site} ①-3). 이미 만든 사이트는 템플릿 원본의 변경을 받지 못한다(관리 사본 밖의 파일은 사이트의 것이다). 그래서 템플릿이 바뀐 버전에는 사이트가 할 일을
- * 적은 업그레이드 안내가 있어야 한다. 릴리스할 때 지문을 {@code scripts/skeleton-released.txt}에 적고({@code ./kasl-repo release freeze <버전>}),
- * 다음 버전의 검사가 그것과 비교한다.
+ * 템플릿 지문({@code test new-site} ①-3). 이미 만든 사이트는 템플릿 원본의 변경을 받지 못한다(KASL이 관리하는 파일 밖의 파일은 사이트의 것이다). 그래서 템플릿이 바뀐 버전에는
+ * 사이트가 할 일을 적은 업그레이드 안내가 있어야 한다. 릴리스할 때 지문을 {@code scripts/skeleton-released.txt}에
+ * 적고({@code ./kasl-repo release freeze <버전>}), 다음 버전의 검사가 그것과 비교한다.
  */
 public final class Skeleton {
 

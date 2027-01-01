@@ -20,11 +20,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * 방문자 IP별 횟수 제한.
+ * 방문자 IP별 횟수 제한. 등록한 서버 호출자는 IP 대신 이름으로 센다.
  *
  * <ul>
  * <li>예외 목록의 API: 항목에 적은 정책.
- * <li>공개 API({@code /api/public/**} 조회): 넉넉한 기본 정책. 검색어({@code q})가 있는 요청은 검색 정책도 함께 건다(검색은 DB에 더 무겁다).
+ * <li>공개 API({@code /api/public/**} 조회): 넉넉한 기본 정책. 검색어({@code q})가 있는 요청은 검색 정책도 함께 건다(검색은 DB에 더 무겁다). 등록한 서버
+ * 호출자({@link ApiCallers})의 GET은 IP 대신 호출자의 이름과 한도로 센다.
  * </ul>
  *
  * <p>
@@ -46,6 +47,8 @@ public final class RateLimitFilter extends OncePerRequestFilter {
 
     private final RateLimitPolicy searchPolicy;
 
+    private final ApiCallers callers;
+
     private final ProblemResponseWriter problems;
 
     /**
@@ -59,16 +62,20 @@ public final class RateLimitFilter extends OncePerRequestFilter {
      *            공개 API의 기본 정책
      * @param searchPolicy
      *            검색 요청의 정책
+     * @param callers
+     *            따로 세는 서버 호출자
      * @param problems
      *            오류 응답을 쓰는 곳
      */
     public RateLimitFilter(PublicEndpointRegistry registry, RateLimiter rateLimiter, ClientIpResolver clientIpResolver,
-            RateLimitPolicy publicApiPolicy, RateLimitPolicy searchPolicy, ProblemResponseWriter problems) {
+            RateLimitPolicy publicApiPolicy, RateLimitPolicy searchPolicy, ApiCallers callers,
+            ProblemResponseWriter problems) {
         this.registry = registry;
         this.rateLimiter = rateLimiter;
         this.clientIpResolver = clientIpResolver;
         this.publicApiPolicy = publicApiPolicy;
         this.searchPolicy = searchPolicy;
+        this.callers = callers;
         this.problems = problems;
     }
 
@@ -79,14 +86,19 @@ public final class RateLimitFilter extends OncePerRequestFilter {
         if (endpoint.isPresent()) {
             RateLimitPolicy policy = endpoint.get()
                     .rateLimit();
-            if (policy != null && reject(policy, request, response)) {
+            if (policy != null && reject(policy, visitorKey(request), request, response)) {
                 return;
             }
         } else if (RequestPaths.isUnder(request, RequestPaths.PUBLIC_API)) {
-            if (hasSearch(request) && reject(searchPolicy, request, response)) {
+            // 호출자는 여기서만 본다: 예외 목록의 주소, 첫 HTML, 다른 API는 헤더를 읽지 않는다
+            ApiCallers.Caller caller = callers.find(request);
+            RateLimitPolicy search = caller == null ? searchPolicy : caller.search();
+            RateLimitPolicy all = caller == null ? publicApiPolicy : caller.publicApi();
+            String key = caller == null ? visitorKey(request) : caller.name();
+            if (hasSearch(request) && reject(search, key, request, response)) {
                 return;
             }
-            if (reject(publicApiPolicy, request, response)) {
+            if (reject(all, key, request, response)) {
                 return;
             }
         }
@@ -109,11 +121,15 @@ public final class RateLimitFilter extends OncePerRequestFilter {
         return false;
     }
 
+    private String visitorKey(HttpServletRequest request) {
+        return clientIpResolver.resolve(request)
+                .rateLimitKey();
+    }
+
     /** 한 번을 세고, 한도를 넘었으면 429를 쓰고 참을 돌려준다. */
-    private boolean reject(RateLimitPolicy policy, HttpServletRequest request, HttpServletResponse response)
-            throws IOException {
-        RateLimitResult result = rateLimiter.hit(policy, clientIpResolver.resolve(request)
-                .rateLimitKey());
+    private boolean reject(RateLimitPolicy policy, String key, HttpServletRequest request,
+            HttpServletResponse response) throws IOException {
+        RateLimitResult result = rateLimiter.hit(policy, key);
         if (result.allowed()) {
             return false;
         }

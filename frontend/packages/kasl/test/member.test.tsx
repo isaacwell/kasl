@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
 import {
   Link,
   Outlet,
@@ -28,16 +29,20 @@ import {
   SignupPage,
   joinFieldName,
   pageContext,
-  safeNext,
   withNext,
 } from '../src/member/auth-pages.tsx';
-import type { MemberExtensionOption } from '../src/member/index.ts';
+import { safeNext } from '../src/member/safe-next.ts';
+import type { MemberExtensionField, MemberExtensionOption } from '../src/member/index.ts';
+import { SiteProvider, type SiteContextValue } from '../src/site/context.tsx';
+import type { MemberSection } from '../src/site/define.ts';
+import { lazyPage } from '../src/site/lazy-page.tsx';
 import { expireMemberHint, hasMemberHint, setMemberHint } from '../src/site/member-hint.ts';
 import { KaslNotices } from '../src/site-ui/KaslNotices.tsx';
 import { normalizeCode } from '../src/site/code-step.tsx';
 import { describeFailure } from '../src/member/parts.tsx';
 import { memberI18n } from '../src/member/messages/index.ts';
 import { UnplacedFieldErrors } from '../src/headless/form.ts';
+import { useReportUnsaved } from '../src/headless/index.ts';
 import {
   DeviceSection,
   IdentitySection,
@@ -46,7 +51,7 @@ import {
 } from '../src/member/extras.tsx';
 import { MePage } from '../src/member/MePage.tsx';
 import { MemberSession } from '../src/member/MemberSession.tsx';
-import { MemberLink } from '../src/member/site.tsx';
+import { MemberLink, type MemberSiteOptions, member } from '../src/member/site.tsx';
 import { FIRST_LOADS_DEADLINE_MS } from '../src/api/first-loads.ts';
 import { UsageNoticeLinkPage } from '../src/member/usage-notice-link.tsx';
 import { clearLinkToken } from '../src/site/link-token.ts';
@@ -224,6 +229,43 @@ describe('회원 API의 도우미', () => {
   });
 });
 
+/** 부가 정보의 칸. 적지 않은 것은 선택으로 받는 한 줄 글의 값이다 */
+function extensionField(
+  name: string,
+  label: string,
+  rest: Partial<MemberExtensionField> = {},
+): MemberExtensionField {
+  return {
+    name,
+    label,
+    sensitive: false,
+    required: false,
+    requiredToSave: rest.required ?? false,
+    type: 'TEXT',
+    options: [],
+    maxLength: null,
+    min: null,
+    max: null,
+    ...rest,
+  };
+}
+
+/** 형식이 저마다 다른 부가 정보의 칸 */
+const CLUB_FIELDS: MemberExtensionField[] = [
+  extensionField('name', '모임 이름', { requiredToSave: true, maxLength: 20 }),
+  extensionField('region', '활동 지역', {
+    type: 'SELECT',
+    options: [
+      { value: 'SEOUL', label: '서울' },
+      { value: 'BUSAN', label: '부산' },
+    ],
+  }),
+  extensionField('joined', '가입한 날', { type: 'DATE' }),
+  extensionField('term', '기수', { type: 'NUMBER', min: 1, max: 99 }),
+  extensionField('leader', '운영진', { type: 'CHECKBOX' }),
+  extensionField('intro', '소개', { type: 'MULTILINE' }),
+];
+
 describe('가입 폼', () => {
   const options: MemberSignupOptions = {
     signupMode: 'OPEN',
@@ -251,8 +293,8 @@ describe('가입 폼', () => {
         requiredAtSignup: false,
         sensitiveConsent: 'sensitive-profile',
         fields: [
-          { name: 'affiliation', label: '소속', sensitive: false, required: false },
-          { name: 'position', label: '직분', sensitive: true, required: false },
+          extensionField('affiliation', '소속'),
+          extensionField('position', '직분', { sensitive: true }),
         ],
       },
     ],
@@ -402,7 +444,7 @@ describe('인증 코드 단계', () => {
     expect(await screen.findByLabelText(/닉네임/)).toHaveProperty('value', '느린별');
     expect(screen.getByLabelText('비밀번호 (필수)')).toHaveProperty('value', '');
     expect(document.querySelector('[data-kasl-member-draft-kept]')?.textContent).toContain(
-      '비밀번호는 다시 적어 주세요',
+      '비밀번호는 다시 입력해 주세요',
     );
     // 동의도 되살리지 않는다: 이용약관은 그때 보이는 버전에 다시 동의한다
     expect(screen.getByLabelText(TERMS_AGREEMENT)).toHaveProperty('checked', false);
@@ -446,7 +488,7 @@ describe('인증 코드 단계', () => {
         return Promise.reject(
           new ApiError('conflict', 409, {
             code: 'terms-changed',
-            detail: '이용약관이 방금 바뀌었습니다. 바뀐 약관을 확인하고 다시 동의해 주세요.',
+            detail: '이용약관이 방금 변경되었습니다. 변경된 약관을 확인하고 다시 동의해 주세요.',
           }),
         );
       }
@@ -488,7 +530,7 @@ describe('인증 코드 단계', () => {
     fireEvent.click(screen.getByLabelText(/버전 1/));
     submit();
     const changed = await screen.findByLabelText(/버전 2/);
-    expect(await screen.findByText(/이용약관이 방금 바뀌었습니다/)).toBeTruthy();
+    expect(await screen.findByText(/이용약관이 방금 변경되었습니다/)).toBeTruthy();
     expect(changed).toHaveProperty('checked', false);
     await waitFor(() => {
       expect(document.activeElement).toBe(screen.getByLabelText(/버전 2/));
@@ -522,15 +564,15 @@ describe('인증 코드 단계', () => {
         requiredAtSignup: true,
         sensitiveConsent: null,
         fields: [
-          { name: 'department', label: '소속', sensitive: false, required: true },
-          { name: 'phone', label: '연락처', sensitive: false, required: false },
+          extensionField('department', '소속', { required: true }),
+          extensionField('phone', '연락처'),
         ],
       },
       {
         key: 'hobby',
         requiredAtSignup: true,
         sensitiveConsent: null,
-        fields: [{ name: 'name', label: '취미', sensitive: false, required: false }],
+        fields: [extensionField('name', '취미')],
       },
     ]);
     await chooseAdult();
@@ -563,6 +605,66 @@ describe('인증 코드 단계', () => {
     expect((signups()[0]?.[1] as { extensions: unknown }).extensions).toEqual({
       profile: { department: '사무국' },
       hobby: {},
+    });
+  });
+
+  it('형식이 있는 더 받는 정보: 다 입력하지 않은 날짜와 범위 밖의 수는 막고, 고친 값은 형식대로 보낸다', async () => {
+    const post = vi.fn((url: string, _body?: unknown) =>
+      Promise.resolve(
+        url.endsWith('/verify')
+          ? {
+              email: 'new@example.com',
+              expiresAt: '2026-12-03T00:30:00Z',
+              expiresInSeconds: 1800,
+              extensionsLeft: 10,
+            }
+          : { status: 'ACTIVE' },
+      ),
+    );
+    renderSignup(post as never, [
+      { key: 'club', requiredAtSignup: false, sensitiveConsent: null, fields: CLUB_FIELDS },
+    ]);
+    await chooseAdult();
+    fireEvent.change(await screen.findByLabelText(/이메일/), {
+      target: { value: 'new@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: '인증 코드 받기' }));
+    fireEvent.change(await screen.findByLabelText(/인증 코드/), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: '확인' }));
+    fireEvent.change(await screen.findByLabelText(/닉네임/), { target: { value: '느린별' } });
+    for (const label of ['비밀번호 (필수)', /비밀번호 확인/]) {
+      fireEvent.change(screen.getByLabelText(label), {
+        target: { value: 'correct horse battery staple' },
+      });
+    }
+    fireEvent.click(screen.getByLabelText(/버전 1/));
+    const submit = () => fireEvent.click(screen.getByRole('button', { name: '가입하기' }));
+    const signups = () => post.mock.calls.filter(([url]) => url.endsWith('/auth/signup'));
+
+    const joined = screen.getByLabelText<HTMLInputElement>('가입한 날 (선택)');
+    Object.defineProperty(joined, 'validity', { configurable: true, value: { badInput: true } });
+    fireEvent.blur(joined);
+    fireEvent.change(screen.getByLabelText('기수 (선택)'), { target: { value: '100' } });
+    submit();
+    await waitFor(() => {
+      expect(joined.getAttribute('aria-invalid')).toBe('true');
+    });
+    expect(screen.getByLabelText('기수 (선택)').getAttribute('aria-invalid')).toBe('true');
+    // 다른 칸을 적었으므로 저장에 필요한 칸도 채우라고 알린다
+    expect(screen.getByText('모임 이름을 입력해 주세요.')).toBeTruthy();
+    expect(signups()).toHaveLength(0);
+
+    Object.defineProperty(joined, 'validity', { configurable: true, value: { badInput: false } });
+    fireEvent.change(joined, { target: { value: '2020-03-01' } });
+    fireEvent.change(screen.getByLabelText('기수 (선택)'), { target: { value: '12' } });
+    fireEvent.change(screen.getByLabelText('모임 이름 (선택)'), { target: { value: '독서회' } });
+    fireEvent.click(screen.getByLabelText('운영진 (선택)'));
+    fireEvent.click(screen.getByRole('combobox', { name: /활동 지역/ }));
+    fireEvent.click(await screen.findByRole('option', { name: '부산' }));
+    submit();
+    expect(await screen.findByText(/가입했습니다/)).toBeTruthy();
+    expect((signups()[0]?.[1] as { extensions: unknown }).extensions).toEqual({
+      club: { name: '독서회', region: 'BUSAN', joined: '2020-03-01', term: 12, leader: true },
     });
   });
 
@@ -999,7 +1101,7 @@ describe('만 14세 미만 확인됨: 로그인 화면의 보호자 동의', () 
     fireEvent.click(screen.getByRole('button', { name: '로그인' }));
 
     expect(
-      await screen.findByText(/만 14세 미만으로 확인되어 계정 이용이 멈췄습니다/),
+      await screen.findByText(/만 14세 미만으로 확인되어 계정 이용이 중지되었습니다/),
     ).toBeTruthy();
     await checkGuardianStatements();
     fireEvent.click(screen.getByRole('button', { name: '시험용 휴대폰 본인인증으로 동의하기' }));
@@ -1677,7 +1779,7 @@ describe('패스키 로그인의 등록되지 않은 패스키 안내', () => {
         '관리자용 패스키를 선택하셨다면 선택 창에서 회원용 패스키를 선택해 다시 시도해 주세요.',
       ),
     ).toBeDefined();
-    expect(within(help).getByText('지우는 법 보기').tagName).toBe('SUMMARY');
+    expect(within(help).getByText('삭제하는 법 보기').tagName).toBe('SUMMARY');
     expect(within(help).getAllByRole('listitem', { hidden: true })).toHaveLength(5);
     expect(help.textContent).not.toMatch(/알렸습니다/);
   });
@@ -1789,6 +1891,7 @@ describe('로그인 유지', () => {
         keepLogin: false,
       },
       extensions: {},
+      unreadableExtensions: [],
       child: null,
     };
     const renderMe = (keepLoginEnabled: boolean) => {
@@ -1867,6 +1970,7 @@ describe('로그인 유지', () => {
         keepLogin: false,
       },
       extensions: {},
+      unreadableExtensions: [],
       child: { consentedAt: '2026-11-28T00:00:00Z', turned14At },
     });
     let turnedAttempts = 0;
@@ -2016,6 +2120,7 @@ describe('로그인 유지', () => {
           keepLogin: false,
         },
         extensions: {},
+        unreadableExtensions: [],
         child: { consentedAt: '2026-11-28T00:00:00Z', turned14At: null },
       });
       const { client } = stubClient({
@@ -2118,6 +2223,7 @@ describe('로그인 유지', () => {
       keepLogin: false,
     },
     extensions: {},
+    unreadableExtensions: [],
     child: null,
   });
   const adultOptions = () => ({
@@ -2263,6 +2369,7 @@ describe('로그인 유지', () => {
             keepLogin: false,
           },
           extensions: {},
+          unreadableExtensions: [],
           child: null,
         }),
         'GET /api/member/auth/signup-options': () => ({
@@ -2288,7 +2395,7 @@ describe('로그인 유지', () => {
                   key: 'profile',
                   requiredAtSignup: false,
                   sensitiveConsent: 'sensitive-profile',
-                  fields: [{ name: 'position', label: '직분', sensitive: true, required: false }],
+                  fields: [extensionField('position', '직분', { sensitive: true })],
                 },
               ]
             : [],
@@ -2310,7 +2417,7 @@ describe('로그인 유지', () => {
     const keep = await screen.findByRole('radio', { name: /^남깁니다/ });
     const keepNotice = document.getElementById(keep.getAttribute('aria-describedby') ?? '');
     expect(keepNotice?.textContent).toMatch(
-      /^남긴 글과 댓글은 .*본인이 쓴 것인지 확인할 수 없습니다/,
+      /^남긴 글과 댓글은 .*본인이 작성한 것인지 확인할 수 없습니다/,
     );
     expect(
       screen.getByRole('radio', { name: '모두 삭제합니다' }).getAttribute('checked'),
@@ -2414,6 +2521,7 @@ describe('본인 확인 한도로 끝난 세션', () => {
           keepLogin: false,
         },
         extensions: {},
+        unreadableExtensions: [],
         child: null,
       }),
       'GET /api/member/auth/signup-options': () => ({
@@ -2492,6 +2600,7 @@ describe('본인 확인 한도로 끝난 세션', () => {
           keepLogin: false,
         },
         extensions: {},
+        unreadableExtensions: [],
         child: null,
       }),
       'GET /api/member/auth/signup-options': () => ({
@@ -2561,6 +2670,7 @@ describe('본인 확인 한도로 끝난 세션', () => {
           keepLogin: false,
         },
         extensions: {},
+        unreadableExtensions: [],
         child: null,
       }),
       'GET /api/member/auth/signup-options': () => ({
@@ -2641,6 +2751,7 @@ describe('일을 마치고 옮겨 간 화면의 결과 안내', () => {
       keepLogin: false,
     },
     extensions: {},
+    unreadableExtensions: [],
     child: null,
   };
   const signupOptions = {
@@ -2812,7 +2923,7 @@ describe('일을 마치고 옮겨 간 화면의 결과 안내', () => {
       nickname().focus();
       await act(() => router.navigate(-1));
       await waitFor(() => {
-        expect(leaving()?.textContent).toContain('입력한 내용이 지워집니다');
+        expect(leaving()?.textContent).toContain('입력한 내용이 삭제됩니다');
       });
       // 처음 초점은 남는 쪽이고, Esc도 남는 쪽이다. 초점은 원래 자리로 돌아간다
       const stay = within(leaving() as HTMLElement).getByRole('button', { name: '계속 작성' });
@@ -2921,6 +3032,19 @@ describe('일을 마치고 옮겨 간 화면의 결과 안내', () => {
     });
   });
 
+  it('머리글의 "회원 가입"은 기본으로 보이고, 끄면 "로그인"만 남는다', () => {
+    const header = (options?: MemberSiteOptions) => {
+      const Header = member(options).layout?.headerEnd;
+      if (Header === undefined) throw new Error('머리글의 회원 링크가 없습니다');
+      renderPage(() => <Header />);
+      const names = screen.getAllByRole('link').map((link) => link.textContent);
+      cleanup();
+      return names;
+    };
+    expect(header()).toEqual(['로그인', '회원 가입']);
+    expect(header({ headerSignup: false })).toEqual(['로그인']);
+  });
+
   it('회원 전용 화면에서 온 로그인의 [회원 가입]은 돌아갈 곳을 넘기고, 가입 화면의 [로그인]도 그곳을 넘긴다', async () => {
     const { client } = stubClient({
       'GET /api/member/auth/signup-options': () => signupOptions,
@@ -2988,6 +3112,7 @@ describe('내 정보의 열람 안내', () => {
           keepLogin: false,
         },
         extensions: {},
+        unreadableExtensions: [],
         child: null,
       }),
       'GET /api/member/me/access-info': () => ({
@@ -3075,6 +3200,7 @@ describe('내 정보는 연 탭의 첫 응답이 모두 온 뒤 한 번에 보�
       keepLogin: false,
     },
     extensions: {},
+    unreadableExtensions: [],
     child: null,
   };
 
@@ -3382,6 +3508,7 @@ describe('내 정보: 이메일 변경의 코드 다시 받기', () => {
           keepLogin: false,
         },
         extensions: {},
+        unreadableExtensions: [],
         child: null,
       }),
       'GET /api/member/auth/signup-options': () => ({
@@ -3456,6 +3583,7 @@ describe('내 정보: 이메일 변경의 코드 다시 받기', () => {
           keepLogin: false,
         },
         extensions: {},
+        unreadableExtensions: [],
         child: null,
       }),
       'GET /api/member/auth/signup-options': () => ({
@@ -3535,6 +3663,7 @@ describe('내 정보: 다른 곳에서 먼저 바꾼 값 (409 conflict)', () => 
       keepLogin: false,
     },
     extensions: { address: { city } },
+    unreadableExtensions: [],
     child: null,
   });
   const RELOAD = '최신 내용 다시 불러오기';
@@ -3558,16 +3687,7 @@ describe('내 정보: 다른 곳에서 먼저 바꾼 값 (409 conflict)', () => 
             label: '주소',
             sensitiveConsent: null,
             requiredAtSignup: false,
-            fields: [
-              {
-                name: 'city',
-                label: '도시',
-                type: 'text',
-                required: false,
-                sensitive: false,
-                maxLength: 50,
-              },
-            ],
+            fields: [extensionField('city', '도시', { maxLength: 50 })],
           },
         ],
       }),
@@ -3634,6 +3754,107 @@ describe('내 정보: 다른 곳에서 먼저 바꾼 값 (409 conflict)', () => 
   );
 });
 
+describe('내 정보의 부가 정보: 이미 저장된 값', () => {
+  function renderClub(stored: Record<string, unknown> | null, unreadable: string[] = []) {
+    const put = vi.fn<(url: string, body?: unknown) => Promise<unknown>>(() =>
+      Promise.resolve({ ...ME, version: 2 }),
+    );
+    const { client } = stubClient({
+      'GET /api/member/me': () => ({
+        ...ME,
+        version: 1,
+        extensions: { club: stored },
+        unreadableExtensions: unreadable,
+      }),
+      'GET /api/member/auth/signup-options': () => ({
+        ...SIGNUP_OPTIONS,
+        extensions: [
+          { key: 'club', requiredAtSignup: false, sensitiveConsent: null, fields: CLUB_FIELDS },
+        ],
+      }),
+    });
+    const Blank = () => <p>…</p>;
+    const context = pageContext({
+      loading: Blank,
+      failed: Blank,
+      client: { ...client, put: put as unknown as ApiClient['put'] },
+    });
+    renderPage(() => <MePage {...context} />);
+    return put;
+  }
+  const save = () => fireEvent.click(screen.getByRole('button', { name: '추가 정보 저장' }));
+
+  it('한 칸만 고치면 다른 칸은 저장된 값 그대로 보낸다', async () => {
+    const stored = {
+      name: '독서회',
+      region: 'SEOUL',
+      joined: '2020-03-01',
+      term: 7,
+      leader: true,
+      intro: '첫 줄\n둘째 줄',
+    };
+    const put = renderClub(stored);
+    fireEvent.change(await screen.findByLabelText('모임 이름 (필수)'), {
+      target: { value: '산책 모임' },
+    });
+    save();
+    await waitFor(() => {
+      expect(put).toHaveBeenCalledWith('/api/member/me/extensions/club?version=1', {
+        ...stored,
+        name: '산책 모임',
+      });
+    });
+  });
+
+  it('답한 적이 없는 체크 칸과 비어 있던 칸은 답하지 않은 채로 남긴다', async () => {
+    const stored = {
+      name: '독서회',
+      region: null,
+      joined: null,
+      term: null,
+      leader: null,
+      intro: null,
+    };
+    const put = renderClub(stored);
+    await screen.findByLabelText('모임 이름 (필수)');
+    save();
+    await waitFor(() => {
+      expect(put.mock.lastCall?.[1]).toEqual(stored);
+    });
+  });
+
+  it('지금 선택지에 없는 값과 범위 밖의 값은 그대로 보이고, 범위 밖의 값은 그 칸의 오류로 알린다', async () => {
+    const put = renderClub({ name: '독서회', region: 'DAEGU', joined: null, term: 150 });
+    const region = await screen.findByRole('combobox', { name: /활동 지역/ });
+    expect(region.textContent).toContain('DAEGU (지금은 선택할 수 없는 항목)');
+    const term = screen.getByLabelText<HTMLInputElement>('기수 (선택)');
+    expect(term.value).toBe('150');
+    save();
+    await waitFor(() => {
+      expect(term.getAttribute('aria-invalid')).toBe('true');
+    });
+    expect(put).not.toHaveBeenCalled();
+
+    fireEvent.change(term, { target: { value: '15' } });
+    save();
+    await waitFor(() => {
+      expect(put.mock.lastCall?.[1]).toMatchObject({ region: 'DAEGU', term: 15 });
+    });
+  });
+
+  it('한 줄 칸에 줄바꿈이 있는 값이 저장돼 있으면 지우지 않고 여러 줄로 보인다', async () => {
+    renderClub({ name: '독서회\n2기' });
+    const name = await screen.findByLabelText<HTMLTextAreaElement>('모임 이름 (필수)');
+    expect(name.value).toBe('독서회\n2기');
+  });
+
+  it('저장된 값을 읽지 못했으면 빈 양식 대신 까닭을 알린다', async () => {
+    renderClub(null, ['club']);
+    expect(await screen.findByText(/저장된 내용은 삭제되지 않았습니다/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '추가 정보 저장' })).toBeNull();
+  });
+});
+
 const ME = {
   id: 1,
   email: 'a@example.com',
@@ -3661,6 +3882,7 @@ const ME = {
     keepLogin: false,
   },
   extensions: {},
+  unreadableExtensions: [],
   child: null,
 };
 
@@ -3725,6 +3947,63 @@ describe('서버의 칸 오류는 그 칸이나 폼 끝에 보인다', () => {
     });
   });
 
+  it('탈퇴: 선택과 관계없이 남는 것이 있으면 선택 항목과 확인 창에 이유를 알리고, 모두 삭제한다고 하지 않는다', async () => {
+    const stub = stubClient({
+      'GET /api/member/me': () => ME,
+      'GET /api/member/auth/signup-options': () => SIGNUP_OPTIONS,
+      'GET /api/member/me/withdrawal-notices': () => [
+        {
+          handler: 'club-notice',
+          name: '동호회 공지',
+          text: '동호회 이름으로 게시한 공지입니다.',
+          kept: true,
+          count: 3,
+        },
+      ],
+    });
+    const context = contextOf(stub);
+    renderPage(() => <MePage {...context} />, '/?tab=withdraw');
+
+    const section = within(await screen.findByRole('region', { name: '회원 탈퇴' }));
+    const kept = await section.findByRole('listitem');
+    expect(kept.textContent).toContain('동호회 공지');
+    expect(kept.textContent).toContain('3');
+    expect(kept.textContent).toContain('동호회 이름으로 게시한 공지입니다.');
+    fireEvent.click(section.getByRole('radio', { name: /제외하고 모두 삭제/ }));
+    fireEvent.change(section.getByLabelText(/^현재 비밀번호/), {
+      target: { value: 'Correct-Horse-Battery-1' },
+    });
+    fireEvent.click(section.getByRole('button', { name: '탈퇴하기' }));
+
+    const dialog = await screen.findByRole('alertdialog');
+    expect(dialog.textContent).toContain('동호회 이름으로 게시한 공지입니다.');
+    expect(dialog.textContent).toMatch(/제외하고/);
+  });
+
+  it('탈퇴: 남는 것을 확인하지 못해도 탈퇴할 수 있고, 확인하지 못했다고 알리며 다시 확인할 수 있다', async () => {
+    let failing = true;
+    const stub = stubClient({
+      'GET /api/member/me': () => ME,
+      'GET /api/member/auth/signup-options': () => SIGNUP_OPTIONS,
+      'GET /api/member/me/withdrawal-notices': () => {
+        if (failing) throw new ApiError('server', 500, {});
+        return [];
+      },
+    });
+    const context = contextOf(stub);
+    renderPage(() => <MePage {...context} />, '/?tab=withdraw');
+
+    const section = within(await screen.findByRole('region', { name: '회원 탈퇴' }));
+    const retry = await section.findByRole('button', { name: '남는 내용 다시 확인' });
+    expect(section.getByRole('button', { name: '탈퇴하기' })).toBeDefined();
+    failing = false;
+    fireEvent.click(retry);
+
+    await waitFor(() => {
+      expect(section.queryByRole('button', { name: '남는 내용 다시 확인' })).toBeNull();
+    });
+  });
+
   it('2단계 로그인을 켠 회원의 탈퇴: 확인 창 뒤에 이메일로 받은 코드를 입력해야 탈퇴되고, 비밀번호는 다시 보내지 않는다', async () => {
     const stub = stubClient({
       'GET /api/member/me': () => ({
@@ -3746,12 +4025,12 @@ describe('서버의 칸 오류는 그 칸이나 폼 끝에 보인다', () => {
     });
     fireEvent.click(section.getByRole('button', { name: '인증 코드 받기' }));
     const dialog = within(await screen.findByRole('alertdialog'));
-    expect(dialog.getByText(/내가 쓴 글과 댓글도 모두 삭제합니다/)).toBeDefined();
+    expect(dialog.getByText(/내가 작성한 글과 댓글도 모두 삭제합니다/)).toBeDefined();
     expect(stub.calls.some((call) => call.key === 'POST /api/member/me/two-step/code')).toBe(false);
     fireEvent.click(dialog.getByRole('button', { name: '인증 코드 받기' }));
 
     fireEvent.change(await section.findByLabelText(/^인증 코드/), { target: { value: '123456' } });
-    expect(section.getByText(/내가 쓴 글과 댓글도 모두 삭제합니다/)).toBeDefined();
+    expect(section.getByText(/내가 작성한 글과 댓글도 모두 삭제합니다/)).toBeDefined();
     fireEvent.click(section.getByRole('button', { name: '탈퇴하기' }));
 
     await waitFor(() => {
@@ -4292,5 +4571,219 @@ describe('가입 도중에 떠나기', () => {
     fireEvent.change(nickname, { target: { value: '초대회원' } });
     expect(asksBeforeUnload()).toBe(true);
     clearLinkToken();
+  });
+});
+
+describe('내 정보의 사이트 구역 (`memberSections`)', () => {
+  const section = (over: Partial<MemberSection> = {}): MemberSection => ({
+    id: 'question-notice',
+    tab: 'records',
+    title: '답변 알림',
+    component: () => <p>안쪽</p>,
+    ...over,
+  });
+  function renderSections(memberSections: MemberSection[], entry = '/?tab=records') {
+    const { client } = stubClient({
+      'GET /api/member/me': () => ME,
+      'GET /api/member/auth/signup-options': () => SIGNUP_OPTIONS,
+    });
+    const Blank = () => <p>…</p>;
+    const context = pageContext({ loading: Blank, failed: Blank, client });
+    const site: SiteContextValue = {
+      config,
+      name: '데모',
+      menu: [],
+      footer: { lines: [], links: [] },
+      moduleParts: [],
+      memberSections,
+    };
+    renderPage(
+      () => (
+        <SiteProvider value={site}>
+          <MePage {...context} />
+        </SiteProvider>
+      ),
+      entry,
+    );
+  }
+
+  it('선언한 탭에만 그리고, 제목은 다른 구역과 같은 수준이며 구역의 이름이 된다', async () => {
+    renderSections([section(), section({ id: 'club', tab: 'profile', title: '동호회' })]);
+    const region = await screen.findByRole('region', { name: '답변 알림' });
+    expect(within(region).getByRole('heading', { level: 2, name: '답변 알림' })).toBeTruthy();
+    expect(within(region).getByText('안쪽')).toBeTruthy();
+    // 열지 않은 탭의 구역은 아직 없다
+    expect(screen.queryByText('동호회')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: '기본 정보와 동의' }));
+    expect(await screen.findByRole('region', { name: '동호회' })).toBeTruthy();
+  });
+
+  it('닉네임과 사이트 구역을 함께 고치고 떠나면 한 번만 묻고, 한쪽만 되돌리면 여전히 묻는다', async () => {
+    const { client } = stubClient({
+      'GET /api/member/me': () => ME,
+      'GET /api/member/auth/signup-options': () => SIGNUP_OPTIONS,
+    });
+    const Blank = () => <p>…</p>;
+    const context = pageContext({ loading: Blank, failed: Blank, client });
+    const site: SiteContextValue = {
+      config,
+      name: '데모',
+      menu: [],
+      footer: { lines: [], links: [] },
+      moduleParts: [],
+      memberSections: [
+        section({
+          tab: 'profile',
+          title: '동호회',
+          component: function Club() {
+            const [term, setTerm] = useState('');
+            useReportUnsaved(term !== '');
+            return (
+              <label>
+                기수
+                <input
+                  value={term}
+                  onChange={(event) => {
+                    setTerm(event.target.value);
+                  }}
+                />
+              </label>
+            );
+          },
+        }),
+      ],
+    };
+    const router = renderRoutes(
+      [
+        { path: '/', page: () => <h1>홈</h1>, render: 'prerender', title: 't', description: 'd' },
+        {
+          path: '/member/me',
+          page: () => (
+            <SiteProvider value={site}>
+              <MePage {...context} />
+            </SiteProvider>
+          ),
+          render: 'prerender',
+          title: 't',
+          description: 'd',
+        },
+      ],
+      '/',
+    );
+    await act(() => router.navigate('/member/me'));
+    const term = await screen.findByLabelText<HTMLInputElement>('기수');
+    const nickname = screen.getByLabelText<HTMLInputElement>(/^닉네임/);
+    fireEvent.change(nickname, { target: { value: '새이름' } });
+    fireEvent.change(term, { target: { value: '7' } });
+
+    await act(() => router.navigate(-1));
+    const dialog = await screen.findByRole('alertdialog');
+    expect(screen.getAllByRole('alertdialog')).toHaveLength(1);
+    fireEvent.click(within(dialog).getByRole('button', { name: '계속 작성' }));
+    expect(term.value).toBe('7');
+
+    // 닉네임만 되돌려도 구역의 입력이 남아 있다
+    fireEvent.change(nickname, { target: { value: ME.nickname } });
+    await act(() => router.navigate(-1));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: '나가기' }),
+    );
+    expect(await screen.findByRole('heading', { name: '홈' })).toBeDefined();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('저장한 결과는 그 구역 안에 글로 남는다', async () => {
+    renderSections([
+      section({
+        component: ({ notify }) => (
+          <button
+            type="button"
+            onClick={() => {
+              notify('알림을 저장했습니다.');
+            }}
+          >
+            저장
+          </button>
+        ),
+      }),
+    ]);
+    const region = await screen.findByRole('region', { name: '답변 알림' });
+    const button = within(region).getByRole('button', { name: '저장' });
+    button.focus();
+    fireEvent.click(button);
+    expect(within(region).getByText('알림을 저장했습니다.')).toBeTruthy();
+    // 누른 버튼이 남아 있으면 초점도 그대로다
+    expect(document.activeElement).toBe(button);
+  });
+
+  it('누른 버튼이 결과와 함께 사라지면 초점은 구역의 제목으로 간다', async () => {
+    renderSections([
+      section({
+        component: function Once({ notify }) {
+          const [done, setDone] = useState(false);
+          return done ? (
+            <p>신청했습니다</p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setDone(true);
+                notify('신청했습니다.');
+              }}
+            >
+              신청
+            </button>
+          );
+        },
+      }),
+    ]);
+    const button = await screen.findByRole('button', { name: '신청' });
+    button.focus();
+    fireEvent.click(button);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: '답변 알림' }));
+  });
+
+  it('구역 하나가 오류를 내거나 코드를 받지 못해도 내 정보의 나머지는 그대로다', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    renderSections([
+      section({
+        component: () => {
+          throw new Error('사이트 구역의 오류');
+        },
+      }),
+      section({
+        id: 'late',
+        title: '늦은 구역',
+        component: lazyPage(() => Promise.reject(new Error('받지 못함'))),
+      }),
+      section({ id: 'fine', title: '멀쩡한 구역' }),
+    ]);
+    const broken = await screen.findByRole('region', { name: '답변 알림' });
+    expect(within(broken).getByRole('alert').textContent).toContain('표시하지 못했습니다');
+    const late = screen.getByRole('region', { name: '늦은 구역' });
+    expect((await within(late).findByRole('alert')).textContent).toContain('표시하지 못했습니다');
+    expect(screen.getByRole('region', { name: '멀쩡한 구역' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: '회원 탈퇴' })).toBeTruthy();
+    error.mockRestore();
+  });
+
+  it('구역의 코드를 다 받은 뒤에 내용을 보인다', async () => {
+    let arrive: () => void = () => undefined;
+    const code = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    renderSections([
+      section({
+        component: lazyPage(async () => {
+          await code;
+          return () => <p>늦게 온 안쪽</p>;
+        }),
+      }),
+    ]);
+    await screen.findByText('답변 알림');
+    expect(screen.queryByRole('region', { name: '답변 알림' })).toBeNull();
+    arrive();
+    const region = await screen.findByRole('region', { name: '답변 알림' });
+    expect(within(region).getByText('늦게 온 안쪽')).toBeTruthy();
   });
 });

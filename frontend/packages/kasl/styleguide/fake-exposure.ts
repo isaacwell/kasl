@@ -216,7 +216,7 @@ export function createExposure(now: number = Date.now()): ExposureState {
       hidden(8, 'member-post', 11, '분실물 찾는 글', null, 10, { deletion: memberPost(LOCKED) }),
     ],
     allowed: [
-      { id: 1, value: '*****1234', key: '020001234', description: '기관 대표번호', createdAt: at },
+      { id: 1, value: '*****1234', key: '020001234', description: '대표번호', createdAt: at },
     ],
     nextId: 9,
     lastFullScanAt: at,
@@ -262,7 +262,7 @@ export function checkWrite(
     throw new Problem(
       422,
       'exposure-warning',
-      `이 글에 개인정보로 보이는 값이 ${total}건 있습니다. 공개되면 누구나 볼 수 있습니다. 고치거나, 공개해도 되는 값인지 확인한 뒤 그대로 올려 주세요.`,
+      `이 글에 개인정보로 보이는 값이 ${total}건 있습니다. 공개되면 누구나 볼 수 있습니다. 수정하거나, 공개해도 되는 값인지 확인한 뒤 그대로 등록해 주세요.`,
       { findings: found },
     );
   }

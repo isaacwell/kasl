@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -298,6 +299,50 @@ class ReplayLogTest {
 
             // Then
             assertThat(listFiles()).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("커밋 직전에 정하는 값은 기록을 등록한 뒤의 변경을 반영하고, 계산하지 못하면 줄을 남기지 않고 되돌린다")
+        void record_suppliedPayload_isComputedBeforeCommit() throws IOException {
+            // Given
+            ReplayLog log = createLog("app-blue");
+            List<Integer> counter = new ArrayList<>(List.of(1));
+
+            // When
+            createTransaction().executeWithoutResult(status -> {
+                log.record("sample.mark", TARGET, () -> Map.of("mark", counter.size()));
+                counter.add(2);
+            });
+            assertThatThrownBy(() -> createTransaction().executeWithoutResult(status -> log.record("sample.mark",
+                    TARGET, () -> {
+                        throw new IllegalStateException("계산 실패");
+                    }))).isInstanceOf(IllegalStateException.class);
+
+            // Then
+            assertThat(readAllLines()).singleElement()
+                    .satisfies(line -> assertThat(line).containsEntry("payload", Map.of("mark", 2)));
+        }
+
+        @Test
+        @DisplayName("지정한 시각부터의 기록을 다른 인스턴스의 것까지 읽고, 폴더가 없으면 비어 있다")
+        void readSince_twoWriters_returnsRecordsInRange() {
+            // Given
+            ReplayLog blue = createLog("app-blue");
+            createTransaction().executeWithoutResult(status -> blue.record("sample.old", TARGET, Map.of()));
+            clock.advance(Duration.ofHours(1));
+            Instant since = clock.instant();
+            createTransaction().executeWithoutResult(status -> blue.record("sample.blue", TARGET, Map.of()));
+            clock.advance(Duration.ofMinutes(1));
+            ReplayLog green = createLog("app-green");
+            createTransaction().executeWithoutResult(status -> green.record("sample.green", TARGET, Map.of()));
+
+            // When
+            List<ReplayRecord> found = blue.readSince(since);
+
+            // Then
+            assertThat(found).extracting(ReplayRecord::kind)
+                    .containsExactly("sample.blue", "sample.green");
+            assertThat(new ReplayLog(clock, null, "app", null).readSince(since)).isEmpty();
         }
 
         @Test

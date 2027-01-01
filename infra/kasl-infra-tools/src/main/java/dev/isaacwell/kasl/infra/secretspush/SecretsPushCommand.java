@@ -14,6 +14,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 import org.jspecify.annotations.Nullable;
@@ -62,11 +63,11 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * 두고, 명령 인자가 그보다 앞선다. {@code --no-yubikey}·{@code --no-key-file}은 이번만 설정의 슬롯·키 파일을 쓰지 않는다(다른 보관소를 열 때). 키 파일은 경로만 넘기고
  * 읽지 않는다. 암호 없는 보관소({@code --no-password})는 받지 않는다.
  * <li>항목의 그룹은 {@code <사이트>/<서버 별칭>}이다(예: {@code demo/prod}. 서버마다 값을 따로 둔다: 개발 서버가 운영의 DB 비밀번호·백업 암호를 함께 쓰지 않게). 다르게 둔
- * 보관소는 {@code --group}으로 준다. 사이트마다 보관소 파일을 따로 두기를 권한다(운영자 설명서 3장).
+ * 보관소는 {@code --group}으로 준다. 사이트마다 보관소 파일을 따로 두기를 권한다(운영자 설명서 "비밀 값 넣기와 변경하기").
  * <li>서버는 별칭으로 부른다: 접속 정보는 서버 파일, 사이트 코드는 {@code site.conf}에서 읽는다. 서버에 닿으면 먼저 서버의 기록(사이트, 별칭, 운영 서버인지)을 대조한다
  * ({@code kasl-deploy info}, 목록과 같은 접속). 운영 서버에 {@code --only}(이미 있는 값을 덮어쓴다)를 줄 때만 별칭을 입력해 확인한다.
- * <li>{@code keepassxc-cli}가 보관소 비밀번호를 한 번 묻는다(터미널을 그대로 쓴다). 이름 목록은 서버의 {@code kasl-secret list}와 같다. 그룹에 없는 항목, 빈 값,
- * 같은 제목이 둘인 항목이 하나라도 있으면 서버에 아무것도 넣지 않는다. 서버도 모든 줄을 확인한 뒤에 넣는다.
+ * <li>{@code keepassxc-cli}가 보관소 비밀번호를 한 번 묻는다(터미널을 그대로 쓴다). 이름 목록은 서버의 {@code kasl-secret list}가 이 PC의
+ * {@code site.conf}로 정한다. 그룹에 없는 항목, 빈 값, 같은 제목이 둘인 항목이 하나라도 있으면 서버에 아무것도 넣지 않는다. 서버도 모든 줄을 확인한 뒤에 넣는다.
  * <li>{@code --only}가 없으면 서버에 없는 것만 넣는다(서버의 {@code kasl-secret list}에서 {@code 없음}인 줄). 목록 명령은 모두 있으면 0, 없는 것이 있으면 1로
  * 끝난다. 그 밖의 종료 코드(ssh 접속 실패 255 등)나 {@code 있음}·{@code 없음} 줄이 하나도 없는 출력(sudo 실패 등)은 목록을 읽지 못한 것으로 보고 멈춘다.
  * <li>종료 코드: 0 성공, 1 오류({@code 오류: …}), 2 사용법. 목록을 읽지 못하면 ssh의 종료 코드(0·1이면 1), 값 넣기가 실패하면 그 종료 코드(pipefail)로 끝난다.
@@ -89,7 +90,7 @@ public final class SecretsPushCommand implements Command {
 
     @Override
     public String summary() {
-        return "비밀 값을 보관소(KeePassXC)에서 서버의 Podman secret으로 넣습니다(운영자 PC)";
+        return "비밀 값을 보관소(KeePassXC)에서 서버의 Podman secret으로 등록합니다(운영자 PC)";
     }
 
     @Override
@@ -160,10 +161,10 @@ public final class SecretsPushCommand implements Command {
                 }
             }
             if (noYubikey && yubikey != null) {
-                throw die("--yubikey와 --no-yubikey를 함께 쓸 수 없습니다");
+                throw die("--yubikey와 --no-yubikey를 함께 사용할 수 없습니다");
             }
             if (noKeyFile && keyFile != null) {
-                throw die("--key-file과 --no-key-file을 함께 쓸 수 없습니다");
+                throw die("--key-file과 --no-key-file을 함께 사용할 수 없습니다");
             }
             return new Args(args.getFirst(), keepass, yubikey, keyFile, group, List.copyOf(only), noYubikey,
                     noKeyFile);
@@ -193,7 +194,7 @@ public final class SecretsPushCommand implements Command {
             Path database = keepass != null ? cwd.resolve(keepass) : conf.keepassFile();
             if (database == null) {
                 throw die("비밀 값 보관소(KeePassXC) 파일을 정하지 않았습니다. --keepass <파일>을 주거나, 다음부터 묻지 않으려면 "
-                        + OperatorConf.DISPLAY_PATH + "를 만들어 KEEPASS_FILE=을 적으세요. 견본:\n"
+                        + OperatorConf.DISPLAY_PATH + "를 만들어 KEEPASS_FILE=을 기재하세요. 샘플:\n"
                         + OperatorConf.SAMPLE.strip());
             }
             // 인자가 설정보다 앞서고, --no-yubikey·--no-key-file은 이번만 설정의 값을 쓰지 않는다
@@ -203,9 +204,9 @@ public final class SecretsPushCommand implements Command {
         }
     }
 
-    /** 서버의 목록 명령. */
+    /** 서버의 목록 명령. 표준 입력으로 받은 {@code site.conf}로 목록을 정한다. */
     static String listCommand(String site) {
-        return REMOTE + " list " + site;
+        return REMOTE + " list " + site + " --site-conf";
     }
 
     /** 값 하나를 넣는 서버 명령. 값은 표준 입력으로 간다. */
@@ -213,9 +214,25 @@ public final class SecretsPushCommand implements Command {
         return REMOTE + " set " + site + " " + name;
     }
 
-    /** 서버 정보와(목록이 필요하면) 목록을 한 접속에서 묻는 서버 명령. 둘 다 비밀번호 없는 sudo 규칙({@code sudo -u kasl -H /opt/kasl/tools/…}) 안이다. */
+    /**
+     * 서버 정보와(목록이 필요하면) 목록을 한 접속에서 묻는 서버 명령. 둘 다 비밀번호 없는 sudo 규칙({@code sudo -u kasl -H /opt/kasl/tools/…}) 안이다. 표준 입력은
+     * 목록 명령이 읽는 {@link #siteConfText}다: 앞의 명령이 먼저 읽지 않게 한다.
+     */
     static String queryCommand(String site, boolean list) {
-        return ServerInfo.command(site) + (list ? " && " + listCommand(site) : "");
+        return ServerInfo.command(site) + (list ? " </dev/null && " + listCommand(site) : "");
+    }
+
+    /**
+     * 서버가 목록을 정할 때 읽을 {@code site.conf}. 이 PC의 것을 보낸다: 비밀 값은 사이트 설치보다 먼저 넣으므로 처음에는 서버에 {@code site.conf}가 없고, 서버의 것으로
+     * 정하면 선택 모듈과 사이트 기능의 값이 알림 없이 빠진다. 비밀 값이 아니다.
+     */
+    static String siteConfText(Map<String, String> site) {
+        StringBuilder text = new StringBuilder();
+        new TreeMap<>(site).forEach((key, value) -> text.append(key)
+                .append('=')
+                .append(value)
+                .append('\n'));
+        return text.toString();
     }
 
     /** 값 여럿을 한 번에 넣는 서버 명령. 줄마다 {@code 이름 base64값}을 표준 입력으로 받는다. */
@@ -228,6 +245,9 @@ public final class SecretsPushCommand implements Command {
 
         /** 표준 출력을 받는다(표준 입력·오류는 이 터미널). 비밀 값이 아닌 출력에만 쓴다. */
         ProcResult capture(List<String> command);
+
+        /** 비밀이 아닌 글을 표준 입력으로 주고 표준 출력을 받는다(표준 오류는 이 터미널). */
+        ProcResult query(List<String> command, String input);
 
         /**
          * 보관소를 내보낸다(표준 입력·오류는 이 터미널: 보관소 비밀번호와 YubiKey 안내). 표준 출력을 {@link SecretBytes}로만 받는다.
@@ -281,8 +301,10 @@ public final class SecretsPushCommand implements Command {
         PrintStream out = context.out();
 
         // 서버의 기록을 대조하고, --only가 없으면 같은 접속에서 서버에 없는 이름을 받는다
-        ProcResult queried = io.capture(ssh.command(queryCommand(siteCode, args.only()
-                .isEmpty())));
+        ProcResult queried = args.only()
+                .isEmpty()
+                        ? io.query(ssh.command(queryCommand(siteCode, true)), siteConfText(site))
+                        : io.capture(ssh.command(queryCommand(siteCode, false)));
         ServerInfo.requireConnected(queried);
         ServerInfo.parse(queried.stdout())
                 .verifyIdentity(siteCode, server);
@@ -296,7 +318,7 @@ public final class SecretsPushCommand implements Command {
                     "비밀 값(" + String.join(", ", names) + ")을 덮어씁니다.", false, stdin, terminal);
         }
         if (names.isEmpty()) {
-            out.println("서버에 넣을 비밀 값이 없습니다(모두 있습니다)");
+            out.println("서버에 등록할 비밀 값이 없습니다(모두 있습니다)");
             return Exit.OK;
         }
         for (String name : names) {
@@ -310,7 +332,7 @@ public final class SecretsPushCommand implements Command {
         io.guardMemory();
         ProcResult version = io.capture(keePass.version());
         KeePassCli.requireVersion(version.ok() ? version.stdout() : "");
-        out.println(new GuideText().line("보관소의 비밀 값을 서버에 넣습니다.")
+        out.println(new GuideText().line("보관소의 비밀 값을 서버에 등록합니다.")
                 .blank()
                 .item("보관소 그룹", group + " (값 " + names.size() + "개)")
                 .item("서버", server.alias() + " (" + server.display() + ")")
@@ -331,14 +353,14 @@ public final class SecretsPushCommand implements Command {
             notices(out, siteCode, group, selection);
             List<String> problems = problems(group, selection);
             if (!problems.isEmpty()) {
-                throw die("보관소에서 값을 고르지 못했습니다. 서버에는 아무것도 넣지 않았습니다:\n  " + String.join("\n  ", problems)
+                throw die("보관소에서 값을 선택하지 못했습니다. 서버에는 아무것도 등록하지 않았습니다:\n  " + String.join("\n  ", problems)
                         + "\n  항목 제목은 서버의 이름과 같아야 합니다(./kasl ops push secrets는 서버의 kasl-secret list의 이름으로 찾습니다)."
                         + " 그룹이 다르면 --group <그룹>");
             }
             references = selection.references();
             if (!selection.values()
                     .isEmpty()) {
-                out.println("넣습니다: " + String.join(", ", selection.values()
+                out.println("등록합니다: " + String.join(", ", selection.values()
                         .keySet()));
                 out.flush();
                 int code;
@@ -375,10 +397,10 @@ public final class SecretsPushCommand implements Command {
     static void notices(PrintStream out, String site, String group, KeePassExport.Selection selection) {
         if (selection.others() > 0) {
             out.println(GuideText.fold("알림: 이 보관소에는 그룹 " + group + " 밖의 항목이 " + selection.others()
-                    + "개 있습니다. 보관소를 한 번에 읽으므로 그 값도 이 명령의 메모리를 잠깐 지났습니다(디스크에는 남기지 않고 바로 지웠습니다)."));
+                    + "개 있습니다. 보관소를 한 번에 읽으므로 그 값도 이 명령의 메모리를 잠깐 지났습니다(디스크에는 남기지 않고 바로 삭제했습니다)."));
             if (selection.outsideSite() > 0) {
                 out.println(GuideText.fold("  그 가운데 " + selection.outsideSite() + "개는 사이트 " + site
-                        + "의 그룹 밖(다른 사이트나 개인 항목)입니다. 사이트마다 보관소 파일을 나누면 다른 사이트의 값이 지나가지 않습니다(운영자 설명서 3장)."));
+                        + "의 그룹 밖(다른 사이트나 개인 항목)입니다. 사이트마다 보관소 파일을 나누면 다른 사이트의 값이 지나가지 않습니다(운영자 설명서 \"비밀 값 넣기와 변경하기\")."));
             }
         }
     }
@@ -392,7 +414,7 @@ public final class SecretsPushCommand implements Command {
         }
         if (!selection.empty()
                 .isEmpty()) {
-            problems.add("값(Password 칸)이 빈 항목: " + String.join(", ", selection.empty()));
+            problems.add("값(Password 항목)이 빈 항목: " + String.join(", ", selection.empty()));
         }
         if (!selection.duplicates()
                 .isEmpty()) {
@@ -409,6 +431,15 @@ public final class SecretsPushCommand implements Command {
             return Proc.of(command)
                     .dir(cwd)
                     .stdinInherit()
+                    .capture()
+                    .run();
+        }
+
+        @Override
+        public ProcResult query(List<String> command, String input) {
+            return Proc.of(command)
+                    .dir(cwd)
+                    .stdin(input)
                     .capture()
                     .run();
         }

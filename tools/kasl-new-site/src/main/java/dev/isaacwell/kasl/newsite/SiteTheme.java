@@ -29,7 +29,7 @@ final class SiteTheme {
         String slots = "  imageSlots: {\n";
         String keys = "kasl.image-slots에서";
         if (!text.contains(slots) || !text.contains(keys)) {
-            throw new TemplateException(SiteLocales.BUILD_SETTINGS + ": 판매 설정을 넣을 자리를 찾지 못했습니다");
+            throw new TemplateException(SiteLocales.BUILD_SETTINGS + ": 판매 설정을 추가할 자리를 찾지 못했습니다");
         }
         return text.replace(slots, "  sells: true,\n" + slots)
                 .replace(keys, "kasl.image-slots, kasl.legal.sales.kinds에서")

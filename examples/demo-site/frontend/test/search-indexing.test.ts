@@ -7,6 +7,6 @@ it('사이트의 고정 페이지는 검색에 내놓을지 정해져 있다', (
   const paths = (noindex: boolean) =>
     fixed.filter((route) => (route.noindex === true) === noindex).map((route) => route.path);
 
-  expect(paths(false)).toEqual(['/', '/about', '/history', '/contact']);
+  expect(paths(false)).toEqual(['/', '/about', '/history', '/contact', '/seminar']);
   expect(paths(true)).toEqual(['/assistant']);
 });

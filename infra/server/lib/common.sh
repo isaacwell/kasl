@@ -16,7 +16,7 @@ KASL_IDLE_FILE=/etc/profile.d/kasl-idle-timeout.sh
 KASL_IDLE_BASHRC_LINE='. /etc/profile.d/kasl-idle-timeout.sh'
 
 # 배포 템플릿(Quadlet·systemd·Caddy 템플릿, images.env, sizes/, 견본 파일). 서버 도구 번들에 들어 있고 KASL 버전을 따른다.
-# 사이트 저장소의 deploy/에는 site.conf(와 고친 점검 안내 maintenance.html)만 둔다
+# 사이트 프로젝트의 deploy/에는 site.conf(와 고친 점검 안내 maintenance.html)만 둔다
 KASL_DEPLOY_TEMPLATES="$KASL_HOME/deploy"
 
 kasl_die() {
@@ -35,6 +35,26 @@ kasl_info() {
 
 kasl_warn() {
     printf '경고: %s\n' "$*" >&2
+}
+
+# 지원하는 서버 운영체제. 운영자 PC의 명령(infra/kasl-infra-tools의 ServerOs)과 같은 값이다
+KASL_OS_ID=ubuntu
+KASL_OS_VERSION=26.04
+
+# 서버의 배포판과 버전을 확인한다. 지원하지 않으면 현재 버전, 필요한 버전, 해야 할 일을 알리고 끝낸다.
+# 서버를 변경하기 전에 부른다: 패키지를 설치한 뒤에 중단하면 사용할 수 없는 설정이 서버에 남는다
+kasl_check_os() {
+    local id version now
+    # shellcheck source=/dev/null
+    id="$(. /etc/os-release 2>/dev/null && printf '%s' "${ID:-}")" || true
+    # shellcheck source=/dev/null
+    version="$(. /etc/os-release 2>/dev/null && printf '%s' "${VERSION_ID:-}")" || true
+    [[ "$id" != "$KASL_OS_ID" || "$version" != "$KASL_OS_VERSION" ]] || return 0
+    now="${id:-알 수 없음} ${version:-}"
+    if [[ "$id" == ubuntu && "$version" == 24.04 ]]; then
+        kasl_die "이 서버의 운영체제는 지원하지 않습니다. 현재 버전: $now, 필요한 버전: $KASL_OS_ID $KASL_OS_VERSION. 아무것도 변경하지 않았습니다. 스냅샷을 만들고 do-release-upgrade로 ${KASL_OS_VERSION}으로 업그레이드한 뒤 다시 실행하세요(운영자 설명서 \"서버 준비\"의 \"Ubuntu 26.04로 업그레이드하기\")"
+    fi
+    kasl_die "이 서버의 운영체제는 지원하지 않습니다. 현재 버전: $now, 필요한 버전: $KASL_OS_ID $KASL_OS_VERSION. 아무것도 변경하지 않았습니다. Ubuntu $KASL_OS_VERSION 서버를 새로 만들어 설치하세요(운영자 설명서 \"서버 준비\")"
 }
 
 # kasl_in_list <찾을 값> [목록…]: 목록에 같은 값이 있으면 0, 없으면 1.
@@ -63,7 +83,7 @@ kasl_check_reason() {
     local text="$1" max="$2" LC_ALL=C.UTF-8
     [[ -n "$text" ]] || kasl_usage "--reason이 비어 있습니다"
     printf '%s' "$text" | iconv -f UTF-8 -t UTF-8 >/dev/null 2>&1 || kasl_usage "--reason이 UTF-8 글자가 아닙니다"
-    [[ "$text" != *[[:cntrl:]]* ]] || kasl_usage "--reason에 줄바꿈이나 제어 문자를 넣을 수 없습니다"
+    [[ "$text" != *[[:cntrl:]]* ]] || kasl_usage "--reason에 줄바꿈이나 제어 문자를 사용할 수 없습니다"
     ((${#text} <= max)) || kasl_usage "--reason은 ${max}자 이하여야 합니다(지금 ${#text}자)"
 }
 
@@ -72,7 +92,7 @@ kasl_site_dir() {
     printf '%s/%s' "${KASL_SRV_ROOT:-/srv}" "$1"
 }
 
-# 사이트의 배포 설정 폴더 (kasl 사용자 소유). deploy/(사이트 저장소의 deploy 폴더 사본: site.conf), server.conf, app.env, state/, rendered/
+# 사이트의 배포 설정 폴더 (kasl 사용자 소유). deploy/(사이트 프로젝트의 deploy 폴더 사본: site.conf), server.conf, app.env, state/, rendered/
 kasl_conf_dir() {
     printf '%s/%s' "${KASL_CONF_ROOT:-$HOME/.config/kasl}" "$1"
 }
@@ -228,13 +248,13 @@ kasl_read_size() {
     fi
     case "$_size" in
         standard | large) ;;
-        *) kasl_die "$KASL_SETUP_CONF 의 SIZE는 standard 또는 large여야 합니다: ${_size:-없음}. 운영자 PC의 서버 파일(deploy/servers/<별칭>.conf)의 SIZE를 고치고 ./kasl ops install server-tools <별칭>을 실행하세요" ;;
+        *) kasl_die "$KASL_SETUP_CONF 의 SIZE는 standard 또는 large여야 합니다: ${_size:-없음}. 운영자 PC의 서버 파일(deploy/servers/<별칭>.conf)의 SIZE를 수정하고 ./kasl ops install server-tools <별칭>을 실행하세요" ;;
     esac
     kasl_read_conf "$1" "$KASL_DEPLOY_TEMPLATES/sizes/$_size.conf"
 }
 
 # server-setup이 남긴 이 서버의 기록(/etc/kasl/setup.conf, root 소유 0644, 비밀 아님)을 읽는다. 없으면 멈춘다.
-# 이 서버의 사이트·별칭·운영 여부·규모·클라우드·WireGuard·기관 장비용 포트·바깥 연결 값의 원본이다(nftables도 이것으로 쓴다).
+# 이 서버의 사이트·별칭·운영 여부·규모·클라우드·WireGuard·자체 장비용 포트·바깥 연결 값의 원본이다(nftables도 이것으로 쓴다).
 # 서비스 사용자가 읽을 수 있고 고칠 수 없다.
 #   kasl_read_setup_conf <배열 이름> [파일]
 kasl_read_setup_conf() {
@@ -418,7 +438,7 @@ kasl_db_settings() {
     _db[DB_CA]=0
     case "${_db[DB_MODE]}" in
         container)
-            [[ "${_db[DB_DUMP]}" == kasl ]] || kasl_die "DB_MODE=container에서는 DB_DUMP=kasl만 쓸 수 있습니다: ${_db[DB_DUMP]}"
+            [[ "${_db[DB_DUMP]}" == kasl ]] || kasl_die "DB_MODE=container에서는 DB_DUMP=kasl만 사용할 수 있습니다: ${_db[DB_DUMP]}"
             [[ -z "${_db[DB_HOST]:-}${_db[DB_PORT]:-}${_db[DB_SSLMODE]:-}" ]] ||
                 kasl_die "DB_MODE=container인데 server.conf에 DB_HOST·DB_PORT·DB_SSLMODE가 있습니다(외부 DB면 site.conf의 DB_MODE=external)"
             _db[DB_HOST]="$site-db"
@@ -446,14 +466,14 @@ kasl_db_settings() {
 
 # --- 역할별 스위치 -----------------------------------------------------
 #
-# site.conf의 EDGE·PROXY·MALWARE_SCAN·BACKUP·AUDIT_UPLOAD·KR_IP: recommended(권장 인프라, 기본) | external(기관 것).
+# site.conf의 EDGE·PROXY·MALWARE_SCAN·BACKUP·AUDIT_UPLOAD·KR_IP: recommended(권장 인프라, 기본) | external(자체 구성).
 # EDGE만 값이 하나 더 있다: direct(앞단 장비 없이 권장 인프라의 앞단 프록시가 인터넷에서 바로 받는다). PROXY=recommended여야 하고
 # EDGE_CLIENT_IP_HEADER·EDGE_LISTEN·EDGE_TRUSTED를 두지 않는다(방문자 IP는 헤더가 아니라 TCP 연결의 주소다).
 # PROXY=external은 EDGE=external일 때만 된다(Cloudflare 터널은 권장 인프라의 Caddy를 전제로 한다). DB는 DB_MODE·DB_DUMP.
 # 서버마다 다른 주소는 server.conf에 적는다(KASL 문서 docs/environment/README.md "역할 목록"):
 #   EDGE_LISTEN·EDGE_TRUSTED: EDGE=external이고 PROXY=recommended일 때
 #   PROXY_LISTEN·PROXY_TRUSTED: PROXY=external일 때. 게이트 컨테이너 <사이트>-gate가 소켓 유닛으로 받아 출발지를 본다
-#   CLAMD_HOST·CLAMD_PORT: MALWARE_SCAN=external에서 기관 clamd를 쓸 때
+#   CLAMD_HOST·CLAMD_PORT: MALWARE_SCAN=external에서 자체 clamd를 쓸 때
 # 운영자 PC의 ./kasl ops check site-conf(kasl-infra-tools의 SiteConf·Role)가 site.conf에 같은 규칙을 건다. 알림 문구도 같게 둔다.
 
 KASL_ROLES=(EDGE PROXY MALWARE_SCAN BACKUP AUDIT_UPLOAD KR_IP)
@@ -466,7 +486,7 @@ KASL_EDGE_DIRECT_NOTICE='EDGE=direct — CDN·웹 방화벽 보호 없음: 서�
 # site.conf에 둘 수 있는 이름. 모르는 이름은 오타로 보고 거부한다(스위치를 잘못 적으면 조용히 권장 인프라로 돈다)
 # shellcheck disable=SC2034  # kasl-render가 읽는다
 KASL_SITE_CONF_KEYS=(SITE SITE_DOMAIN MEDIA_DOMAIN DEPLOY_STRATEGY PREVIOUS_MASTER_KEYS MODULES MEMBER_PREVIOUS_PEPPERS
-    MEMBER_IDENTITY AI_PROVIDER AI_KEYS SITE_SECRETS BACKUP_STRATEGY DB_MODE DB_DUMP DB_ROLE_PREFIX DB_BACKUP_KEEP_DAYS EDGE EDGE_CLIENT_IP_HEADER PROXY MALWARE_SCAN BACKUP AUDIT_UPLOAD KR_IP
+    MEMBER_IDENTITY AI_PROVIDER AI_KEYS API_CALLERS API_CALLERS_ROTATING INBOUND_CALLERS INBOUND_CALLERS_ROTATING SITE_SECRETS SITE_CACHE_VOLUMES EXTRA_HOSTS BACKUP_STRATEGY DB_MODE DB_DUMP DB_ROLE_PREFIX DB_BACKUP_KEEP_DAYS EDGE EDGE_CLIENT_IP_HEADER PROXY MALWARE_SCAN BACKUP AUDIT_UPLOAD KR_IP
     UPLOAD_MAX_MIB ACCESS_LOG_KEEP_DAYS OUTBOUND_EXTRA)
 
 # 앞단(Caddy)의 업로드 한도(site.conf의 UPLOAD_MAX_MIB, MiB): 적지 않으면 27(앱의 요청 한도 기본값 27MB = 27MiB), 1~100의 정수만 받는다.
@@ -508,7 +528,7 @@ kasl_upload_settings() {
 kasl_access_log_settings() {
     local -n _a="$1"
     [[ -n "${_a[ACCESS_LOG_KEEP_DAYS]:-}" ]] ||
-        kasl_die "site.conf에 ACCESS_LOG_KEEP_DAYS(방문자 접속 로그를 두는 날수)가 없습니다: 운영자 PC에서 ./kasl ops check site-conf로 보고 앱 설정(kasl.legal.access-log-keep-days)과 같은 값을 적으세요"
+        kasl_die "site.conf에 ACCESS_LOG_KEEP_DAYS(방문자 접속 로그를 두는 날수)가 없습니다: 운영자 PC에서 ./kasl ops check site-conf로 보고 앱 설정(kasl.legal.access-log-keep-days)과 같은 값을 기재하세요"
     if [[ ! "${_a[ACCESS_LOG_KEEP_DAYS]}" =~ ^[1-9][0-9]{0,3}$ ]] || ((_a[ACCESS_LOG_KEEP_DAYS] > KASL_ACCESS_LOG_MAX_DAYS)); then
         kasl_die "ACCESS_LOG_KEEP_DAYS는 1~$KASL_ACCESS_LOG_MAX_DAYS 사이의 정수(날)여야 합니다: ${_a[ACCESS_LOG_KEEP_DAYS]}"
     fi
@@ -527,11 +547,11 @@ kasl_db_backup_settings() {
     local -n _b="$1"
     local days="${_b[DB_BACKUP_KEEP_DAYS]:-}"
     if [[ "${_b[DB_MODE]}" != external ]]; then
-        [[ -z "$days" ]] || kasl_die "DB_BACKUP_KEEP_DAYS는 DB_MODE=external일 때만 적습니다: site.conf에서 줄을 지우세요"
+        [[ -z "$days" ]] || kasl_die "DB_BACKUP_KEEP_DAYS는 DB_MODE=external일 때만 기재합니다: site.conf에서 줄을 삭제하세요"
         return 0
     fi
     [[ -n "$days" ]] ||
-        kasl_die "site.conf에 DB_BACKUP_KEEP_DAYS가 없습니다: 지운 데이터가 DBA의 백업에서 사라지기까지의 최대 날수를 DBA에게 받아 적고 운영자 PC에서 ./kasl ops check site-conf로 확인하세요(처리방침의 파기 항목에 적히는 날수와 대조합니다. DBA의 백업이 없으면 0)"
+        kasl_die "site.conf에 DB_BACKUP_KEEP_DAYS가 없습니다: 삭제한 데이터가 DBA의 백업에서 사라지기까지의 최대 날수를 DBA에게 받아 기재하고 운영자 PC에서 ./kasl ops check site-conf로 확인하세요(처리방침의 파기 항목에 기재되는 날수와 대조합니다. DBA의 백업이 없으면 0)"
     if [[ ! "$days" =~ ^(0|[1-9][0-9]{0,3})$ ]] || ((days > KASL_BACKUP_MAX_DAYS)); then
         kasl_die "DB_BACKUP_KEEP_DAYS는 0~$KASL_BACKUP_MAX_DAYS 사이의 정수(날)여야 합니다: $days"
     fi
@@ -560,10 +580,10 @@ _kasl_listen_ok() {
     [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}:([1-9][0-9]{0,4})$ ]] && ((BASH_REMATCH[2] <= 65535))
 }
 
-# 기관의 외부 접속 장비의 주소(server.conf의 EDGE_TRUSTED): IPv4 주소나 CIDR을 쉼표로 나눠(공백 없이) 1~32개 적는다.
+# 자체 외부 접속 장비의 주소(server.conf의 EDGE_TRUSTED): IPv4 주소나 CIDR을 쉼표로 나눠(공백 없이) 1~32개 적는다.
 # 이 목록 밖에서 온 연결은 서버의 nftables(server-setup)와 앞단 Caddy(kasl-render)가 이중으로 막는다. 앱은 Caddy가 넘긴 방문자 IP
 # 헤더를 믿으므로, 그 포트에 아무나 닿으면 헤더를 지어내 국내 IP 제한·관리자 IP 허용·횟수 제한·접속 기록을 속일 수 있다.
-# - 전체 대역(0.0.0.0/0)과 /8보다 넓은 대역은 거부한다("기관 장비의 목록"이 아니다). IPv6(::/0 포함)는 받지 않는다: EDGE_LISTEN이 IPv4다.
+# - 전체 대역(0.0.0.0/0)과 /8보다 넓은 대역은 거부한다("자체 장비의 목록"이 아니다). IPv6(::/0 포함)는 받지 않는다: EDGE_LISTEN이 IPv4다.
 # - CIDR은 대역의 첫 주소로 적는다(192.0.2.5/24가 아니라 192.0.2.0/24): 방화벽 규칙과 글자로 비교할 수 있게 한다.
 # - /16보다 넓은 대역은 받되 server-check와 운영자 PC의 ops check site-conf --server-conf가 경고한다(kasl_edge_trusted_wide).
 # 운영자 PC의 kasl-infra-tools(EdgeTrusted)와 같은 규칙이다. 알림 문구도 같게 둔다.
@@ -577,12 +597,12 @@ kasl_edge_trusted_problem() {
     local value="$1" entry prefix index address
     local -a _edge_entries=()
     if [[ ${#value} -gt 600 || ! "$value" =~ ^[0-9./]+(,[0-9./]+)*$ ]]; then
-        printf '%s\n' "IPv4 주소나 CIDR을 쉼표로 나눠 적으세요(공백 없이, IPv6는 받지 않습니다. 예: 192.0.2.10,192.0.2.16/28)"
+        printf '%s\n' "IPv4 주소나 CIDR을 쉼표로 나눠 기재하세요(공백 없이, IPv6는 받지 않습니다. 예: 192.0.2.10,192.0.2.16/28)"
         return 1
     fi
     IFS=, read -r -a _edge_entries <<<"$value"
     if ((${#_edge_entries[@]} > KASL_EDGE_TRUSTED_MAX_ENTRIES)); then
-        printf '%s\n' "$KASL_EDGE_TRUSTED_MAX_ENTRIES개까지 적을 수 있습니다(지금 ${#_edge_entries[@]}개)"
+        printf '%s\n' "$KASL_EDGE_TRUSTED_MAX_ENTRIES개까지 기재할 수 있습니다(현재 ${#_edge_entries[@]}개)"
         return 1
     fi
     for entry in "${_edge_entries[@]}"; do
@@ -602,12 +622,12 @@ kasl_edge_trusted_problem() {
             return 1
         fi
         if ((10#$prefix < KASL_EDGE_TRUSTED_MIN_PREFIX)); then
-            printf '%s\n' "전체 대역이거나 /$KASL_EDGE_TRUSTED_MIN_PREFIX보다 넓은 대역은 받지 않습니다(기관 장비의 주소만 적으세요): $entry"
+            printf '%s\n' "전체 대역이거나 /$KASL_EDGE_TRUSTED_MIN_PREFIX보다 넓은 대역은 받지 않습니다(자체 장비의 주소만 기재하세요): $entry"
             return 1
         fi
         address=$(((10#${BASH_REMATCH[1]} << 24) | (10#${BASH_REMATCH[2]} << 16) | (10#${BASH_REMATCH[3]} << 8) | 10#${BASH_REMATCH[4]}))
         if (((address & ((1 << (32 - 10#$prefix)) - 1)) != 0)); then
-            printf '%s\n' "CIDR은 대역의 첫 주소로 적으세요(주소 하나면 /길이를 빼세요): $entry"
+            printf '%s\n' "CIDR은 대역의 첫 주소로 기재하세요(주소 하나면 /길이를 제외하세요): $entry"
             return 1
         fi
     done
@@ -627,7 +647,7 @@ kasl_edge_trusted_wide() {
 }
 
 # 배열에 든 site.conf·server.conf의 값으로 역할별 스위치와 DB 방식을 확인하고 빠진 값을 채운다(kasl_db_settings도 부른다).
-# 틀린 값·맞지 않는 조합이면 멈춘다. 채우는 것: 적지 않은 역할은 recommended, CLIENT_IP_HEADER, CLAMD_PORT(기관 clamd), UPLOAD_MAX_MIB(기본 27).
+# 틀린 값·맞지 않는 조합이면 멈춘다. 채우는 것: 적지 않은 역할은 recommended, CLIENT_IP_HEADER, CLAMD_PORT(자체 clamd), UPLOAD_MAX_MIB(기본 27).
 #   kasl_role_settings <배열 이름>
 kasl_role_settings() {
     local -n _r="$1"
@@ -644,16 +664,16 @@ kasl_role_settings() {
         esac
     done
     [[ "${_r[PROXY]}" == recommended || "${_r[EDGE]}" == external ]] ||
-        kasl_die "PROXY=external은 EDGE=external일 때만 쓸 수 있습니다(Cloudflare 터널은 권장 인프라의 리버스 프록시를 전제로 합니다)"
+        kasl_die "PROXY=external은 EDGE=external일 때만 사용할 수 있습니다(Cloudflare 터널은 권장 인프라의 리버스 프록시를 전제로 합니다)"
     if [[ "${_r[EDGE]}" == external ]]; then
         [[ "${_r[EDGE_CLIENT_IP_HEADER]:-}" =~ ^[A-Za-z][A-Za-z0-9-]{0,63}$ ]] ||
-            kasl_die "EDGE=external에는 site.conf의 EDGE_CLIENT_IP_HEADER(CDN·웹 방화벽 장비가 방문자 IP를 넣는 헤더 이름)가 필요합니다: ${_r[EDGE_CLIENT_IP_HEADER]:-없음}"
+            kasl_die "EDGE=external에는 site.conf의 EDGE_CLIENT_IP_HEADER(CDN·웹 방화벽 장비가 방문자 IP를 추가하는 헤더 이름)가 필요합니다: ${_r[EDGE_CLIENT_IP_HEADER]:-없음}"
         _r[CLIENT_IP_HEADER]="${_r[EDGE_CLIENT_IP_HEADER]}"
         if [[ "${_r[PROXY]}" == recommended ]]; then
             _kasl_listen_ok "${_r[EDGE_LISTEN]:-}" ||
                 kasl_die "EDGE=external에는 server.conf의 EDGE_LISTEN(리버스 프록시가 받을 이 서버의 주소:포트, 예: 192.0.2.5:8443)이 필요합니다: ${_r[EDGE_LISTEN]:-없음}"
             [[ -n "${_r[EDGE_TRUSTED]:-}" ]] ||
-                kasl_die "EDGE=external에는 server.conf의 EDGE_TRUSTED(기관의 외부 접속 장비의 주소나 대역, 쉼표로 나눔. 그 밖의 출발지는 방화벽과 리버스 프록시가 막습니다)가 필요합니다: 없음"
+                kasl_die "EDGE=external에는 server.conf의 EDGE_TRUSTED(자체 외부 접속 장비의 주소나 대역, 쉼표로 나눔. 그 밖의 출발지는 방화벽과 리버스 프록시가 차단합니다)가 필요합니다: 없음"
             _problem="$(kasl_edge_trusted_problem "${_r[EDGE_TRUSTED]}")" ||
                 kasl_die "EDGE_TRUSTED가 올바르지 않습니다: $_problem"
         fi
@@ -663,23 +683,23 @@ kasl_role_settings() {
         _r[CLIENT_IP_HEADER]="$KASL_DIRECT_CLIENT_IP_HEADER"
     else
         [[ -z "${_r[EDGE_CLIENT_IP_HEADER]:-}${_r[EDGE_LISTEN]:-}${_r[EDGE_TRUSTED]:-}" ]] ||
-            kasl_die "EDGE=recommended인데 EDGE_CLIENT_IP_HEADER·EDGE_LISTEN·EDGE_TRUSTED가 있습니다(CDN·웹 방화벽을 바꿨으면 site.conf의 EDGE=external)"
+            kasl_die "EDGE=recommended인데 EDGE_CLIENT_IP_HEADER·EDGE_LISTEN·EDGE_TRUSTED가 있습니다(CDN·웹 방화벽을 변경했으면 site.conf의 EDGE=external)"
         _r[CLIENT_IP_HEADER]=CF-Connecting-IP
     fi
     if [[ "${_r[PROXY]}" == external ]]; then
         [[ -z "${_r[EDGE_LISTEN]:-}${_r[EDGE_TRUSTED]:-}" ]] ||
-            kasl_die "PROXY=external이면 EDGE_LISTEN·EDGE_TRUSTED를 두지 않습니다(리버스 프록시가 없습니다). 기관 프록시가 닿을 주소는 PROXY_LISTEN, 믿을 기관 프록시는 PROXY_TRUSTED에 적습니다"
+            kasl_die "PROXY=external이면 EDGE_LISTEN·EDGE_TRUSTED를 두지 않습니다(리버스 프록시가 없습니다). 자체 프록시가 닿을 주소는 PROXY_LISTEN, 믿을 자체 프록시는 PROXY_TRUSTED에 기재합니다"
         _kasl_listen_ok "${_r[PROXY_LISTEN]:-}" ||
-            kasl_die "PROXY=external에는 server.conf의 PROXY_LISTEN(기관 프록시가 닿을 이 서버의 주소:포트, 예: 192.0.2.5:8080)이 필요합니다: ${_r[PROXY_LISTEN]:-없음}"
+            kasl_die "PROXY=external에는 server.conf의 PROXY_LISTEN(자체 프록시가 닿을 이 서버의 주소:포트, 예: 192.0.2.5:8080)이 필요합니다: ${_r[PROXY_LISTEN]:-없음}"
         [[ -n "${_r[PROXY_TRUSTED]:-}" ]] ||
-            kasl_die "PROXY=external에는 server.conf의 PROXY_TRUSTED(기관 프록시의 주소나 대역, 쉼표로 나눔. 그 밖의 출발지는 방화벽과 게이트 컨테이너가 막습니다)가 필요합니다: 없음"
+            kasl_die "PROXY=external에는 server.conf의 PROXY_TRUSTED(자체 프록시의 주소나 대역, 쉼표로 나눔. 그 밖의 출발지는 방화벽과 게이트 컨테이너가 차단합니다)가 필요합니다: 없음"
         # EDGE_TRUSTED와 같은 규칙이다(IPv4 주소·CIDR, 전체 대역과 /8보다 넓은 대역·틀린 형식은 거부): 게이트 컨테이너의 출발지 검사와
         # nftables 규칙에 그대로 들어간다
         _problem="$(kasl_edge_trusted_problem "${_r[PROXY_TRUSTED]}")" ||
             kasl_die "PROXY_TRUSTED가 올바르지 않습니다: $_problem"
     else
         [[ -z "${_r[PROXY_LISTEN]:-}${_r[PROXY_TRUSTED]:-}" ]] ||
-            kasl_die "PROXY=recommended인데 PROXY_LISTEN·PROXY_TRUSTED가 있습니다(리버스 프록시를 바꿨으면 site.conf의 PROXY=external)"
+            kasl_die "PROXY=recommended인데 PROXY_LISTEN·PROXY_TRUSTED가 있습니다(리버스 프록시를 변경했으면 site.conf의 PROXY=external)"
     fi
     if [[ "${_r[MALWARE_SCAN]}" == external ]]; then
         if [[ -n "${_r[CLAMD_HOST]:-}" ]]; then
@@ -694,7 +714,7 @@ kasl_role_settings() {
         fi
     else
         [[ -z "${_r[CLAMD_HOST]:-}${_r[CLAMD_PORT]:-}" ]] ||
-            kasl_die "MALWARE_SCAN=recommended인데 CLAMD_HOST·CLAMD_PORT가 있습니다(이 서버의 clamd를 씁니다. 기관 검사기면 site.conf의 MALWARE_SCAN=external)"
+            kasl_die "MALWARE_SCAN=recommended인데 CLAMD_HOST·CLAMD_PORT가 있습니다(이 서버의 clamd를 사용합니다. 자체 검사기면 site.conf의 MALWARE_SCAN=external)"
     fi
     kasl_upload_settings "$1"
     kasl_db_settings "$1"
@@ -713,24 +733,24 @@ kasl_role_notices() {
         case "$role" in
             EDGE)
                 doc=edge
-                what="CDN·웹 방화벽 장비의 TLS·차단 규칙·캐시, 그 장비가 방문자 IP 헤더를 덮어쓰는지(이 서버는 EDGE_TRUSTED 밖의 출발지만 막습니다), 캐시 퍼지, 서버 밖 상태 확인"
+                what="CDN·웹 방화벽 장비의 TLS·차단 규칙·캐시, 그 장비가 방문자 IP 헤더를 덮어쓰는지(이 서버는 EDGE_TRUSTED 밖의 출발지만 차단합니다), 캐시 퍼지, 서버 밖 상태 확인"
                 ;;
             PROXY)
                 doc=proxy
-                what="기관 프록시의 점검 모드 분기와 장애 안내, 방문자 IP 헤더 덮어쓰기, 업로드 한도, 방문자 접속 로그의 3개월 삭제"
-                unverified="(확인 전: 실제 서버에서 돌려 보지 않았습니다) "
+                what="자체 프록시의 점검 모드 분기와 장애 안내, 방문자 IP 헤더 덮어쓰기, 업로드 한도, 방문자 접속 로그의 3개월 삭제"
+                unverified="(확인 전: 실제 서버에서 실행해 보지 않았습니다) "
                 ;;
             MALWARE_SCAN)
                 doc=malware-scan
-                what="업로드 검사기(기관 clamd 또는 사이트의 MalwareScanner 빈), 서버 백신과 서명 갱신, 결과 파일(malware-scan, signature-update)"
+                what="업로드 검사기(자체 clamd 또는 사이트의 MalwareScanner 빈), 서버 백신과 서명 갱신, 결과 파일(malware-scan, signature-update)"
                 ;;
             BACKUP)
                 doc=backup
-                what="기관 백업의 보관 기간(최대 60일)·암호화·지울 수 없는 사본, DB와 파일의 시점, 복원 뒤 다시 적용"
+                what="자체 백업의 보관 기간(최대 60일)·암호화·삭제할 수 없는 사본, DB와 파일의 시점, 복원 뒤 다시 적용"
                 ;;
             AUDIT_UPLOAD)
                 doc=audit-upload
-                what="감사 기록의 지울 수 없는 3년 보관과 그 뒤 삭제, 다시 적용 기록의 보관 날수 뒤 삭제, 파일 이름·순서·덧붙는 파일의 규칙"
+                what="감사 기록의 삭제할 수 없는 3년 보관과 그 뒤 삭제, 다시 적용 기록의 보관 날수 뒤 삭제, 파일 이름·순서·덧붙는 파일의 규칙"
                 ;;
             KR_IP)
                 doc=kr-ip
@@ -783,6 +803,131 @@ kasl_db_external_options() {
     fi
 }
 
+# --- 배포 방식 -----------------------------------------------------------
+#
+# site.conf의 DEPLOY_STRATEGY: single(점검 모드에서 앱을 교체, 기본) | blue-green(무중단 배포: 앱 유닛 둘을 번갈아 사용).
+# blue-green의 상태는 둘뿐이다(<설정 폴더>/state/):
+# - slot/active-green: 있으면 방문자의 요청을 green이, 없으면 blue가 받는다. Caddy가 요청마다 이 파일 하나만 확인하므로 이름 변경 한 번이
+#   전환이고 Caddy를 다시 읽게 하지 않는다. 파일 둘을 각각 확인하면 이름을 변경하는 사이의 요청이 어느 쪽에도 해당하지 않을 수 있다.
+# - slot-images.env: 색마다의 이미지(IMAGE_BLUE, IMAGE_GREEN). 이 파일이 있으면 앱 유닛이 색 둘로 나뉜 상태다.
+# site.conf를 변경한 뒤 첫 배포를 하기 전에는 site.conf의 방식과 유닛의 상태가 다르다. 그동안 모든 도구는 유닛의 상태(kasl_app_layout)를 따른다:
+# 운영 중인 앱의 유닛 파일을 삭제하지 않는다.
+
+# shellcheck disable=SC2034  # 서버 도구가 읽는다
+KASL_SLOT_COLORS=(blue green)
+# Caddy 컨테이너 안에서만 듣는 확인용 포트. 어느 색이 응답했는지 X-Kasl-Slot 헤더로 알린다(방문자의 요청은 이 포트에 닿지 않는다)
+# shellcheck disable=SC2034  # 서버 도구가 읽는다
+KASL_SLOT_PROBE_PORT=8099
+
+# site.conf의 배포 방식. site.conf가 아직 없으면 single이다
+kasl_deploy_strategy() {
+    local _file
+    local -A _strategy=()
+    _file="$(kasl_conf_dir "$1")/deploy/site.conf"
+    if [[ -r "$_file" ]]; then
+        kasl_read_conf _strategy "$_file"
+    fi
+    printf '%s\n' "${_strategy[DEPLOY_STRATEGY]:-single}"
+}
+
+# 앱 유닛의 현재 상태: blue-green(색 유닛 둘) | single(<사이트>-app 하나)
+kasl_app_layout() {
+    if [[ -e "$(kasl_conf_dir "$1")/state/slot-images.env" ]]; then
+        printf 'blue-green\n'
+    else
+        printf 'single\n'
+    fi
+}
+
+# 방문자의 요청을 받는 색. Caddyfile의 @slot_green과 같은 규칙이다
+kasl_slot_active() {
+    if [[ -e "$(kasl_conf_dir "$1")/state/slot/active-green" ]]; then
+        printf 'green\n'
+    else
+        printf 'blue\n'
+    fi
+}
+
+kasl_slot_other() {
+    if [[ "$1" == blue ]]; then
+        printf 'green\n'
+    else
+        printf 'blue\n'
+    fi
+}
+
+# 방문자의 요청을 받는 색을 변경한다. 이름 변경 한 번이라 중간 상태가 없다
+#   kasl_slot_switch <사이트> <색>
+kasl_slot_switch() {
+    local _slot _from
+    _slot="$(kasl_conf_dir "$1")/state/slot"
+    _from="$(kasl_slot_other "$2")"
+    [[ "$(kasl_slot_active "$1")" != "$2" ]] || return 0
+    [[ -e "$_slot/active-$_from" ]] || : >"$_slot/active-$_from" || return 1
+    mv -f -T -- "$_slot/active-$_from" "$_slot/active-$2"
+}
+
+# 그 색의 이미지. 기록이 없으면 아무것도 출력하지 않는다
+#   kasl_slot_image <사이트> <색>
+kasl_slot_image() {
+    local _file
+    local -A _slots=()
+    _file="$(kasl_conf_dir "$1")/state/slot-images.env"
+    [[ -r "$_file" ]] || return 0
+    kasl_read_conf _slots "$_file"
+    printf '%s' "${_slots[IMAGE_${2^^}]:-}"
+}
+
+# 색 하나의 이미지를 기록한다. 다른 색의 값은 그대로 둔다. 파일이 없으면 만든다(색 유닛 둘로 나뉜 상태가 된다)
+#   kasl_slot_image_set <사이트> <색> <이미지>
+kasl_slot_image_set() {
+    local _file _other
+    _file="$(kasl_conf_dir "$1")/state/slot-images.env"
+    _other="$(kasl_slot_other "$2")"
+    {
+        printf 'IMAGE_%s=%s\n' "${2^^}" "$3"
+        printf 'IMAGE_%s=%s\n' "${_other^^}" "$(kasl_slot_image "$1" "$_other")"
+    } >"$_file.tmp" && mv -f -T -- "$_file.tmp" "$_file"
+}
+
+# 이 사이트의 앱 유닛(컨테이너) 이름을 모두 한 줄에 하나씩 출력한다. 앱을 모두 중지하거나 모두 중지되었는지 확인할 때 사용한다
+kasl_app_units() {
+    if [[ "$(kasl_app_layout "$1")" == blue-green ]]; then
+        printf '%s\n' "$1-app-blue" "$1-app-green"
+    else
+        printf '%s\n' "$1-app"
+    fi
+}
+
+# 방문자의 요청을 받는 앱 유닛(컨테이너)의 이름
+kasl_app_active_unit() {
+    if [[ "$(kasl_app_layout "$1")" == blue-green ]]; then
+        printf '%s\n' "$1-app-$(kasl_slot_active "$1")"
+    else
+        printf '%s\n' "$1-app"
+    fi
+}
+
+# 배포 방식의 값과 조합을 확인한다. 배열에는 kasl_role_settings가 채운 값과 서버 규모의 값(DEPLOY_BLUE_GREEN)이 있어야 한다.
+# 운영자 PC의 ops check site-conf(kasl-infra-tools의 SiteConf)와 같은 규칙과 문구다. 규모는 서버의 값이라 여기와 ops deploy가 확인한다.
+#   kasl_deploy_settings <배열 이름> <앱 유닛의 현재 상태(kasl_app_layout)>
+kasl_deploy_settings() {
+    local -n _d="$1"
+    case "${_d[DEPLOY_STRATEGY]:-}" in
+        single)
+            [[ "$2" == single || "${_d[PROXY]}" == recommended ]] ||
+                kasl_die "무중단 배포의 앱이 운영 중입니다. 먼저 PROXY=recommended인 상태에서 DEPLOY_STRATEGY=single로 배포한 뒤 PROXY=external로 변경하세요"
+            ;;
+        blue-green)
+            [[ "${_d[PROXY]}" == recommended ]] ||
+                kasl_die "DEPLOY_STRATEGY=blue-green은 PROXY=recommended일 때만 사용할 수 있습니다(권장 인프라의 리버스 프록시가 두 앱 사이를 전환합니다)"
+            [[ "${_d[DEPLOY_BLUE_GREEN]:-0}" == 1 ]] ||
+                kasl_die "DEPLOY_STRATEGY=blue-green은 메모리 8GB 이상(규모 large)의 서버에서만 사용할 수 있습니다. 앱 둘을 함께 실행할 메모리가 필요합니다"
+            ;;
+        *) kasl_die "DEPLOY_STRATEGY는 single 또는 blue-green이어야 합니다: ${_d[DEPLOY_STRATEGY]:-없음}" ;;
+    esac
+}
+
 # --- 바깥 연결 제한 -----------------------------------------------------
 #
 # 컨테이너는 인터넷 없는 outbound 네트워크에 붙고, 바깥으로는 아웃바운드 프록시(<사이트>-outbound, HAProxy)만 나간다.
@@ -833,10 +978,10 @@ kasl_outbound_settings() {
         if [[ ! "$dest_port" =~ ^[1-9][0-9]{0,4}$ ]] || ((dest_port > 65535)); then
             kasl_die "$what의 포트 형식이 올바르지 않습니다: $dest_port"
         fi
-        ((dest_port != 443)) || kasl_die "$what의 포트가 443입니다: 443은 이름(SNI)으로 가르는 아웃바운드 프록시의 포트라 고정 목적지로 쓸 수 없습니다"
+        ((dest_port != 443)) || kasl_die "$what의 포트가 443입니다: 443은 이름(SNI)으로 가르는 아웃바운드 프록시의 포트라 고정 목적지로 사용할 수 없습니다"
         dest_host="${dest_host,,}"
         if [[ -n "${_ports[$dest_port]:-}" && "${_ports[$dest_port]}" != "$dest_host" ]]; then
-            kasl_die "포트 $dest_port에 목적지가 둘입니다(${_ports[$dest_port]}, $dest_host): 아웃바운드 프록시는 포트마다 목적지 하나로만 연결합니다. 한쪽의 포트를 바꾸세요"
+            kasl_die "포트 $dest_port에 목적지가 둘입니다(${_ports[$dest_port]}, $dest_host): 아웃바운드 프록시는 포트마다 목적지 하나로만 연결합니다. 한쪽의 포트를 변경하세요"
         fi
         _ports[$dest_port]="$dest_host"
     }
@@ -863,13 +1008,13 @@ kasl_outbound_settings() {
     fi
     for name in ${_o[OUTBOUND_EXTRA]:-}; do
         _kasl_outbound_name_ok "$name" ||
-            kasl_die "site.conf의 OUTBOUND_EXTRA에는 443으로 나갈 이름(소문자 도메인)만 공백으로 나눠 적으세요(와일드카드·IP·포트·*는 받지 않습니다): $(printf '%s' "$name" | tr -d '\000-\037\177')"
+            kasl_die "site.conf의 OUTBOUND_EXTRA에는 443으로 나갈 이름(소문자 도메인)만 공백으로 나눠 기재하세요(와일드카드·IP·포트·*는 받지 않습니다): $(printf '%s' "$name" | tr -d '\000-\037\177')"
         _kasl_outbound_add_name "$name"
     done
     local -a _extra=()
     read -r -a _extra <<<"${_o[OUTBOUND_EXTRA]:-}"
-    ((${#_extra[@]} <= KASL_OUTBOUND_EXTRA_MAX)) || kasl_die "OUTBOUND_EXTRA는 $KASL_OUTBOUND_EXTRA_MAX개까지 적을 수 있습니다"
-    # 고정 포트: 알림·앱 메일(SMTP), 외부 DB, 기관 clamd
+    ((${#_extra[@]} <= KASL_OUTBOUND_EXTRA_MAX)) || kasl_die "OUTBOUND_EXTRA는 $KASL_OUTBOUND_EXTRA_MAX개까지 기재할 수 있습니다"
+    # 고정 포트: 알림·앱 메일(SMTP), 외부 DB, 자체 clamd
     [[ -z "${_o[ALERT_SMTP_HOST]:-}" ]] || _kasl_outbound_add_dest "ALERT_SMTP_HOST" "${_o[ALERT_SMTP_HOST]}" "${_o[ALERT_SMTP_PORT]:-587}"
     [[ "${_o[DB_MODE]:-container}" != external ]] || _kasl_outbound_add_dest "DB_HOST" "${_o[DB_HOST]}" "${_o[DB_PORT]}"
     [[ -z "${_o[CLAMD_HOST]:-}" ]] || _kasl_outbound_add_dest "CLAMD_HOST" "${_o[CLAMD_HOST]}" "${_o[CLAMD_PORT]}"
@@ -925,11 +1070,11 @@ kasl_tunnel_addr_problem() {
     local entry
     local -a _entries=()
     if [[ -z "$1" || ${#1} -gt 2000 || ! "$1" =~ ^[0-9A-Fa-f.:/,-]+$ ]]; then
-        printf '%s\n' "IPv4·IPv6 주소, 대역(CIDR)이나 범위(주소-주소)를 쉼표로 나눠 적으세요(공백 없이)"
+        printf '%s\n' "IPv4·IPv6 주소, 대역(CIDR)이나 범위(주소-주소)를 쉼표로 나눠 기재하세요(공백 없이)"
         return 1
     fi
     IFS=, read -r -a _entries <<<"$1"
-    ((${#_entries[@]} <= 64)) || { printf '%s\n' "64개까지 적을 수 있습니다" && return 1; }
+    ((${#_entries[@]} <= 64)) || { printf '%s\n' "64개까지 기재할 수 있습니다" && return 1; }
     for entry in "${_entries[@]}"; do
         if [[ "$entry" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}(/([0-9]|[12][0-9]|3[0-2]))?$ ]]; then
             [[ ! "$entry" =~ ^0\.|/([0-9]|1[0-5])$ ]] || { printf '%s\n' "/16보다 넓은 대역이나 0.0.0.0은 받지 않습니다: $entry" && return 1; }
@@ -974,6 +1119,12 @@ kasl_operator_nopasswd_expected() {
     done
 }
 
+# OTP를 아직 등록하지 않은 운영자에게만 보이는 줄: 본인의 OTP를 등록하는 명령
+KASL_OTP_ENROLL_COMMAND=/opt/kasl/server/server-otp-enroll
+kasl_otp_nopasswd_expected() {
+    [[ "$1" =~ ^[[:space:]]*\(root\)\ NOPASSWD:\ "$KASL_OTP_ENROLL_COMMAND"\ \"\"[[:space:]]*$ ]]
+}
+
 # 예상한 규칙 밖의 NOPASSWD를 한 줄에 하나씩 찍는다(없으면 아무것도 찍지 않는다). root로 부른다.
 # 사용: kasl_nopasswd_findings <이 번들의 sudoers-kasl> [sudoers 파일] [sudoers.d 폴더]
 # ① sudoers 파일: 주석이 아닌 줄에 NOPASSWD가 있으면 모두. /etc/sudoers.d/kasl은 번들의 것과 내용이 같을 때만 뺀다.
@@ -981,8 +1132,9 @@ kasl_operator_nopasswd_expected() {
 # 찍는 값에는 서버의 파일 이름과 내용이 들어가므로, 부르는 쪽이 제어 문자를 걸러 보여 준다.
 kasl_nopasswd_findings() {
     local expected="$1" main="${2:-/etc/sudoers}" dir="${3:-/etc/sudoers.d}" file line user
-    local -a operators=()
+    local -a operators=() pending=()
     mapfile -t operators < <(kasl_group_members "$KASL_OPERATOR_GROUP")
+    mapfile -t pending < <(kasl_group_members "$KASL_OTP_PENDING_GROUP")
     for file in "$main" "$dir"/*; do
         [[ -f "$file" ]] || continue
         if [[ "$file" == "$dir/kasl" ]] && cmp -s "$file" "$expected"; then
@@ -997,6 +1149,9 @@ kasl_nopasswd_findings() {
         [[ -n "$user" && "$user" != root ]] || continue
         while IFS= read -r line; do
             if kasl_in_list "$user" "${operators[@]}" && kasl_operator_nopasswd_expected "$line"; then
+                continue
+            fi
+            if kasl_in_list "$user" "${pending[@]}" && kasl_otp_nopasswd_expected "$line"; then
                 continue
             fi
             printf 'sudo -l -U %s: %s\n' "$user" "$line"
@@ -1018,6 +1173,25 @@ KASL_OPERATOR_KEYS=/etc/ssh/kasl-keys
 KASL_OPERATOR_STATE=/var/lib/kasl-operators
 KASL_OPERATOR_HISTORY="$KASL_OPERATOR_STATE/history.jsonl"
 KASL_WG_CONF=/etc/wireguard/wg0.conf
+# 접속 방식은 운영자마다 하나다: 보안 키(기본), 또는 일반 SSH 키와 OTP. OTP 방식의 운영자는 KASL_OTP_GROUP에 들고, OTP를 등록할 때까지
+# KASL_OTP_PENDING_GROUP에도 든다(sshd가 등록 화면만 실행한다). sshd-kasl.conf.in과 user-data.sh가 같은 이름을 쓴다
+KASL_OTP_GROUP=kasl-otp
+KASL_OTP_PENDING_GROUP=kasl-otp-pending
+# OTP의 비밀 값. 계정마다 파일 하나(root 소유, 0600 이하). pam-kasl-sshd-otp가 같은 폴더를 읽는다
+KASL_OTP_DIR="$KASL_OPERATOR_STATE/otp"
+# 등록 번호의 유효 시간
+KASL_OTP_REGISTRATION_HOURS=72
+KASL_OTP_PAM_FILES=(/etc/pam.d/kasl-sshd-otp /usr/lib/pam.d/kasl-sshd-otp)
+# shellcheck disable=SC2034  # server-setup·server-operators·server-otp-enroll가 읽는다
+KASL_SSHD_CONF=/etc/ssh/sshd_config.d/10-kasl.conf
+# 구성원을 두지 않는 그룹의 이름(만들지 않는다). sshd의 기본 AllowGroups다: WireGuard 밖에서는 아무도 받지 않는다
+KASL_NO_LOGIN_GROUP=kasl-no-login
+# Lightsail의 브라우저 SSH(비상 접속): 이 CA가 서명한 이 종류의 인증서로 클라우드의 기본 계정 ubuntu에 접속한다
+KASL_LIGHTSAIL_CA=/etc/ssh/lightsail_instance_ca.pub
+KASL_LIGHTSAIL_CERT_ALGORITHMS=ecdsa-sha2-nistp256-cert-v01@openssh.com
+# 비상 접속에서 셸 대신 실행하는 명령. 브라우저 SSH는 화면용 연결과 함께 터미널이 없는 SFTP 연결을 만든다. 거기서도 su를 실행하면
+# 비밀번호를 받지 못한 채 기다리다가 창을 닫을 때마다 인증 실패로 기록된다. 터미널이 없으면 바로 끝낸다
+KASL_EMERGENCY_COMMAND='if [ -t 0 ]; then exec /usr/bin/su - rescue; fi; exit 1'
 # 운영자의 uid. 다른 계정(kasl, rescue, ssm-user)은 이 아래에서 받는다(login.defs의 UID_MAX): 제외한 운영자의 uid를 다른 계정이 받지 않는다
 KASL_OPERATOR_UID_MIN=20000
 # shellcheck disable=SC2034  # server-operators와 server-check가 읽는다
@@ -1049,10 +1223,169 @@ kasl_operator_peers() {
     ' "${1:-$KASL_WG_CONF}"
 }
 
-# 그 계정으로 WireGuard와 SSH를 거쳐 들어올 수 있는가: 두 그룹, 비지 않은 키 파일, 표시된 피어
+# 그 계정의 접속 방식: otp | security-key. sshd가 그룹으로 나누므로 그룹이 원본이다
+kasl_operator_login() {
+    if kasl_in_group "$1" "$KASL_OTP_GROUP"; then printf 'otp'; else printf 'security-key'; fi
+}
+
+# 접속 방식에 맞는 SSH 키의 종류
+#   kasl_login_key_type <otp | security-key>
+kasl_login_key_type() {
+    if [[ "$1" == otp ]]; then printf 'ssh-ed25519'; else printf 'sk-ssh-ed25519@openssh.com'; fi
+}
+
+# OTP 파일을 PAM 모듈이 받는가: root 소유의 비지 않은 일반 파일이고 다른 사용자가 읽을 수 없다
+kasl_otp_file_ok() {
+    [[ -f "$KASL_OTP_DIR/$1" && ! -L "$KASL_OTP_DIR/$1" && -s "$KASL_OTP_DIR/$1" ]] &&
+        [[ "$(stat -c '%U %a' "$KASL_OTP_DIR/$1")" =~ ^root\ [46]00$ ]]
+}
+
+# 등록 번호를 마지막으로 발급한 시각(UTC). 없으면 비운다
+kasl_otp_issued_at() {
+    kasl_operator_history | jq -rs --arg account "$1" \
+        '[.[] | select(.account == $account and .login == "otp" and (.action | IN("add", "otp-reset", "login-change"))) | .at] | last // ""'
+}
+
+# OTP 방식인 계정의 상태: enrolled(등록함) | pending(등록 전) | expired(등록 전이고 등록 번호의 유효 시간이 지남) | missing(파일이 없거나 쓸 수 없음)
+kasl_otp_state() {
+    if ! kasl_in_group "$1" "$KASL_OTP_PENDING_GROUP"; then
+        if kasl_otp_file_ok "$1"; then printf 'enrolled'; else printf 'missing'; fi
+    elif [[ "$(kasl_otp_issued_at "$1")" > "$(date -u -d "$KASL_OTP_REGISTRATION_HOURS hours ago" +%Y-%m-%dT%H:%M:%SZ)" ]]; then
+        printf 'pending'
+    else
+        printf 'expired'
+    fi
+}
+
+# 그 계정으로 WireGuard와 SSH를 거쳐 들어올 수 있는가: 두 그룹, 접속 방식에 맞는 키, 표시된 피어, OTP 방식이면 등록한 OTP
 kasl_admin_can_enter() {
+    local login
+    login="$(kasl_operator_login "$1")"
     kasl_in_group "$1" "$KASL_OPERATOR_GROUP" && kasl_in_group "$1" "$KASL_ADMIN_GROUP" &&
-        [[ -s "$KASL_OPERATOR_KEYS/$1" ]] && grep -q "^$1|" < <(kasl_operator_peers 2>/dev/null)
+        grep -qs "^$(kasl_login_key_type "$login") " "$KASL_OPERATOR_KEYS/$1" && grep -q "^$1|" < <(kasl_operator_peers 2>/dev/null) &&
+        [[ "$login" != otp || "$(kasl_otp_state "$1")" == enrolled ]]
+}
+
+kasl_lightsail_ca_ok() {
+    ssh-keygen -l -f "$KASL_LIGHTSAIL_CA" >/dev/null 2>&1
+}
+
+# sshd 설정(sshd-kasl.conf.in)의 자리를 채워 낸다. Lightsail이고 CA 파일을 읽을 수 있을 때만 비상 접속을 넣는다.
+#   kasl_sshd_config <sshd-kasl.conf.in> <lightsail | ec2> <서버의 WireGuard 주소>
+kasl_sshd_config() {
+    local content listen emergency subnet="${3%.*}.0/24"
+    emergency="# 비상 접속: SSH로는 받지 않는다"
+    listen="ListenAddress $3"
+    if [[ "$2" == lightsail ]]; then
+        listen="# 모든 주소에서 듣는다(Lightsail 비상 접속)"
+        if kasl_lightsail_ca_ok; then
+            # 인증서의 종류는 아래 블록에서만 받는다. 전역 목록에 없어도 브라우저 SSH로 접속되는 것을 실제 Lightsail에서 확인했다
+            # ubuntu에게 셸을 주지 않는다: 셸이 있으면 전달을 차단해도 서버 안의 주소와 컨테이너에 닿는다
+            emergency="# 비상 접속(Lightsail 브라우저 SSH): WireGuard 밖에서 클라우드의 기본 계정은 인증서로만 접속할 수 있습니다.
+# 셸을 주지 않고 비상 계정으로 전환하는 명령만 실행한다(rescue의 비밀번호가 필요하다). 인증서가 허용하는 전달 기능은 모두 차단한다
+# SHLVL은 위의 등록 화면과 같은 이유다: ubuntu의 .bashrc를 읽지 않는다
+# 이 CA는 여러 서버가 함께 쓸 수 있고 인증서에 출발지 제한이 없다: 다른 서버용 인증서로 접속해도 rescue의 비밀번호에서 멈춰야 한다
+Match User ubuntu Address *,!$subnet
+    AllowGroups ubuntu
+    AuthorizedKeysFile none
+    PubkeyAcceptedAlgorithms $KASL_LIGHTSAIL_CERT_ALGORITHMS
+    TrustedUserCAKeys $KASL_LIGHTSAIL_CA
+    AuthenticationMethods publickey
+    KbdInteractiveAuthentication no
+    AllowTcpForwarding no
+    AllowStreamLocalForwarding no
+    AllowAgentForwarding no
+    X11Forwarding no
+    PermitTunnel no
+    PermitUserRC no
+    PermitTTY yes
+    SetEnv SHLVL=1
+    ForceCommand $KASL_EMERGENCY_COMMAND"
+        fi
+    fi
+    content="$(<"$1")"
+    content="${content//@LISTEN_ADDRESS@/$listen}"
+    content="${content//@WG_SUBNET@/$subnet}"
+    printf '%s\n' "${content//@EMERGENCY_BLOCK@/$emergency}"
+}
+
+# sshd의 유효 설정에서 기대한 줄이 빠진 것을 "설정 값" 한 줄씩 낸다. 모두 있으면 0.
+#   kasl_sshd_missing <계정> <접속해 오는 주소> <기대하는 줄 …>
+kasl_sshd_missing() {
+    local account="$1" address="$2" effective line result=0
+    shift 2
+    if ! effective="$(sshd -T -C "user=$account,host=x,addr=$address")"; then
+        printf 'sshd -T\n'
+        return 1
+    fi
+    for line in "$@"; do
+        if ! grep -qxF -- "$line" <<<"$effective"; then
+            printf '%s\n' "$line"
+            result=1
+        fi
+    done
+    return "$result"
+}
+
+# 클라이언트가 보낸 환경 변수로 sshd가 실행하는 명령(ForceCommand)을 바꿀 수 있는 AcceptEnv를 "acceptenv 패턴" 한 줄씩 낸다. 없으면 0.
+# bash는 BASH_ENV의 파일을 명령보다 먼저 실행하고, SHLVL이 없으면 홈의 .bashrc를 읽는다. LD_로 시작하는 변수는 다른 코드를 함께 실행한다
+#   kasl_sshd_unsafe_env <계정> <접속해 오는 주소>
+kasl_sshd_unsafe_env() {
+    local effective pattern name result=0
+    effective="$(sshd -T -C "user=$1,host=x,addr=$2")" || return 1
+    while IFS= read -r pattern; do
+        for name in BASH_ENV ENV SHLVL LD_PRELOAD LD_AUDIT LD_LIBRARY_PATH; do
+            # 오른쪽은 sshd의 패턴이다(* ?). 따옴표를 붙이지 않는다
+            # shellcheck disable=SC2053
+            if [[ "$name" == $pattern ]]; then
+                printf 'acceptenv %s\n' "$pattern"
+                result=1
+                break
+            fi
+        done
+    done < <(sed -n 's/^acceptenv //p' <<<"$effective")
+    return "$result"
+}
+
+# 그 운영자가 자기 접속 방식으로만 들어오는 설정인가. 다른 것을 한 줄씩 낸다(server-setup은 되돌리고 server-check는 문제로 알린다).
+#   kasl_sshd_operator_problems <계정> <WireGuard 대역의 주소> <서버 도구 폴더>
+kasl_sshd_operator_problems() {
+    local account="$1" address="$2" root="$3" file result=0
+    local -a required=("allowgroups $KASL_OPERATOR_GROUP" "authorizedkeysfile $KASL_OPERATOR_KEYS/%u" "trustedusercakeys none"
+        "usepam yes" "passwordauthentication no" "pubkeyacceptedalgorithms $(kasl_login_key_type "$(kasl_operator_login "$account")")")
+    if [[ "$(kasl_operator_login "$account")" == otp ]]; then
+        required+=("authenticationmethods publickey,keyboard-interactive:pam" "kbdinteractiveauthentication yes" "pamservicename kasl-sshd-otp")
+        # PAM 파일이 없거나 다르면 계정 비밀번호로 접속될 수 있다
+        for file in "${KASL_OTP_PAM_FILES[@]}"; do
+            cmp -s "$root/host/etc/pam-kasl-sshd-otp" "$file" || { printf '%s\n' "$file" && result=1; }
+        done
+        compgen -G '/usr/lib/*/security/pam_google_authenticator.so' >/dev/null || { printf 'pam_google_authenticator.so\n' && result=1; }
+    else
+        required+=("authenticationmethods publickey" "kbdinteractiveauthentication no")
+    fi
+    # OTP를 등록하기 전에는 등록 화면만 실행한다. 이 셋이 다르면 셸을 얻거나, 본인이 바꾼 .bashrc와 ~/.ssh/rc로 등록 화면을 건너뛸 수 있다
+    if kasl_in_group "$account" "$KASL_OTP_PENDING_GROUP"; then
+        required+=("forcecommand /usr/bin/sudo -n $KASL_OTP_ENROLL_COMMAND" "permituserrc no" "setenv SHLVL=1" "permituserenvironment no")
+    fi
+    kasl_sshd_unsafe_env "$account" "$address" || result=1
+    kasl_sshd_missing "$account" "$address" "${required[@]}" || result=1
+    # WireGuard 밖에서는 받지 않는다
+    kasl_sshd_missing "$account" 203.0.113.1 "allowgroups $KASL_NO_LOGIN_GROUP" || result=1
+    return "$result"
+}
+
+# Lightsail의 비상 접속 설정이 맞는가. 다른 것을 한 줄씩 낸다.
+#   kasl_sshd_emergency_problems <WireGuard 대역의 주소>
+kasl_sshd_emergency_problems() {
+    local result=0
+    kasl_sshd_missing ubuntu 203.0.113.1 "allowgroups ubuntu" "pubkeyacceptedalgorithms $KASL_LIGHTSAIL_CERT_ALGORITHMS" \
+        "trustedusercakeys $KASL_LIGHTSAIL_CA" "authorizedkeysfile none" "authenticationmethods publickey" "passwordauthentication no" \
+        "kbdinteractiveauthentication no" "forcecommand $KASL_EMERGENCY_COMMAND" "allowtcpforwarding no" "allowstreamlocalforwarding no" \
+        "allowagentforwarding no" "x11forwarding no" "permittunnel no" "permituserrc no" "setenv SHLVL=1" "permituserenvironment no" || result=1
+    kasl_sshd_unsafe_env ubuntu 203.0.113.1 || result=1
+    # 운영자가 들어오는 WireGuard 대역에서는 이 CA를 신뢰하지 않는다
+    kasl_sshd_missing ubuntu "$1" "trustedusercakeys none" "allowgroups $KASL_OPERATOR_GROUP" || result=1
+    return "$result"
 }
 
 # sudo 비밀번호의 상태: ok(스스로 정함) | temporary(임시 비밀번호를 아직 바꾸지 않음) | none(없음·잠김)
@@ -1098,7 +1431,7 @@ kasl_ready_admins() {
 # shellcheck disable=SC2016  # $line은 jq의 변수다
 KASL_OPERATOR_HISTORY_VALID='(try fromjson catch null) as $line
     | ($line | type) == "object" and ([$line.at, $line.action, $line.account] | all(type == "string"))
-        and ([$line.person, $line.access, $line.by, $line.approved_by, $line.reason] | all(. == null or type == "string"))
+        and ([$line.person, $line.access, $line.login, $line.by, $line.approved_by, $line.reason] | all(. == null or type == "string"))
         and ($line.at | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$"))'
 kasl_operator_history() {
     [[ -s "$KASL_OPERATOR_HISTORY" ]] || return 0
@@ -1116,9 +1449,58 @@ kasl_operator_recorded() {
         | if . == null then "none" elif .action == "add" then "active" else "removed" end'
 }
 
-# 그 계정의 기록에서 마지막 값: person | access | uid
+# 그 계정의 기록에서 마지막 값: person | access | login | uid
 kasl_operator_recorded_value() {
     kasl_operator_history | jq -rs --arg account "$1" --arg name "$2" '[.[] | select(.account == $account) | .[$name] | select(. != null and . != "")] | last // ""'
+}
+
+# 그 계정의 SSH 키 지문과 WireGuard 주소를 한 줄에 하나씩
+kasl_operator_fingerprints() {
+    [[ ! -s "$KASL_OPERATOR_KEYS/$1" ]] || ssh-keygen -l -f "$KASL_OPERATOR_KEYS/$1" 2>/dev/null | awk '{print $2}' || true
+}
+kasl_operator_addresses() {
+    { kasl_operator_peers 2>/dev/null || true; } | awk -F'|' -v account="$1" '$1 == account {sub(/\/32$/, "", $4); print $4}'
+}
+
+# 권한 부여·변경·말소와 접속 수단의 기록 한 줄. 쓰지 못하면 실패한다(부르는 쪽이 권한을 주지 않는다). OTP의 비밀 값과 등록 번호는 받지 않는다
+#   kasl_operator_record <action> <계정> <권한> <접속 방식> <사람> <실행한 계정> <승인한 사람> <사유>
+kasl_operator_record() {
+    local line uid size=0
+    uid="$({ getent passwd "$2" || true; } | cut -d: -f3)"
+    # 계정이 이미 없으면 기록에 있던 번호를 적는다
+    [[ -n "$uid" ]] || uid="$(kasl_operator_recorded_value "$2" uid)" || return 1
+    line="$(jq -n -c --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg action "$1" --arg account "$2" --arg person "$5" \
+        --arg uid "$uid" --arg access "$3" --arg login "$4" --arg by "$6" --arg approved_by "$7" --arg reason "$8" \
+        --arg ssh "$(kasl_operator_fingerprints "$2")" --arg wg "$(kasl_operator_addresses "$2")" \
+        '{at: $at, action: $action, account: $account, person: $person, uid: ($uid | tonumber? // null), access: $access, login: $login, by: $by,
+          approved_by: $approved_by, reason: $reason, ssh_fingerprints: ($ssh | split("\n") | map(select(. != ""))),
+          wg_addresses: ($wg | split("\n") | map(select(. != "")))}')" || return 1
+    # 앞줄이 줄바꿈 없이 끊겼으면 새 줄에서 시작한다. 다 쓰지 못했으면 쓰다 만 줄을 남기지 않는다
+    if [[ -s "$KASL_OPERATOR_HISTORY" ]]; then
+        size="$(stat -c %s "$KASL_OPERATOR_HISTORY")" || return 1
+        [[ -z "$(tail -c 1 "$KASL_OPERATOR_HISTORY")" ]] || line=$'\n'"$line"
+    fi
+    if ! (umask 077 && printf '%s\n' "$line" >>"$KASL_OPERATOR_HISTORY" && sync "$KASL_OPERATOR_HISTORY") 2>/dev/null; then
+        [[ ! -f "$KASL_OPERATOR_HISTORY" ]] || truncate --size "$size" "$KASL_OPERATOR_HISTORY" || true
+        return 1
+    fi
+    kasl_operator_log "${line#$'\n'}" ||
+        { printf '경고: journald에 기록하지 못했습니다. 서버의 기록(%s)에는 남았습니다\n' "$KASL_OPERATOR_HISTORY" >&2 2>/dev/null || true; }
+}
+
+# OTP 파일을 표준 입력의 내용으로 바꾼다(root 소유, 0600). 폴더가 없으면 만든다
+#   kasl_otp_replace <계정>
+kasl_otp_replace() {
+    local draft
+    install -d -m 0700 -o root -g root "$KASL_OPERATOR_STATE" "$KASL_OTP_DIR" || return 1
+    draft="$(umask 077 && mktemp "$KASL_OTP_DIR/.draft.XXXXXXXX")" || return 1
+    if cat >"$draft" && mv -f "$draft" "$KASL_OTP_DIR/$1"; then return 0; fi
+    rm -f "$draft"
+    return 1
+}
+# OTP의 새 비밀 값(base32 32자). 인자나 환경 변수로 넘기지 않는다
+kasl_otp_secret() {
+    head -c 20 /dev/urandom | base32 --wrap=0
 }
 
 # 기록 한 줄(JSON)을 journald에도 남긴다: 접속기록 내보내기가 서버 밖으로 보낸다(root가 남긴 줄만 고른다)
@@ -1151,7 +1533,7 @@ kasl_key_labels() {
     local setting="$1" labels="$2" label
     local -A seen=()
     [[ "$labels" =~ ^[a-z0-9\ ]*$ ]] ||
-        kasl_die "$setting에는 예전 키의 라벨(소문자와 숫자. 예: 변경한 날짜 20261224)을 공백으로 나눠 적으세요: $labels"
+        kasl_die "$setting에는 예전 키의 라벨(소문자와 숫자. 예: 변경한 날짜 20261224)을 공백으로 나눠 기재하세요: $labels"
     for label in $labels; do
         [[ -z "${seen[$label]+x}" ]] || kasl_die "$setting에 같은 라벨이 두 번 있습니다: $label"
         seen[$label]=1
@@ -1166,7 +1548,7 @@ kasl_previous_master_key_secrets() {
     local labels label
     labels="$(kasl_key_labels PREVIOUS_MASTER_KEYS "$1")" || exit 1
     for label in $labels; do
-        printf '%s\n' "kasl.security.previous-master-keys.$label|앱: 예전 마스터 키. 앱이 지워도 된다고 알릴 때까지 둡니다"
+        printf '%s\n' "kasl.security.previous-master-keys.$label|앱: 예전 마스터 키. 앱이 삭제해도 된다고 알릴 때까지 둡니다"
     done
 }
 
@@ -1182,6 +1564,7 @@ kasl_module_secrets() {
     case "$module" in
         board) ;; # 비밀 값이 없다
         moderation | comment) ;; # 비밀 값이 없다(키는 서버 키에서 파생한다)
+        commerce) ;; # 비밀 값이 없다. 결제대행 업체의 키는 사이트 코드의 구현이 사용하므로 SITE_SECRETS에 적는다
         member)
             printf '%s\n' "kasl.member.password-pepper|앱(회원 모듈): 회원 비밀번호 페퍼(32자 이상)"
             labels="$(kasl_key_labels MEMBER_PREVIOUS_PEPPERS "$labels")" || exit 1
@@ -1208,15 +1591,170 @@ kasl_module_secrets() {
                             admin) ;;
                             visitor) printf '%s\n' "kasl.ai.$ai_provider.api-key.visitor|앱(AI 모듈): 방문자 AI의 API 키(관리자 키와 다른 키)" ;;
                             member) printf '%s\n' "kasl.ai.$ai_provider.api-key.member|앱(AI 모듈): 회원용 AI 기능의 API 키(관리자 키와 다른 키)" ;;
-                            *) kasl_die "AI_KEYS는 admin, visitor, member를 공백으로 나눠 적으세요: $key" ;;
+                            *) kasl_die "AI_KEYS는 admin, visitor, member를 공백으로 나눠 기재하세요: $key" ;;
                         esac
                     done
                     ;;
-                *) kasl_die "AI_PROVIDER는 anthropic 또는 openai여야 합니다(AI를 켜지 않았으면 비우세요): $ai_provider" ;;
+                *) kasl_die "AI_PROVIDER는 anthropic 또는 openai여야 합니다(AI를 사용하지 않으면 비우세요): $ai_provider" ;;
             esac
             ;;
-        *) kasl_die "site.conf의 MODULES에 알 수 없는 모듈이 있습니다: $module (쓸 수 있는 것: board moderation member comment ai)" ;;
+        *) kasl_die "site.conf의 MODULES에 알 수 없는 모듈이 있습니다: $module (사용할 수 있는 것: board moderation member comment ai commerce)" ;;
     esac
+}
+
+# --- 공개 API의 서버 호출자 --------------------------------------------------
+
+# 공개 API의 횟수를 따로 세는 서버 호출자(앱의 kasl.security.rate-limit.callers.<이름>)의 이름은 site.conf의 API_CALLERS에,
+# 비밀 값을 교체하는 동안 이전 값도 받을 호출자는 API_CALLERS_ROTATING에 공백으로 나눠 적는다. 한도는 application.yaml에 있다.
+# 운영자 PC의 ops check site-conf(kasl-infra-tools의 ApiCallerNames)와 같은 규칙이고 알림 문구도 같다(check deploy가 비교한다).
+
+# 값이 맞으면 0. 틀리면 이유를 표준 출력에 한 줄로 내고 1. 이름 대신 비밀 값을 적은 실수일 수 있어 적힌 글자는 내지 않는다.
+#   kasl_api_callers_problem <API_CALLERS의 값> <API_CALLERS_ROTATING의 값> [설정 이름, 기본 API_CALLERS]
+kasl_api_callers_problem() {
+    local setting name value="$1" key="${3:-API_CALLERS}"
+    local -A callers=() seen=()
+    for setting in "$key" "${key}_ROTATING"; do
+        seen=()
+        if [[ ! "$value" =~ ^\ *([a-z0-9]{1,30}(\ +|$))*$ ]]; then
+            printf '%s\n' "$setting에는 서버 호출자의 이름(소문자와 숫자 30자 이하)만 공백으로 나눠 기재하세요. 비밀 값은 기재하지 않습니다"
+            return 1
+        fi
+        for name in $value; do
+            if [[ -n "${seen[$name]+x}" ]]; then
+                printf '%s\n' "$setting에 같은 이름이 두 번 있습니다"
+                return 1
+            fi
+            seen[$name]=1
+            if [[ "$setting" == "$key" ]]; then
+                callers[$name]=1
+            elif [[ -z "${callers[$name]+x}" ]]; then
+                printf '%s\n' "${key}_ROTATING에는 ${key}에 있는 이름만 기재할 수 있습니다"
+                return 1
+            fi
+        done
+        value="$2"
+    done
+}
+
+# 서버 호출자의 비밀 값을 "이름|쓰는 곳" 한 줄씩 낸다. kasl-render(Secret= 줄)와 kasl-secret(목록)이 이 함수 하나를 쓴다.
+#   kasl_api_caller_secrets <API_CALLERS의 값> <API_CALLERS_ROTATING의 값>
+kasl_api_caller_secrets() {
+    local problem name
+    problem="$(kasl_api_callers_problem "$1" "$2")" || kasl_die "site.conf의 $problem"
+    for name in $1; do
+        printf '%s\n' "kasl.security.rate-limit.callers.$name.secret|앱: 공개 API를 호출하는 서버($name)의 비밀 값(32자 이상)"
+    done
+    for name in $2; do
+        printf '%s\n' "kasl.security.rate-limit.callers.$name.previous-secret|앱: 공개 API를 호출하는 서버($name)의 이전 비밀 값. 교체가 끝나면 삭제합니다"
+    done
+}
+
+# --- 사이트가 추가하는 쓰기 폴더와 호스트 --------------------------------------
+#
+# 두 값의 규칙과 문구는 운영자 PC의 ops check site-conf(kasl-infra-tools의 SiteCacheVolumes·ExtraHosts)와 같다(check deploy가 비교한다).
+
+# 앱이 다시 생성할 수 있는 산출물의 폴더(site.conf의 SITE_CACHE_VOLUMES). 경로는 받지 않는다: 호스트의 다른 폴더나 비밀 값을 연결하지 못하게 한다
+KASL_SITE_CACHE_MAX=4
+# KASL이 사용하는 폴더의 이름은 혼동하지 않게 받지 않는다
+KASL_SITE_CACHE_RESERVED=(uploads replay export status maint site-data log-preserve)
+# shellcheck disable=SC2034  # kasl-render가 읽는다
+KASL_SITE_CACHE_NOTICE='SITE_CACHE_VOLUMES의 폴더는 백업하지 않고 복원하지 않습니다. 복원한 뒤에는 비어 있거나 DB와 맞지 않을 수 있으므로, 앱이 다시 생성할 수 있는 산출물만 저장하세요. 정보주체의 삭제 요구, 보관 기간, 법적 보류가 이 폴더에는 적용되지 않습니다. 개인정보와 원본 파일은 업로드 기능으로 저장하세요. 용량 제한이 없으므로 이 폴더가 디스크를 채우면 업로드와 DB도 영향을 받습니다'
+
+# 올바르면 0, 아니면 이유를 표준 출력에 한 줄로 내고 1.
+#   kasl_site_cache_problem <SITE_CACHE_VOLUMES의 값>
+kasl_site_cache_problem() {
+    local name number=0 LC_ALL=C
+    local -a names=()
+    local -A seen=()
+    read -r -a names <<<"$1"
+    if ((${#names[@]} > KASL_SITE_CACHE_MAX)); then
+        printf '%s\n' "SITE_CACHE_VOLUMES는 ${KASL_SITE_CACHE_MAX}개까지 기재할 수 있습니다"
+        return 1
+    fi
+    for name in "${names[@]}"; do
+        number=$((number + 1))
+        if [[ ! "$name" =~ ^[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?$ ]]; then
+            printf '%s\n' "SITE_CACHE_VOLUMES의 ${number}번째 이름의 형식이 올바르지 않습니다: 폴더의 이름만 소문자, 숫자, 하이픈 30자 이하로 기재하세요. 경로는 기재하지 않습니다(예: reports)"
+            return 1
+        fi
+        if kasl_in_list "$name" "${KASL_SITE_CACHE_RESERVED[@]}"; then
+            printf '%s\n' "SITE_CACHE_VOLUMES의 ${number}번째 이름은 KASL이 사용하는 폴더의 이름입니다. 다른 이름을 사용하세요"
+            return 1
+        fi
+        if [[ -n "${seen[$name]+x}" ]]; then
+            printf '%s\n' "SITE_CACHE_VOLUMES에 같은 이름이 두 번 있습니다(${number}번째 이름)"
+            return 1
+        fi
+        seen[$name]=1
+    done
+}
+
+# 리버스 프록시가 사이트의 다른 컨테이너로 전달할 도메인(site.conf의 EXTRA_HOSTS, "<도메인>=ext-<이름>:<포트>").
+# 앱은 대상으로 받지 않는다: 앱은 관리자 화면을 도메인으로 구분하지 않으므로, 전달하면 관리자 화면을 포함한 사이트 전체가 그 도메인에서도 열린다
+KASL_EXTRA_HOSTS_MAX=8
+# 추가 컨테이너와 리버스 프록시만 연결하는 네트워크(ext.network)의 대역
+# shellcheck disable=SC2034  # kasl-render가 읽는다
+KASL_EXT_SUBNET=10.90.7.0/24
+# shellcheck disable=SC2034  # kasl-render가 읽는다
+KASL_EXTRA_HOSTS_NOTICE='추가 호스트(EXTRA_HOSTS)의 컨테이너는 사이트가 직접 운영하며 KASL의 보안 헤더, 점검 모드, 관리자 접근 제한이 적용되지 않습니다. 추가 호스트가 본 사이트 도메인의 하위 도메인이면 브라우저가 같은 사이트로 취급하므로, 그 컨테이너의 화면에 취약점이 있을 때 본 사이트의 로그인 상태로 요청을 보낼 수 있습니다. 본 사이트와 다른 등록 도메인을 권장합니다. 추가 호스트의 접속 로그도 본 사이트와 같은 기간 동안 보관됩니다'
+
+# 올바르면 0, 아니면 이유를 표준 출력에 한 줄로 내고 1.
+#   kasl_extra_hosts_problem <EXTRA_HOSTS의 값> <SITE_DOMAIN> <MEDIA_DOMAIN> <EDGE> <PROXY>
+kasl_extra_hosts_problem() {
+    local entry host port number=0 LC_ALL=C
+    local -a items=()
+    local -A seen=()
+    read -r -a items <<<"$1"
+    ((${#items[@]} > 0)) || return 0
+    if [[ "$4" == direct || "$5" == external ]]; then
+        printf '%s\n' "EXTRA_HOSTS는 PROXY=recommended이고 EDGE가 recommended 또는 external일 때만 사용할 수 있습니다(EDGE=direct에서는 추가 호스트의 인증서를 발급하지 않습니다)"
+        return 1
+    fi
+    if ((${#items[@]} > KASL_EXTRA_HOSTS_MAX)); then
+        printf '%s\n' "EXTRA_HOSTS는 ${KASL_EXTRA_HOSTS_MAX}개까지 기재할 수 있습니다"
+        return 1
+    fi
+    for entry in "${items[@]}"; do
+        number=$((number + 1))
+        host="${entry%%=*}"
+        if [[ "$entry" != *=* ]] || ! _kasl_outbound_name_ok "$host"; then
+            printf '%s\n' "EXTRA_HOSTS의 ${number}번째 항목의 형식이 올바르지 않습니다: <소문자 도메인>=ext-<이름>:<포트>로 기재하세요(예: files.example.kr=ext-viewer:8080)"
+            return 1
+        fi
+        port=0
+        [[ ! "${entry#*=}" =~ ^ext-[a-z0-9]([a-z0-9-]{0,28}[a-z0-9])?:([1-9][0-9]{3,4})$ ]] || port="${BASH_REMATCH[2]}"
+        if ((port < 1024 || port > 65535)); then
+            printf '%s\n' "EXTRA_HOSTS의 ${number}번째 항목의 대상이 올바르지 않습니다: 사이트가 운영하는 컨테이너만 ext-<이름>:<포트 1024~65535>로 지정할 수 있습니다. 앱(app)과 KASL의 컨테이너, IP 주소는 지정할 수 없습니다"
+            return 1
+        fi
+        if [[ "$host" == "$2" || "$host" == "www.$2" || "$host" == "$3" ]]; then
+            printf '%s\n' "EXTRA_HOSTS의 ${number}번째 항목의 도메인은 이 사이트가 사용하는 도메인입니다(SITE_DOMAIN, www, MEDIA_DOMAIN)"
+            return 1
+        fi
+        if [[ -n "${seen[$host]+x}" ]]; then
+            printf '%s\n' "EXTRA_HOSTS에 같은 도메인이 두 번 있습니다(${number}번째 항목)"
+            return 1
+        fi
+        seen[$host]=1
+    done
+}
+
+# --- 외부 서버를 확인하는 비밀 값 --------------------------------------------
+
+# 비밀 값으로 확인하는 외부 서버(앱의 @InboundCall)의 이름은 site.conf의 INBOUND_CALLERS에, 비밀 값을 교체하는 동안 이전 값도 받을
+# 호출자는 INBOUND_CALLERS_ROTATING에 공백으로 나눠 적는다. 규칙은 API_CALLERS와 같다(운영자 PC는 kasl-infra-tools의 InboundCallerNames).
+
+# 외부 서버를 확인하는 비밀 값을 "이름|쓰는 곳" 한 줄씩 낸다. kasl-render(Secret= 줄)와 kasl-secret(목록)이 이 함수 하나를 쓴다.
+#   kasl_inbound_caller_secrets <INBOUND_CALLERS의 값> <INBOUND_CALLERS_ROTATING의 값>
+kasl_inbound_caller_secrets() {
+    local problem name
+    problem="$(kasl_api_callers_problem "$1" "$2" INBOUND_CALLERS)" || kasl_die "site.conf의 $problem"
+    for name in $1; do
+        printf '%s\n' "kasl.inbound.callers.$name.secret|앱: 이 사이트를 호출하는 외부 서버($name)를 확인하는 비밀 값"
+    done
+    for name in $2; do
+        printf '%s\n' "kasl.inbound.callers.$name.previous-secret|앱: 이 사이트를 호출하는 외부 서버($name)의 이전 비밀 값. 교체가 끝나면 삭제합니다"
+    done
 }
 
 # --- 사이트 기능의 비밀 값 ---------------------------------------------------
@@ -1240,24 +1778,24 @@ kasl_site_secrets_problem() {
     local -a names=()
     local -A seen=()
     if [[ ! "$value" =~ $shape ]]; then
-        printf '%s\n' "SITE_SECRETS에는 비밀 값의 이름(소문자, 숫자, 점, 하이픈)만 공백으로 나눠 적으세요. 값은 적지 않습니다(예: site.sms.api-key)"
+        printf '%s\n' "SITE_SECRETS에는 비밀 값의 이름(소문자, 숫자, 점, 하이픈)만 공백으로 나눠 기재하세요. 값은 기재하지 않습니다(예: site.sms.api-key)"
         return 1
     fi
     read -r -a names <<<"$value"
     if ((${#names[@]} > KASL_SITE_SECRETS_MAX)); then
-        printf '%s\n' "SITE_SECRETS는 ${KASL_SITE_SECRETS_MAX}개까지 적을 수 있습니다"
+        printf '%s\n' "SITE_SECRETS는 ${KASL_SITE_SECRETS_MAX}개까지 기재할 수 있습니다"
         return 1
     fi
     for name in "${names[@]}"; do
         number=$((number + 1))
         if ((${#name} > KASL_SITE_SECRETS_MAX_LENGTH)) || [[ ! "$name" =~ $pattern ]]; then
-            printf '%s\n' "SITE_SECRETS의 ${number}번째 이름의 형식이 올바르지 않습니다: 앱의 설정 이름처럼 점으로 나누고 ${KASL_SITE_SECRETS_MAX_LENGTH}자 이하로 적으세요(예: site.sms.api-key)"
+            printf '%s\n' "SITE_SECRETS의 ${number}번째 이름의 형식이 올바르지 않습니다: 앱의 설정 이름처럼 점으로 나누고 ${KASL_SITE_SECRETS_MAX_LENGTH}자 이하로 기재하세요(예: site.sms.api-key)"
             return 1
         fi
         first="${name%%.*}"
         first="${first//-/}"
         if kasl_in_list "$first" "${KASL_SITE_SECRETS_RESERVED[@]}"; then
-            printf '%s\n' "SITE_SECRETS의 ${number}번째 이름은 쓸 수 없습니다: ${first}.으로 시작하는 이름은 KASL, Spring Boot, 서버 작업이 씁니다. 사이트의 접두어를 쓰세요(예: site.sms.api-key)"
+            printf '%s\n' "SITE_SECRETS의 ${number}번째 이름은 사용할 수 없습니다: ${first}.으로 시작하는 이름은 KASL, Spring Boot, 서버 작업이 사용합니다. 사이트의 접두어를 사용하세요(예: site.sms.api-key)"
             return 1
         fi
         if [[ -n "${seen[$name]+x}" ]]; then
@@ -1277,7 +1815,7 @@ kasl_site_secrets() {
     problem="$(kasl_site_secrets_problem "$1")" || kasl_die "site.conf의 $problem"
     read -r -a names <<<"$1"
     for name in "${names[@]}"; do
-        printf '%s\n' "$name|앱(사이트 기능): site.conf의 SITE_SECRETS에 적은 값"
+        printf '%s\n' "$name|앱(사이트 기능): site.conf의 SITE_SECRETS에 기재한 값"
     done
 }
 
@@ -1327,7 +1865,7 @@ kasl_site_read() {
 }
 
 # 사이트의 감사 반출이 "서버 밖 저장소에 같은 내용으로 있다"고 확인한 export/host 파일 이름의 목록.
-# 권장 구성은 audit-upload.sh가 쓴다. 기관 도구(AUDIT_UPLOAD=external)도 같은 파일에 한 줄에 이름 하나씩 적는다.
+# 권장 구성은 audit-upload.sh가 쓴다. 자체 도구(AUDIT_UPLOAD=external)도 같은 파일에 한 줄에 이름 하나씩 적는다.
 kasl_export_confirmed_file() {
     printf '%s/backup/state/upload/host-confirmed\n' "$(kasl_site_dir "$1")"
 }
@@ -1385,7 +1923,7 @@ _kasl_status_file() {
 # 통째로 교체한다. 앱(다른 사용자)이 읽을 수 있게 권한을 연다. root로 불려도 쓰기는 서비스 사용자 권한으로 한다.
 _kasl_status_write() {
     local file="$1" json="$2"
-    printf '%s\n' "$json" | kasl_site_write "$file" 0644 || kasl_die "결과 파일을 쓸 수 없습니다: $file"
+    printf '%s\n' "$json" | kasl_site_write "$file" 0644 || kasl_die "결과 파일을 저장할 수 없습니다: $file"
 }
 
 # 작업을 시작할 때 "실행 중"을 먼저 쓴다.
@@ -1467,10 +2005,10 @@ kasl_status_record() {
             next="$(date -u -d "${due}T00:00:00+09:00" +%Y-%m-%dT%H:%M:%SZ)"
             ;;
         restore-drill) next="$(date -u -d '+1 year' +%Y-%m-%dT%H:%M:%SZ)" ;;
-        *) kasl_die "손으로 적는 작업은 server-access-review, restore-drill뿐입니다: $job" ;;
+        *) kasl_die "직접 기록하는 작업은 server-access-review, restore-drill뿐입니다: $job" ;;
     esac
     case "$result" in ok | failed) ;; *) kasl_die "결과는 ok(이상 없음)나 failed(문제 있음)여야 합니다: $result" ;; esac
-    [[ -n "${message//[[:space:]]/}" ]] || kasl_die "--message로 점검한 범위와 결과를 적으세요"
+    [[ -n "${message//[[:space:]]/}" ]] || kasl_die "--message로 점검한 범위와 결과를 입력하세요"
     KASL_STATUS_KEEP_LAST_OK=1 kasl_status_end "$site" "$job" "$result" "$message" "$next"
 }
 

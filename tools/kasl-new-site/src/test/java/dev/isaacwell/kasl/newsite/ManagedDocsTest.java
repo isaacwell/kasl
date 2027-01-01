@@ -113,7 +113,7 @@ class ManagedDocsTest {
     class BundledTest {
 
         @Test
-        @DisplayName("jar의 템플릿 원본에 KASL 저장소의 레시피와 사이트 안내가 모두 사본 자리로 들고, 사본은 관리 사본이다")
+        @DisplayName("jar의 템플릿 원본에 KASL 저장소의 레시피와 사이트 안내가 모두 사본 자리로 들고, 사본은 KASL이 관리하는 파일이다")
         void bundled_containsEveryDoc() throws IOException {
             // Given
             Path docs = Path.of("../../docs")
@@ -171,7 +171,7 @@ class ManagedDocsTest {
                         .split("\n", -1);
                 String[] copy = new String(template.read(path), StandardCharsets.UTF_8).split("\n", -1);
                 boolean[] repoOnly = ManagedDocs.repoOnlyLines(original);
-                // 사본은 맨 앞에 관리 사본 표시 한 줄이 더해진다
+                // 사본은 맨 앞에 KASL이 관리하는 파일 표시 한 줄이 더해진다
                 int offset = copy.length - original.length;
                 for (int index = 0; index < original.length; index++) {
                     if (!original[index].contains(ManagedDocs.DEMO_PATH)) {

@@ -42,7 +42,7 @@ public class MigrateModeConfiguration {
                 migrate.concurrentStatementTimeout(), migrate.allowMaintenance(),
                 properties.site()
                         .requiredCode(),
-                roles);
+                roles, migrate.requireCompatibilityMark());
         return new KaslMigrator(dataSource, KaslMigrator.discoverModules(), settings);
     }
 }

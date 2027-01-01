@@ -1203,7 +1203,7 @@ class PolicyTemplatesTest {
         }
 
         @Test
-        @DisplayName("처리자 이름의 작성할 자리는 기관 종류를 따른다(영리면 상호)")
+        @DisplayName("처리자 이름의 작성할 자리는 운영 주체의 종류를 따른다(영리면 상호)")
         void draft_commercialWithoutName_usesTradeNamePlaceholder() {
             // Given
             PolicyTemplates templates = createTemplates();
@@ -1372,7 +1372,7 @@ class PolicyTemplatesTest {
     }
 
     @Nested
-    @DisplayName("기관의 법적 성격 테스트")
+    @DisplayName("운영 주체의 법적 성격 테스트")
     class LegalProfileTest {
 
         private static Map<String, String> createFacts(String sensitive, String telecom) {
@@ -1610,7 +1610,7 @@ class PolicyTemplatesTest {
         }
 
         @Test
-        @DisplayName("본문은 처리자로 줄여 부르지 않고 받은 기관 이름을 조사에 맞춰 쓴다")
+        @DisplayName("본문은 처리자로 줄여 부르지 않고 받은 운영 주체의 이름을 조사에 맞춰 쓴다")
         void draft_processorName_replacesAbbreviation() {
             // Given
             PolicyTemplates templates = createTemplates();
@@ -1632,7 +1632,7 @@ class PolicyTemplatesTest {
         }
 
         @Test
-        @DisplayName("기관 이름을 받지 않으면 그 자리마다 작성할 자리고 조사는 두 표기를 둔다")
+        @DisplayName("운영 주체의 이름을 받지 않으면 그 자리마다 작성할 자리고 조사는 두 표기를 둔다")
         void draft_withoutProcessorName_leavesPlaceholders() {
             // Given
             PolicyTemplates templates = createTemplates();
@@ -1864,7 +1864,7 @@ class PolicyTemplatesTest {
         }
 
         @Test
-        @DisplayName("열람 답변의 안내를 처리방침에도 표시하면 답변을 가리키는 글(\"이 응답\") 대신 처리방침용 문장을 쓰고, 기관이 고친 글은 답변에 넣는 안내라고 밝혀 옮긴다")
+        @DisplayName("열람 답변의 안내를 처리방침에도 표시하면 답변을 가리키는 글(\"이 응답\") 대신 처리방침용 문장을 쓰고, 운영 주체가 고친 글은 답변에 넣는 안내라고 밝혀 옮긴다")
         void draft_accessResponseNotice_isWrittenForThePolicy() {
             // Given
             PolicyTemplates templates = createTemplates();
@@ -1986,6 +1986,25 @@ class PolicyTemplatesTest {
                     + "글에 붙이지 않은 파일은 올린 지 24시간이 지나면 지워요. 누가 그 글을 신고했다면 신고를 살펴본 뒤에 지워요. "
                     + "회원에서 탈퇴해도 글이 남아 있으면 파일도 함께 남아요.")
                     .doesNotContain("[작성 필요: 올린 파일");
+        }
+
+        @Test
+        @DisplayName("회원의 문서 업로드를 활성화한 사이트의 이용약관은 게시물의 종류와 기능에 문서를 적는다")
+        void draft_memberUploadDocuments_termsNameDocuments() {
+            // Given
+            PolicyTemplates templates = createSiteTemplates();
+            Map<String, String> images = createFacts(Map.of("module.member", "enabled", "member.signup-mode", "open",
+                    "member.upload", "on"));
+            Map<String, String> documents = new HashMap<>(images);
+            documents.put("member.upload-documents", "on");
+
+            // When
+            String without = templates.draft(PolicyKind.TERMS, images, PROCESSOR);
+            String with = templates.draft(PolicyKind.TERMS, documents, PROCESSOR);
+
+            // Then
+            assertThat(with).contains("이미지, 문서 파일", "이미지 업로드, 문서 업로드");
+            assertThat(without).doesNotContain("문서 파일", "문서 업로드");
         }
 
         @Test

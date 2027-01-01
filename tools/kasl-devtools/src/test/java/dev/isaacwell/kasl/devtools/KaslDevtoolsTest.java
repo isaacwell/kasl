@@ -153,7 +153,7 @@ class KaslDevtoolsTest {
             // When, Then
             assertThatThrownBy(() -> new Dispatcher(KaslDevtools.PROGRAM, commands)).isInstanceOf(
                     IllegalArgumentException.class)
-                    .hasMessage("명령이 겹칩니다: release (사이트 저장소)");
+                    .hasMessage("명령이 겹칩니다: release (사이트 프로젝트)");
         }
     }
 

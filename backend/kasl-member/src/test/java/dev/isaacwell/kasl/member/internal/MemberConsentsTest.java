@@ -34,11 +34,11 @@ class MemberConsentsTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"sensitive-membership", "provision-3"})
-        @DisplayName("회원 모듈이 쓰는 이름으로 등록하면 겹친 등록이 아니라 쓸 수 없는 이름이라고 알린다")
+        @DisplayName("회원 모듈이 사용하는 이름으로 등록하면 겹친 등록이 아니라 쓸 수 없는 이름이라고 알린다")
         void constructor_reservedKey_tellsReserved(String key) {
             // When & Then
             assertThatThrownBy(() -> createConsents(key)).isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("회원 모듈이 쓰는 이름")
+                    .hasMessageContaining("회원 모듈이 사용하는 이름")
                     .hasMessageContaining(key);
         }
 

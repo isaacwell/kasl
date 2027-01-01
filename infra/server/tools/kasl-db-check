@@ -28,12 +28,12 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 [[ -z "$roles" || "$roles" =~ ^(app|migrator|backup)(\ (app|migrator|backup))*$ ]] ||
-    kasl_usage "--roles에는 app, migrator, backup을 공백으로 나눠 적으세요: $roles"
+    kasl_usage "--roles에는 app, migrator, backup을 공백으로 나눠 지정하세요: $roles"
 
 declare -A db=()
 kasl_read_db_settings db "$site"
 if [[ "${db[DB_MODE]}" != external ]]; then
-    kasl_info "$site: 이 서버의 DB 컨테이너를 씁니다(DB_MODE=container). 외부 DB 검사는 하지 않습니다"
+    kasl_info "$site: 이 서버의 DB 컨테이너를 사용합니다(DB_MODE=container). 외부 DB 검사는 하지 않습니다"
     exit 0
 fi
 if [[ -z "$roles" ]]; then

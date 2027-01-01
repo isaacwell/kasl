@@ -80,7 +80,7 @@ test.describe('팝업존 관리', () => {
     const up = page.getByRole('button', { name: '신년 음악회 안내 위로' });
     await tabTo(page, up);
     await page.keyboard.press('Enter');
-    await expect(liveRegion(page)).toHaveText('신년 음악회 안내: 7개 중 6번째로 옮겼습니다.');
+    await expect(liveRegion(page)).toHaveText('신년 음악회 안내: 7개 중 6번째로 이동했습니다.');
     await expect(up).toBeFocused();
     await expect.poll(async () => (await items(page)).at(-2)?.title).toBe('신년 음악회 안내');
   });
@@ -95,11 +95,11 @@ test.describe('팝업존 관리', () => {
     await page.keyboard.press('Enter');
     const dialog = page
       .getByRole('alertdialog')
-      .filter({ has: page.getByRole('heading', { name: '휴지통으로 옮기기', exact: true }) });
+      .filter({ has: page.getByRole('heading', { name: '휴지통으로 이동', exact: true }) });
     await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
-    await expect(notices(page)).toContainText(`"${title}" 공지를 휴지통으로 옮겼습니다.`);
+    await expect(notices(page)).toContainText(`"${title}" 공지를 휴지통으로 이동했습니다.`);
     await expect(row(page, title)).toHaveCount(0);
 
     await (await menuLink(page, '휴지통')).click();
@@ -148,7 +148,7 @@ test.describe('팝업존 관리', () => {
   test('팝업존의 삭제 권한이 없으면 휴지통에 팝업존 공지가 보이지 않는다', async ({ page }) => {
     await openLoggedIn(page, '/popup-zone');
     await page.getByRole('button', { name: '지난 겨울 휴관 안내 휴지통으로' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 옮기기' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: '휴지통으로 이동' }).click();
     await expect(row(page, '지난 겨울 휴관 안내')).toHaveCount(0);
     await page.request.post('/__fake/world', {
       data: { superAdmin: false, permissions: ['popup-zone:VIEW', 'example-post:DELETE'] },

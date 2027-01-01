@@ -1,13 +1,12 @@
 import type { Dictionary } from '../../i18n/dictionary.ts';
 import type { koComment } from './ko.ts';
+import { enCommentShell } from './en.shell.ts';
 
 export const enComment: Dictionary<typeof koComment> = {
-  'kasl.comment.title': 'Comments',
+  ...enCommentShell,
   'kasl.comment.count': '{count}',
   'kasl.comment.count.withOwnPending': '{count} published · {pending} of yours under review',
   'kasl.comment.empty': 'No comments yet.',
-  'kasl.comment.loading': 'Loading comments.',
-  'kasl.comment.loadFailed': 'Could not load the comments. Try again in a little while.',
   'kasl.comment.retry': 'Try again',
   'kasl.comment.policy.guestApproval':
     'Guest comments are shown after an administrator reviews them.',
@@ -202,8 +201,6 @@ export const enComment: Dictionary<typeof koComment> = {
   'kasl.comment.pageLabel': 'Comment pages',
   'kasl.comment.pageAnnounce': 'Comments, page {page}',
   'kasl.comment.illegalFilmingMore': 'Details',
-  'kasl.comment.deletePage.title': 'Delete a comment',
-  'kasl.comment.deletePage.lead': 'Delete your guest comment with the link from the email.',
   'kasl.comment.deletePage.confirm': 'Delete this comment',
   'kasl.comment.deletePage.done':
     'Deleted. Information that the law requires us to keep is stored separately and destroyed when the retention period ends.',
@@ -286,25 +283,16 @@ export const enComment: Dictionary<typeof koComment> = {
   'kasl.comment.discard.edit':
     'You have not saved your changes to the comment yet. If you close the edit form, your changes are lost and the comment stays as it was.',
   'kasl.comment.discard.confirm': 'Discard and close',
-  'kasl.comment.emailRemove.title': 'Remove your email address',
-  'kasl.comment.emailRemove.lead':
-    'Remove the email address you left with your comment. After that you cannot get reply notifications, notices about measures taken on the comment, or a delete link if you forget the password. The comment stays.',
   'kasl.comment.emailRemove.confirm': 'Remove this address',
   'kasl.comment.emailRemove.done':
     'The email address is removed. We will send no more email about this comment.',
   'kasl.comment.emailRemove.invalid':
     'The link is not valid or can no longer be used. If you see this again after reopening the link in the email, ask us to remove your email address on the page for requesting access to or deletion of personal information. To delete the comment as well, use the password you set when you wrote it.',
-  'kasl.comment.noticeOff.title': 'Turn off reply notifications',
-  'kasl.comment.noticeOff.lead':
-    'Turn off reply notifications for the one comment in the email. Notifications for your other comments stay on.',
   'kasl.comment.noticeOff.confirm': 'Turn off reply notifications for this comment',
   'kasl.comment.noticeOff.done':
     'Reply notifications for this comment are off. Members can turn them on again at the comment, and can turn off all comment notifications in My account after signing in.',
   'kasl.comment.noticeOff.invalid':
     'The link is not valid. Open the link in the most recent notification email. Members can turn notifications off in My account after signing in.',
-  'kasl.comment.postNoticeOff.title': 'Turn off comment notifications',
-  'kasl.comment.postNoticeOff.lead':
-    'Turn off comment notifications for the one post in the email. Notifications for your other posts stay on.',
   'kasl.comment.postNoticeOff.confirm': 'Turn off comment notifications for this post',
   'kasl.comment.postNoticeOff.done':
     'Comment notifications for this post are off. You can turn them on again in the comments of the post, and can turn off all comment notifications in My account after signing in.',

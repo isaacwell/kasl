@@ -2,6 +2,7 @@ package dev.isaacwell.kasl.policy;
 
 import dev.isaacwell.kasl.core.ModuleApi;
 import dev.isaacwell.kasl.privacy.DataSubjectKind;
+import dev.isaacwell.kasl.retention.RetentionSchedule;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
@@ -19,7 +20,7 @@ import java.util.regex.Pattern;
  * 글은 사이트의 문구 사전에 한국어로 둔다(처리방침은 한국어다). 빠진 문구가 있으면 앱이 시작하지 않고 없는 키를 알린다.
  * <ul>
  * <li>{@code <접두어>.name}: 기능의 이름. {@code <접두어>.purpose}: 처리 목적. {@code <접두어>.items}: 처리하는 항목 전부.
- * {@code <접두어>.retention}: 언제 지우는지
+ * {@code <접두어>.retention}: 언제 지우는지. 기한 삭제 선언을 연결하면({@link #withRetention}) {@code {0}}에 기간이 들어간다
  * <li>{@code <접두어>.law}: 근거 법령과 조문({@link ProcessingBasis#LEGAL_OBLIGATION}일 때)
  * <li>{@code <접두어>.nickname.audience}·{@code <접두어>.nickname.shown}: 닉네임을 볼 수 있는 사람, 함께 보이는
  * 정보({@link MemberNickname#SHOWN_TO_OTHERS}일 때)
@@ -62,9 +63,11 @@ public final class PersonalDataProcessing {
 
     private final boolean emails;
 
+    private final List<RetentionSchedule> schedules;
+
     private PersonalDataProcessing(String key, ProcessingBasis basis, ProcessingSubjects subjects,
             MemberNickname nickname, String messagePrefix, List<String> tables, List<String> subjectTypes,
-            boolean emails) {
+            boolean emails, List<RetentionSchedule> schedules) {
         this.key = key;
         this.basis = basis;
         this.subjects = subjects;
@@ -73,6 +76,7 @@ public final class PersonalDataProcessing {
         this.tables = List.copyOf(tables);
         this.subjectTypes = List.copyOf(subjectTypes);
         this.emails = emails;
+        this.schedules = List.copyOf(schedules);
     }
 
     /**
@@ -94,14 +98,15 @@ public final class PersonalDataProcessing {
         if (!KEY.matcher(key)
                 .matches()) {
             throw new IllegalArgumentException(
-                    "개인정보 처리 선언의 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 50자까지 쓸 수 있습니다(예: counsel): " + key);
+                    "개인정보 처리 선언의 이름은 소문자로 시작하고 소문자, 숫자, 붙임표만 50자까지 사용할 수 있습니다(예: counsel): " + key);
         }
         if (!PREFIX.matcher(messagePrefix)
                 .matches()) {
             throw new IllegalArgumentException(
                     "개인정보 처리 선언의 문구 접두어는 점으로 나눈 이름이고 점으로 끝나지 않아야 합니다(예: site.counsel.policy): " + messagePrefix);
         }
-        return new PersonalDataProcessing(key, basis, subjects, nickname, messagePrefix, List.of(), List.of(), false);
+        return new PersonalDataProcessing(key, basis, subjects, nickname, messagePrefix, List.of(), List.of(), false,
+                List.of());
     }
 
     /**
@@ -119,10 +124,11 @@ public final class PersonalDataProcessing {
         for (String name : all) {
             if (!TABLE.matcher(name)
                     .matches()) {
-                throw new IllegalArgumentException("테이블은 스키마를 붙여 소문자로 적으세요(예: site.counsel): " + name);
+                throw new IllegalArgumentException("테이블은 스키마를 붙여 소문자로 지정하세요(예: site.counsel): " + name);
             }
         }
-        return new PersonalDataProcessing(key, basis, subjects, nickname, messagePrefix, all, subjectTypes, emails);
+        return new PersonalDataProcessing(key, basis, subjects, nickname, messagePrefix, all, subjectTypes, emails,
+                schedules);
     }
 
     /**
@@ -139,14 +145,39 @@ public final class PersonalDataProcessing {
         for (DataSubjectKind other : more) {
             all.add(other.type());
         }
-        return new PersonalDataProcessing(key, basis, subjects, nickname, messagePrefix, tables, all, emails);
+        return new PersonalDataProcessing(key, basis, subjects, nickname, messagePrefix, tables, all, emails,
+                schedules);
     }
 
     /**
      * 이 기능이 정보주체에게 이메일을 보낸다(답변, 결과 안내). 이메일만 해외 업체를 통해 보내는 사이트의 처리방침에도 이 기능의 국외 이전 근거가 들어간다.
      */
     public PersonalDataProcessing withEmails() {
-        return new PersonalDataProcessing(key, basis, subjects, nickname, messagePrefix, tables, subjectTypes, true);
+        return new PersonalDataProcessing(key, basis, subjects, nickname, messagePrefix, tables, subjectTypes, true,
+                schedules);
+    }
+
+    /**
+     * 이 처리의 자료를 삭제하는 기한을 연결한다. 보유 기간의 문구({@code <접두어>.retention})에서 {@code {0}}, {@code {1}}…에 연결한 순서대로 지금 보관 기간("1년",
+     * "90일")이 들어가고, 선언에 적은 보관 이유가 뒤에 붙는다. 삭제하는 작업과 처리방침이 같은 선언을 읽으므로 기간이 서로 달라지지 않는다. 쉬운
+     * 말({@code <접두어>.child.retention})에도 같은 자리를 사용할 수 있다.
+     *
+     * <pre>
+     * site.counsel.policy.retention=상담이 끝난 날부터 {0}
+     * site.counsel.policy.retention-reason=같은 문제로 다시 상담할 때 앞선 상담을 확인하기 위해
+     * </pre>
+     *
+     * @param schedule
+     *            빈으로 등록한 기한 삭제 선언(그 빈을 받아 넘긴다)
+     * @param more
+     *            다른 선언
+     */
+    public PersonalDataProcessing withRetention(RetentionSchedule schedule, RetentionSchedule... more) {
+        List<RetentionSchedule> all = new ArrayList<>(schedules);
+        all.add(schedule);
+        all.addAll(List.of(more));
+        return new PersonalDataProcessing(key, basis, subjects, nickname, messagePrefix, tables, subjectTypes, emails,
+                all);
     }
 
     /** 처리의 이름. */
@@ -189,6 +220,12 @@ public final class PersonalDataProcessing {
     @ModuleApi
     public ProcessingSubjects subjects() {
         return subjects;
+    }
+
+    /** 연결한 기한 삭제 선언(연결한 순서). */
+    @ModuleApi
+    public List<RetentionSchedule> schedules() {
+        return schedules;
     }
 
     /** 정보주체에게 이메일을 보내는지. */

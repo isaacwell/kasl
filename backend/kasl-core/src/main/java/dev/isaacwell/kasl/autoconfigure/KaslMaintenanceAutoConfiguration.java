@@ -134,7 +134,7 @@ class KaslMaintenanceAutoConfiguration {
                 KaslProperties properties, ProblemResponseWriter problems, MessageSource messageSource,
                 KaslLocales locales) {
             if (!state.configured() && properties.environment() == KaslEnvironment.PRODUCTION) {
-                throw new IllegalStateException("kasl.maintenance.marker가 없습니다. 운영 환경에서는 점검 표시 파일의 경로를 적어야 합니다"
+                throw new IllegalStateException("kasl.maintenance.marker가 없습니다. 운영 환경에서는 점검 표시 파일의 경로를 지정해야 합니다"
                         + "(앞단 프록시와 함께 보는 파일의 앱에서 본 경로. 개발 PC와 테스트는 kasl.environment=development로 두세요, "
                         + KaslFilesAutoConfiguration.ENVIRONMENT_DOC + ")");
             }

@@ -9,6 +9,7 @@ import {
   type AdminApp,
   type AdminExtensions,
   type AdminNavItem,
+  type MemberDetailSection,
   type TranslationType,
   createAdminApp,
 } from '../../admin/index.ts';
@@ -23,6 +24,8 @@ export interface FeatureAdmin {
   routes: readonly AdminRoute[];
   /** "번역 만들기"가 아는 종류(종류 이름은 백엔드의 콘텐츠 종류 이름과 같다) */
   translations?: readonly TranslationType[];
+  /** 관리자 회원 상세에 더하는 구역. 회원 모듈(`member()`)이 있어야 한다 */
+  memberDetailSections?: readonly MemberDetailSection[];
 }
 
 /** 기능의 관리자 쪽을 선언한다 (`src/features/<id>/admin/index.ts`의 `default`) */
@@ -60,6 +63,33 @@ export function mergeExtensions(parts: readonly AdminExtensions[]): AdminExtensi
   return sections.length === 0 ? merged : { ...merged, settingsSections: sections };
 }
 
+const SECTION_ID = /^[a-z0-9][a-z0-9-]*$/;
+
+/** 기능들이 회원 상세에 더하는 구역을 선언 순서로 모은다. 회원 모듈이 없거나 이름이 겹치면 앱이 시작하지 않는다 */
+function memberDetailSectionsOf(
+  site: SiteDefinition,
+  features: readonly FeatureAdmin[],
+): readonly MemberDetailSection[] {
+  const sections = features.flatMap((feature) => feature.memberDetailSections ?? []);
+  if (sections.length > 0 && !(site.modules ?? []).some((module) => module.id === 'member')) {
+    throw new Error(
+      'memberDetailSections는 회원 모듈의 관리자 화면에 더하는 구역입니다. src/site.ts의 modules에 member()를 넣거나 구역을 삭제하세요',
+    );
+  }
+  const seen = new Set<string>();
+  for (const { id } of sections) {
+    if (!SECTION_ID.test(id)) {
+      throw new Error(
+        `회원 상세 구역의 이름 "${id}"을 쓸 수 없습니다. 소문자와 숫자, -만 쓰세요(첫 글자는 소문자나 숫자)`,
+      );
+    }
+    if (seen.has(id))
+      throw new Error(`회원 상세 구역의 이름 "${id}"가 두 곳에 있습니다. 한쪽의 id를 바꾸세요`);
+    seen.add(id);
+  }
+  return sections;
+}
+
 /**
  * 사이트 선언으로 관리자 앱을 만든다. 메뉴와 라우트는 모듈(선언 순서) → 기능(선언 순서) 차례다.
  * 메뉴의 이름과 순서는 서버의 메뉴 등록을 따르므로 이 순서는 메뉴 등록이 없는 항목에만 보인다.
@@ -84,6 +114,7 @@ export async function createSiteAdminApp(
     const admin = options.features[feature.id];
     return admin === undefined ? [] : [admin];
   });
+  const memberDetailSections = memberDetailSectionsOf(site, features);
   const parts = [...modules, ...features];
   return createAdminApp({
     // 로그인 전 화면과 머리글의 이름. 서버가 HTML에 적은 사이트 설정의 이름이 우선이고, 비었으면 이 이름이다
@@ -93,7 +124,10 @@ export async function createSiteAdminApp(
     // 코어의 콘텐츠 화면(팝업존)이 새 공지의 언어를 고를 때 쓴다
     locales,
     // 선택 모듈이 코어 화면에 끼우는 부품. 부품 하나짜리 자리는 뒤의 모듈이 덮고, 사이트 설정의 전용 구역은 이어 붙인다
-    extensions: mergeExtensions(modules.map((module) => module.extensions ?? {})),
+    extensions: {
+      ...mergeExtensions(modules.map((module) => module.extensions ?? {})),
+      memberDetailSections,
+    },
     translations: parts.flatMap((part) => part.translations ?? []),
   });
 }

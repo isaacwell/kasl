@@ -32,18 +32,24 @@ import dev.isaacwell.kasl.repotools.linuxcheck.LocalBoxFs;
  * <li>②-2 선택 모듈의 비밀 값: 모듈을 켜지 않은 사이트와 켠 사이트(회원 모듈, AI 모듈)의 앱 유닛을 모두 채워 Secret= 줄을 확인
  * <li>②-3 외부 PostgreSQL(DB_MODE=external): DB 유닛 없음, TLS 주소와 CA, DB_DUMP=dba, 틀린 값의 거부, 사이트의 deploy/에 있는 배포 템플릿은 읽지 않음
  * <li>②-4 역할별 스위치: 기본, 하나씩 external, 모두 external(유닛·타이머가 빠지고 바뀜, 알림), 앞단 장비 없이(EDGE=direct), 잘못된 조합의 거부. 결과 폴더는 ④에
- * 들어간다. EDGE=external의 기관 장비 주소(EDGE_TRUSTED): 필수·거부·경고의 값, 서버와 운영자 PC의 판정 일치, PublishPort 대신 소켓 유닛
+ * 들어간다. EDGE=external의 자체 장비 주소(EDGE_TRUSTED): 필수·거부·경고의 값, 서버와 운영자 PC의 판정 일치, PublishPort 대신 소켓 유닛
  * <li>②-5 앞단의 업로드 한도(UPLOAD_MAX_MIB): 두 Caddyfile의 @upload max_size, 없으면 기본 27, 1~100 밖의 거부, ops check
  * site-conf·common.sh·코어의 기본값 일치
  * <li>②-6 방문자 접속 로그의 보관 기간(ACCESS_LOG_KEEP_DAYS): 두 Caddyfile과 앱 유닛이 같은 날수를 받는지, 없거나 범위 밖이면 거부
  * <li>②-7 아웃바운드 프록시: 인터넷에 닿는 컨테이너는 아웃바운드 프록시와 터널뿐, edge는 인터넷 없음, 허용 목록·AddHost·connect-to, OUTBOUND_EXTRA와 포트 겹침의 거부
  * <li>②-8 예전 마스터 키(PREVIOUS_MASTER_KEYS): 라벨마다 앱 유닛에만 Secret= 줄 하나, 틀린 라벨과 겹치는 라벨의 거부
+ * <li>②-8-1 공개 API의 서버 호출자(API_CALLERS): 이름마다 앱 유닛에만 Secret= 줄 하나, 교체 중이면 이전 값도, 서버와 운영자 PC의 판정 일치
+ * <li>②-8-2 외부 서버를 확인하는 비밀 값(INBOUND_CALLERS): ②-8-1과 같다
  * <li>②-9 사이트 기능의 비밀 값(SITE_SECRETS): 이름마다 앱 유닛에만 Secret= 줄 하나, 틀린 형식과 예약된 이름의 거부, 서버와 운영자 PC의 판정 일치
  * <li>②-10 kasl-render가 받는 것: 배포 폴더와 server.conf의 심볼릭 링크·FIFO, sudo로 부른 경로 옵션, 유닛의 구조를 바꾸는 값의 거부
+ * <li>②-11 무중단 배포(DEPLOY_STRATEGY=blue-green): 기본값의 결과가 그대로인지, 색 유닛과 두 대상의 Caddyfile, 거부하는 규모와
+ * 조합({@link BlueGreenChecks})
+ * <li>②-12 사이트의 산출물 폴더(SITE_CACHE_VOLUMES)와 추가 호스트(EXTRA_HOSTS): 연결하는 유닛과 네트워크, 서버와 운영자 PC의 판정 일치
+ * ({@link SiteExtensionChecks})
  * <li>③ 셸 스크립트 bash -n과 shellcheck, sudo 규칙, 호스트 알림 메일
  * <li>④ Quadlet 생성기 dry-run, ④-2 컨테이너의 읽기 전용 루트(DB 밖은 ReadOnlyTmpfs=false)
  * <li>⑤ 호스트 유닛과 사용자 유닛 systemd-analyze verify
- * <li>⑥ Caddy 설정 validate, 업로드 경로와 한도(앞단의 업로드 한도 ≥ 앱의 요청 한도). ⑥-2~⑥-8은 Caddy·HAProxy를 띄워 보는 실험과 호스트 방화벽의
+ * <li>⑥ Caddy 설정 validate, 업로드 경로와 한도(앞단의 업로드 한도 ≥ 앱의 요청 한도). ⑥-2~⑥-10은 Caddy·HAProxy를 띄워 보는 실험과 호스트 방화벽의
  * 문법({@link CaddyChecks})
  * <li>⑦ YAML 파싱
  * <li>⑧ 작업 결과 파일을 만들어 형식 정의(JSON 스키마)로 검증
@@ -54,6 +60,7 @@ import dev.isaacwell.kasl.repotools.linuxcheck.LocalBoxFs;
  * <li>⑫ 운영자 계정: 서버 생성 스크립트부터 추가·접속·변경·제외까지 systemd로 띄운 컨테이너에서 해 보는 실험({@link OperatorChecks})
  * <li>⑬ SSH 연결: 배포·되돌리기·복구를 하는 동안 단계마다 연결을 끊어 보는 실험({@link SessionChecks})
  * <li>⑭ 운영자의 DB 접속(kasl-db): pgaudit이 든 PostgreSQL에 이 PC의 Podman으로 접속해 보는 실험({@link DbOperatorChecks})
+ * <li>⑮ 무중단 배포의 흐름: 가짜 systemctl·podman으로 단계마다 실패와 강제 종료를 일으켜 보는 검사({@link BlueGreenDeployChecks})
  * </ul>
  *
  * <p>
@@ -68,7 +75,7 @@ import dev.isaacwell.kasl.repotools.linuxcheck.LocalBoxFs;
  * kasl-cmd, restore)와 리눅스 도구가 필요한 검사(bash -n, Quadlet 생성기, systemd-analyze, visudo, nft). OS와 상관없이 운영 서버와 같은 환경이다. 이
  * PC의 폴더를 마운트하지 않고 실행마다 만든 볼륨 안에서 돈다. 띄울 수 없으면(podman 없음, 이미지 빌드 실패) 그 이유로 건너뛴 검사로 적는다.
  * <li>이 PC: 규칙 검사(업로드 컨트롤러, YAML, root 작업의 금지 패턴, 유닛 하드닝)와 shellcheck 컨테이너.
- * <li>이 PC의 Podman으로 띄우는 실험(⑥-2, ⑥-4~⑥-8). 소켓을 넘겨받는 실험(⑥-4~⑥-7)은 리눅스 검사 이미지의 컨테이너 안에서 {@code systemd-socket-activate}가
+ * <li>이 PC의 Podman으로 띄우는 실험(⑥-2, ⑥-4~⑥-10). 소켓을 넘겨받는 실험(⑥-4~⑥-7)은 리눅스 검사 이미지의 컨테이너 안에서 {@code systemd-socket-activate}가
  * 소켓을 열어 운영과 같은 Caddy에 넘기므로 리눅스 호스트가 아니어도 같다.
  * </ul>
  *
@@ -190,6 +197,8 @@ public final class CheckDeployCommand implements Command {
                 "out-unknown", RenderChecks.OUTBOUND_OUT, RenderChecks.EXTERNAL_OUT, RenderChecks.EXTERNAL_DBA_OUT,
                 "srv", "etc-kasl"));
         olds.addAll(RoleChecks.OUTS);
+        olds.add(BlueGreenChecks.OUT);
+        olds.add(SiteExtensionChecks.OUT);
         for (String old : olds) {
             checker.delete(work.resolve(old));
         }
@@ -208,6 +217,7 @@ public final class CheckDeployCommand implements Command {
         new ServerSetupChecks(checker).run();
         new OperatorChecks(checker).run();
         new SessionChecks(checker).run();
+        new BlueGreenDeployChecks(checker).run();
         new DbOperatorChecks(checker).run();
 
         checker.out()

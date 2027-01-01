@@ -37,7 +37,7 @@ public class InternalPlanOmissionController {
      * @param omission
      *            지금의 기록. 생략하지 않았으면 {@code null}
      * @param organizationType
-     *            기관의 종류. 화면이 고른 구분과 맞지 않을 때의 안내를 고른다(비영리가 소상공인을, 영리가 개인·단체를 고를 때)
+     *            운영 주체의 종류. 화면이 고른 구분과 맞지 않을 때의 안내를 고른다(비영리가 소상공인을, 영리가 개인·단체를 고를 때)
      * @param planExists
      *            시행 중이거나 시행을 예약한 내부 관리계획이 있는지. 있으면 화면이 생략함으로 기록하는 버튼 대신 그 계획이 적용된다고 알린다
      */

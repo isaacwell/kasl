@@ -23,12 +23,10 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import dev.isaacwell.kasl.newsite.text.GuideText;
-
 /** 명령줄의 종료 코드와 만든 폴더. git은 부르지 않는다(--no-git). */
 class NewSiteCliTest {
 
-    /** 묻지 않는 실행에 꼭 주는 기관의 법적 성격의 답, 보관 기간과 이유, CI. 기본값이 없다. */
+    /** 묻지 않는 실행에 꼭 주는 운영 주체의 법적 성격의 답, 보관 기간과 이유, CI. 기본값이 없다. */
     private static final List<String> RETENTION = List.of("--set", "ci=github", "--set",
             "legal_child_protection=none", "--set", "legal_sensitive_membership=no", "--set",
             "legal_telecom_business=no", "--set", "legal_damage_guarantee=below", "--set", "legal_ciso=not-provider",
@@ -173,7 +171,7 @@ class NewSiteCliTest {
 
                     github
                     ko,en
-                    system
+                    system-with-toggle
                     nonprofit
                     재단법인 데모교회
                     none
@@ -193,7 +191,7 @@ class NewSiteCliTest {
             assertThat(Files.readString(site.resolve("backend/src/main/resources/application.yaml")))
                     .contains("path: /mgr-church", "\"owner-church\"", "base-url: https://media.church.example.org",
                             "processor-name: \"재단법인 데모교회\"", "backup-retention-days: 60", "locales: [ko, en]\n",
-                            "dark: \"system\"\n");
+                            "dark: \"system-with-toggle\"\n");
             assertThat(site.resolve("backend/src/main/resources/messages/site_en.properties")).exists();
             assertThat(site.resolve("deploy/site.conf")).content()
                     .contains("SITE=church\n");
@@ -388,7 +386,7 @@ class NewSiteCliTest {
         }
 
         @Test
-        @DisplayName("--yes인데 기관의 법적 성격의 답이 없으면 일곱 질문을 한 번에 모두 알리고 아무것도 쓰지 않고 사용법 오류(2)로 멈춘다")
+        @DisplayName("--yes인데 운영 주체의 법적 성격의 답이 없으면 일곱 질문을 한 번에 모두 알리고 아무것도 쓰지 않고 사용법 오류(2)로 멈춘다")
         void run_yesWithoutOrganizationType_usage(@TempDir Path cwd) {
             // Given
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -421,7 +419,7 @@ class NewSiteCliTest {
             assertThat(first).isZero();
             assertThat(Files.readString(cwd.resolve("answers.txt"), StandardCharsets.UTF_8))
                     .isEqualTo(SiteQuestions.answersTemplate());
-            assertThat(out.toString(StandardCharsets.UTF_8)).contains("답변 파일 견본을 만들었습니다");
+            assertThat(out.toString(StandardCharsets.UTF_8)).contains("답변 파일 샘플을 만들었습니다");
             assertThat(second).isEqualTo(1);
             assertThat(err.toString(StandardCharsets.UTF_8)).contains("덮어쓰지 않습니다");
         }
@@ -463,13 +461,13 @@ class NewSiteCliTest {
             // Then
             assertThat(code).isZero();
             assertThat(out.toString(StandardCharsets.UTF_8).replace(System.lineSeparator(), "\n")).contains(
-                    GuideText.fold(LegalQuestionTexts.PREVENTIVE_MEASURE_SKIPPED), "기관의 법적 성격으로 선택한 답\n",
-                    "  1 기관의 종류            commercial\n", "공개 전에 고객과 확인하고")
-                    .doesNotContain("[기관의 법적 성격 7/7] 사전조치의무사업자인가요?");
+                    "[운영 주체의 법적 성격 7/7] 사전조치의무사업자는 불법촬영물이", "운영 주체의 법적 성격으로 선택한 답\n",
+                    "  1 운영 주체의 종류       commercial\n", "공개 전에 고객과 확인하고")
+                    .doesNotContain("[운영 주체의 법적 성격 7/7] 사전조치의무사업자인가요?");
         }
 
         @Test
-        @DisplayName("물을 때 기관의 종류를 비우면 다시 묻고, 입력이 끝나면 만들지 않는다")
+        @DisplayName("물을 때 운영 주체의 종류를 비우면 다시 묻고, 입력이 끝나면 만들지 않는다")
         void run_interactiveWithoutOrganizationType_stops(@TempDir Path cwd) {
             // Given
             ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -483,7 +481,7 @@ class NewSiteCliTest {
             assertThat(code).isEqualTo(2);
             assertThat(err.toString(StandardCharsets.UTF_8))
                     .contains("값이 필요합니다", "legal_organization_type", "입력이 끝나 답하지 않은 값",
-                            GuideText.fold("모든 질문의 설명·값·기본값을 답변 파일 견본으로 받으려면 --answers-template <파일>"))
+                            "모든 질문의 설명·값·기본값을 답변 파일 샘플로 받으려면\n  --answers-template <파일>")
                     .doesNotContain("--yes 없이");
             assertThat(cwd.resolve("site")).doesNotExist();
         }

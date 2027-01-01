@@ -1,7 +1,11 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import type { SiteModule } from '../site/define.ts';
+import { lazyPage } from '../site/lazy-page.tsx';
 import { alertClass, fieldErrorClass, noticeBoxClass } from '../site-ui/classes.ts';
 import { primaryButtonClass, inputClass, linkClass, subtleButtonClass } from '../site-ui/parts.tsx';
-import { type VisitorAssistantClassNames, VisitorAssistant } from './VisitorAssistant.tsx';
+import { hasVisitorAiStatus } from './status.ts';
+import type { VisitorAssistantClassNames } from './VisitorAssistant.tsx';
 
 /*
  * `@isaacwell/kasl/ai/site`: AI(선택 모듈 `kasl-ai`)의 사이트 묶음.
@@ -44,8 +48,21 @@ export const visitorAssistantClassNames: VisitorAssistantClassNames = {
   link: linkClass,
 };
 
+const LazyVisitorAssistant = lazyPage(
+  async () => {
+    const { VisitorAssistant } = await import('./VisitorAssistant.tsx');
+    return () => <VisitorAssistant classNames={visitorAssistantClassNames} />;
+  },
+  undefined,
+  // 덧붙이는 기능이라 받지 못하면 버튼 없이 둔다. 보던 화면은 그대로다
+  () => null,
+);
+
+/** 방문자 AI를 켠 사이트(서버가 첫 HTML에 상태를 실은 사이트)에서만 코드를 받는다 */
 function SiteVisitorAssistant() {
-  return <VisitorAssistant classNames={visitorAssistantClassNames} />;
+  const queryClient = useQueryClient();
+  const [enabled] = useState(() => hasVisitorAiStatus(queryClient));
+  return enabled ? <LazyVisitorAssistant /> : null;
 }
 
 /** AI 모듈의 사이트 묶음. 공개 라우트는 없다(방문자 AI는 배치의 자리에 놓인다) */

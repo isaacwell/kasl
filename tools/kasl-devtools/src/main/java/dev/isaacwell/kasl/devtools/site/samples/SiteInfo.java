@@ -54,7 +54,7 @@ public record SiteInfo(String packageName, String application, List<String> loca
     public static SiteInfo read(Path root) throws IOException {
         Path properties = root.resolve("gradle.properties");
         if (!Files.isRegularFile(properties)) {
-            throw DevToolException.fail("gradle.properties가 없습니다: 사이트 저장소의 루트에서 실행하세요");
+            throw DevToolException.fail("gradle.properties가 없습니다: 사이트 프로젝트 폴더에서 실행하세요");
         }
         Matcher group = GROUP.matcher(Files.readString(properties, StandardCharsets.UTF_8));
         if (!group.find()) {
@@ -63,7 +63,7 @@ public record SiteInfo(String packageName, String application, List<String> loca
         String packageName = group.group(1);
         String packageError = SitePackages.packageError(packageName, true);
         if (packageError != null) {
-            throw DevToolException.fail("gradle.properties의 group(" + packageName + ")을 사이트 패키지로 쓸 수 없습니다: "
+            throw DevToolException.fail("gradle.properties의 group(" + packageName + ")을 사이트 패키지로 사용할 수 없습니다: "
                     + packageError);
         }
         String application = application(root, packageName);

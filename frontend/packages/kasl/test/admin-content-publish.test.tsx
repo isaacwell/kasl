@@ -113,14 +113,14 @@ describe('상태 표시와 전이', () => {
     const region = await panel();
 
     expect(region.getByText('임시 저장')).toBeDefined();
-    expect(region.getByText('아직 방문자에게 보이지 않습니다.')).toBeDefined();
+    expect(region.getByText('아직 방문자에게 표시되지 않습니다.')).toBeDefined();
     expect(names(region)).toEqual(['공개', '예약 공개']);
     // 공개하기 전에는 공개 화면 링크가 없다
     expect(region.queryByRole('link', { name: /^공개 화면에서 보기/ })).toBeNull();
     fireEvent.click(region.getByRole('button', { name: '공개' }));
 
     const done = await notice();
-    expect(done.getByText('공개했습니다. 방문자에게 보입니다.')).toBeDefined();
+    expect(done.getByText('공개했습니다. 방문자에게 표시됩니다.')).toBeDefined();
     // 알림과 게시 설정에 공개 화면 링크(새 창)가 생긴다
     for (const where of [done, region]) {
       const link = where.getByRole('link', { name: /^공개 화면에서 보기/ });
@@ -154,7 +154,7 @@ describe('상태 표시와 전이', () => {
     fireEvent.click(region.getByRole('button', { name: '숨김으로 변경' }));
 
     expect(
-      (await notice()).getByText('숨김으로 변경했습니다. 방문자에게 보이지 않습니다.'),
+      (await notice()).getByText('숨김으로 변경했습니다. 방문자에게 표시되지 않습니다.'),
     ).toBeDefined();
     expect(backend.bodyOf(STATUS)).toEqual({ status: 'HIDDEN', version: 5 });
     expect(names(region)).toEqual(['다시 공개', '예약 공개', '임시 저장 상태로 되돌리기']);

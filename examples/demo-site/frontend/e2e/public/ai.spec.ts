@@ -129,14 +129,14 @@ test.describe('방문자 AI', () => {
     await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
     await expect(assistant(page).getByRole('heading', { level: 2, name: '챗봇' })).toBeVisible();
     await expect(assistant(page)).toContainText(
-      'AI가 답변합니다. 답이 정확하지 않을 수 있으니 중요한 내용은 직접 확인해 주세요.',
+      'AI가 답변합니다. 답변이 정확하지 않을 수 있으니 중요한 내용은 직접 확인해 주세요.',
     );
     await expect(assistant(page).getByRole('link', { name: '문의하기' })).toHaveAttribute(
       'href',
       '/contact',
     );
     await expect(question(page)).toHaveAccessibleDescription(
-      'Enter는 줄을 바꿉니다. 보내려면 [보내기] 버튼을 누르세요. 질문은 답변을 만들기 위해 외부 AI 서비스로 전송되므로, 이름·연락처·주민등록번호 같은 개인정보는 입력하지 마세요. 500자까지 입력할 수 있습니다. 이 대화의 남은 질문: 10개.',
+      'Enter를 누르면 줄이 바뀝니다. 보내려면 [보내기] 버튼을 누르세요. 질문은 답변을 만들기 위해 외부 AI 서비스로 전송되므로, 이름·연락처·주민등록번호 같은 개인정보는 입력하지 마세요. 500자까지 입력할 수 있습니다. 이 대화의 남은 질문: 10개.',
     );
     // 긴 질문을 붙여 넣어도 뒤를 자르지 않는다
     await question(page).fill('가'.repeat(503));

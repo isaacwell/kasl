@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
@@ -31,6 +32,7 @@ import dev.isaacwell.kasl.devtools.core.Cleanups;
 import dev.isaacwell.kasl.devtools.core.Context;
 import dev.isaacwell.kasl.devtools.core.DevToolException;
 import dev.isaacwell.kasl.devtools.core.Exit;
+import dev.isaacwell.kasl.devtools.core.LinkIssue;
 import dev.isaacwell.kasl.devtools.core.OwnedProcess;
 import dev.isaacwell.kasl.devtools.core.Workspace;
 import dev.isaacwell.kasl.devtools.site.services.ServicesSettings;
@@ -75,14 +77,15 @@ class RunDevTest {
         }
 
         @Override
-        public @Nullable String capture(List<String> command, Path dir, Map<String, String> env, Path errLog) {
+        public List<String> issueLinks(List<String> command, Path dir, Map<String, String> env, Pattern link,
+                Path log) {
             events.add("capture " + describe(command));
             String base = command.stream()
                     .filter(arg -> arg.startsWith("--kasl.site.base-url="))
                     .findFirst()
                     .orElseThrow()
                     .substring("--kasl.site.base-url=".length());
-            return "INFO 기록 줄\n" + base + "/admin/setup#token123\n";
+            return LinkIssue.links("INFO 기록 줄\n" + base + "/admin/setup#token123\n", link);
         }
 
         @Override
@@ -252,7 +255,8 @@ class RunDevTest {
             // Then
             assertThat(code).isEqualTo(Exit.FAIL);
             assertThat(host.events).containsExactly("lock run-dev-test", "free 8080 -> 8080", "free 5173 -> 5173",
-                    "run prepare jar", "services up", "run java --kasl.mode=migrate",
+                    "run prepare jar", "services up",
+                    "run java --kasl.mode=migrate --kasl.migrate.allow-maintenance=true",
                     "start java --server.address=127.0.0.1 --server.port=8080 --kasl.site.base-url=http://localhost:5173 "
                             + "--kasl.auth.additional-origin=http://localhost:8080 --extra",
                     "capture java --kasl.ops=issue-reset-link --kasl.site.base-url=http://localhost:5173 "
@@ -363,7 +367,7 @@ class RunDevTest {
             // When, Then
             assertThatThrownBy(() -> runDev.run(createOptions("--app-port", "8080")))
                     .isInstanceOf(DevToolException.class)
-                    .hasMessage("포트 8080을(를) 다른 프로그램이 사용하고 있습니다.\n--app-port를 빼면 빈 포트를 선택합니다.");
+                    .hasMessage("포트 8080을(를) 다른 프로그램이 사용하고 있습니다.\n--app-port를 제외하면 빈 포트를 선택합니다.");
             assertThat(host.events).containsExactly("lock run-dev-test", "claim 8080");
         }
 
@@ -604,7 +608,8 @@ class RunDevTest {
             assertThat(code).isEqualTo(Exit.FAIL);
             assertThat(host.events).containsExactly("lock run-dev-test", "listening 8080", "claim 8080",
                     "free 5173 -> 5173",
-                    "run prepare jar", "services up", "run java --kasl.mode=migrate",
+                    "run prepare jar", "services up",
+                    "run java --kasl.mode=migrate --kasl.migrate.allow-maintenance=true",
                     "capture java --kasl.ops=issue-reset-link --kasl.site.base-url=http://localhost:5173 "
                             + "--username=dev-owner --reason=개발 PC 첫 관리자 설정",
                     "start node " + root.resolve("frontend/node_modules/vite/bin/vite.js") + " --strictPort");
@@ -714,7 +719,7 @@ class RunDevTest {
 
             // Then
             assertThat(out.toString(StandardCharsets.UTF_8).replace(System.lineSeparator(), "\n")).contains(
-                    "화면 주소가 바뀌었습니다. IDE의 앱을 다시 시작하세요.", "새 주소   http://localhost:5174\n");
+                    "화면 주소가 변경되었습니다. IDE의 앱을 다시 시작하세요.", "새 주소   http://localhost:5174\n");
         }
 
         @Test
@@ -734,7 +739,7 @@ class RunDevTest {
                     "--no-app"));
 
             // Then
-            assertThat(out.toString(StandardCharsets.UTF_8)).doesNotContain("화면 주소가 바뀌었습니다");
+            assertThat(out.toString(StandardCharsets.UTF_8)).doesNotContain("화면 주소가 변경되었습니다");
         }
 
         @Test
@@ -788,7 +793,7 @@ class RunDevTest {
 
             // Then
             assertThat(out.toString(StandardCharsets.UTF_8)).contains("dev --no-app을 끝냈습니다",
-                    "IDE의 앱은 IDE에서 멈추세요");
+                    "IDE의 앱은 IDE에서 중지하세요");
         }
     }
 
@@ -881,23 +886,6 @@ class RunDevTest {
             // Then
             assertThat(usage).startsWith("사용법: .\\kasl.cmd dev [--setup-link]")
                     .doesNotContain("./kasl dev");
-        }
-    }
-
-    @Nested
-    @DisplayName("setupLinks 테스트")
-    class SetupLinksTest {
-
-        @Test
-        @DisplayName("줄 첫머리의 그 주소로 시작하고 #이 든 것만 고른다")
-        void setupLinks_mixedOutput_onlyLinks() {
-            // When
-            String output = String.join("\r\n", "INFO http://localhost:5173/x#a", "http://localhost:5173/admin/setup#t",
-                    "http://localhost:8080/admin/setup#u");
-            List<String> links = RunDev.setupLinks(output, "http://localhost:5173");
-
-            // Then
-            assertThat(links).containsExactly("http://localhost:5173/admin/setup#t");
         }
     }
 

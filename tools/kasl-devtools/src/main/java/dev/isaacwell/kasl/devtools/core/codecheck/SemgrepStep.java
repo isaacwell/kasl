@@ -116,7 +116,7 @@ public final class SemgrepStep {
                 .printf("결과 %d건, 예외로 둔 것 %d건%n", verdict.findings()
                         .size(), verdict.excused());
         if (!verdict.ok()) {
-            steps.fail(check + " (꼭 필요한 예외는 그 줄이나 윗줄에 'nosemgrep: <규칙 id> -- <까닭>' 주석을 적습니다)");
+            steps.fail(check + " (꼭 필요한 예외는 그 줄이나 윗줄에 'nosemgrep: <규칙 id> -- <이유>' 주석을 작성합니다)");
         }
     }
 }

@@ -32,41 +32,41 @@ class SiteQuestionsTest {
     static Stream<Arguments> badValues() {
         List<Arguments> values = new ArrayList<>(List.of(Arguments.of("site_code=Bad-Code", "소문자로 시작하는"),
                 Arguments.of("site_code=a", "소문자로 시작하는"), Arguments.of("site_code=abc\n", "소문자로 시작하는"),
-                Arguments.of("site_code=no", "YAML이 참·거짓"), Arguments.of("site_code=on", "YAML이 참·거짓"),
-                Arguments.of("site_code=off", "YAML이 참·거짓"), Arguments.of("site_code=yes", "YAML이 참·거짓"),
-                Arguments.of("site_code=null", "YAML이 참·거짓"), Arguments.of("site_code=true", "YAML이 참·거짓"),
-                Arguments.of("site_code=false", "YAML이 참·거짓"), Arguments.of("site_code=class", "자바 예약어"),
-                Arguments.of("site_code=int", "자바 예약어"), Arguments.of("site_name=첫 줄\n둘째 줄", "제어 문자"),
+                Arguments.of("site_code=no", "특별한 뜻으로 사용하는 단어"), Arguments.of("site_code=on", "특별한 뜻으로 사용하는 단어"),
+                Arguments.of("site_code=off", "특별한 뜻으로 사용하는 단어"), Arguments.of("site_code=yes", "특별한 뜻으로 사용하는 단어"),
+                Arguments.of("site_code=null", "특별한 뜻으로 사용하는 단어"), Arguments.of("site_code=true", "특별한 뜻으로 사용하는 단어"),
+                Arguments.of("site_code=false", "특별한 뜻으로 사용하는 단어"), Arguments.of("site_code=class", "특별한 뜻으로 사용하는 단어"),
+                Arguments.of("site_code=int", "특별한 뜻으로 사용하는 단어"), Arguments.of("site_name=첫 줄\n둘째 줄", "제어 문자"),
                 Arguments.of("site_name=탭\t이름", "제어 문자"), Arguments.of("site_name=역\\슬래시", "제어 문자"),
                 Arguments.of("site_name=백`틱", "제어 문자"), Arguments.of("site_name=틀{{ 7 * 7 }}", "제어 문자"),
                 Arguments.of("site_name=값$HOME", "제어 문자"), Arguments.of("site_name=<script>", "제어 문자"),
-                Arguments.of("site_name= 앞 빈칸", "앞뒤의 빈칸"), Arguments.of("site_name=", "1~60자"),
+                Arguments.of("site_name= 앞 빈칸", "앞뒤의 공백"), Arguments.of("site_name=", "1~60자"),
                 Arguments.of("site_name=aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffffg", "1~60자"),
-                Arguments.of("site_name=다음\u0085줄", "보이지 않는 문자"), Arguments.of("site_name=C1\u009b제어", "보이지 않는 문자"),
-                Arguments.of("site_name=줄\u2028구분", "보이지 않는 문자"), Arguments.of("site_name=문단\u2029구분", "보이지 않는 문자"),
-                Arguments.of("site_name=폭\u200b없음", "보이지 않는 문자"), Arguments.of("site_name=방향\u200f표시", "보이지 않는 문자"),
-                Arguments.of("site_name=뒤집\u202e기", "보이지 않는 문자"), Arguments.of("site_name=격리\u2066문자", "보이지 않는 문자"),
-                Arguments.of("site_name=이음\u2060문자", "보이지 않는 문자"), Arguments.of("site_name=아랍\u061c표시", "보이지 않는 문자"),
-                Arguments.of("site_name=머리\ufeff표시", "보이지 않는 문자"), Arguments.of("site_domain=example.org\n", "도메인 형식"),
+                Arguments.of("site_name=다음\u0085줄", "표시되지 않는 문자"), Arguments.of("site_name=C1\u009b제어", "표시되지 않는 문자"),
+                Arguments.of("site_name=줄\u2028구분", "표시되지 않는 문자"), Arguments.of("site_name=문단\u2029구분", "표시되지 않는 문자"),
+                Arguments.of("site_name=폭\u200b없음", "표시되지 않는 문자"), Arguments.of("site_name=방향\u200f표시", "표시되지 않는 문자"),
+                Arguments.of("site_name=뒤집\u202e기", "표시되지 않는 문자"), Arguments.of("site_name=격리\u2066문자", "표시되지 않는 문자"),
+                Arguments.of("site_name=이음\u2060문자", "표시되지 않는 문자"), Arguments.of("site_name=아랍\u061c표시", "표시되지 않는 문자"),
+                Arguments.of("site_name=머리\ufeff표시", "표시되지 않는 문자"), Arguments.of("site_domain=example.org\n", "도메인 형식"),
                 Arguments.of("site_domain=EXAMPLE.org", "도메인 형식"), Arguments.of("site_domain=a b.org", "도메인 형식"),
                 Arguments.of("media_domain=media.example.org\n", "도메인 형식"),
                 Arguments.of("package_name=single", "패키지 이름 형식"),
                 Arguments.of("package_name=org.example.site\n", "패키지 이름 형식"),
-                Arguments.of("package_name=org._.site", "자바 예약어"),
+                Arguments.of("package_name=org._.site", "Java에서 특별한 뜻"),
                 Arguments.of("package_name=org.con.site", "Windows의 장치 이름"),
-                Arguments.of("package_name=dev.isaacwell.kasl.site", "쓸 수 없습니다"),
-                Arguments.of("package_name=java.site", "쓸 수 없습니다"),
-                Arguments.of("package_name=org.example.new_.true", "자바 예약어"),
-                Arguments.of("package_name=org.example.class", "자바 예약어"),
-                Arguments.of("package_name=org.new.site", "자바 예약어"),
+                Arguments.of("package_name=dev.isaacwell.kasl.site", "사용할 수 없습니다"),
+                Arguments.of("package_name=java.site", "사용할 수 없습니다"),
+                Arguments.of("package_name=org.example.new_.true", "Java에서 특별한 뜻"),
+                Arguments.of("package_name=org.example.class", "Java에서 특별한 뜻"),
+                Arguments.of("package_name=org.new.site", "Java에서 특별한 뜻"),
                 Arguments.of("admin_path=/ab", "/로 시작하는"), Arguments.of("admin_path=/mgr abc", "/로 시작하는"),
                 Arguments.of("admin_path=/mgr-abc\n", "/로 시작하는"),
                 Arguments.of("admin_path=/aaaaaaaaaabbbbbbbbbbccccccccccddddddddddeeeeeeeeeeffffffffffggggg",
                         "/로 시작하는"),
-                Arguments.of("admin_path=/api", "이미 쓰는 주소"), Arguments.of("admin_path=/API", "이미 쓰는 주소"),
-                Arguments.of("admin_path=/assets", "이미 쓰는 주소"), Arguments.of("admin_path=/health", "이미 쓰는 주소"),
-                Arguments.of("admin_path=/uploads", "이미 쓰는 주소"), Arguments.of("admin_path=/error", "이미 쓰는 주소"),
-                Arguments.of("admin_path=/about", "이미 쓰는 주소"), Arguments.of("admin_path=/privacy", "이미 쓰는 주소"),
+                Arguments.of("admin_path=/api", "이미 사용하는 주소"), Arguments.of("admin_path=/API", "이미 사용하는 주소"),
+                Arguments.of("admin_path=/assets", "이미 사용하는 주소"), Arguments.of("admin_path=/health", "이미 사용하는 주소"),
+                Arguments.of("admin_path=/uploads", "이미 사용하는 주소"), Arguments.of("admin_path=/error", "이미 사용하는 주소"),
+                Arguments.of("admin_path=/about", "이미 사용하는 주소"), Arguments.of("admin_path=/privacy", "이미 사용하는 주소"),
                 Arguments.of("admin_username=ab", "3~32자"), Arguments.of("admin_username=Owner", "3~32자"),
                 Arguments.of("admin_username=-owner", "3~32자"), Arguments.of("admin_username=own er", "3~32자"),
                 Arguments.of("admin_username=owner\n", "3~32자"),
@@ -84,10 +84,11 @@ class SiteQuestionsTest {
                 Arguments.of("site_locales=en", "ko(한국어만) 또는 ko,en"),
                 Arguments.of("site_locales=ko, en", "ko(한국어만) 또는 ko,en"),
                 Arguments.of("site_locales=ko,ja", "ko(한국어만) 또는 ko,en"),
-                Arguments.of("theme_dark=on", "off(두지 않음), system"),
-                Arguments.of("theme_dark=dark", "off(두지 않음), system"),
-                Arguments.of("theme_dark=System", "off(두지 않음), system"),
-                Arguments.of("theme_dark=", "off(두지 않음), system"),
+                Arguments.of("theme_dark=on", "system-with-toggle(지원함) 또는 off"),
+                Arguments.of("theme_dark=system", "kasl.theme.dark를 수정합니다"),
+                Arguments.of("theme_dark=dark", "system-with-toggle(지원함) 또는 off"),
+                Arguments.of("theme_dark=System", "system-with-toggle(지원함) 또는 off"),
+                Arguments.of("theme_dark=", "system-with-toggle(지원함) 또는 off"),
                 Arguments.of("legal_processor_name=", "자의 한 줄"),
                 Arguments.of("legal_processor_name=[하늘]", "자의 한 줄"),
                 Arguments.of("legal_processor_name=하늘\"재단", "자의 한 줄"),
@@ -136,7 +137,7 @@ class SiteQuestionsTest {
         given.put("legal_sensitive_membership", "no");
         given.put("legal_telecom_business", "no");
         given.put("legal_damage_guarantee", "below");
-        given.put("legal_ciso", "not-provider");
+        given.put("legal_ciso", "designate");
         given.put("ci", "github");
         given.put("legal_records_retention_years", "3");
         given.put("legal_records_retention_reason", "처리에 관한 문의에 답하기 위해");
@@ -185,7 +186,7 @@ class SiteQuestionsTest {
         given.put("legal_sensitive_membership", "no");
         given.put("legal_telecom_business", "yes");
         given.put("legal_damage_guarantee", "below");
-        given.put("legal_ciso", "not-provider");
+        given.put("legal_ciso", "designate");
         given.put("legal_preventive_measure_operator", "yes");
         given.put("legal_sales_kinds", "none");
         return given;
@@ -273,11 +274,9 @@ class SiteQuestionsTest {
             assertThat(SiteQuestions.validate("site_locales", "ko")).isNull();
             assertThat(SiteQuestions.validate("site_locales", "ko,en")).isNull();
             assertThat(SiteQuestions.validate("theme_dark", "off")).isNull();
-            assertThat(SiteQuestions.validate("theme_dark", "system")).isNull();
             assertThat(SiteQuestions.validate("theme_dark", "system-with-toggle")).isNull();
             assertThat(SiteQuestions.validate("legal_organization_type", "nonprofit")).isNull();
             assertThat(SiteQuestions.validate("legal_organization_type", "commercial")).isNull();
-            assertThat(SiteQuestions.validate("legal_organization_type", "public")).isNull();
             assertThat(SiteQuestions.validate("legal_child_protection", "school, youth-activity")).isNull();
             assertThat(SiteQuestions.validate("legal_child_protection", "none")).isNull();
             assertThat(SiteQuestions.validate("legal_sensitive_membership", "no")).isNull();
@@ -292,7 +291,7 @@ class SiteQuestionsTest {
         }
 
         @Test
-        @DisplayName("처리 기록·점검 기록은 1~10해, 기관 요청 서류는 1~120달이나 later, 접속 로그는 1~3650일, 이유는 큰따옴표 없는 한 줄만 받는다")
+        @DisplayName("처리 기록·점검 기록은 1~10년, 기관 요청 서류는 1~120개월이나 later, 접속 로그는 1~3650일, 이유는 큰따옴표 없는 한 줄만 받는다")
         void validate_retentionChoices_checksRanges() {
             // When / Then
             assertThat(SiteQuestions.validate("legal_records_retention_years", "3")).isNull();
@@ -314,7 +313,7 @@ class SiteQuestionsTest {
         }
 
         @Test
-        @DisplayName("기관의 법적 성격의 틀린 값은 받지 않는다: 모르는 종류, none과 다른 값을 섞은 목록, yes·no 밖의 답, 일곱 질문의 unknown")
+        @DisplayName("운영 주체의 법적 성격의 틀린 값은 받지 않는다: 모르는 종류, none과 다른 값을 섞은 목록, yes·no 밖의 답, 일곱 질문의 unknown")
         void validate_badLegalValues_rejected() {
             // When
             List<@Nullable String> errors = new ArrayList<>();
@@ -356,7 +355,7 @@ class SiteQuestionsTest {
                     Map.entry("legal_organization_type", "nonprofit"),
                     Map.entry("legal_processor_name", "재단법인 데모교회"), Map.entry("legal_child_protection", "none"),
                     Map.entry("legal_sensitive_membership", "no"), Map.entry("legal_telecom_business", "no"),
-                    Map.entry("legal_damage_guarantee", "below"), Map.entry("legal_ciso", "not-provider"),
+                    Map.entry("legal_damage_guarantee", "below"), Map.entry("legal_ciso", "designate"),
                     Map.entry("legal_preventive_measure_operator", "no"), Map.entry("legal_sales_kinds", "none"),
                     Map.entry("legal_records_retention_years", "3"),
                     Map.entry("legal_records_retention_reason", "처리에 관한 문의에 답하기 위해"),
@@ -367,7 +366,7 @@ class SiteQuestionsTest {
         }
 
         @Test
-        @DisplayName("팔지 않으면 판매의 나머지 질문이 있다는 것도 알리지 않고 묻지 않는다. 팔면 세 가지를 이어서 묻는다")
+        @DisplayName("판매하지 않으면 판매의 나머지 질문이 있다는 것도 알리지 않고 묻지 않는다. 판매하면 세 가지를 이어서 묻는다")
         void resolve_salesKinds_asksDetailsOnlyWhenSelling() {
             // Given
             Map<String, String> selling = validAnswers();
@@ -415,7 +414,7 @@ class SiteQuestionsTest {
         }
 
         @Test
-        @DisplayName("팔지 않는다면서 판매의 나머지 값을 주거나, 파는데 빠뜨리면 만들지 않는다")
+        @DisplayName("판매하지 않는다면서 판매의 나머지 값을 주거나, 판매하는데 빠뜨리면 만들지 않는다")
         void resolve_salesMismatch_fails() {
             // Given
             Map<String, String> extra = validAnswers();
@@ -425,7 +424,7 @@ class SiteQuestionsTest {
 
             // When, Then
             assertThatThrownBy(() -> SiteQuestions.resolve(extra, null)).hasMessageContaining(
-                    "legal_sales_kinds가 none(팔지 않음)이면 다음 값은 받지 않습니다: legal_sales_buyers");
+                    "legal_sales_buyers: legal_sales_kinds에서 none이라고 답하면 이 값은 받지 않습니다");
             assertThatThrownBy(() -> SiteQuestions.resolve(missing, null)).hasMessageContainingAll("값 3개가 없습니다",
                     "--set legal_sales_buyers=<값> --set legal_sales_recurring=<값> --set legal_sales_hosting_provider=<값>");
         }
@@ -554,7 +553,7 @@ class SiteQuestionsTest {
         }
 
         @Test
-        @DisplayName("--yes에서 기관의 법적 성격의 답이 빠지면 빠진 질문을 한 번에 모두 알리고 사용법 오류(2)로 멈춘다")
+        @DisplayName("--yes에서 운영 주체의 법적 성격의 답이 빠지면 빠진 질문을 한 번에 모두 알리고 사용법 오류(2)로 멈춘다")
         void resolve_missingLegalAnswers_listsAll() {
             // Given
             Map<String, String> given = validAnswers();
@@ -566,9 +565,9 @@ class SiteQuestionsTest {
             assertThatThrownBy(() -> SiteQuestions.resolve(given, null)).isInstanceOfSatisfying(NewSiteException.class,
                     e -> {
                         assertThat(e.exitCode()).isEqualTo(NewSiteException.USAGE);
-                        assertThat(e.getMessage()).contains("꼭 줄 값 6개가 없습니다", "[기관의 법적 성격 2/7]",
-                                "[기관의 법적 성격 3/7]", "[기관의 법적 성격 4/7]", "[기관의 법적 성격 5/7]", "[기관의 법적 성격 6/7]",
-                                "[기관의 법적 성격 7/7]")
+                        assertThat(e.getMessage()).contains("꼭 줄 값 6개가 없습니다", "[운영 주체의 법적 성격 2/7]",
+                                "[운영 주체의 법적 성격 3/7]", "[운영 주체의 법적 성격 4/7]", "[운영 주체의 법적 성격 5/7]", "[운영 주체의 법적 성격 6/7]",
+                                "[운영 주체의 법적 성격 7/7]")
                                 .doesNotContain("unknown", "모름");
                     });
         }
@@ -596,7 +595,7 @@ class SiteQuestionsTest {
 
             // When / Then
             assertThatThrownBy(() -> SiteQuestions.resolve(given, null)).isInstanceOf(NewSiteException.class)
-                    .hasMessageContaining("no면 묻지 않고 no");
+                    .hasMessageContaining("legal_telecom_business에서 no라고 답하면 묻지 않고 no입니다");
         }
 
         @Test
@@ -631,7 +630,7 @@ class SiteQuestionsTest {
             assertThat(answers).containsEntry("legal_records_retention_years", "1");
             assertThat(notices).singleElement()
                     .asString()
-                    .startsWith("[기록의 보관 기간 1/4] 고른 값 1년")
+                    .startsWith("[기록의 보관 기간 1/4] 보관 기간을 1년으로 선택했습니다. ")
                     .contains("불법촬영물등 신고", "3년", "제5조 ④");
         }
 
@@ -641,7 +640,7 @@ class SiteQuestionsTest {
             // Given
             Map<String, String> given = createAnsweredUntilRetention();
             given.put("legal_preventive_measure_operator", "no");
-            Deque<@Nullable String> replies = new ArrayDeque<>(List.of("", "", "", "", "", "1", ""));
+            Deque<@Nullable String> replies = new ArrayDeque<>(List.of("", "", "", "", "", "1", "해마다 점검한 것을 보이기 위해"));
             List<String> notices = new ArrayList<>();
 
             // When
@@ -652,7 +651,7 @@ class SiteQuestionsTest {
             assertThat(answers).containsEntry("legal_review_records_retention_years", "1");
             assertThat(notices).singleElement()
                     .asString()
-                    .startsWith("[기록의 보관 기간 3/4] 고른 값 1년")
+                    .startsWith("[기록의 보관 기간 3/4] 보관 기간을 1년으로 선택했습니다. ")
                     .contains("정기 권한 점검", "3년", "제5조 ③");
         }
 
@@ -695,8 +694,117 @@ class SiteQuestionsTest {
                     .containsEntry("legal_request_documents_retention_reason", "선관위 요청의 공소시효를 고려해");
             assertThat(errors).hasSize(2);
             assertThat(errors.get(0)).startsWith("legal_request_documents_retention_months")
-                    .contains("=1해 = 12달)보다 길 수 없습니다");
+                    .contains("1년 = 12개월)보다 길 수 없습니다", "처음부터 다시 실행합니다");
             assertThat(errors.get(1)).isEqualTo("legal_request_documents_retention_reason: 값이 필요합니다");
+        }
+
+        @Test
+        @DisplayName("부가통신사업자가 정보통신서비스 제공자가 아니라고 답하면 묻지 않는 실행은 값 검증 오류(4)로 멈추고 두 이름을 알린다")
+        void resolve_telecomYesWithNotProvider_isInvalid() {
+            // Given
+            Map<String, String> given = validAnswers();
+            given.put("legal_telecom_business", "yes");
+            given.put("legal_preventive_measure_operator", "no");
+            given.put("legal_ciso", "not-provider");
+
+            // When, Then
+            assertThatThrownBy(() -> SiteQuestions.resolve(given, null)).isInstanceOfSatisfying(NewSiteException.class,
+                    e -> {
+                        assertThat(e.exitCode()).isEqualTo(NewSiteException.INVALID);
+                        assertThat(e.getMessage()).startsWith("legal_ciso: legal_telecom_business에서 yes라고 답하면")
+                                .contains("not-provider라고 답할 수 없습니다", "두 질문의 답변을 다시 확인하세요");
+                    });
+        }
+
+        @Test
+        @DisplayName("물을 때 부가통신사업자가 제공자가 아니라고 답하면 그 자리에서 알리고 다시 묻는다")
+        void resolve_prompterTelecomYesWithNotProvider_reasks() {
+            // Given
+            Map<String, String> given = createAnsweredUntilRetention();
+            given.remove("legal_ciso");
+            Deque<@Nullable String> replies = new ArrayDeque<>(List.of("", "", "not-provider", "designate"));
+            List<String> errors = new ArrayList<>();
+
+            // When
+            Map<String, String> answers = SiteQuestions.resolve(given, prompter(replies, errors));
+
+            // Then
+            assertThat(answers).containsEntry("legal_ciso", "designate");
+            assertThat(errors).singleElement()
+                    .asString()
+                    .startsWith("legal_ciso: 질문 4에서 yes라고 답하면");
+        }
+
+        @Test
+        @DisplayName("물을 때 영리 사업자가 제공자가 아니라고 답하면 막지 않고 바로 알린다")
+        void resolve_prompterCommercialNotProvider_notices() {
+            // Given
+            Map<String, String> given = validAnswers();
+            given.put("legal_organization_type", "commercial");
+            given.remove("legal_ciso");
+            Deque<@Nullable String> replies = new ArrayDeque<>(List.of("", "", "", "", "", "", "", "not-provider"));
+            List<String> errors = new ArrayList<>();
+            List<String> notices = new ArrayList<>();
+
+            // When
+            Map<String, String> answers = SiteQuestions.resolve(given,
+                    createNoticePrompter(replies, errors, notices));
+
+            // Then
+            assertThat(errors).isEmpty();
+            assertThat(answers).containsEntry("legal_ciso", "not-provider");
+            assertThat(notices).anySatisfy(notice -> assertThat(notice).startsWith(
+                    "[운영 주체의 법적 성격 6/7] 질문 1에서 commercial, 질문 6에서 not-provider라고 답했습니다."));
+        }
+
+        @Test
+        @DisplayName("물을 때 점검 기록이 3년이 아니면 이유를 제안하지 않고 직접 적게 한다: 제안하는 글은 3년일 때만 사실이다")
+        void resolve_prompterReviewFiveYears_asksReasonWithoutSuggestion() {
+            // Given
+            Deque<@Nullable String> replies = new ArrayDeque<>(
+                    List.of("", "", "", "", "", "5", "", "다섯 해의 이행을 보이기 위해"));
+            List<String> errors = new ArrayList<>();
+
+            // When
+            Map<String, String> answers = SiteQuestions.resolve(createAnsweredUntilRetention(),
+                    createNoticePrompter(replies, errors, new ArrayList<>()));
+
+            // Then
+            assertThat(errors).containsExactly("legal_review_records_retention_reason: 값이 필요합니다");
+            assertThat(answers).containsEntry("legal_review_records_retention_reason", "다섯 해의 이행을 보이기 위해");
+        }
+
+        @Test
+        @DisplayName("물을 때 서류의 이유 예시는 고른 기간에 맞는 것만 보인다")
+        void resolve_prompterDocumentsReason_showsFittingExamples() {
+            // Given
+            Map<String, String> given = validAnswers();
+            given.put("legal_request_documents_retention_months", "12");
+            List<String> helps = new ArrayList<>();
+            SiteQuestions.Prompter prompter = new SiteQuestions.Prompter() {
+                @Override
+                public @Nullable String ask(SiteQuestion question, @Nullable String defaultValue) {
+                    if (question.name()
+                            .equals("legal_request_documents_retention_reason")) {
+                        helps.add(QuestionText.help(question));
+                        return "분쟁에 답하기 위해";
+                    }
+                    return "";
+                }
+
+                @Override
+                public void error(SiteQuestion question, String message) {
+                }
+            };
+
+            // When
+            SiteQuestions.resolve(given, prompter);
+
+            // Then
+            assertThat(helps).singleElement()
+                    .asString()
+                    .contains("예시(12개월 이상일 때)", "예시(4개월 이상일 때)", "예시(2개월 이상일 때)")
+                    .doesNotContain("예시(36개월", "예시(60개월");
         }
 
         @Test
@@ -763,7 +871,7 @@ class SiteQuestionsTest {
         }
 
         @Test
-        @DisplayName("기관의 종류에는 기본값이 없다: --yes로 빠뜨리면 사용법 오류(2)다")
+        @DisplayName("운영 주체의 종류에는 기본값이 없다: --yes로 빠뜨리면 사용법 오류(2)다")
         void resolve_missingOrganizationType_throwsUsage() {
             // Given
             Map<String, String> given = validAnswers();
@@ -830,7 +938,7 @@ class SiteQuestionsTest {
             // Given
             Deque<@Nullable String> replies = new ArrayDeque<>(List.of("Bad", "church", "", "example.org", "",
                     "/api", "", "", "", "github", "", "", "", "commercial", "데모상회",
-                    "none", "no", "no", "below", "not-provider"));
+                    "none", "no", "no", "below", "designate"));
             List<String> errors = new ArrayList<>();
 
             // When
@@ -866,7 +974,7 @@ class SiteQuestionsTest {
 
         @ParameterizedTest(name = "{0} → {1}")
         @CsvSource({"commercial, 상호", "nonprofit, 법인·단체 이름"})
-        @DisplayName("처리자 이름을 물을 때는 기관의 종류에 맞는 칸 이름과 이유를 보인다")
+        @DisplayName("처리자 이름을 물을 때는 운영 주체의 종류에 맞는 칸 이름과 이유를 보인다")
         void resolve_processorNamePrompt_usesOrganizationLabel(String type, String label) {
             // Given
             Map<String, String> given = validAnswers();
@@ -901,10 +1009,10 @@ class SiteQuestionsTest {
         }
 
         @Test
-        @DisplayName("기관의 종류를 아직 모를 때의 처리자 이름 질문은 상호와 법인·단체 이름 둘만 보인다")
+        @DisplayName("운영 주체의 종류를 아직 모를 때의 처리자 이름 질문은 상호와 법인·단체 이름 둘만 보인다")
         void asked_unknownOrganizationType_listsCompanyAndOrganizationLabels() {
             // When
-            String help = SiteQuestions.asked(Map.of())
+            String help = SiteQuestions.prompts()
                     .stream()
                     .filter(question -> question.name()
                             .equals("legal_processor_name"))
@@ -913,7 +1021,7 @@ class SiteQuestionsTest {
                     .orElseThrow();
 
             // Then
-            assertThat(help).startsWith("[개인정보처리자] 상호(commercial), 법인·단체 이름(nonprofit) ")
+            assertThat(help).startsWith("[개인정보처리자] 회사의 상호 또는 법인·단체의 이름 ")
                     .contains("왜 묻나요?")
                     .doesNotContain("기관 이름", "public");
         }
@@ -971,7 +1079,7 @@ class SiteQuestionsTest {
         }
 
         @Test
-        @DisplayName("권장 인프라를 쓰지 않으면 0(백업 없음)을 포함해 기관이 고른 날수를 받는다")
+        @DisplayName("권장 인프라를 쓰지 않으면 0(백업 없음)을 포함해 운영 주체가 고른 날수를 받는다")
         void resolve_noneInfraWithZeroBackupDays_keepsValue() {
             // Given
             Map<String, String> given = validAnswers();
@@ -996,8 +1104,8 @@ class SiteQuestionsTest {
                     e -> {
                         assertThat(e.exitCode()).isEqualTo(NewSiteException.USAGE);
                         assertThat(e.getMessage()).contains("꼭 줄 값 17개가 없습니다", "\n\nsite_code: 사이트 코드",
-                                "\n\nsite_domain: 본 사이트 도메인", "\n\nlegal_organization_type: [기관의 법적 성격 1/7]",
-                                "값: nonprofit(", "| public(", "\n\nlegal_processor_name: [개인정보처리자]",
+                                "\n\nsite_domain: 본 사이트 도메인", "\n\nlegal_organization_type: [운영 주체의 법적 성격 1/7]",
+                                "값: commercial(영리 사업자) | nonprofit(", "\n\nlegal_processor_name: [개인정보처리자]",
                                 "예: --set site_code=<값> --set site_domain=<값> --set ci=<값> --set legal_organization_type=<값>"
                                         + " --set legal_processor_name=<값> --set legal_child_protection=<값>"
                                         + " --set legal_sensitive_membership=<값> --set legal_telecom_business=<값>"
@@ -1046,11 +1154,21 @@ class SiteQuestionsTest {
             // Then
             assertThat(answers).containsEntry("legal_preventive_measure_operator", "no");
             assertThat(asked).doesNotContain("legal_preventive_measure_operator", "legal_backup_retention_days");
-            assertThat(skipped).containsExactly(LegalQuestionTexts.PREVENTIVE_MEASURE_SKIPPED,
-                    LegalQuestionTexts.REQUEST_DOCUMENTS_RETENTION_REASON_SKIPPED,
-                    LegalQuestionTexts.BACKUP_RETENTION_DAYS_SKIPPED);
-            assertThat(LegalQuestionTexts.PREVENTIVE_MEASURE_SKIPPED).startsWith("[기관의 법적 성격 7/7]")
-                    .contains("질문 4", "no");
+            assertThat(skipped).hasSize(3);
+            assertThat(skipped.getFirst()).startsWith("[운영 주체의 법적 성격 7/7] 사전조치의무사업자는 불법촬영물이 퍼지지 않게")
+                    .endsWith("질문 4에서 no라고 답해 묻지 않고 no로 정했습니다");
+            assertThat(skipped.get(1)).isEqualTo(
+                    "[기록의 보관 기간 2/4의 이유] " + LegalQuestionTexts.REQUEST_DOCUMENTS_RETENTION_REASON_SKIPPED);
+            assertThat(skipped.get(2)).isEqualTo("[백업] " + LegalQuestionTexts.BACKUP_RETENTION_DAYS_SKIPPED);
+        }
+
+        @Test
+        @DisplayName("등록 대상인 웹하드·P2P 서비스가 질문 7을 건너뛰지 않게, 질문 4는 yes라고 안내하고 질문 7은 규모와 관계없이 예라고 안내한다")
+        void texts_specialTypeOperator_guidesToYesOnBothQuestions() {
+            // 사전조치의무사업자에는 규모를 보지 않는 특수유형부가통신사업자(시행령 제30조의6 ① 1호)도 있다. 신고가 아니라 등록을 하므로 질문 4가 신고만 말하면 no로 답하기 쉽다
+            assertThat(LegalQuestionTexts.TELECOM_BUSINESS).contains("「저작권법」 제104조", "등록하고 {choice:yes}라고 답합니다");
+            assertThat(LegalQuestionTexts.PREVENTIVE_MEASURE).contains("「저작권법」 제104조", "관계없이 {choice:yes}입니다");
+            assertThat(LegalQuestionTexts.PREVENTIVE_MEASURE_SKIPPED).contains("규모에 관계없이 웹하드·P2P");
         }
     }
 
@@ -1124,7 +1242,7 @@ class SiteQuestionsTest {
             assertThatThrownBy(() -> SiteQuestions.resolve(given, null)).isInstanceOfSatisfying(NewSiteException.class,
                     e -> {
                         assertThat(e.exitCode()).isEqualTo(NewSiteException.INVALID);
-                        assertThat(e.getMessage()).contains("자바 예약어");
+                        assertThat(e.getMessage()).contains("Java에서 특별한 뜻");
                     });
         }
 
@@ -1194,7 +1312,7 @@ class SiteQuestionsTest {
             assertThat(template).contains("# ---- site_code (필수) ----", "# ---- legal_organization_type (필수) ----",
                     "# ---- legal_processor_name (필수) ----", "# ---- site_name ----\n# 기본값: <site_code>",
                     "# ---- legal_backup_retention_days (infra=none이면 필수) ----", "#infra=recommended\n",
-                    "#   왜 묻나요?", "값: nonprofit(",
+                    "#   왜 묻나요?", "값: commercial(",
                     "# ---- legal_telecom_business (필수) ----",
                     "# ---- legal_preventive_measure_operator (legal_telecom_business가 yes면 필수) ----\n# 조건: legal_telecom_business가 no면 no만 됩니다",
                     "# 조건: legal_telecom_business가 yes면 93만 됩니다",
@@ -1202,14 +1320,14 @@ class SiteQuestionsTest {
                     "# ---- legal_records_retention_years (필수) ----\n#", "#legal_records_retention_years=\n",
                     "# ---- legal_review_records_retention_reason (필수) ----\n#",
                     "#legal_review_records_retention_reason=\n",
-                    "# ---- legal_request_documents_retention_months (필수) ----\n# 조건: legal_records_retention_years의 해 × 12 이하",
+                    "# ---- legal_request_documents_retention_months (필수) ----\n# 조건: legal_records_retention_years(년) × 12 이하",
                     "# ---- legal_request_documents_retention_reason (legal_request_documents_retention_months가 later가 아니면 필수) ----")
                     .doesNotContain("#site_name=<", "# 기본값: 3\n", "#legal_records_retention_years=3",
                             "report_records", "---- package_name", "#package_name=");
             assertThat(template.lines()
                     .limit(5)
                     .toList()).contains("# package_name: 묻지 않습니다. 본 사이트 도메인의 역순으로 만듭니다(예: myorg.or.kr → kr.or.myorg)."
-                            + " 바꾸려면 package_name=… 줄을 더합니다.");
+                            + " 변경하려면 package_name=… 줄을 추가합니다.");
         }
 
         @Test
@@ -1225,7 +1343,7 @@ class SiteQuestionsTest {
                     .replace("#legal_sensitive_membership=\n", "legal_sensitive_membership=no\n")
                     .replace("#legal_telecom_business=\n", "legal_telecom_business=no\n")
                     .replace("#legal_damage_guarantee=\n", "legal_damage_guarantee=below\n")
-                    .replace("#legal_ciso=\n", "legal_ciso=not-provider\n")
+                    .replace("#legal_ciso=\n", "legal_ciso=designate\n")
                     .replace("#ci=\n", "ci=github\n")
                     .replace("#legal_records_retention_years=\n", "legal_records_retention_years=3\n")
                     .replace("#legal_records_retention_reason=\n", "legal_records_retention_reason=분쟁에 답하기 위해\n")

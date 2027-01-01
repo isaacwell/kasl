@@ -48,13 +48,13 @@ public enum FeatureType {
     /** 견본에만 있는 항목(유형의 공통이 아닌 필드)의 알림. 그대로 복사하면 컴파일과 테스트는 통과하므로, 지우거나 바꾸는 자리를 알린다. 없으면 빈 값. */
     public @Nullable String sampleFieldsNote() {
         return switch (this) {
-            case POST -> "견본에만 있는 항목인 행사 날짜와 장소(startsOn, endsOn, venue)를 함께 복사했습니다. "
-                    + "필요 없으면 지우고, 다른 항목이 필요하면 같은 자리에서 바꾸세요: .claude/kasl/docs/recipes/post.md \"견본에만 있는 항목\"";
+            case POST -> "샘플에만 있는 항목인 행사 날짜와 장소(startsOn, endsOn, venue)를 함께 복사했습니다. "
+                    + "필요 없으면 삭제하고, 다른 항목이 필요하면 같은 자리에서 변경하세요: .claude/kasl/docs/recipes/post.md \"샘플에만 있는 항목\"";
             case ORDERED, PAGE -> null;
         };
     }
 
-    /** 견본의 백엔드 {@code PublicPageProvider}가 맡는 주소의 패턴(프론트 {@code test/kasl.test.ts}의 {@code sitePatterns}에 적는다). */
+    /** 견본의 백엔드 {@code PublicPageProvider}가 맡는 주소의 패턴. 새 기능의 주소를 정할 때와 안내에 쓴다. */
     public List<String> sitePatterns() {
         return switch (this) {
             case POST -> List.of("/example-posts", "/example-posts/:id", "/example-posts/tags",

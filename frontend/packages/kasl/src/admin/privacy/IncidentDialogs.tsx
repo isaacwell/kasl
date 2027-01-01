@@ -764,6 +764,10 @@ export function CloseIncidentDialog({
       }
     >
       <AdminForm id={formId} onSubmit={submit}>
+        {/* 피해구제 사항의 제출 기한은 종결해도 그대로 가고, 이 기록에는 제출했는지를 적는 칸이 없다 */}
+        {incident.externalIntrusion !== 'NO' && incident.intrusionReportStatus === 'REPORTED' && (
+          <Notice tone="info">{t('kasl.privacyIncidents.close.relief')}</Notice>
+        )}
         {pendingMails > 0 && (
           <Notice tone="info">
             {t('kasl.privacyIncidents.close.mailPending', {

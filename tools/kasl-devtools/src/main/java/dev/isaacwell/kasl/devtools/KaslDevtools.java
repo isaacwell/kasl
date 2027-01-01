@@ -28,8 +28,8 @@ public final class KaslDevtools {
     public static final String INFRA_PROPERTY = "kasl.infra";
 
     /** {@code kaslInfra=none}인 사이트에서 모르는 명령을 쳤을 때 덧붙이는 안내. */
-    static final String NONE_HINT = "이 사이트는 권장 인프라를 쓰지 않습니다(gradle.properties의 kaslInfra=none). 배포·서버 도구 같은 권장 인프라의 명령을 쓰려면"
-            + " kaslInfra=recommended로 바꾸고 다시 실행하세요";
+    static final String NONE_HINT = "이 사이트는 권장 인프라를 사용하지 않습니다(gradle.properties의 kaslInfra=none). 배포·서버 도구 같은 권장 인프라의 명령을 사용하려면"
+            + " kaslInfra=recommended로 변경하고 다시 실행하세요";
 
     /** 사용법과 안내에 찍는 프로그램 이름. 리눅스·macOS 셸과 PowerShell에서 그대로 통하고, cmd.exe에서는 앞의 {@code ./}만 뺀다. */
     public static final String PROGRAM = "./kasl";

@@ -4,6 +4,7 @@ import dev.isaacwell.kasl.auth.AdminPrincipal;
 import dev.isaacwell.kasl.auth.CurrentAdmin;
 import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.i18n.KstTime;
+import dev.isaacwell.kasl.policy.PolicyFacts;
 import dev.isaacwell.kasl.review.LaunchChecklist.Evaluated;
 import dev.isaacwell.kasl.review.LaunchChecklist;
 import dev.isaacwell.kasl.review.LaunchStep;
@@ -38,16 +39,21 @@ public class LaunchChecklistController {
 
     private final LaunchChecklist checklist;
 
+    private final PolicyFacts facts;
+
     private final MessageSource messages;
 
     /**
      * @param checklist
      *            공개 준비
+     * @param facts
+     *            사이트 설정의 사실. 단계마다 묻는 것을 요청에 한 번만 모은다
      * @param messages
      *            문구 사전
      */
-    public LaunchChecklistController(LaunchChecklist checklist, MessageSource messages) {
+    public LaunchChecklistController(LaunchChecklist checklist, PolicyFacts facts, MessageSource messages) {
         this.checklist = checklist;
+        this.facts = facts;
         this.messages = messages;
     }
 
@@ -56,7 +62,7 @@ public class LaunchChecklistController {
      */
     @GetMapping(LAUNCH_CHECKLIST_PATH)
     LaunchChecklistView checklist() {
-        return view();
+        return facts.reusing(this::view);
     }
 
     /**
@@ -64,8 +70,10 @@ public class LaunchChecklistController {
      */
     @PostMapping(DEFERRAL_PATH)
     LaunchChecklistView defer(@CurrentAdmin AdminPrincipal admin, @PathVariable String code) {
-        checklist.defer(admin, code);
-        return view();
+        return facts.reusing(() -> {
+            checklist.defer(admin, code);
+            return view();
+        });
     }
 
     /**
@@ -73,8 +81,10 @@ public class LaunchChecklistController {
      */
     @DeleteMapping(DEFERRAL_PATH)
     LaunchChecklistView resume(@CurrentAdmin AdminPrincipal admin, @PathVariable String code) {
-        checklist.resume(admin, code);
-        return view();
+        return facts.reusing(() -> {
+            checklist.resume(admin, code);
+            return view();
+        });
     }
 
     private LaunchChecklistView view() {

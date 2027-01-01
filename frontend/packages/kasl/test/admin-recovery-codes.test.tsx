@@ -83,7 +83,7 @@ describe('RecoveryCodeList 복사', () => {
 
     // Then
     const message =
-      '복사하지 못했습니다. 위의 코드를 직접 선택해 복사하거나, 적어 두거나 인쇄해 주세요.';
+      '복사하지 못했습니다. 위의 코드를 직접 선택해 복사하거나, 따로 옮겨 적거나 인쇄해 주세요.';
     expect(await screen.findByText(message)).toBeDefined();
     await waitFor(() => {
       expect(announce).toHaveBeenLastCalledWith(`오류: ${message}`, 'assertive');

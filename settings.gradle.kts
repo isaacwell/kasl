@@ -16,7 +16,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "kasl"
 
-listOf("kasl-bom", "kasl-core", "kasl-board", "kasl-moderation", "kasl-member", "kasl-comment", "kasl-ai", "kasl-ai-anthropic", "kasl-ai-openai", "kasl-test").forEach { name ->
+listOf("kasl-bom", "kasl-core", "kasl-board", "kasl-moderation", "kasl-member", "kasl-comment", "kasl-commerce", "kasl-commerce-mock", "kasl-ai", "kasl-ai-anthropic", "kasl-ai-openai", "kasl-test").forEach { name ->
     include(name)
     project(":$name").projectDir = file("backend/$name")
 }

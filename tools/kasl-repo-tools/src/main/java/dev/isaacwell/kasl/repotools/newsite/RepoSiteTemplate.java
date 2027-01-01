@@ -34,7 +34,7 @@ public final class RepoSiteTemplate {
     }
 
     /**
-     * 질문의 답에 견본 사이트가 늘 주는 답(기관의 법적 성격 질문 2~6, 보관 기간과 이유, CI: {@link SiteRequest#SAMPLE_CHOICES})을 더한다. 이미 있는 이름은 그대로
+     * 질문의 답에 견본 사이트가 늘 주는 답(운영 주체의 법적 성격 질문 2~6, 보관 기간과 이유, CI: {@link SiteRequest#SAMPLE_CHOICES})을 더한다. 이미 있는 이름은 그대로
      * 둔다.
      */
     public static Map<String, String> withSampleChoices(Map<String, String> given) {
@@ -49,7 +49,7 @@ public final class RepoSiteTemplate {
     }
 
     /**
-     * 작업 폴더의 템플릿 원본(경로는 {@code /} 구분). jar의 원본처럼 KASL 문서의 관리 사본({@code docs/recipes/}, {@code docs/site-guide/} →
+     * 작업 폴더의 템플릿 원본(경로는 {@code /} 구분). jar의 원본처럼 KASL 문서의 사본({@code docs/recipes/}, {@code docs/site-guide/} →
      * {@code .claude/kasl/docs/}, {@link ManagedDocs})을 함께 넣는다.
      */
     public static SiteTemplate load(Path root) {

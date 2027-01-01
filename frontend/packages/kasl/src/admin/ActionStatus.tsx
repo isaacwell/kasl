@@ -2,6 +2,7 @@ import { useKaslAdminT } from './messages/index.ts';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { announce } from '../headless/a11y/live-region.tsx';
+import { visibleTop } from '../headless/a11y/visible-top.ts';
 import { formatTime } from '../i18n/format.ts';
 import { useLocale } from '../i18n/react.tsx';
 import { TextLink } from '../ui/Button.tsx';
@@ -182,14 +183,45 @@ const revealed = new WeakSet<ActionState>();
 
 /**
  * 결과 줄이 창 아래로 벗어났거나 일부 가려졌으면 보일 만큼만 창을 내린다. 이미 보이면 움직이지 않는다. 초점은 옮기지 않고,
- * 부드럽게 움직이지도 않는다(동작 줄이기). 줄이 창 위로 벗어나 있으면 누른 버튼에서 먼 줄(목록 위의 상태 줄 등)이라 그대로 둔다:
+ * 부드럽게 움직이지도 않는다(동작 줄이기). 줄이 창 위로(고정한 머리글 밑으로) 벗어나 있으면 누른 버튼에서 먼 줄(목록 위의 상태 줄 등)이라 그대로 둔다:
  * 거기까지 올라가면 누른 사람이 하던 자리를 잃는다.
  */
 function revealLine(line: HTMLElement) {
   // jsdom에는 scrollIntoView가 없다
   if (typeof line.scrollIntoView !== 'function') return;
-  if (line.getBoundingClientRect().bottom <= 0) return;
+  if (line.getBoundingClientRect().bottom <= visibleTop()) return;
   line.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+}
+
+/** 결과가 나온 뒤 화면의 길이가 바뀌는 것을 지켜보는 시간(ms) */
+const SETTLE_MS = 1000;
+
+/** 사용자가 화면을 직접 움직이거나 다음 조작을 시작했다는 신호 */
+const TAKEOVER = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+
+/**
+ * 결과 줄을 보이게 하고, 화면이 자리를 잡을 때까지 지켜본다. 처리로 바뀐 자료는 결과보다 늦게 그려질 수 있고, 그때 줄 위의 내용이
+ * 길어지면 줄이 다시 창 밖으로 밀린다. 사용자가 화면을 움직이거나 다음 조작을 시작하면 그만둔다: 그 뒤에는 창을 옮기지 않는다.
+ *
+ * @returns 그만 지켜보는 함수
+ */
+function keepLineRevealed(line: HTMLElement): () => void {
+  revealLine(line);
+  if (typeof ResizeObserver === 'undefined') return () => undefined;
+  const observer = new ResizeObserver(() => {
+    revealLine(line);
+  });
+  const stop = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    for (const type of TAKEOVER) window.removeEventListener(type, stop, true);
+  };
+  const timer = setTimeout(stop, SETTLE_MS);
+  for (const type of TAKEOVER) {
+    window.addEventListener(type, stop, { capture: true, passive: true });
+  }
+  observer.observe(document.body);
+  return stop;
 }
 
 export interface ActionStatusProps {
@@ -204,7 +236,7 @@ export interface ActionStatusProps {
  *   (알림 영역에 같은 글을 내지 않는다: 두 번 읽힌다). 실패는 이유까지 이 줄에 보인다.
  * - 진행과 성공은 `role="status"`로 읽힌다(4.1.3, 초점은 옮기지 않는다). 실패는 `useActionStatus().fail`이 바로 읽힌다
  *   (`announce`, 여기에 `role="alert"`를 또 두지 않는다). "저장하지 않은 변경"은 입력할 때마다 읽히면 방해가 되어 읽지 않는다.
- * - 누른 버튼이 창 맨 아래에 걸려 있으면 이 줄은 창 밖이다. 결과가 이 줄에만 있으면 보일 만큼 창을 내린다(`revealLine`).
+ * - 누른 버튼이 창 맨 아래에 걸려 있으면 이 줄은 창 밖이다. 결과가 이 줄에만 있으면 보일 만큼 창을 내린다(`keepLineRevealed`).
  * - 떠 있는 요소(토스트, 고정 막대)를 쓰지 않는다: 내용을 덮고, 저절로 사라지면 읽기 전에 놓친다(6.2.1).
  * - 사이트 공개 준비를 따라가는 중이고 저장 뒤 그 단계를 마쳤으면, 성공 글 아래에 "다음 할 일: 〈이름〉(으)로 가기" 링크를 한 줄
  *   둔다(따라가기 막대와 같은 링크). 저장한 버튼 곁에서 바로 이어 가게 한다. 이 줄은 읽히는 영역 밖이다: 막대가 바뀔 때 한 번 읽는다.
@@ -213,10 +245,12 @@ export function ActionStatus({ state, className }: ActionStatusProps) {
   const t = useKaslAdminT();
   const lineRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if ((state.kind !== 'done' && state.kind !== 'failed') || state.reveal !== true) return;
-    if (lineRef.current === null || revealed.has(state)) return;
+    if ((state.kind !== 'done' && state.kind !== 'failed') || state.reveal !== true) {
+      return undefined;
+    }
+    if (lineRef.current === null || revealed.has(state)) return undefined;
     revealed.add(state);
-    revealLine(lineRef.current);
+    return keepLineRevealed(lineRef.current);
   }, [state]);
   const live =
     state.kind === 'working'

@@ -41,6 +41,7 @@ import { expectCloseGuarded } from './close-guard.ts';
 import { chooseOption, optionsOf } from './select-helpers.ts';
 import { noticeDrafts } from './incident-notice-fixtures.ts';
 import { foundPage, openPicker, pickFrom, searchPicker } from './picker-helpers.ts';
+import { memberDetail as detail } from './member-detail-fixtures.ts';
 import { unmountAll } from './mounted.ts';
 
 /*
@@ -124,40 +125,17 @@ const summary = (overrides: Partial<MemberSummary> = {}): MemberSummary => ({
   ...overrides,
 });
 
-const detail = (overrides: Partial<MemberDetail> = {}): MemberDetail => ({
-  id: 2,
-  email: 'lee.wait@example.com',
-  nickname: '이대기',
-  locale: 'ko',
-  status: 'APPROVAL_PENDING',
-  statusChangedAt: '2026-10-01T00:00:00Z',
-  lockedUntil: null,
-  emailVerifiedAt: '2026-10-01T00:01:00Z',
-  createdAt: '2026-10-01T00:00:00Z',
-  lastLoginAt: null,
-  policyVersion: '2',
-  terms: {
-    agreedVersion: 1,
-    agreedAt: '2026-10-01T00:00:00Z',
-    agreementRequired: false,
-    previousAgreements: [],
-    currentVersion: 1,
-  },
-  dormantNoticeAt: null,
-  consents: [],
-  extensions: { profile: { affiliation: '중앙 지회', position: '총무' } },
-  version: 3,
-  guardian: null,
-  purgeCheck: 'FREE',
-  approvalExpiresAt: '2026-10-31T00:00:00Z',
-  guardianConsentAvailable: true,
-  guardianDeadlineMinutes: 5 * 24 * 60,
-  suspendedAt: null,
-  identityCheck: false,
-  termination: { periodDays: 30, suspendedDays: null, passed: false },
-  twoStepEnabledAt: null,
-  ...overrides,
-});
+/** 부가 정보 칸의 바탕: 선택으로 받는 한 줄 글 */
+const FIELD = {
+  sensitive: false,
+  required: false,
+  requiredToSave: false,
+  type: 'TEXT',
+  options: [],
+  maxLength: null,
+  min: null,
+  max: null,
+};
 
 const OPTIONS = 'GET /api/member/auth/signup-options';
 const signupOptions = () =>
@@ -175,8 +153,18 @@ const signupOptions = () =>
         requiredAtSignup: false,
         sensitiveConsent: 'sensitive-profile',
         fields: [
-          { name: 'affiliation', label: '소속', sensitive: false, required: false },
-          { name: 'position', label: '직분', sensitive: true, required: false },
+          { ...FIELD, name: 'affiliation', label: '소속' },
+          {
+            ...FIELD,
+            name: 'region',
+            label: '활동 지역',
+            type: 'SELECT',
+            options: [{ value: 'BUSAN', label: '부산' }],
+          },
+          { ...FIELD, name: 'joined', label: '가입한 날', type: 'DATE' },
+          { ...FIELD, name: 'term', label: '활동 횟수', type: 'NUMBER' },
+          { ...FIELD, name: 'mentor', label: '새 회원 안내', type: 'CHECKBOX' },
+          { ...FIELD, name: 'position', label: '직분', sensitive: true },
         ],
       },
     ],
@@ -289,6 +277,12 @@ describe('회원 관리', () => {
     expect(screen.getByText('lee.wait@example.com')).toBeDefined();
     const extra = within(await screen.findByRole('region', { name: '부가 정보' }));
     expect(extra.getByText('총무')).toBeDefined();
+    // 값은 저장된 모양이 아니라 회원이 고른 이름과 화면의 날짜·수 형식으로 보인다
+    expect(extra.getByText('부산')).toBeDefined();
+    expect(extra.queryByText('BUSAN')).toBeNull();
+    expect(extra.getByText('2020. 3. 1.')).toBeDefined();
+    expect(extra.getByText('1,200')).toBeDefined();
+    expect(extra.getByText('예')).toBeDefined();
     expect(extra.getByText('민감정보')).toBeDefined();
     expect(screen.getByText(/어느 민감정보 항목을 봤는지도 따로 기록됩니다/)).toBeDefined();
 
@@ -304,6 +298,21 @@ describe('회원 관리', () => {
     expect(screen.getByRole('tab', { name: '회원 조치' }).getAttribute('aria-selected')).toBe(
       'true',
     );
+  });
+
+  it('상세: 읽지 못한 부가 정보는 빈칸이 아니라 읽지 못했다고 알린다', async () => {
+    const backend = createBackend({
+      [ME]: () => json(200, admin()),
+      'GET /api/admin/members/2': () =>
+        json(200, detail({ extensions: {}, unreadableExtensions: ['profile'] })),
+      [OPTIONS]: signupOptions,
+    });
+    mountApp(backend.client, '/members/2', member);
+    await heading('회원: 이대기');
+    const extra = within(await screen.findByRole('region', { name: '부가 정보' }));
+    // 읽지 못한 값이 "없음"으로 보이면 회원이 적지 않은 것으로 안다
+    expect(extra.getAllByText(/불러오지 못했습니다/).length).toBeGreaterThan(0);
+    expect(extra.queryByText('없음')).toBeNull();
   });
 
   it('회원 수가 늦게 와도 필터 폼을 밀지 않게 목록은 첫 응답이 모두 온 뒤 한 번에 보인다', async () => {
@@ -592,7 +601,7 @@ describe('회원 관리', () => {
     expect(backend.bodyOf(APPROVE)).toEqual({ version: 4 });
   });
 
-  describe('2단계 로그인 끄기', () => {
+  describe('2단계 로그인 비활성화', () => {
     const GET = 'GET /api/admin/members/1';
     const DISABLE = 'POST /api/admin/members/1/two-step/disable';
     const using = (overrides: Partial<MemberDetail> = {}) =>
@@ -619,58 +628,60 @@ describe('회원 관리', () => {
       fireEvent.change(dialog().getByLabelText(/^관리자가 회원 본인을 확인한 방법/), {
         target: { value: ' 방문해 확인함 ' },
       });
-      fireEvent.change(dialog().getByLabelText(/^끄는 사유/), {
+      fireEvent.change(dialog().getByLabelText(/^비활성화하는 사유/), {
         target: { value: ' 이메일을 사용할 수 없음 ' },
       });
-      fireEvent.click(dialog().getByRole('button', { name: '2단계 로그인 끄기' }));
+      fireEvent.click(dialog().getByRole('button', { name: '2단계 로그인 비활성화' }));
     };
 
     it('본인을 확인한 방법과 사유를 꼭 받아 화면이 보인 버전과 함께 보낸다', async () => {
       const backend = await mount(using());
-      fireEvent.click(screen.getByRole('button', { name: '2단계 로그인 끄기' }));
+      fireEvent.click(screen.getByRole('button', { name: '2단계 로그인 비활성화' }));
 
-      expect(dialog().getByText(/다른 사람의 요청을 받고 끄면/)).toBeDefined();
+      expect(dialog().getByText(/다른 사람의 요청을 받고 비활성화하면/)).toBeDefined();
       expect(dialog().getByText(/회원의 이메일로 전달됩니다/)).toBeDefined();
-      fireEvent.click(dialog().getByRole('button', { name: '2단계 로그인 끄기' }));
+      fireEvent.click(dialog().getByRole('button', { name: '2단계 로그인 비활성화' }));
       const verification = dialog().getByLabelText(/^관리자가 회원 본인을 확인한 방법/);
       expect(document.activeElement).toBe(verification);
       expect(verification.getAttribute('aria-invalid')).toBe('true');
-      expect(dialog().getByText('2단계 로그인을 끄는 사유를 입력해 주세요.')).toBeDefined();
+      expect(dialog().getByText('2단계 로그인을 비활성화하는 사유를 입력해 주세요.')).toBeDefined();
       expect(backend.count(DISABLE)).toBe(0);
 
       fill();
       expect(
-        await actionFinished('김회원 님의 2단계 로그인을 껐습니다. 회원에게 이메일로 알렸습니다.'),
+        await actionFinished(
+          '김회원 님의 2단계 로그인을 비활성화했습니다. 회원에게 이메일로 알렸습니다.',
+        ),
       ).toBeDefined();
       expect(backend.bodyOf(DISABLE)).toEqual({
         version: 3,
         verification: '방문해 확인함',
         reason: '이메일을 사용할 수 없음',
       });
-      expect(screen.queryByRole('button', { name: '2단계 로그인 끄기' })).toBeNull();
+      expect(screen.queryByRole('button', { name: '2단계 로그인 비활성화' })).toBeNull();
     });
 
     it('사유를 입력하다 닫으면 묻는다', async () => {
       await mount(using());
       await expectCloseGuarded({
-        name: '2단계 로그인 끄기',
+        name: '2단계 로그인 비활성화',
         open: () => {
-          fireEvent.click(screen.getByRole('button', { name: '2단계 로그인 끄기' }));
+          fireEvent.click(screen.getByRole('button', { name: '2단계 로그인 비활성화' }));
         },
-        field: (scope) => scope.getByLabelText(/^끄는 사유/),
+        field: (scope) => scope.getByLabelText(/^비활성화하는 사유/),
         value: '이메일을 사용할 수 없음',
       });
     });
 
     it('백업에서 이메일 주소가 이전 값으로 돌아간 계정이면 이메일을 보내지 않으니 직접 알리라고 한다', async () => {
       await mount(using({ identityCheck: true }));
-      fireEvent.click(screen.getByRole('button', { name: '2단계 로그인 끄기' }));
+      fireEvent.click(screen.getByRole('button', { name: '2단계 로그인 비활성화' }));
 
       expect(dialog().getByText(/회원에게 이메일을 보내지 않습니다/)).toBeDefined();
       fill();
       expect(
         await actionFinished(
-          '김회원 님의 2단계 로그인을 껐습니다. 회원에게 이메일을 보내지 않았으니 직접 알려 주세요.',
+          '김회원 님의 2단계 로그인을 비활성화했습니다. 회원에게 이메일을 보내지 않았으니 직접 알려 주세요.',
         ),
       ).toBeDefined();
     });
@@ -678,7 +689,7 @@ describe('회원 관리', () => {
     it('사용하지 않는 회원에게는 버튼을 보이지 않는다', async () => {
       await mount(using({ twoStepEnabledAt: null }));
 
-      expect(screen.queryByRole('button', { name: '2단계 로그인 끄기' })).toBeNull();
+      expect(screen.queryByRole('button', { name: '2단계 로그인 비활성화' })).toBeNull();
     });
   });
 
@@ -839,7 +850,7 @@ describe('회원 관리', () => {
     });
 
     it('확인한 방법에 신분증의 번호가 있어 서버가 거절하면(400) 그 칸에 오류를 보이고 적은 글을 남긴다', async () => {
-      const refusal = '번호를 지우고 방법만 입력해 주세요.';
+      const refusal = '번호를 삭제하고 방법만 입력해 주세요.';
       const backend = createBackend({
         [ME]: () => json(200, admin()),
         [GET]: () => json(200, reagreed()),
@@ -992,7 +1003,7 @@ describe('회원 관리', () => {
     });
     fireEvent.click(dialog().getByRole('button', { name: '강제 탈퇴' }));
     expect(
-      dialog().getByText('이 회원이 쓴 글과 댓글을 남길지 삭제할지 선택해 주세요.'),
+      dialog().getByText('이 회원이 작성한 글과 댓글을 남길지 삭제할지 선택해 주세요.'),
     ).toBeDefined();
     expect(backend.count(DELETE)).toBe(0);
     fireEvent.click(dialog().getByRole('radio', { name: /모두 삭제합니다/ }));
@@ -1416,6 +1427,12 @@ describe('신고 처리', () => {
     investigatorReport: null,
     authorHideNotice: null,
     authorReleaseNotice: null,
+    applicantNoticeRequired: false,
+    applicantNotice: null,
+    alertOnReceiptReason: null,
+    objectionStatus: null,
+    objection: null,
+    confirmNotIllegal: null,
     legalRequestId: null,
     blockedByOther: false,
     targetVisible: null,
@@ -1503,7 +1520,7 @@ describe('신고 처리', () => {
     });
     mountApp(backend.client, '/reports/4', moderation);
     await heading('신고: 회원 글 12번');
-    expect(screen.getByText(/이 화면에서는 풀거나 지울 수 없고/)).toBeDefined();
+    expect(screen.getByText(/이 화면에서는 풀거나 삭제할 수 없고/)).toBeDefined();
     expect(screen.getByRole('link', { name: '기관 요청 9번 열기' })).toBeDefined();
     expect(screen.queryByRole('button', { name: '조치 저장' })).toBeNull();
     expect(screen.queryByRole('radio', { name: '숨김 처리 해제' })).toBeNull();
@@ -1515,7 +1532,7 @@ describe('신고 처리', () => {
     const notices = heldRoute(() =>
       json(200, {
         sensitive: false,
-        commercial: true,
+        provider: true,
         childProtectionReporter: false,
       }),
     );
@@ -1542,7 +1559,7 @@ describe('신고 처리', () => {
     await heading('신고: 회원 글 12번');
     // 버튼이 보일 때 위의 안내는 이미 그려져 있다
     expect(screen.getByRole('button', { name: '조치 입력' })).toBeDefined();
-    expect(screen.getByText('임시조치는 이 기관의 법적 의무입니다.')).toBeDefined();
+    expect(screen.getByText('임시조치는 이 사이트 운영 주체의 법적 의무입니다.')).toBeDefined();
     expect(loadingShown()).toBe(false);
   });
 
@@ -1659,7 +1676,7 @@ describe('신고 처리', () => {
     });
     mountApp(backend.client, '/reports/4', moderation);
     await heading('신고: 회원 글 12번');
-    expect(screen.getByText(/다른 신고나 기관 요청이 같은 글을 아직 막고 있어/)).toBeDefined();
+    expect(screen.getByText(/다른 신고나 기관 요청이 같은 글을 아직 차단하고 있어/)).toBeDefined();
   });
 
   it('불법촬영물 사유는 임시조치 대신 심의 요청을 고르고, 심의 중에는 결과 적기와 삭제만 고른다', () => {
@@ -1723,7 +1740,7 @@ describe('신고 처리', () => {
   const legalNotices = (illegalFilmingReview: boolean) => () =>
     json(200, {
       sensitive: false,
-      commercial: false,
+      provider: false,
       childProtectionReporter: false,
       preventiveMeasureDuty: false,
       illegalFilmingReview,
@@ -2065,7 +2082,7 @@ describe('신고 처리', () => {
         json(200, report({ reporter: 'PERSONAL', agencyChannel: 'INQUIRY' })),
     });
     mountApp(backend.client, '/reports/agency', moderation);
-    await heading('기관·개인 요청 등록');
+    await heading('요청 등록·직접 조치');
     expect(screen.getByLabelText(/^요청한 기관·단체/)).toBeDefined();
     expect(screen.queryByRole('radio', { name: '1:1 문의' })).toBeNull();
 
@@ -2120,6 +2137,250 @@ describe('신고 처리', () => {
     });
   });
 
+  describe('운영자의 직접 조치', () => {
+    const OPERATOR = 'POST /api/admin/reports/operator';
+    const SEARCH = `GET /api/admin/reports/targets/member-post?q=${encodeURIComponent('견본')}&page=1&size=20`;
+    const registration = (overrides: Record<string, unknown> = {}) => ({
+      termsInForce: true,
+      maxMeasureDays: 30,
+      alertOnReceiptTypes: [],
+      alertRecipients: true,
+      ...overrides,
+    });
+
+    /** 직접 조치를 선택하고 회원 글 12번을 고른다 */
+    const openOperator = async (view: Record<string, unknown>) => {
+      const backend = createBackend({
+        [ME]: () => json(200, admin()),
+        [NOTICES]: legalNotices(true),
+        'GET /api/admin/reports/target-types': () => json(200, ['member-post']),
+        'GET /api/admin/type-names': () => json(200, { 'member-post': '회원 글' }),
+        'GET /api/admin/reports/registration': () => json(200, view),
+        [SEARCH]: () =>
+          json(
+            200,
+            foundPage([
+              {
+                type: 'member-post',
+                id: 12,
+                label: '견본 글',
+                author: '회원',
+                date: '2026-12-01',
+                status: '공개',
+                detail: null,
+                publicPath: null,
+              },
+            ]),
+          ),
+        [OPERATOR]: () => json(201, report({ reporter: 'OPERATOR', status: 'REMOVED' })),
+        'GET /api/admin/reports/4': () =>
+          json(200, report({ reporter: 'OPERATOR', status: 'REMOVED' })),
+      });
+      mountApp(backend.client, '/reports/agency', moderation);
+      await heading('요청 등록·직접 조치');
+      fireEvent.click(screen.getByRole('radio', { name: /직접 조치/ }));
+      const type = screen.getByRole('combobox', { name: /^글 종류/ });
+      await waitFor(() => {
+        expect(optionsOf(type).map((option) => option.textContent)).toContain('회원 글');
+      });
+      chooseOption(type, 'member-post');
+      await pickFrom('회원 글 찾기', '견본', ['견본 글 (12번)']);
+      return backend;
+    };
+    const submit = () => {
+      fireEvent.click(screen.getByRole('button', { name: '조치하기' }));
+    };
+
+    it('삭제는 확인을 거쳐 사유와 처리 사유를 보내고, 신고한 사람에 관한 것은 묻지 않는다', async () => {
+      const backend = await openOperator(registration());
+      expect(screen.queryByRole('radio', { name: '1:1 문의' })).toBeNull();
+      fireEvent.click(screen.getByRole('radio', { name: '광고·도배' }));
+      fireEvent.click(screen.getByRole('radio', { name: '삭제' }));
+      fireEvent.change(screen.getByRole('textbox', { name: /^판단한 이유/ }), {
+        target: { value: '광고 글임을 확인함' },
+      });
+      submit();
+      const confirm = within(await screen.findByRole('alertdialog'));
+      expect(backend.count(OPERATOR)).toBe(0);
+      fireEvent.click(confirm.getByRole('button', { name: /삭제/ }));
+
+      await waitFor(() => {
+        expect(backend.count(OPERATOR)).toBe(1);
+      });
+      expect(backend.bodyOf(OPERATOR)).toEqual({
+        targetType: 'member-post',
+        targetId: 12,
+        reason: 'SPAM',
+        action: 'REMOVE',
+        note: '광고 글임을 확인함',
+      });
+    });
+
+    it('이용약관이 없으면 알리고, 서비스 단위 전체가 숨겨지는 종류는 확인을 거친다', async () => {
+      const backend = await openOperator(
+        registration({
+          termsInForce: false,
+          alertOnReceiptTypes: [{ type: 'member-post', name: '회원 글', reason: '전체가 숨겨짐' }],
+        }),
+      );
+      expect(screen.getByText(/이용약관/, { selector: 'main *' })).toBeDefined();
+      fireEvent.click(screen.getByRole('radio', { name: '광고·도배' }));
+      fireEvent.click(screen.getByRole('radio', { name: '임시조치' }));
+      fireEvent.change(screen.getByLabelText(/^임시조치 기간/), { target: { value: '7' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /^판단한 이유/ }), {
+        target: { value: '확인하는 동안 숨김 처리함' },
+      });
+      submit();
+
+      expect((await screen.findByRole('alertdialog')).textContent).toContain('회원 글');
+      expect(backend.count(OPERATOR)).toBe(0);
+    });
+  });
+
+  it('대신 등록한 요청을 처리할 때는 요청한 사람에게 결과를 알린 기록이 없으면 보내지 않는다', async () => {
+    const HANDLE = 'POST /api/admin/reports/4/handle';
+    const backend = createBackend({
+      [ME]: () => json(200, admin()),
+      [NOTICES]: legalNotices(true),
+      'GET /api/admin/reports/4': () =>
+        json(
+          200,
+          report({
+            reporter: 'PERSONAL',
+            agencyChannel: 'PHONE',
+            applicantNoticeRequired: true,
+            createdAt: '2026-11-27T00:00:00Z',
+          }),
+        ),
+      [HANDLE]: () => json(200, report({ status: 'DISMISSED', version: 1 })),
+    });
+    mountApp(backend.client, '/reports/4', moderation);
+    await heading('신고: 회원 글 12번');
+    const form = openHandle();
+    fireEvent.click(form.getByRole('radio', { name: /^조치하지 않음/ }));
+    fireEvent.change(form.getByLabelText(/^처리 사유/), { target: { value: '침해가 아님' } });
+    fireEvent.click(form.getByRole('button', { name: '조치 저장' }));
+
+    expect(form.getByText('요청한 사람에게 결과를 알렸는지 선택해 주세요.')).toBeDefined();
+    expect(backend.count(HANDLE)).toBe(0);
+  });
+
+  describe('게시자의 의견', () => {
+    const ANSWER = 'POST /api/admin/reports/4/objection-answer';
+    const HANDLE = 'POST /api/admin/reports/4/handle';
+    const objection = {
+      reportId: 4,
+      body: '제가 찍은 사진입니다.',
+      status: 'RECEIVED',
+      result: null,
+      answer: null,
+      submittedAt: '2026-11-28T00:00:00Z',
+      answeredAt: null,
+      answeredByName: null,
+    } as const;
+    const objected = (overrides: Partial<AdminReport> = {}) =>
+      report({
+        status: 'BLOCKED',
+        measureUntil: '2099-12-05T00:00:00Z',
+        objectionStatus: 'RECEIVED',
+        objection,
+        version: 1,
+        ...overrides,
+      });
+    const open = async (
+      shown: AdminReport,
+      replies: Parameters<typeof createBackend>[0] = {},
+      me: AdminMe = admin(),
+    ) => {
+      const backend = createBackend({
+        [ME]: () => json(200, me),
+        [NOTICES]: legalNotices(true),
+        'GET /api/admin/reports/4': () => json(200, shown),
+        ...replies,
+      });
+      mountApp(backend.client, '/reports/4', moderation);
+      await heading('신고: 회원 글 12번');
+      return backend;
+    };
+    const section = () => within(screen.getByRole('region', { name: '게시자의 의견' }));
+
+    it('조치를 유지하고 회신하면 버전과 함께 보내고, 결과를 그 구역에 표시한다', async () => {
+      const backend = await open(objected(), {
+        [ANSWER]: () =>
+          json(
+            200,
+            objected({
+              objectionStatus: 'ANSWERED',
+              objection: {
+                ...objection,
+                status: 'ANSWERED',
+                result: 'KEPT',
+                answer: '확인했습니다.',
+                answeredAt: '2026-11-29T00:00:00Z',
+                answeredByName: '김관리',
+              },
+              version: 2,
+            }),
+          ),
+      });
+      expect(section().getByText('제가 찍은 사진입니다.')).toBeDefined();
+      fireEvent.click(section().getByRole('button', { name: '조치를 유지하고 회신' }));
+      const dialog = within(screen.getByRole('dialog', { name: '게시자의 의견에 회신' }));
+      expect(dialog.getByText(/신고한 사람이 누구인지, 신고 내용을 적지 마세요/)).toBeDefined();
+      fireEvent.click(dialog.getByRole('button', { name: '회신 보내기' }));
+      expect(dialog.getByText('게시자에게 보낼 회신을 입력해 주세요.')).toBeDefined();
+      expect(backend.count(ANSWER)).toBe(0);
+      fireEvent.change(dialog.getByRole('textbox'), { target: { value: '확인했습니다.' } });
+      fireEvent.click(dialog.getByRole('button', { name: '회신 보내기' }));
+
+      expect(await screen.findByText('게시자에게 회신을 보냈습니다.')).toBeDefined();
+      expect(backend.bodyOf(ANSWER)).toEqual({ answer: '확인했습니다.', version: 1 });
+      expect(section().getByText('조치 유지')).toBeDefined();
+      expect(section().queryByRole('button')).toBeNull();
+    });
+
+    it('의견에 회신하지 않은 채 해제하려면 회신이 필요하고, 처리 사유와 따로 보낸다', async () => {
+      const backend = await open(objected(), {
+        [HANDLE]: () => json(200, objected({ status: 'RESTORED', version: 2 })),
+      });
+      const form = openHandle();
+      fireEvent.click(form.getByRole('radio', { name: /^임시조치 해제/ }));
+      fireEvent.change(form.getByLabelText(/^처리 사유/), { target: { value: '침해가 아님' } });
+      fireEvent.click(form.getByRole('button', { name: '조치 저장' }));
+      expect(form.getByText('게시자에게 보낼 회신을 입력해 주세요.')).toBeDefined();
+      expect(backend.count(HANDLE)).toBe(0);
+      fireEvent.change(form.getByLabelText(/^게시자에게 보낼 회신/), {
+        target: { value: '다시 공개합니다.' },
+      });
+      fireEvent.click(form.getByRole('button', { name: '조치 저장' }));
+
+      await waitFor(() => {
+        expect(backend.count(HANDLE)).toBe(1);
+      });
+      expect(backend.bodyOf(HANDLE)).toMatchObject({
+        action: 'RESTORE',
+        note: '침해가 아님',
+        objectionAnswer: '다시 공개합니다.',
+      });
+    });
+
+    it('같은 글의 다른 신고에 연결된 의견이면 회신 대신 그 신고로 가는 링크를 둔다', async () => {
+      await open(objected({ objectionStatus: null, objection: { ...objection, reportId: 9 } }));
+
+      expect(section().queryByRole('button')).toBeNull();
+      expect(section().getByRole('link', { name: '신고 9 열기' }).getAttribute('href')).toMatch(
+        /\/reports\/9$/,
+      );
+    });
+
+    it('조회 권한만 있으면 의견을 볼 수 있지만 회신 버튼은 없다', async () => {
+      await open(objected(), {}, admin({ permissions: ['reports:VIEW'] }));
+
+      expect(section().getByText('제가 찍은 사진입니다.')).toBeDefined();
+      expect(section().queryByRole('button')).toBeNull();
+    });
+  });
+
   it.each([
     ['MEMBER_LIMIT', /^회원 한 명의 불법촬영물 등 신고로 하루에 바로 숨김 처리되는 글의 수를 넘어/],
     ['GUEST_LIMIT', /^비회원의 불법촬영물 등 신고로 바로 숨김 처리되는 글의 수/],
@@ -2144,7 +2405,7 @@ describe('신고 처리', () => {
       mountApp(backend.client, '/reports/4', moderation);
       await heading('신고: 회원 글 12번');
 
-      expect(screen.getByText(reason).textContent).toContain('글이 지금 다른 사람에게 보입니다.');
+      expect(screen.getByText(reason).textContent).toContain('글이 지금 다른 사람에게 표시됩니다.');
     },
   );
 
@@ -2209,7 +2470,7 @@ describe('신고 처리', () => {
       'GET /api/admin/legal-profile/notices': () =>
         json(200, {
           sensitive: false,
-          commercial: false,
+          provider: false,
           childProtectionReporter: true,
           illegalFilmingReview: true,
         }),
@@ -2224,7 +2485,7 @@ describe('신고 처리', () => {
     fireEvent.click(form.getByRole('radio', { name: /^삭제/ }));
     expect(
       form.getByText(
-        /^이 기관은 직무상 알게 된 아동·청소년대상 성범죄를 수사기관에 신고해야 하는 기관입니다/,
+        /^이 사이트의 운영 주체는 직무상 알게 된 아동·청소년대상 성범죄를 수사기관에 신고해야 하는 기관·시설·단체입니다/,
       ),
     ).toBeDefined();
     expect(form.getByText('「아동·청소년의 성보호에 관한 법률」 제34조 ②')).toBeDefined();
@@ -2272,7 +2533,7 @@ describe('신고 처리', () => {
       'GET /api/admin/legal-profile/notices': () =>
         json(200, {
           sensitive: false,
-          commercial: false,
+          provider: false,
           childProtectionReporter: true,
           preventiveMeasureDuty: false,
         }),
@@ -2331,7 +2592,7 @@ describe('신고 처리', () => {
       'GET /api/admin/legal-profile/notices': () =>
         json(200, {
           sensitive: false,
-          commercial: false,
+          provider: false,
           childProtectionReporter: false,
           preventiveMeasureDuty: true,
           illegalFilmingReview: true,
@@ -2952,6 +3213,7 @@ describe('유출 사고의 회원 메일 통지', () => {
     intrusionReportStatus: null,
     intrusionReportedAt: null,
     intrusionReportNote: null,
+    intrusionIncidentId: null,
     mitigation: null,
     lateReason: null,
     status: 'OPEN',
@@ -3324,9 +3586,9 @@ describe('회원에게 이용·제공 내역 통지', () => {
     expect(provisions.getAttribute('aria-invalid')).toBe('true');
     // 빠진 것을 한 번에 모두 알린다. 초점은 화면에서 맨 앞에 있는 것(폼 위의 점검 표)으로 간다
     expect(
-      screen.getByText('모든 후보에 대해 통지에 넣었는지와 사유를 입력해 주세요.'),
+      screen.getByText('모든 후보에 대해 통지에 포함했는지와 사유를 입력해 주세요.'),
     ).toBeDefined();
-    expect(screen.getByText('내 정보 링크를 넣을지 선택해 주세요.')).toBeDefined();
+    expect(screen.getByText('내 정보 링크를 추가할지 선택해 주세요.')).toBeDefined();
     await waitFor(() => {
       expect(document.activeElement).toBe(screen.getByRole('radiogroup', { name: /시험경찰서/ }));
     });
@@ -3336,29 +3598,29 @@ describe('회원에게 이용·제공 내역 통지', () => {
     const table = within(screen.getByRole('table', { name: /통지 기간의 제3자 제공/ }));
     expect(table.getByText('후보: 수사기관 제공')).toBeDefined();
     expect(table.getByText('계속 제공')).toBeDefined();
-    const link = screen.getByRole('radiogroup', { name: /이메일에 내 정보 링크 넣기/ });
+    const link = screen.getByRole('radiogroup', { name: /이메일에 내 정보 링크 추가/ });
     expect(within(link).queryAllByRole('radio', { checked: true })).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: '통지 보내기' }));
     expect(
-      await screen.findByText('모든 후보에 대해 통지에 넣었는지와 사유를 입력해 주세요.'),
+      await screen.findByText('모든 후보에 대해 통지에 포함했는지와 사유를 입력해 주세요.'),
     ).toBeDefined();
-    expect(screen.getByText('내 정보 링크를 넣을지 선택해 주세요.')).toBeDefined();
+    expect(screen.getByText('내 정보 링크를 추가할지 선택해 주세요.')).toBeDefined();
     expect(screen.queryByRole('alertdialog')).toBeNull();
 
     const police = screen.getByRole('radiogroup', { name: /시험경찰서/ });
-    fireEvent.click(within(police).getByRole('radio', { name: '통지에 넣지 않음' }));
+    fireEvent.click(within(police).getByRole('radio', { name: '통지에 포함하지 않음' }));
     fireEvent.change(screen.getByRole('textbox', { name: /시험경찰서의 사유/ }), {
       target: { value: '통신비밀보호법에 따른 제공' },
     });
     const volunteer = screen.getByRole('radiogroup', { name: /시험시 자원봉사센터/ });
-    fireEvent.click(within(volunteer).getByRole('radio', { name: '통지에 넣음' }));
+    fireEvent.click(within(volunteer).getByRole('radio', { name: '통지에 포함함' }));
     fireEvent.change(screen.getByRole('textbox', { name: /시험시 자원봉사센터의 사유/ }), {
       target: { value: '회원이 알면 좋은 제공' },
     });
     // 꼭 있어야 하는 답이 모이기 전에는 이메일을 만들지 않고, 모이면 회원이 받을 이메일을 보인다
     expect(screen.getByText(/회원이 받을 이메일이 여기에 표시됩니다/)).toBeDefined();
     expect(backend.count(MAIL)).toBe(0);
-    fireEvent.click(within(link).getByRole('radio', { name: /^넣음/ }));
+    fireEvent.click(within(link).getByRole('radio', { name: /^추가함/ }));
     await waitFor(() => {
       expect(document.querySelector('[data-kasl-mail-body]')?.textContent).toBe(
         '회원 관리: 이메일, 이름\n시험기관: 행사 운영, 이름',
@@ -3415,7 +3677,7 @@ describe('회원에게 이용·제공 내역 통지', () => {
     });
     mountApp(backend.client, PATH, member);
     await heading('회원에게 이용·제공 내역 통지');
-    fireEvent.click(screen.getByRole('radio', { name: '넣지 않음' }));
+    fireEvent.click(screen.getByRole('radio', { name: '추가하지 않음' }));
     fireEvent.click(screen.getByRole('button', { name: '통지 보내기' }));
     const confirm = within(await screen.findByRole('alertdialog'));
     const before = backend.count(MAIL);
@@ -3453,7 +3715,7 @@ describe('회원에게 이용·제공 내역 통지', () => {
     mountApp(backend.client, PATH, member);
     await heading('회원에게 이용·제공 내역 통지');
     expect(screen.getByText('회원에게 이메일로 통지를 보낸 적이 없습니다.')).toBeDefined();
-    fireEvent.click(screen.getByRole('radio', { name: '넣지 않음' }));
+    fireEvent.click(screen.getByRole('radio', { name: '추가하지 않음' }));
     fireEvent.click(screen.getByRole('button', { name: '통지 보내기' }));
     const confirm = within(await screen.findByRole('alertdialog'));
     expect(confirm.queryByText(/이미 보냈습니다/)).toBeNull();
@@ -3488,18 +3750,18 @@ describe('회원에게 이용·제공 내역 통지', () => {
       [MAIL]: (body) => json(200, mails(body)),
       [SEND]: () => {
         recipientCount = 6;
-        return problem(409, 'recipients-changed', { detail: '수가 바뀌었습니다.' });
+        return problem(409, 'recipients-changed', { detail: '수가 변경되었습니다.' });
       },
     });
     mountApp(backend.client, PATH, member);
     await heading('회원에게 이용·제공 내역 통지');
-    fireEvent.click(screen.getByRole('radio', { name: '넣지 않음' }));
+    fireEvent.click(screen.getByRole('radio', { name: '추가하지 않음' }));
     fireEvent.click(screen.getByRole('button', { name: '통지 보내기' }));
     const confirm = within(await screen.findByRole('alertdialog'));
     fireEvent.click(confirm.getByRole('checkbox'));
     fireEvent.click(confirm.getByRole('button', { name: /에게 보내기$/ }));
 
-    expect(await screen.findByText(/받는 사람의 수가 바뀌어 이메일이 전송되지/)).toBeDefined();
+    expect(await screen.findByText(/받는 사람의 수가 변경되어 이메일이 전송되지/)).toBeDefined();
     expect(await screen.findByText(/모든 회원 6명에게 보냅니다/)).toBeDefined();
     expect(screen.queryByRole('alertdialog', { name: '통지 보내기' })).toBeNull();
     expect(backend.bodyOf(SEND)).toMatchObject({ expectedRecipientCount: 5 });
@@ -3577,7 +3839,7 @@ describe('회원 상세의 통지 거부 대리 입력', () => {
 
     fireEvent.click(dialog().getByRole('radio', { name: '기타' }));
     fireEvent.click(dialog().getByRole('button', { name: '받은 거부 기록' }));
-    expect(dialog().getByText('기타를 선택했으면 어떤 방법인지 적어 주세요.')).toBeDefined();
+    expect(dialog().getByText('기타를 선택했으면 어떤 방법인지 입력해 주세요.')).toBeDefined();
     expect(backend.count(CHOOSE)).toBe(0);
 
     fireEvent.click(dialog().getByRole('radio', { name: '전화' }));
@@ -3593,7 +3855,7 @@ describe('회원 상세의 통지 거부 대리 입력', () => {
       methodNote: null,
       receivedOn: '2026-12-09',
     });
-    expect(await section.findByText(/^받지 않음\(.*전화로 받아 관리자가 적음/)).toBeDefined();
+    expect(await section.findByText(/^받지 않음\(.*전화로 받아 관리자가 기록함/)).toBeDefined();
     // 결과는 누른 버튼 아래에 보인다
     expect((await actionFinished(/./)).closest('section')).toBe(
       screen.getByRole('region', { name: '개인정보 이용·제공 내역 통지' }),

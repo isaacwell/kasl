@@ -17,10 +17,8 @@ import type { InquiryView } from '../api/types.ts';
 import { focusByCode } from '../headless/a11y/focus.tsx';
 import { announce } from '../headless/a11y/live-region.tsx';
 import { formatDate, formatDateTime } from '../i18n/format.ts';
-import { kaslI18n } from '../i18n/messages/index.ts';
 import { useKaslT, useLocale } from '../i18n/react.tsx';
 import { PageHeading, useApiUrl, useLocalePath } from '../routing/RouterShell.tsx';
-import type { PublicRoute } from '../routing/routes.ts';
 import {
   captureLinkToken,
   clearLinkToken,
@@ -41,9 +39,6 @@ import {
  * 답변을 읽고 더 물을 것이 있으면 같은 양식으로 가게 "다시 문의하기"를 둔다. 코어는 사이트의 화면 주소를 모르므로
  * 사이트가 폼을 등록할 때 알려 준 경로(`PublicForm.page`, 응답의 `formPage`)가 있을 때만 그린다.
  */
-
-/** 답변 보기 화면의 주소(언어 접두어 제외). 백엔드 `PublicForm.REPLY_PAGE`와 같은 글자다 */
-export const FORM_REPLY_PATH = '/form-reply';
 
 /** 링크의 토큰으로 문의를 여는 공개 API (`POST`, CSRF 필요) */
 export const FORM_REPLY_VIEW_URL = '/api/public/form-replies/view';
@@ -428,22 +423,4 @@ export function FormReplyPage({
       )}
     </section>
   );
-}
-
-/**
- * 답변 보기의 공개 라우트(`/form-reply`). 내용이 코드에 있는 화면이라 첫 HTML은 빌드할 때 만든다(`prerender`).
- * 코어가 사이트의 공개 라우트에 늘 더한다(`createSitePublicApp`).
- */
-export function createFormReplyRoutes(options: FormReplyPageProps): PublicRoute[] {
-  const Page = () => <FormReplyPage {...options} />;
-  return [
-    {
-      path: FORM_REPLY_PATH,
-      page: Page,
-      render: 'prerender',
-      title: kaslI18n.text('kasl.formReply.title'),
-      description: kaslI18n.text('kasl.formReply.description'),
-      noindex: true,
-    },
-  ];
 }

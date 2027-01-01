@@ -68,8 +68,8 @@ public record SwizzleManifest(Path packageDir, String version, List<Entry> entri
         Path packageDir = root.resolve(PACKAGE_DIR);
         Path manifest = packageDir.resolve("swizzle.json");
         if (!Files.isRegularFile(manifest)) {
-            throw DevToolException.fail("꺼낼 부품의 목록이 없습니다: " + root.relativize(manifest)
-                    + " (프론트 의존성이 없거나 오래되었습니다. frontend/node_modules 폴더가 있으면 지운 뒤 ./kasl build로 다시 설치하세요."
+            throw DevToolException.fail("추출할 부품의 목록이 없습니다: " + root.relativize(manifest)
+                    + " (프론트 의존성이 없거나 오래되었습니다. frontend/node_modules 폴더가 있으면 삭제한 뒤 ./kasl build로 다시 설치하세요."
                     + " KASL 버전이 swizzle을 지원하지 않을 수도 있습니다)");
         }
         String version = "unknown";

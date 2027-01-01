@@ -359,6 +359,7 @@ function ScheduleDialog({
             {...(index === 0 ? { inputRef: methodRef } : {})}
             error={errors.methods}
             errorAt={methodsErrorId}
+            announceError={index === 0}
             onChange={(checked) => {
               setMethods((before) => {
                 const next = new Set(before);

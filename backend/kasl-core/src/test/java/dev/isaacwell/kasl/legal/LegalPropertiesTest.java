@@ -20,7 +20,8 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * 설정 파일의 기관의 법적 성격: 일곱 질문의 답이 모두 있어야 하고(질문 7은 질문 4가 "아니요"면 없어도 된다), 공공기관·학교는 받지 않으며, 질문 2의 "해당 없음"은 {@code [none]}이다.
+ * 설정 파일의 운영 주체의 법적 성격: 일곱 질문의 답이 모두 있어야 하고(질문 7은 질문 4가 "아니요"면 없어도 된다), 공공기관·학교는 받지 않으며, 질문 2의 "해당 없음"은
+ * {@code [none]}이다.
  */
 class LegalPropertiesTest {
 
@@ -71,7 +72,7 @@ class LegalPropertiesTest {
         }
 
         @Test
-        @DisplayName("기관의 종류가 공공기관·학교(public)면 지원 대상이 아니라는 근거와 고칠 값을 알리는 오류로 시작하지 않는다")
+        @DisplayName("운영 주체의 종류가 공공기관·학교(public)면 지원 대상이 아니라는 근거와 고칠 값을 알리는 오류로 시작하지 않는다")
         void profile_public_failsWithGuidance() {
             for (String value : List.of("public", "PUBLIC")) {
                 // Given
@@ -88,7 +89,7 @@ class LegalPropertiesTest {
         }
 
         @Test
-        @DisplayName("기관의 종류가 공공기관·학교(public)면 앱(스프링 컨텍스트)이 시작하지 않는다")
+        @DisplayName("운영 주체의 종류가 공공기관·학교(public)면 앱(스프링 컨텍스트)이 시작하지 않는다")
         void context_public_failsToStart() {
             // Given
             ApplicationContextRunner runner = new ApplicationContextRunner()
@@ -103,7 +104,7 @@ class LegalPropertiesTest {
         }
 
         @Test
-        @DisplayName("기관의 종류는 대소문자를 가리지 않고 읽는다")
+        @DisplayName("운영 주체의 종류는 대소문자를 가리지 않고 읽는다")
         void profile_upperCase_binds() {
             // Given
             Map<String, String> values = createAnswers(Map.of("kasl.legal.organization-type", "COMMERCIAL"));
@@ -176,7 +177,7 @@ class LegalPropertiesTest {
         }
 
         @Test
-        @DisplayName("기관의 종류에는 모름(unknown)이 없어 받지 않는다")
+        @DisplayName("운영 주체의 종류에는 모름(unknown)이 없어 받지 않는다")
         void profile_oldValue_fails() {
             // Given
             Map<String, String> values = Map.of("kasl.legal.organization-type", "unknown");

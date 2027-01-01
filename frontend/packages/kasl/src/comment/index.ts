@@ -9,12 +9,8 @@ export { type WriteFormProps, WriteForm } from './CommentForm.tsx';
 export type { GuestContact, WrittenValues } from './GuestDialog.tsx';
 export { CommentNoticeSettings } from './NoticeSettings.tsx';
 export { MyComments } from './MyComments.tsx';
-export {
-  type CommentPagesOptions,
-  CommentDeletePage,
-  CommentNoticeOffPage,
-  createCommentRoutes,
-} from './pages.tsx';
+export { type CommentPagesOptions, CommentDeletePage, CommentNoticeOffPage } from './pages.tsx';
+export { createCommentRoutes } from './routes.tsx';
 export { type CommentClassNames, BodyText } from './parts.tsx';
 export { type TextPiece, findLinks, splitLinks } from './links.ts';
 export {

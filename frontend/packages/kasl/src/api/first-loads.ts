@@ -12,7 +12,7 @@ let deadlineMs = FIRST_LOADS_DEADLINE_MS;
 
 /**
  * 저장소 안의 스타일 가이드(화면 E2E가 여는 앱)와 단위 테스트만 부른다: 늦은 응답을 붙잡는 E2E가 부하가 높을 때 이 기한에 걸려
- * 거짓으로 실패하지 않게 길게 둔다. 패키지의 공개 진입점(`package.json`의 `exports`)은 이 파일을 내보내지 않아 사이트는
+ * 거짓으로 실패하지 않게 길게 둔다. 패키지의 공개 진입점은 `useFirstLoadsSettled`만 내보내고 이 함수는 내보내지 않아 사이트는
  * 가져올 수 없다(`test/first-loads.test.tsx`가 `src/`에서 이 함수를 부르는 곳이 없는지 본다). `undefined`면 기본값으로 돌린다
  */
 export function setFirstLoadsDeadlineForTests(ms: number | undefined): void {

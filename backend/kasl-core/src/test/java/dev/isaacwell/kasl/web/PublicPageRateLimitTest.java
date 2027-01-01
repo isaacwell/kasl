@@ -3,6 +3,7 @@ package dev.isaacwell.kasl.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import dev.isaacwell.kasl.security.internal.ApiCallers;
 import dev.isaacwell.kasl.test.KaslIntegrationTest;
 import dev.isaacwell.kasl.test.MutableClock;
 import dev.isaacwell.kasl.testapp.TestApplication;
@@ -26,8 +27,12 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  */
 @KaslIntegrationTest(classes = TestApplication.class, properties = {
         "kasl.frontend.manifest=classpath:fixtures/first-html/kasl-manifest.json", "kasl.i18n.locales=ko,en",
-        "kasl.admin.path=/mgr-test01", "kasl.seo.indexing=true"})
+        "kasl.admin.path=/mgr-test01", "kasl.seo.indexing=true",
+        "kasl.security.rate-limit.callers.partner.secret=" + PublicPageRateLimitTest.CALLER_SECRET,
+        "kasl.security.rate-limit.callers.partner.limit=1000"})
 class PublicPageRateLimitTest {
+
+    static final String CALLER_SECRET = "page-limit-caller-0123456789-abcdef";
 
     /** 기본값: 공개 페이지는 1분에 300번, 검색은 1분에 30번. */
     private static final int PAGE_LIMIT = 300;
@@ -107,6 +112,19 @@ class PublicPageRateLimitTest {
 
             // Then
             assertThat(response.getStatus()).isEqualTo(200);
+        }
+
+        @Test
+        @DisplayName("등록한 서버 호출자의 비밀 값을 보내도 첫 HTML의 한도는 방문자와 같다: 별도 한도는 공개 API에만 적용된다")
+        void page_registeredCaller_isCountedAsVisitor() throws Exception {
+            // Given
+            useUpPages(LIST);
+
+            // When
+            MockHttpServletResponse page = perform(get(LIST).header(ApiCallers.HEADER, CALLER_SECRET));
+
+            // Then
+            assertThat(page.getStatus()).isEqualTo(429);
         }
 
         @Test
@@ -229,7 +247,7 @@ class PublicPageRateLimitTest {
 
             // Then
             assertThat(html).contains("<html lang=\"ko\">", "<title>요청이 많습니다</title>",
-                    "<main><h1>요청이 많습니다</h1><p>짧은 시간에 요청이 많아 잠시 멈췄습니다. 60초 뒤에 다시 시도해 주세요.</p></main>")
+                    "<main><h1>요청이 많습니다</h1><p>짧은 시간에 요청이 많아 잠시 이용을 제한했습니다. 60초 뒤에 다시 시도해 주세요.</p></main>")
                     .doesNotContain("<script");
         }
 

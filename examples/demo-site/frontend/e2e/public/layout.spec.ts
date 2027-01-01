@@ -1,4 +1,4 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type Locator, type Page, expect, test } from '@playwright/test';
 import {
   SITE,
   type Theme,
@@ -23,6 +23,52 @@ import {
 /*
  * 사이트 디자인 층(`src/ui/`): 배치, 건너뛰기 링크, 주 메뉴, 언어 전환, 테마 전환, 404, 고정 페이지.
  */
+
+/**
+ * 화면에 그려진 글자와 그 바탕의 대비. 대비 테마에서는 브라우저가 글자 뒤에 Canvas 색의 바탕을 더하고, 이 바탕은 계산된 스타일에
+ * 나오지 않는다. 그래서 화면을 찍어 글자 자리의 바탕(가장 많은 색)과 가장 대비가 큰 색을 비교한다.
+ */
+async function drawnTextContrast(page: Page, target: Locator): Promise<number> {
+  const clip = await target.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const { x, y, width, height } = range.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+  const image = (await page.screenshot({ clip })).toString('base64');
+  // 공개 화면의 CSP가 닿지 않는 빈 페이지에서 그림을 읽는다
+  const reader = await page.context().newPage();
+  const contrast = await reader.evaluate(async (source) => {
+    const picture = new Image();
+    picture.src = `data:image/png;base64,${source}`;
+    await picture.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = picture.width;
+    canvas.height = picture.height;
+    const context = canvas.getContext('2d');
+    if (context === null) throw new Error('canvas');
+    context.drawImage(picture, 0, 0);
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const channel = (value: number) => {
+      const c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    const counts = new Map<number, number>();
+    for (let i = 0; i < data.length; i += 4) {
+      const [r = 0, g = 0, b = 0] = data.subarray(i, i + 3);
+      const luminance = 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+      counts.set(luminance, (counts.get(luminance) ?? 0) + 1);
+    }
+    const [ground = 0] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? [];
+    return Math.max(
+      ...[...counts.keys()].map(
+        (each) => (Math.max(each, ground) + 0.05) / (Math.min(each, ground) + 0.05),
+      ),
+    );
+  }, image);
+  await reader.close();
+  return contrast;
+}
 
 test.describe('화면 구조', () => {
   test('인쇄: 머리글의 메뉴와 버튼을 빼고, 어둡게 보던 방문자도 밝은 바탕으로 찍는다', async ({
@@ -129,10 +175,27 @@ test.describe('건너뛰기 링크 (KWCAG 6.4.1)', () => {
     await page.keyboard.press('Enter');
 
     await expect(main(page)).toBeFocused();
-    // 다음 Tab은 머리글이 아니라 본문 뒤(푸터의 첫 링크: 신고 모듈의 저작권 보호 안내)로 간다
+    // 다음 Tab은 머리글이 아니라 본문의 첫 링크로 간다
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: '저작권 보호 안내' })).toBeFocused();
+    await expect(main(page).getByRole('link').first()).toBeFocused();
   });
+
+  for (const colorScheme of ['light', 'dark'] as const) {
+    test(`Windows 대비 테마(${colorScheme})에서도 글자가 바탕과 구분되고 테두리가 있다`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ forcedColors: 'active', colorScheme });
+      await open(page, '/about');
+      await page.keyboard.press('Tab');
+      const skip = page.getByRole('link', { name: '본문 바로가기' });
+      await expect(skip).toBeInViewport({ ratio: 1 });
+
+      expect(await drawnTextContrast(page, skip)).toBeGreaterThanOrEqual(4.5);
+      // 바탕이 화면과 같은 색이므로 테두리가 머리글과의 경계를 보인다
+      await expect(skip).toHaveCSS('border-top-style', 'solid');
+      await expect(skip).toHaveCSS('border-top-width', '2px');
+    });
+  }
 });
 
 test.describe('페이지 이동 (키보드만으로)', () => {
@@ -272,6 +335,8 @@ test.describe('라우트마다 제공하는 언어', () => {
     await expect(page).toHaveURL(/\/history\?unavailable=en$/);
     await expect(h1(page, '연혁')).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
+    // 이름 있는 영역이라 화면 낭독기로 찾아갈 수 있다
+    await expect(page.getByRole('region', { name: '제공 언어 안내' })).toBeVisible();
     const notice = page.locator('[data-site-locale-notice] p');
     await expect(notice).toHaveText('This page is only available in Korean');
     await expect(notice).toHaveAttribute('lang', 'en');
@@ -349,7 +414,7 @@ test.describe('화면 모드 메뉴', () => {
     await page.keyboard.press('Enter');
 
     await expect(page.locator('html')).toHaveAttribute('data-contrast', 'more');
-    await expect(liveRegion(page)).toHaveText('선명하게 보기를 켰습니다.');
+    await expect(liveRegion(page)).toHaveText('선명하게 보기를 활성화했습니다.');
     await expect
       .poll(() => muted.evaluate((element) => getComputedStyle(element).color))
       .not.toBe(before);
@@ -359,7 +424,7 @@ test.describe('화면 모드 메뉴', () => {
     await menuButton(page).click();
     await page.getByRole('menuitemcheckbox', { name: '선명하게' }).click();
     await expect(page.locator('html')).not.toHaveAttribute('data-contrast');
-    await expect(liveRegion(page)).toHaveText('선명하게 보기를 껐습니다.');
+    await expect(liveRegion(page)).toHaveText('선명하게 보기를 비활성화했습니다.');
   });
 });
 
@@ -378,6 +443,26 @@ test.describe('없는 주소', () => {
     );
   });
 
+  test('화면 안에서 옮겨 오면 서버에서 한 번만 새로 열고, 서버가 404로 답하면 그 화면을 보인다', async ({
+    page,
+  }) => {
+    await open(page, '/about');
+    const statuses: number[] = [];
+    page.on('response', (response) => {
+      if (new URL(response.url()).pathname === '/no-such-page') statuses.push(response.status());
+    });
+    // 본문의 옛 링크를 화면 안 이동으로 연 것과 같다
+    await page.evaluate(() => {
+      window.history.pushState({}, '', '/no-such-page');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+    });
+
+    await expect(h1(page, '페이지를 찾을 수 없습니다')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-kasl-ready');
+    await page.waitForLoadState('networkidle');
+    expect(statuses).toEqual([404]);
+  });
+
   test('영어 주소의 없는 페이지는 영어로 보인다', async ({ page }) => {
     const response = await page.goto('/en/no-such-page');
 
@@ -394,6 +479,87 @@ test.describe('없는 주소', () => {
 
     await expect(page).toHaveURL(/\/about$/);
     await expect(h1(page, '사이트 소개')).toBeVisible();
+  });
+});
+
+test.describe('좁은 화면에서 접는 메뉴', () => {
+  const toggle = (page: Page) =>
+    page.getByRole('banner').getByRole('button', { name: '메뉴', exact: true });
+  const contrast = (page: Page) => page.getByRole('banner').getByRole('button', { name: /화면/ });
+  const siteLink = (page: Page) => page.getByRole('banner').getByRole('link').first();
+
+  test('머리글이 한 줄이고, 버튼을 누르면 메뉴·언어·화면 모드가 그 아래에 보인다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await open(page, '/about');
+    const nameBox = await siteLink(page).boundingBox();
+    const buttonBox = await toggle(page).boundingBox();
+    if (nameBox === null || buttonBox === null) throw new Error('머리글이 보이지 않습니다.');
+    // 이름과 버튼의 가운데 높이가 같고, 머리글이 그 한 줄뿐이다
+    expect(
+      Math.abs(nameBox.y + nameBox.height / 2 - (buttonBox.y + buttonBox.height / 2)),
+    ).toBeLessThan(2);
+    expect((await page.getByRole('banner').boundingBox())?.height).toBeLessThan(90);
+    await expect(mainNav(page)).toBeHidden();
+    await expect(contrast(page)).toBeHidden();
+
+    await tabTo(page, toggle(page));
+    await page.keyboard.press('Enter');
+    await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(mainNav(page)).toBeVisible();
+    await expect(page.getByRole('banner').getByRole('link', { name: 'English' })).toBeVisible();
+    await expect(contrast(page)).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectNoViolations(page);
+
+    // Esc로 접으면 버튼으로 돌아간다
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Escape');
+    await expect(mainNav(page)).toBeHidden();
+    await expect(toggle(page)).toBeFocused();
+  });
+
+  test('다른 페이지로 옮기면 접히고, 지금 페이지의 링크를 누르면 초점이 버튼으로 간다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await open(page, '/about');
+    await toggle(page).click();
+    await mainNav(page).getByRole('link', { name: '행사 안내', exact: true }).click();
+    await expect(h1(page, '행사 안내')).toBeFocused();
+    await expect(mainNav(page)).toBeHidden();
+
+    await toggle(page).click();
+    await mainNav(page).getByRole('link', { name: '행사 안내', exact: true }).click();
+    await expect(mainNav(page)).toBeHidden();
+    await expect(toggle(page)).toBeFocused();
+  });
+
+  test('넓은 화면에는 버튼이 없고 메뉴와 화면 모드가 그대로 보인다', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, '/about');
+    await expect(toggle(page)).toBeHidden();
+    await expect(mainNav(page)).toBeVisible();
+    await expect(contrast(page)).toBeVisible();
+  });
+
+  test('스크립트 파일을 받지 못해도 버튼을 누르면 메뉴가 펼쳐지고 링크로 갈 수 있다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await open(page, '/about');
+    await page.route(/\.js(\?|$)/, (route) => route.abort());
+    await page.reload();
+    await expect(page.locator('html')).not.toHaveAttribute('data-kasl-ready');
+    await expect(mainNav(page)).toBeHidden();
+    await toggle(page).focus();
+    await page.keyboard.press('Enter');
+    await expect(mainNav(page)).toBeVisible();
+    await expect(toggle(page)).toHaveAttribute('aria-expanded', 'true');
+    await tabTo(page, mainNav(page).getByRole('link', { name: '행사 안내', exact: true }));
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/example-posts$/);
   });
 });
 
@@ -489,6 +655,121 @@ test.describe('글자 간격을 늘려도 잘리거나 넘치는 글이 없다 (
       expect(found).toEqual([]);
     });
   }
+});
+
+test.describe('움직임 줄이기', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('전환을 정하지 않은 속성은 변경한 값이 바로 적용되고, 정한 전환은 하지 않는다', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await open(page, '/privacy');
+    const result = await page.evaluate(() => {
+      const target = [...document.querySelectorAll('main h2')].at(2);
+      const link = document.querySelector('nav a');
+      if (target === undefined || link === null) throw new Error('제목이나 메뉴가 없습니다');
+      // 전환이 생기면 여백을 변경한 직후의 스크롤이 이전 여백으로 옮긴다(Firefox)
+      document.documentElement.style.scrollPaddingBlockStart = '300px';
+      target.scrollIntoView();
+      const top = Math.round(target.getBoundingClientRect().top);
+      return { top, transition: getComputedStyle(link).transitionProperty };
+    });
+    expect(result).toEqual({ top: 300, transition: 'none' });
+  });
+});
+
+test.describe('머리글 고정', () => {
+  const headerTop = (page: Page) =>
+    page.getByRole('banner').evaluate((header) => Math.round(header.getBoundingClientRect().top));
+  const scrollDown = (page: Page) =>
+    page.evaluate(() => {
+      window.scrollTo({ top: 400, behavior: 'instant' });
+      return window.scrollY;
+    });
+
+  /** 본문에서 초점을 받은 요소가 머리글에 가리는지. 초점이 본문 밖이면 null */
+  const placeOfFocus = (page: Page) =>
+    page.evaluate(() => {
+      const element = document.activeElement;
+      const header = document.querySelector('header');
+      if (element === null || header === null || element.closest('main') === null) return null;
+      const box = element.getBoundingClientRect();
+      return {
+        name: element.getAttribute('name') ?? element.textContent.slice(0, 30),
+        hidden: box.top < header.getBoundingClientRect().bottom - 1,
+      };
+    });
+
+  test('넓고 높은 창에서는 스크롤해도 위에 남고, 인쇄에서는 고정하지 않는다', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await open(page, '/privacy');
+    expect(await scrollDown(page)).toBe(400);
+    expect(await headerTop(page)).toBe(0);
+
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.getByRole('banner')).not.toHaveCSS('position', 'sticky');
+  });
+
+  for (const [name, width, height] of [
+    ['좁은', 800, 900],
+    ['낮은', 1280, 500],
+  ] as const) {
+    test(`${name} 창에서는 본문과 함께 올라간다`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await open(page, '/privacy');
+      expect(await scrollDown(page)).toBe(400);
+      expect(await headerTop(page)).toBe(-400);
+    });
+  }
+
+  test('본문 안의 #주소로 옮긴 자리가 머리글에 가리지 않는다', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await open(page, '/privacy');
+    const gap = await page.evaluate(() => {
+      const target = [...document.querySelectorAll('main h2')].at(2);
+      if (target === undefined) throw new Error('제목이 없습니다');
+      target.scrollIntoView();
+      const header = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+      return target.getBoundingClientRect().top - header;
+    });
+    expect(gap).toBeGreaterThanOrEqual(0);
+  });
+
+  test('Tab과 Shift+Tab으로 지나는 요소가 고정한 머리글에 가리지 않는다 (WCAG 2.4.11)', async ({
+    page,
+  }) => {
+    test.slow();
+    await page.setViewportSize({ width: 1280, height: 720 });
+    for (const path of ['/example-posts', '/contact', '/privacy']) {
+      await open(page, path);
+      const walk = await focusWalk(page, 300);
+      expect(walk.finished, path).toBe(true);
+      expect(walk.problems, path).toEqual([]);
+      // 거꾸로 올라오면 초점이 창의 위쪽 끝에 놓인다
+      await page.evaluate(() => {
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' });
+      });
+      await page.getByRole('contentinfo').getByRole('link').last().focus();
+      for (;;) {
+        await page.keyboard.press('Shift+Tab');
+        const place = await placeOfFocus(page);
+        if (place === null) {
+          const inFooter = await page.evaluate(
+            () => document.activeElement?.closest('footer') !== null,
+          );
+          if (inFooter) continue;
+          break;
+        }
+        // WebKit은 입력 칸으로 옮긴 초점의 자리를 조금 뒤에 맞춘다
+        await expect
+          .poll(async () => (await placeOfFocus(page))?.hidden, {
+            message: `${path}: ${place.name}`,
+          })
+          .toBe(false);
+      }
+    }
+  });
 });
 
 test.describe('Tab으로 지나는 요소마다 초점 표시가 있고 가려지지 않는다 (6.1.2, WCAG 2.4.11)', () => {

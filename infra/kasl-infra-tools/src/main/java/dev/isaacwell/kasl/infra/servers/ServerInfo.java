@@ -28,9 +28,32 @@ import dev.isaacwell.kasl.devtools.core.ProcResult;
  *            지금 배포된 앱 이미지(없으면 빈 글자)
  * @param siteConfSha256
  *            서버의 {@code deploy/site.conf}의 sha256(없으면 빈 글자)
+ * @param deployment
+ *            배포 방식과 앱 유닛의 현재 상태. 무중단 배포를 사용하지 않는 서버는 알리지 않는다({@link Deployment#SINGLE})
  */
 public record ServerInfo(@Nullable String kaslVersion, boolean setupPresent, Map<String, String> setup,
-        String currentImage, String siteConfSha256) {
+        String currentImage, String siteConfSha256, Deployment deployment) {
+
+    /**
+     * 무중단 배포의 상태.
+     *
+     * @param strategy
+     *            서버의 {@code site.conf}의 배포 방식({@code DEPLOY_STRATEGY})
+     * @param layout
+     *            앱 유닛의 현재 상태({@code APP_LAYOUT}). 배포 방식을 변경한 뒤 첫 배포를 하기 전에는 {@code strategy}와 다르다
+     * @param activeColor
+     *            방문자의 요청을 받는 색({@code ACTIVE_COLOR}, 없으면 빈 글자)
+     */
+    public record Deployment(String strategy, String layout, String activeColor) {
+
+        /** 점검 모드에서 앱을 교체하는 기본 방식. */
+        public static final Deployment SINGLE = new Deployment("single", "single", "");
+
+        /** 배포 방식을 변경한 뒤 아직 배포하지 않았는가. */
+        public boolean changing() {
+            return !strategy.equals(layout);
+        }
+    }
 
     /** ssh가 접속하지 못했을 때의 종료 코드. */
     public static final int SSH_FAILED = 255;
@@ -54,6 +77,9 @@ public record ServerInfo(@Nullable String kaslVersion, boolean setupPresent, Map
         Map<String, String> setup = new LinkedHashMap<>();
         String image = "";
         String sha = "";
+        String strategy = Deployment.SINGLE.strategy();
+        String layout = Deployment.SINGLE.layout();
+        String color = "";
         for (String raw : output.split("\n", -1)) {
             String line = raw.strip();
             int eq = line.indexOf('=');
@@ -67,6 +93,9 @@ public record ServerInfo(@Nullable String kaslVersion, boolean setupPresent, Map
                 case "SETUP" -> present = value.equals("present");
                 case "CURRENT_IMAGE" -> image = value;
                 case "SITE_CONF_SHA256" -> sha = value;
+                case "DEPLOY_STRATEGY" -> strategy = value;
+                case "APP_LAYOUT" -> layout = value;
+                case "ACTIVE_COLOR" -> color = value;
                 default -> {
                     if (key.startsWith("SETUP_")) {
                         setup.put(key.substring("SETUP_".length()), value);
@@ -74,7 +103,8 @@ public record ServerInfo(@Nullable String kaslVersion, boolean setupPresent, Map
                 }
             }
         }
-        return new ServerInfo(version, present, Map.copyOf(setup), image, sha);
+        return new ServerInfo(version, present, Map.copyOf(setup), image, sha,
+                new Deployment(strategy, layout, color));
     }
 
     /** {@code /etc/kasl/setup.conf}를 바로 읽는 서버 명령(서버 도구를 설치하기 전에도 된다. 0644 파일이라 sudo가 필요 없다). */
@@ -88,7 +118,8 @@ public record ServerInfo(@Nullable String kaslVersion, boolean setupPresent, Map
         for (String raw : output.split("\n", -1)) {
             String line = raw.strip();
             int eq = line.indexOf('=');
-            if (line.startsWith("#") || eq <= 0 || line.equals(SHELL_MARK)) {
+            if (line.startsWith("#") || eq <= 0 || line.equals(SHELL_MARK)
+                    || line.startsWith(ServerOs.PREFIX)) {
                 continue;
             }
             String key = line.substring(0, eq);
@@ -98,7 +129,7 @@ public record ServerInfo(@Nullable String kaslVersion, boolean setupPresent, Map
                 setup.put(key, line.substring(eq + 1));
             }
         }
-        return new ServerInfo(null, !missing && !setup.isEmpty(), Map.copyOf(setup), "", "");
+        return new ServerInfo(null, !missing && !setup.isEmpty(), Map.copyOf(setup), "", "", Deployment.SINGLE);
     }
 
     /**
@@ -132,7 +163,7 @@ public record ServerInfo(@Nullable String kaslVersion, boolean setupPresent, Map
                 .noneMatch(line -> line.strip()
                         .equals(SHELL_MARK))) {
             throw DevToolException.fail("오류: 서버에 접속했지만 서버가 명령을 실행하지 않았습니다(ssh 종료 코드 " + result.exitCode()
-                    + "). 임시 비밀번호를 아직 바꾸지 않은 계정이면 새 비밀번호를 정하기 전에는 명령을 쓸 수 없습니다."
+                    + "). 임시 비밀번호를 아직 변경하지 않은 계정이면 새 비밀번호를 정하기 전에는 명령을 사용할 수 없습니다."
                     + " 터미널에서 ssh <자기 계정>@<주소>로 접속해 새 비밀번호를 정한 뒤 다시 실행하세요");
         }
     }
@@ -185,16 +216,16 @@ public record ServerInfo(@Nullable String kaslVersion, boolean setupPresent, Map
         if (!recordedName.equals(server.alias())) {
             throw DevToolException.fail("오류: " + where + "는 " + shown(recordedName) + "(으)로 설치되었습니다(별칭 "
                     + server.alias()
-                    + "로 불렀습니다). 서버 파일의 주소가 바뀌었거나 다른 서버의 값을 받았습니다.\n"
+                    + "로 불렀습니다). 서버 파일의 주소가 변경되었거나 다른 서버의 값을 받았습니다.\n"
                     + "  서버의 기록을 다시 받으려면: ./kasl ops add server --from-server " + server.display() + "\n"
-                    + "  서버의 이름을 " + server.alias() + "로 바꾸려면: ./kasl ops install server-tools " + server.alias());
+                    + "  서버의 이름을 " + server.alias() + "로 변경하려면: ./kasl ops install server-tools " + server.alias());
         }
         String recordedProduction = setupValue("PRODUCTION");
         String expected = server.production() ? "yes" : "no";
         if (!recordedProduction.equals(expected)) {
             throw DevToolException.fail("오류: " + where + "의 기록은 PRODUCTION=" + shown(recordedProduction) + "인데 "
                     + ServersConf.display(server.alias()) + "는 PRODUCTION=" + expected
-                    + "입니다. 운영 서버인지가 다르면 확인 방법이 달라지므로 멈춥니다.\n"
+                    + "입니다. 운영 서버인지가 다르면 확인 방법이 달라지므로 중단합니다.\n"
                     + "  서버의 기록이 맞다면: ./kasl ops add server --from-server " + server.display() + "로 서버 파일을 다시 받으세요\n"
                     + "  서버 파일이 맞다면: ./kasl ops install server-tools " + server.alias() + "로 서버에 기록하세요");
         }

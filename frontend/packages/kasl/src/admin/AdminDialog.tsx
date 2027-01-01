@@ -1,5 +1,5 @@
 import { useKaslAdminT } from './messages/index.ts';
-import { useReasonHelp } from './reason-help.ts';
+import { type ReasonVisibility, useReasonHelp } from './reason-help.ts';
 import { type ReactNode, type SyntheticEvent, useId, useRef, useState } from 'react';
 import { focusByCode } from '../headless/a11y/focus.tsx';
 import type { DialogProps } from '../ui/Dialog.tsx';
@@ -194,12 +194,18 @@ export type ReasonDialogProps = ReasonDialogBaseProps &
     | {
         /** 공용 도움말 뒤에 붙는 이 화면의 예("예: 부서를 옮겨 이 업무를 맡지 않음") */
         reasonExample: string;
+        /**
+         * 입력한 사유를 상대방에게 표시하는지(`recipient`), 내부 기록에만 남기는지(`internal`). 공용 도움말이 그 사실과 주의할 점을
+         * 알린다. 주지 않으면 감사 로그에 남는다고만 알린다. 실제로 표시하거나 숨기는 일은 화면과 서버가 한다
+         */
+        reasonVisibility?: ReasonVisibility;
         reasonHelp?: never;
       }
     | {
         /** 공용 도움말 대신 쓰는 사유 칸의 도움말. 무엇을 입력하는지와 남는 곳을 함께 적는다 */
         reasonHelp: string;
         reasonExample?: never;
+        reasonVisibility?: never;
       }
   );
 
@@ -221,6 +227,7 @@ function OpenReasonDialog({
   busy = false,
   reasonLabel,
   reasonExample,
+  reasonVisibility,
   reasonHelp,
   reasonMoreHelp,
   onConfirm,
@@ -276,7 +283,7 @@ function OpenReasonDialog({
       <form id={formId} noValidate onSubmit={submit}>
         <TextAreaField
           label={reasonLabel ?? t('kasl.reason.label')}
-          help={reasonHelp ?? helpWithExample(reasonExample)}
+          help={reasonHelp ?? helpWithExample(reasonExample, reasonVisibility)}
           {...(reasonMoreHelp === undefined ? {} : { moreHelp: reasonMoreHelp })}
           required
           value={reason}

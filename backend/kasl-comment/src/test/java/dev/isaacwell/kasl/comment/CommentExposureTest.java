@@ -286,7 +286,7 @@ class CommentExposureTest {
         }
 
         @Test
-        @DisplayName("비회원이 가린 댓글을 고치면 가린 채로 두고 \"작성자가 고침\"으로 올리며, 관리자가 숨김을 해제하면 가리기 전 상태(승인 대기)로 돌아가고 점검 목록에서 빠진다")
+        @DisplayName("비회원이 가린 댓글을 고치면 가린 채로 두고 \"작성자가 수정함\"으로 올리며, 관리자가 숨김을 해제하면 가리기 전 상태(승인 대기)로 돌아가고 점검 목록에서 빠진다")
         void editGuest_hiddenComment_marksAuthorEditedAndUnhidesToPending() {
             // Given
             Hidden hidden = createHiddenPendingComment("203.0.113.48");

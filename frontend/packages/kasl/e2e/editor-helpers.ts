@@ -233,7 +233,7 @@ export async function makeTable(
   summary = '첫 행은 분기, 첫 열은 항목',
 ): Promise<void> {
   await pressTool(page, 'table');
-  const dialog = page.getByRole('dialog', { name: '표 넣기' });
+  const dialog = page.getByRole('dialog', { name: '표 추가' });
   await expect(dialog.getByLabel('표 제목')).toBeFocused();
   await page.keyboard.type(title);
   await page.keyboard.press('Tab');

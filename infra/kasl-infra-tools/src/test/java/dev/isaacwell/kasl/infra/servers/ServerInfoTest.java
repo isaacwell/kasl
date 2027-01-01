@@ -49,7 +49,20 @@ class ServerInfoTest {
 
             // Then
             assertThat(info).isEqualTo(new ServerInfo("0.1.0", true, Map.of("SITE", "demo", "EDGE_MODE", "listen"),
-                    "localhost/demo:1.4.0", "ff"));
+                    "localhost/demo:1.4.0", "ff", ServerInfo.Deployment.SINGLE));
+        }
+
+        @Test
+        @DisplayName("무중단 배포의 서버는 배포 방식, 앱 유닛의 상태, 요청을 받는 색을 알린다. 모르는 이름은 무시한다")
+        void parse_blueGreen_readsDeployment() {
+            // When
+            ServerInfo info = ServerInfo.parse(
+                    "SETUP=present\nDEPLOY_STRATEGY=blue-green\nAPP_LAYOUT=single\nACTIVE_COLOR=green\nNEXT_VERSION_KEY=x\n");
+
+            // Then
+            assertThat(info.deployment()).isEqualTo(new ServerInfo.Deployment("blue-green", "single", "green"));
+            assertThat(info.deployment()
+                    .changing()).isTrue();
         }
 
         @Test
@@ -63,7 +76,7 @@ class ServerInfoTest {
         }
 
         @Test
-        @DisplayName("기록에서 서버 파일의 값을 만든다: 기본 포트는 비우고, 기관 장비 값은 listen일 때만")
+        @DisplayName("기록에서 서버 파일의 값을 만든다: 기본 포트는 비우고, 자체 장비 값은 listen일 때만")
         void serverFileValues_record_mapsKeys() {
             // Given
             ServerInfo info = ServerInfo.parse("""

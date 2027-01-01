@@ -1,6 +1,11 @@
 // 루트 프로젝트. 모듈은 backend/ 아래에 있고 공통 규칙은 backend/gradle-plugin이 준다.
+import dev.isaacwell.kasl.devtools.core.InstalledModules
+import groovy.json.JsonSlurper
+
 plugins {
     base
+    // 적용하지 않고 코드만 쓴다: node_modules가 잠금 파일과 맞는지 보는 규칙(InstalledModules)
+    id("dev.isaacwell.kasl.base") apply false
 }
 
 allprojects {
@@ -59,16 +64,21 @@ fun onlyWhenTestsRun(
 }
 val apiTypesInstall =
     tasks.register<Exec>("apiTypesInstall") {
-        description = "API 타입 생성에 쓸 프론트 의존성을 잠금 파일대로 설치합니다 (frontend/node_modules가 없을 때만)"
+        description = "API 타입 생성에 쓸 프론트 의존성을 잠금 파일대로 설치합니다 (frontend/node_modules가 없거나 잠금 파일과 다를 때만)"
         group = "verification"
         workingDir = frontendDir.asFile
         // 설치 스크립트는 frontend/.npmrc(ignore-scripts=true)가 막는다
         commandLine("npm", "ci", "--no-audit", "--no-fund")
         doFirst { executable = onPath("npm") }
-        val nodeModules = frontendDir.dir("node_modules").asFile
-        onlyIf("frontend/node_modules가 없을 때") { !nodeModules.isDirectory }
+        // 개발용 명령의 자동 설치(FrontendModules), 사이트의 frontendInstall과 같은 규칙과 표시 파일이다
+        val frontend = frontendDir.asFile.toPath()
+        onlyIf("frontend/node_modules가 없거나 잠금 파일과 다를 때") {
+            InstalledModules.state(frontend) { JsonSlurper().parseText(it) } != InstalledModules.State.CURRENT
+        }
+        doFirst { InstalledModules.beforeInstall(frontend) }
+        doLast { InstalledModules.afterInstall(frontend) }
     }
-val coreTests = listOf("kasl-core", "kasl-board", "kasl-moderation", "kasl-member", "kasl-comment", "kasl-ai").map { ":$it:test" }
+val coreTests = listOf("kasl-core", "kasl-board", "kasl-moderation", "kasl-member", "kasl-comment", "kasl-commerce", "kasl-ai").map { ":$it:test" }
 val generateCoreApiTypes =
     tasks.register<Exec>("generateCoreApiTypes") {
         description = "코어 프론트의 API 타입(src/*/generated/schema.ts)을 코어·선택 모듈의 명세로 다시 만듭니다 (scripts/gen-api.js)"

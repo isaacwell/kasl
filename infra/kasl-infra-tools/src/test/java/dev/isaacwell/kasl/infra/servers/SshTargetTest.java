@@ -66,7 +66,7 @@ class SshTargetTest {
             // Then
             assertThat(target.reusing()).isFalse();
             assertThat(target.command("x")).doesNotContain("-o");
-            assertThat(err.toString(StandardCharsets.UTF_8)).contains("접속마다 보안 키를 터치합니다");
+            assertThat(err.toString(StandardCharsets.UTF_8)).contains("보안 키는 접속마다 터치하고, OTP는 5분이 지나면 다시 입력합니다");
             assertThat(home.resolve(".kasl")).doesNotExist();
         }
 
@@ -174,7 +174,7 @@ class SshTargetTest {
             target.close();
 
             // Then
-            assertThat(err.toString(StandardCharsets.UTF_8)).contains("알림: SSH 연결 재사용 폴더를 지우지 못했습니다");
+            assertThat(err.toString(StandardCharsets.UTF_8)).contains("알림: SSH 연결 재사용 폴더를 삭제하지 못했습니다");
         }
     }
 

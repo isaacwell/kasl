@@ -7,8 +7,8 @@ export {
   type BoardOptions,
   type BoardPostArticleProps,
   BoardPostArticle,
-  createBoardRoutes,
 } from './BoardPublic.tsx';
+export { createBoardRoutes } from './routes.tsx';
 export {
   BOARD_PATH,
   BOARD_POST_PATH,

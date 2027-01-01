@@ -204,7 +204,7 @@ export interface ReviewState {
   imageRequests: FakeImageRequest[];
   /** 해마다의 공휴일 확인(12월~1월). 상황 스위치로만 켠다 */
   holidayCheck: { year: number; checkedAt: string | null; checkedByName: string | null } | null;
-  /** 근무 시간 외 판정의 기관 근무 시간 이력과 계정별 제외 */
+  /** 근무 시간 외 판정에 쓰는 근무 시간 이력과 계정별 제외 */
   workHours: WorkHoursState;
 }
 
@@ -294,7 +294,7 @@ export interface ReviewHost {
   extraAlerts?: () => Record<string, unknown>[];
   /** 내부 관리계획의 생략 기록 (`fake-launch.ts`). 생략하지 않았으면 null */
   internalPlanOmission?: () => { recordedAt: string; recordedByName: string } | null;
-  /** 이행 기록을 받는 규모에 따른 의무 (기관의 법적 성격 질문 5·6). 없으면 둘 다 묻지 않는다 */
+  /** 이행 기록을 받는 규모에 따른 의무 (운영 주체의 법적 성격 질문 5·6). 없으면 둘 다 묻지 않는다 */
   scaleDuties?: () => { damageGuarantee: boolean; ciso: boolean };
 }
 
@@ -768,7 +768,7 @@ function routeHolidays(
     const kind = textOf(body, 'kind');
     if (name === '') throw fieldError('name', '내용을 입력해야 합니다.');
     if (kind !== 'ORGANIZATION' && kind !== 'TEMPORARY' && kind !== 'ELECTION') {
-      throw fieldError('kind', '기관 휴무일, 임시공휴일, 선거일 가운데 하나를 선택해 주세요.');
+      throw fieldError('kind', '자체 휴무일, 임시공휴일, 선거일 가운데 하나를 선택해 주세요.');
     }
     const existing = state.holidays.find((holiday) => holiday.date === date);
     if (existing !== undefined) {
@@ -816,7 +816,7 @@ function routeHolidays(
     }
     if (settled(holiday)) {
       throw conflict(
-        '오늘 이전의 휴일은 추가한 날에만 삭제할 수 있습니다. 지난 기록의 근무 시간 외 판정이 바뀌지 않게 하기 위해서입니다.',
+        '오늘 이전의 휴일은 추가한 날에만 삭제할 수 있습니다. 지난 기록의 근무 시간 외 판정이 변경되지 않게 하기 위해서입니다.',
       );
     }
     state.holidays.splice(index, 1);
@@ -1282,7 +1282,7 @@ function alerts(state: ReviewState, host: ReviewHost, request: ContentRequest) {
       kind: 'holidays-check-due',
       label: '공휴일 확인',
       reason: 'next-year',
-      message: `${state.holidayCheck.year}년 공휴일을 확인해 주세요. 법정 공휴일과 대체공휴일은 자동으로 추가되지만, 선거일과 정부가 정하는 임시공휴일은 자동으로 추가할 수 없습니다. 휴일 화면에서 선거일·임시공휴일·기관 휴무일을 추가한 뒤 [확인함]을 눌러 주세요.`,
+      message: `${state.holidayCheck.year}년 공휴일을 확인해 주세요. 법정 공휴일과 대체공휴일은 자동으로 추가되지만, 선거일과 정부가 정하는 임시공휴일은 자동으로 추가할 수 없습니다. 휴일 화면에서 선거일·임시공휴일·자체 휴무일을 추가한 뒤 [확인함]을 눌러 주세요.`,
       count: null,
       dueOn: null,
       link: 'holidays',
@@ -1311,7 +1311,7 @@ function alerts(state: ReviewState, host: ReviewHost, request: ContentRequest) {
       link: 'dormant-accounts',
     });
   }
-  // 이행 점검에서 고치기로 한 것의 기한: 기한 지남, 14일 안
+  // 이행 점검에서 조치하기로 한 것의 기한: 기한 지남, 14일 안
   const latest = state.planReviews[0];
   const today = dateOf(now);
   const soonLimit = dateOf(now + 14 * DAY);
@@ -1325,16 +1325,16 @@ function alerts(state: ReviewState, host: ReviewHost, request: ContentRequest) {
   }
   const actionMessage = {
     overdue: (count: number) =>
-      `이행 점검에서 고치기로 한 것 가운데 ${count}개의 기한이 지났습니다. 이행 점검 화면에서 고친 것은 조치 완료를 기록하고, 더 걸리면 사유를 입력하고 기한을 바꿔 주세요.`,
+      `이행 점검에서 조치하기로 한 것 가운데 ${count}개의 기한이 지났습니다. 이행 점검 화면에서 조치한 것은 조치 완료를 기록하고, 더 걸리면 사유를 입력하고 기한을 변경해 주세요.`,
     soon: (count: number) =>
-      `이행 점검에서 고치기로 한 것 가운데 ${count}개의 기한이 다가옵니다. 고치면 이행 점검 화면에서 조치 완료를 기록해 주세요.`,
+      `이행 점검에서 조치하기로 한 것 가운데 ${count}개의 기한이 다가옵니다. 조치를 마치면 이행 점검 화면에서 조치 완료를 기록해 주세요.`,
   };
   for (const reason of ['overdue', 'soon'] as const) {
     const dates = due[reason].sort();
     if (dates.length > 0) {
       list.push({
         kind: 'plan-review-action-due',
-        label: '이행 점검에서 고치기로 한 것',
+        label: '이행 점검에서 조치하기로 한 것',
         reason,
         message: actionMessage[reason](dates.length),
         count: dates.length,
@@ -1898,19 +1898,19 @@ function routeReviews(state: ReviewState, host: ReviewHost, request: ContentRequ
         if (!notTrue && memo === '' && (open === 'IN_PROGRESS' || open === 'OVERDUE')) {
           errors.push({
             field: `checks.${check.key}.memo`,
-            message: '어떻게 고쳤는지 입력해 주세요.',
+            message: '어떻게 조치했는지 입력해 주세요.',
           });
         }
         if (notTrue && (sent.action ?? '') === '') {
           errors.push({
             field: `checks.${check.key}.action`,
-            message: '어떻게 고칠지 입력해 주세요.',
+            message: '어떻게 조치할지 입력해 주세요.',
           });
         }
         if (notTrue && (sent.actionDueOn ?? '') === '') {
           errors.push({
             field: `checks.${check.key}.actionDueOn`,
-            message: '언제까지 고칠지 선택해 주세요.',
+            message: '언제까지 조치할지 선택해 주세요.',
           });
         }
         for (const number of check.numbers) {
@@ -2037,7 +2037,7 @@ function routeReviews(state: ReviewState, host: ReviewHost, request: ContentRequ
   return null;
 }
 
-/** 가장 최근 점검에서 고치기로 한 것과 그 조치 상태 */
+/** 가장 최근 점검에서 조치하기로 한 것과 그 조치 상태 */
 function lastChecks(state: ReviewState, today: string): Core['PlanCheckLast'][] {
   const latest = state.planReviews[0];
   const items = (latest?.['items'] ?? []) as FakePlanItem[];
@@ -2103,7 +2103,7 @@ function routeUsageNotices(
     if (target === '') throw fieldError('target', '내용을 입력해야 합니다.');
     if (Number(body['forYear']) !== year) {
       throw conflict(
-        '화면을 여는 사이에 해가 바뀌었습니다. 화면을 새로 고친 뒤 올해의 답을 선택해 주세요.',
+        '화면을 여는 사이에 해가 바뀌었습니다. 화면을 새로 고친 뒤 올해의 답변을 선택해 주세요.',
       );
     }
     const record: Core['UsageNoticeTargetAnswer'] = {
@@ -2226,8 +2226,8 @@ function saveAccountReview(
     if (kind !== 'KEEP' && account.id === host.me.id) {
       throw forbidden(
         kind === 'SUSPEND'
-          ? '실수로 자기 계정을 잠그는 것을 막기 위해 자기 계정은 정지할 수 없습니다.'
-          : '스스로 권한을 높이는 것을 막기 위해 자기 역할은 변경할 수 없습니다.',
+          ? '실수로 자기 계정을 잠그는 것을 방지하기 위해 자기 계정은 정지할 수 없습니다.'
+          : '스스로 권한을 높이는 것을 방지하기 위해 자기 역할은 변경할 수 없습니다.',
       );
     }
     if (

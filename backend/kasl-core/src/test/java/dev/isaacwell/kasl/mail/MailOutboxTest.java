@@ -12,6 +12,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -98,6 +99,47 @@ class MailOutboxTest {
             // Then
             assertThat(List.of(describeRow(id), String.valueOf(mails.all()
                     .size()))).containsExactly("PENDING 0 true", "0");
+        }
+    }
+
+    @Nested
+    @DisplayName("delivery 테스트")
+    class DeliveryTest {
+
+        @Test
+        @DisplayName("번호로 읽은 결과가 대기에서 보냄으로 변경되고 메일 서버가 받은 때를 알려 준다")
+        void delivery_sentMail_reportsSentTime() {
+            // Given
+            long id = outbox.enqueue("test.notice", createMessage());
+            Optional<MailDelivery> before = outbox.delivery(id);
+
+            // When
+            outbox.deliverPending();
+
+            // Then
+            assertThat(before).contains(new MailDelivery(MailDelivery.Status.PENDING, null));
+            assertThat(outbox.delivery(id)).contains(new MailDelivery(MailDelivery.Status.SENT, clock.instant()));
+        }
+
+        @Test
+        @DisplayName("끝내 보내지 못한 메일은 실패이고, 보관 기간이 지나 지운 메일은 비어 있다")
+        void delivery_failedThenPurged_reportsFailureThenEmpty() {
+            // Given
+            long id = outbox.enqueue("test.notice", createMessage());
+            mails.failing(true);
+            for (int hour = 0; hour <= 25; hour++) {
+                outbox.deliverPending();
+                clock.advance(Duration.ofHours(1));
+            }
+            Optional<MailDelivery> failed = outbox.delivery(id);
+
+            // When
+            clock.advance(MailOutbox.RETENTION);
+            outbox.purgeOld();
+
+            // Then
+            assertThat(failed).contains(new MailDelivery(MailDelivery.Status.FAILED, null));
+            assertThat(outbox.delivery(id)).isEmpty();
         }
     }
 

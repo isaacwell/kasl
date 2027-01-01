@@ -3,9 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { ComponentType, ReactNode } from 'react';
 import { apiQuery } from '../api/query.ts';
 import { PageHeading, useApiUrl, useDefaultLocale } from '../routing/RouterShell.tsx';
-import type { PublicRoute } from '../routing/routes.ts';
 import type { components } from './generated/schema.ts';
-import { reportI18n, useReportT } from './messages/index.ts';
+import { useReportT } from './messages/index.ts';
 
 /*
  * 공개 페이지 "저작권 보호 안내" (`/copyright`, 저작권법 제103조 ④, 시행령 제44조).
@@ -14,9 +13,6 @@ import { reportI18n, useReportT } from './messages/index.ts';
  * 초기 데이터(`/api/public/copyright-agent`)를 내놓는다. 신고 모듈의 사이트 묶음(`moderation()`)이 이 라우트와 바닥글
  * 링크를 더한다. 수령인을 다 적지 않았으면 "준비 중"을 보인다(서버는 색인하지 않게 한다).
  */
-
-/** 공개 화면의 주소(언어 접두어 제외). 백엔드 `CopyrightPublicPages.PATH`와 같은 글자다 */
-export const COPYRIGHT_PATH = '/copyright';
 
 /** 공개 API. 서버가 첫 HTML에 넣는 초기 데이터의 주소와 같은 글자다 */
 export const COPYRIGHT_AGENT_URL = '/api/public/copyright-agent';
@@ -177,19 +173,4 @@ export function CopyrightPage({
       </section>
     </article>
   );
-}
-
-/**
- * "저작권 보호 안내"의 라우트. 공개 라우트 목록에 더한다. 서버가 첫 HTML을 그린다(`render: 'server'`).
- */
-export function createCopyrightRoutes(options: CopyrightPageOptions): PublicRoute[] {
-  const Page = () => <CopyrightPage {...options} />;
-  return [
-    {
-      path: COPYRIGHT_PATH,
-      page: Page,
-      render: 'server',
-      title: reportI18n.text('kasl.report.copyright.title'),
-    },
-  ];
 }

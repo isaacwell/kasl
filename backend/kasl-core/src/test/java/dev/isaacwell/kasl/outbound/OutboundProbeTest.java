@@ -11,7 +11,9 @@ import dev.isaacwell.kasl.outbound.internal.OutboundReviewAlertType;
 import dev.isaacwell.kasl.review.ReviewAlert;
 import java.io.IOException;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.time.Duration;
 import java.util.List;
@@ -32,10 +34,13 @@ class OutboundProbeTest {
         return new OutboundProbe(List.of(() -> List.of(targets)), connectTo, TIMEOUT);
     }
 
-    private static int closedPort() throws IOException {
-        try (ServerSocket socket = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-            return socket.getLocalPort();
-        }
+    /**
+     * 접속이 늘 거부되는 포트를 잡은 소켓. 열었다 닫은 포트는 함께 도는 다른 프로세스가 가져가 접속이 될 수 있으므로, bind만 하고 listen하지 않은 채 테스트가 끝날 때까지 잡아 둔다.
+     */
+    private static Socket refusingSocket() throws IOException {
+        Socket socket = new Socket();
+        socket.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+        return socket;
     }
 
     @Nested
@@ -62,16 +67,17 @@ class OutboundProbeTest {
         @DisplayName("이름을 풀지 못하면 name, 닫힌 포트면 connect로 남긴다")
         void probe_unreachable_recordsProblem() throws IOException {
             // Given
-            int closed = closedPort();
-            OutboundProbe probe = createProbe(null, new OutboundTarget("label.ai", "api.kasl-check.invalid", 443),
-                    new OutboundTarget("label.mail", "127.0.0.1", closed));
+            try (Socket refusing = refusingSocket()) {
+                OutboundProbe probe = createProbe(null, new OutboundTarget("label.ai", "api.kasl-check.invalid", 443),
+                        new OutboundTarget("label.mail", "127.0.0.1", refusing.getLocalPort()));
 
-            // When
-            List<OutboundProbe.Failure> failures = probe.probe();
+                // When
+                List<OutboundProbe.Failure> failures = probe.probe();
 
-            // Then
-            assertThat(failures).extracting(OutboundProbe.Failure::problem)
-                    .containsExactly("name", "connect");
+                // Then
+                assertThat(failures).extracting(OutboundProbe.Failure::problem)
+                        .containsExactly("name", "connect");
+            }
         }
 
         @Test
@@ -101,10 +107,14 @@ class OutboundProbeTest {
         @DisplayName("닿지 않던 목적지가 열리면 알림에서 빠지고, 아직 닫힌 목적지는 남는다")
         void retryFailures_reopened_clearsOnlyReachable() throws IOException {
             // Given
-            int reopened = closedPort();
-            OutboundProbe probe = createProbe(null, new OutboundTarget("label.mail", "127.0.0.1", reopened),
-                    new OutboundTarget("label.ai", "api.kasl-check.invalid", 443));
-            probe.probe();
+            int reopened;
+            OutboundProbe probe;
+            try (Socket refusing = refusingSocket()) {
+                reopened = refusing.getLocalPort();
+                probe = createProbe(null, new OutboundTarget("label.mail", "127.0.0.1", reopened),
+                        new OutboundTarget("label.ai", "api.kasl-check.invalid", 443));
+                probe.probe();
+            }
 
             try (ServerSocket server = new ServerSocket(reopened, 1, InetAddress.getLoopbackAddress())) {
                 assertThat(server.isBound()).isTrue();
@@ -186,9 +196,12 @@ class OutboundProbeTest {
             StaticMessageSource messages = new StaticMessageSource();
             messages.addMessage(OutboundProbe.ITEM_KEY, KaslLocales.ADMIN_LOCALE, "{0} {1}({2})");
             messages.addMessage(OutboundProbe.PROBLEM_KEY + "connect", KaslLocales.ADMIN_LOCALE, "연결 거부");
-            OutboundProbe probe = createProbe(null, new OutboundTarget("site.sms.outbound", "127.0.0.1",
-                    closedPort()));
-            probe.probe();
+            OutboundProbe probe;
+            try (Socket refusing = refusingSocket()) {
+                probe = createProbe(null, new OutboundTarget("site.sms.outbound", "127.0.0.1",
+                        refusing.getLocalPort()));
+                probe.probe();
+            }
 
             // When
             List<ReviewAlert> alerts = probe.reviewAlerts(messages);
@@ -207,8 +220,11 @@ class OutboundProbeTest {
             messages.addMessage(OutboundProbe.ITEM_KEY, KaslLocales.ADMIN_LOCALE, "{0} {1}({2})");
             messages.addMessage(OutboundProbe.PROBLEM_KEY + "connect", KaslLocales.ADMIN_LOCALE, "연결 거부");
             messages.addMessage("label.mail", KaslLocales.ADMIN_LOCALE, "이메일 서버");
-            OutboundProbe probe = createProbe(null, new OutboundTarget("label.mail", "127.0.0.1", closedPort()));
-            probe.probe();
+            OutboundProbe probe;
+            try (Socket refusing = refusingSocket()) {
+                probe = createProbe(null, new OutboundTarget("label.mail", "127.0.0.1", refusing.getLocalPort()));
+                probe.probe();
+            }
 
             // When
             List<ReviewAlert> alerts = probe.reviewAlerts(messages);

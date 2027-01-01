@@ -61,7 +61,7 @@ public final class SealedColumn implements RekeyTarget {
         this.column = table + "." + name;
         if (!sealer.columns()
                 .contains(column)) {
-            throw new IllegalArgumentException("Sealer(용도 " + sealer.purpose() + ")를 만들 때 적지 않은 열입니다: " + column);
+            throw new IllegalArgumentException("Sealer(용도 " + sealer.purpose() + ")를 만들 때 지정하지 않은 열입니다: " + column);
         }
         this.rows = new SealedColumnRows(jdbcClient, table, name, builder.keys, List.copyOf(selected));
         this.transaction = new TransactionTemplate(transactionManager);

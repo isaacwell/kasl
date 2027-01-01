@@ -1,9 +1,9 @@
 import { useKaslAdminT } from '../messages/index.ts';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFirstLoadsSettled } from '../../api/first-loads.ts';
-import { type ReactNode, type Ref, type SyntheticEvent, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
-import { isApiError, isReauthRequired } from '../../api/errors.ts';
+import { type SyntheticEvent, useRef, useState } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router';
+import { isApiError } from '../../api/errors.ts';
 import { apiKey, isLoadFailed } from '../../api/query.ts';
 import { useFocusAfterRender, useRemovedRowFocus } from '../../headless/a11y/focus.tsx';
 import { sameValues } from '../../headless/unsaved.tsx';
@@ -13,23 +13,21 @@ import { MailPreviewText } from '../mail/MailPreviewPanel.tsx';
 import { languageName } from '../translation/TranslationPanel.tsx';
 import { CloseGuardConfirm, useCloseGuard } from '../AdminDialog.tsx';
 import { AdminForm } from '../AdminForm.tsx';
-import { describeAuthError } from '../auth/errors.ts';
 import { Button, LinkButton, TextLink } from '../Button.tsx';
 import { useLeaveGuard } from '../content/edit.tsx';
 import { DataTable } from '../DataTable.tsx';
 import { describeManageError } from '../manage/actions.ts';
 import { REAUTH_QUERY } from '../manage/manage-api.ts';
 import { Notice, useNotify } from '../Notice.tsx';
+import { BackLink, LoadingState, PageHeader, type ParentPage, WhenSettled } from '../parts.tsx';
 import {
-  BackLink,
-  ErrorState,
-  LoadingState,
-  PageHeader,
-  type ParentPage,
-  WhenSettled,
-} from '../parts.tsx';
+  type IntrusionIncident,
+  intrusionIncidentPath,
+  intrusionIncidentUrl,
+  useIntrusionIncidentsApi,
+} from '../intrusion/intrusion-api.ts';
 import { REVIEW_ALERTS_URL } from '../review/review-api.ts';
-import { StatusBadge, type Tone } from '../StatusBadge.tsx';
+import { StatusBadge } from '../StatusBadge.tsx';
 import {
   CloseIncidentDialog,
   ManualNoticeDialog,
@@ -78,6 +76,7 @@ import {
   groupsWithUndeliveredMail,
   groupsWithoutMailNotice,
   intrusionReportDeadline,
+  intrusionReportExpected,
   mailCountOf,
   noticeDeadline,
   noticeDraftPath,
@@ -96,9 +95,12 @@ import {
 } from './incidents-api.ts';
 import { paginationOf, usePagingState } from '../paging.ts';
 import { useLawBasis } from '../legal-basis.ts';
+import { IncidentIntrusionLink } from './IncidentIntrusionLink.tsx';
+import { Clock, type ClockState, QueryFailed, Row, Section } from './incident-parts.tsx';
 import { FailedRecipientsDialog } from './FailedRecipientsDialog.tsx';
+import { refreshLinkedIncidents } from './refresh-incidents.ts';
 import { ReportSiteLink } from './ReportPlace.tsx';
-import { HelpParagraph, type LegalBasisInfo } from '../../ui/form.tsx';
+import { HelpParagraph } from '../../ui/form.tsx';
 
 export { FormIncidentNoticePage } from './FormIncidentNoticePage.tsx';
 
@@ -109,66 +111,6 @@ export { FormIncidentNoticePage } from './FormIncidentNoticePage.tsx';
  */
 
 type Translate = ReturnType<typeof useKaslAdminT>;
-
-function Section({
-  title,
-  children,
-  ref,
-  headingRef,
-}: {
-  title: string;
-  children: ReactNode;
-  ref?: Ref<HTMLElement>;
-  /** 구역 안의 버튼이 사라졌을 때 초점을 받는다 */
-  headingRef?: Ref<HTMLHeadingElement>;
-}) {
-  return (
-    <section
-      ref={ref}
-      aria-label={title}
-      className="border-line mb-8 flex flex-col gap-3 border-b pb-8"
-    >
-      <h2 ref={headingRef} className="text-xl font-bold">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-function Row({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-wrap gap-x-4">
-      <dt className="text-text-muted w-48 shrink-0">{label}</dt>
-      <dd className="flex min-w-0 flex-wrap items-center gap-2 wrap-anywhere whitespace-pre-wrap">
-        {children}
-      </dd>
-    </div>
-  );
-}
-
-function QueryFailed({
-  title,
-  error,
-  onRetry,
-}: {
-  title: string;
-  error: unknown;
-  onRetry: () => void;
-}) {
-  const t = useKaslAdminT();
-  return (
-    <>
-      <PageHeader title={title} />
-      <ErrorState
-        description={
-          isReauthRequired(error) ? t('kasl.manage.reauthNeeded') : describeAuthError(error, t)
-        }
-        onRetry={onRetry}
-      />
-    </>
-  );
-}
 
 function IncidentStatusBadge({ incident }: { incident: PrivacyIncident }) {
   const t = useKaslAdminT();
@@ -220,6 +162,7 @@ export function PrivacyIncidentListPage() {
           </LinkButton>
         }
       />
+      <p className="text-text-muted mb-2">{t('kasl.privacyIncidents.scope')}</p>
       {profile.data !== undefined && (
         <HelpParagraph
           className="text-text-muted mb-4"
@@ -324,18 +267,83 @@ export function PrivacyIncidentListPage() {
  */
 export function PrivacyIncidentNewPage() {
   const t = useKaslAdminT();
+  const api = useIntrusionIncidentsApi();
+  const facts = useLegalFacts();
+  const [params] = useSearchParams();
+  const from = Number(params.get('intrusion') ?? '0');
+  const intrusionId = Number.isSafeInteger(from) && from > 0 ? from : null;
+  const source = useQuery({
+    queryKey: apiKey(intrusionIncidentUrl(intrusionId ?? 0)),
+    queryFn: ({ signal }) => api.get(intrusionId ?? 0, signal),
+    enabled: intrusionId !== null,
+    ...REAUTH_QUERY,
+  });
+  if (facts === null || (intrusionId !== null && source.isPending)) return <LoadingState />;
+  if (intrusionId !== null && isLoadFailed(source)) {
+    return (
+      <QueryFailed
+        title={t('kasl.privacyIncidents.new')}
+        error={source.error}
+        onRetry={() => void source.refetch()}
+      />
+    );
+  }
+  const intrusion = source.data ?? null;
+  return (
+    <>
+      <PageHeader
+        title={t('kasl.privacyIncidents.new')}
+        description={t('kasl.privacyIncidents.new.description')}
+        parent={{ to: PRIVACY_INCIDENTS_PATH, label: t('kasl.privacyIncidents.title') }}
+      />
+      {intrusion !== null && intrusion.status !== 'OPEN' ? (
+        <Notice
+          tone="warning"
+          title={t('kasl.intrusionIncidents.link.fromIntrusion.unavailable.title')}
+          actions={
+            <LinkButton to={intrusionIncidentPath(intrusion.id)}>
+              {t('kasl.intrusionIncidents.link.fromIntrusion.back')}
+            </LinkButton>
+          }
+        >
+          {t('kasl.intrusionIncidents.link.fromIntrusion.unavailable.body')}
+        </Notice>
+      ) : (
+        <IncidentOpenForm facts={facts} intrusion={intrusion} />
+      )}
+    </>
+  );
+}
+
+function IncidentOpenForm({
+  facts,
+  intrusion,
+}: {
+  facts: LegalFacts;
+  /** 이어서 기록할 침해사고 기록. 이름과 경위를 채우고, 기록을 시작하면 연결한다 */
+  intrusion: IntrusionIncident | null;
+}) {
+  const t = useKaslAdminT();
   const api = usePrivacyIncidentsApi();
   const notify = useNotify();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const facts = useLegalFacts();
   const refs = useIncidentFieldRefs();
-  const [values, setValues] = useState<IncidentValues>(emptyIncidentValues);
-  const leave = useLeaveGuard(!sameValues(values, emptyIncidentValues()));
+  const [initial] = useState<IncidentValues>(() =>
+    intrusion === null
+      ? emptyIncidentValues()
+      : {
+          ...emptyIncidentValues(),
+          title: intrusion.values.title,
+          knownHow: intrusion.values.knownHow,
+          externalIntrusion: 'YES',
+        },
+  );
+  const [values, setValues] = useState(initial);
+  const leave = useLeaveGuard(!sameValues(values, initial));
   const [errors, setErrors] = useIncidentErrors(values);
   const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (facts === null) return <LoadingState />;
 
   const submit = (event: SyntheticEvent) => {
     event.preventDefault();
@@ -346,6 +354,7 @@ export function PrivacyIncidentNewPage() {
       rules: facts.rules,
       now: Date.now(),
       original: null,
+      intrusionIncidentId: intrusion?.id ?? null,
     });
     if ('errors' in read) {
       setErrors(read.errors);
@@ -359,10 +368,7 @@ export function PrivacyIncidentNewPage() {
       .then(
         async (created) => {
           queryClient.setQueryData(apiKey(privacyIncidentUrl(created.id)), created);
-          await Promise.all([
-            queryClient.invalidateQueries({ queryKey: [PRIVACY_INCIDENTS_URL] }),
-            queryClient.invalidateQueries({ queryKey: [REVIEW_ALERTS_URL] }),
-          ]);
+          await refreshLinkedIncidents(queryClient, 'none');
           notify(t('kasl.privacyIncidents.opened'), { keepOnNavigate: true });
           leave.allowNext();
           await navigate(privacyIncidentPath(created.id));
@@ -388,15 +394,19 @@ export function PrivacyIncidentNewPage() {
 
   return (
     <>
-      <PageHeader
-        title={t('kasl.privacyIncidents.new')}
-        description={t('kasl.privacyIncidents.new.description')}
-        parent={{ to: PRIVACY_INCIDENTS_PATH, label: t('kasl.privacyIncidents.title') }}
-      />
-      <div className="mb-6">
+      <div className="mb-6 flex flex-col gap-4">
         <Notice tone="info" title={t('kasl.privacyIncidents.new.guide.title')}>
           {t('kasl.privacyIncidents.new.guide.body')}
         </Notice>
+        {intrusion !== null && (
+          <div data-kasl-incident-from-intrusion={intrusion.id}>
+            <Notice tone="info" title={t('kasl.intrusionIncidents.link.fromIntrusion.title')}>
+              {t('kasl.intrusionIncidents.link.fromIntrusion.body', {
+                title: intrusion.values.title,
+              })}
+            </Notice>
+          </div>
+        )}
       </div>
       <AdminForm onSubmit={submit}>
         <IncidentFields
@@ -421,75 +431,6 @@ export function PrivacyIncidentNewPage() {
       </AdminForm>
       {leave.dialog}
     </>
-  );
-}
-
-type ClockState = 'done' | 'late' | 'pending' | 'overdue' | 'recorded';
-
-const CLOCK_TONE: Record<ClockState, Tone> = {
-  done: 'success',
-  late: 'warning',
-  pending: 'warning',
-  overdue: 'danger',
-  recorded: 'neutral',
-};
-
-function Clock({
-  id,
-  title,
-  basis,
-  deadline,
-  state,
-  status,
-  extra,
-  place,
-}: {
-  id: string;
-  title: string;
-  /** 기한의 법 근거: 늘 보이는 문장, 관련 법령 버튼, (?) 보조 설명 */
-  basis: { text: string; info: LegalBasisInfo; more?: string };
-  /** 없으면 아직 세지 않는 기한이다 */
-  deadline: number | null;
-  state: ClockState;
-  status: string;
-  extra?: string;
-  /** 아직 신고하지 않았을 때 신고할 사이트의 링크 */
-  place?: ReactNode;
-}) {
-  const t = useKaslAdminT();
-  const locale = useLocale();
-  const tone = CLOCK_TONE[state];
-  return (
-    <li
-      className="border-line rounded-card flex min-w-0 flex-col gap-2 border p-4"
-      data-kasl-incident-clock={id}
-      data-state={state}
-    >
-      <h3 className="text-lg font-bold">{title}</h3>
-      <HelpParagraph
-        className="text-text-muted"
-        subject={title}
-        basis={basis.info}
-        moreHelp={basis.more}
-      >
-        {basis.text}
-      </HelpParagraph>
-      {deadline !== null && (
-        <p>
-          {t('kasl.privacyIncidents.clock.deadline', {
-            deadline: formatDateTime(deadline, locale),
-          })}
-        </p>
-      )}
-      {/* 상태는 문장이라 줄이 바뀌어야 한다(배지는 줄을 바꾸지 않아 좁은 화면에서 넘친다) */}
-      {tone === 'neutral' ? (
-        <p className="font-bold">{status}</p>
-      ) : (
-        <Notice tone={tone}>{status}</Notice>
-      )}
-      {place !== undefined && <p>{place}</p>}
-      {extra !== undefined && <p>{extra}</p>}
-    </li>
   );
 }
 
@@ -585,14 +526,16 @@ function IncidentClocks({
   const intrusionDue = intrusionReportDeadline(incident);
   const intrusion = incident.intrusionReportStatus;
   const intrusionState: ClockState =
-    intrusion === null || intrusion === 'PENDING'
-      ? waiting(intrusionDue)
-      : intrusion === 'REPORTED'
-        ? incident.intrusionReportedAt !== null &&
-          Date.parse(incident.intrusionReportedAt) > intrusionDue
-          ? 'late'
-          : 'done'
-        : 'recorded';
+    intrusionDue === null
+      ? 'recorded'
+      : intrusion === null || intrusion === 'PENDING'
+        ? waiting(intrusionDue)
+        : intrusion === 'REPORTED'
+          ? incident.intrusionReportedAt !== null &&
+            Date.parse(incident.intrusionReportedAt) > intrusionDue
+            ? 'late'
+            : 'done'
+          : 'recorded';
   const intrusionStatusText =
     intrusion === 'REPORTED' && incident.intrusionReportedAt !== null
       ? t('kasl.privacyIncidents.clock.report.done', { at: at(incident.intrusionReportedAt) })
@@ -690,7 +633,7 @@ function IncidentClocks({
               : {})}
           />
         )}
-        {incident.externalIntrusion !== 'NO' && (
+        {intrusionDue !== null && intrusionReportExpected(incident) && (
           <Clock
             id="intrusion"
             title={t('kasl.privacyIncidents.clock.intrusion')}
@@ -708,7 +651,7 @@ function IncidentClocks({
             {...(intrusion === null || intrusion === 'PENDING'
               ? { place: <ReportSiteLink kind="intrusion" /> }
               : {})}
-            {...(facts.commercial
+            {...(facts.provider
               ? {}
               : { extra: t('kasl.privacyIncidents.intrusion.voluntary.short') })}
           />
@@ -1156,7 +1099,7 @@ export function PrivacyIncidentDetailPage() {
           ),
         ]
       : []),
-    ...(data.externalIntrusion !== 'NO' &&
+    ...(intrusionReportExpected(data) &&
     (data.intrusionReportStatus === null || data.intrusionReportStatus === 'PENDING')
       ? [t('kasl.privacyIncidents.close.blocked.intrusion')]
       : []),
@@ -1318,7 +1261,7 @@ export function PrivacyIncidentDetailPage() {
                   {data.reportNote}
                 </Row>
               )}
-              {data.externalIntrusion !== 'NO' && (
+              {intrusionReportExpected(data) && (
                 <Row label={t('kasl.privacyIncidents.field.intrusionReportStatus')}>
                   {data.intrusionReportStatus === null
                     ? t('kasl.privacyIncidents.intrusion.none')
@@ -1343,6 +1286,7 @@ export function PrivacyIncidentDetailPage() {
                 <Row label={t('kasl.privacyIncidents.field.lateReason')}>{data.lateReason}</Row>
               )}
             </dl>
+            <IncidentIntrusionLink incident={data} />
             {open && reportNowRequired(data) && (
               <div data-kasl-incident-report-required="">
                 <Notice tone="warning" title={t('kasl.privacyIncidents.report.nowRequired.title')}>

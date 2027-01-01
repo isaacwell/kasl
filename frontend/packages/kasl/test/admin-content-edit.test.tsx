@@ -248,7 +248,7 @@ function BarPage() {
           stage.submitted += 100;
         }}
       >
-        <SaveBar saving={false} cancelTo="/notices" canSave={false} />
+        <SaveBar saving={false} cancelTo="/notices/3" back="detail" canSave={false} />
       </form>
     </>
   );
@@ -386,6 +386,28 @@ function FilesPage() {
   );
 }
 
+function PlacedFilesPage() {
+  const [forms, setForms] = useState<Attachment[]>([]);
+  return (
+    <>
+      <PageHeading>자리별 파일</PageHeading>
+      <AttachmentsField
+        label="서식 묶음"
+        place={{ ownerType: 'notice', role: 'form' }}
+        value={forms}
+        onChange={setForms}
+      />
+      <output aria-label="서식 id">{forms.map((item) => item.fileId).join(',')}</output>
+      <AttachmentsField
+        label="없는 자리"
+        place={{ ownerType: 'notice', role: 'nope' }}
+        value={[]}
+        onChange={setForms}
+      />
+    </>
+  );
+}
+
 const ROUTES = [
   { path: '/notices/:id', page: EditPage, title: '공지 편집', menu: 'notice' },
   { path: '/body', page: BodyPage, title: '본문 칸' },
@@ -394,6 +416,7 @@ const ROUTES = [
   { path: '/list', page: ListPage, title: '목록' },
   { path: '/preview', page: PreviewPage, title: '미리 보기' },
   { path: '/files', page: FilesPage, title: '파일' },
+  { path: '/placed-files', page: PlacedFilesPage, title: '자리별 파일' },
 ];
 
 function mount(path: string, routes: Parameters<typeof createBackend>[0] = {}) {
@@ -614,7 +637,7 @@ describe('저장 실패 잇기', () => {
 
     expect(
       await within(screen.getByRole('group', { name: /본문/ })).findByText(
-        /^설명이 필요한 이미지가 1개 있어 공개할 수 없습니다\. 공개 중인 글에는 설명이 끝나지 않은 이미지를 넣을 수 없습니다\./,
+        /^설명이 필요한 이미지가 1개 있어 공개할 수 없습니다\. 공개 중인 글에는 설명이 끝나지 않은 이미지를 추가할 수 없습니다\./,
       ),
     ).toBeDefined();
     expect(editor.goToIssue).toHaveBeenCalledExactlyOnceWith(requested);
@@ -632,7 +655,7 @@ describe('저장 실패 잇기', () => {
 
     expect(
       await within(screen.getByRole('group', { name: /본문/ })).findByText(
-        /^공개 중인 글에는 설명을 요청한 이미지\(2개\)를 넣을 수 없어 저장하지 못했습니다\./,
+        /^공개 중인 글에는 설명을 요청한 이미지\(2개\)를 추가할 수 없어 저장하지 못했습니다\./,
       ),
     ).toBeDefined();
     expect(editor.goToIssue).toHaveBeenCalledExactlyOnceWith(requested);
@@ -857,6 +880,16 @@ describe('저장 줄', () => {
 
     expect(stage.submitted).toBe(0);
   });
+
+  it('상세 화면으로 돌아가는 폼은 `back="detail"`로 "상세 화면으로"를 보인다', async () => {
+    mount('/bar');
+    await heading('저장 줄');
+    const form = within(screen.getByRole('form', { name: '권한 없음' }));
+
+    expect(form.getByRole('link', { name: '상세 화면으로' }).getAttribute('href')).toBe(
+      `${BASE}/notices/3`,
+    );
+  });
 });
 
 describe('순서 저장', () => {
@@ -943,7 +976,7 @@ describe('순서 저장', () => {
 
     expect(
       within(await screen.findByRole('alertdialog')).getByText(
-        /목록이 다릅니다\. 목록을 다시 불러왔으니 확인한 뒤 다시 옮겨 주세요\./,
+        /목록이 다릅니다\. 목록을 다시 불러왔으니 확인한 뒤 다시 이동해 주세요\./,
       ),
     ).toBeDefined();
     expect(backend.bodyOf('PUT /api/admin/items/order')).toEqual({ ids: [1, 3, 2] });
@@ -1027,7 +1060,7 @@ describe('미리 보기 틀', () => {
     expect(banner.getByText('임시 저장')).toBeDefined();
     expect(
       banner.getByText(
-        '방문자에게 보일 모습입니다. 이 화면은 관리자에게만 보입니다. 지금은 임시 저장 상태라 방문자에게 보이지 않습니다.',
+        '방문자에게 표시될 모습입니다. 이 화면은 관리자에게만 표시됩니다. 지금은 임시 저장 상태라 방문자에게 표시되지 않습니다.',
       ),
     ).toBeDefined();
     expect(banner.getByText(/임시 주소입니다\(약 10분\)/)).toBeDefined();
@@ -1118,6 +1151,68 @@ describe('첨부 파일과 이미지 자리', () => {
     expect(ids()).toBe('d1,d3');
   });
 
+  const RULES = 'GET /api/admin/document-rules';
+  const rules = {
+    rules: [
+      {
+        ownerType: 'notice',
+        role: 'form',
+        extensions: ['pdf', 'zip'],
+        maxBytes: 5 * 1024 * 1024,
+      },
+    ],
+  };
+
+  it('자리를 정한 첨부 칸은 서버의 규칙으로 안내하고, 없는 규칙은 올릴 수 없다고 알린다', async () => {
+    const backend = mount('/placed-files', { [RULES]: () => json(200, rules) });
+    await heading('자리별 파일');
+
+    expect(await screen.findByText(/PDF, ZIP/)).toBeDefined();
+    expect(screen.getByText(/5\s?MB/)).toBeDefined();
+    expect(
+      screen.getByText(
+        /없는 자리: 문서 규칙 "notice, nope"의 정의가 없어 파일을 업로드할 수 없습니다\./,
+      ),
+    ).toBeDefined();
+    // 두 칸이 규칙을 한 번만 읽는다
+    expect(backend.count(RULES)).toBe(1);
+  });
+
+  it('자리를 정한 첨부 칸은 그 자리의 규칙이 받는 ZIP을 올린다', async () => {
+    mount('/placed-files', {
+      [RULES]: () => json(200, rules),
+      'POST /api/admin/files/documents': () =>
+        json(201, { fileId: 'z1', name: 'a.zip', sizeBytes: 1 }),
+    });
+    await heading('자리별 파일');
+    await screen.findByText(/PDF, ZIP/);
+    const input = document.querySelector<HTMLInputElement>(
+      '[data-kasl-attachments-field] input[type="file"]',
+    );
+    if (input === null) throw new Error('파일 입력이 없습니다');
+
+    fireEvent.change(input, { target: { files: [new File(['a'], 'a.zip')] } });
+
+    await waitFor(() => {
+      expect(screen.getByRole('status', { name: '서식 id' }).textContent).toBe('z1');
+    });
+  });
+
+  it('문서 규칙을 읽지 못하면 다시 시도할 수 있다', async () => {
+    let fail = true;
+    mount('/placed-files', {
+      [RULES]: () => (fail ? problem(500, 'internal') : json(200, rules)),
+    });
+    await heading('자리별 파일');
+
+    const retry = await screen.findAllByRole('button', { name: '다시 시도' }, { timeout: 5000 });
+    expect(screen.getByText('서식 묶음 항목을 불러오지 못했습니다')).toBeDefined();
+    fail = false;
+    fireEvent.click(retry[0]!);
+
+    expect(await screen.findByText(/PDF, ZIP/)).toBeDefined();
+  });
+
   it('이미지 자리 칸은 서버의 슬롯 정의로 안내하고, 없는 슬롯은 올릴 수 없다고 알린다', async () => {
     const backend = mount('/files', { [SLOTS]: () => json(200, slots(false)) });
     await heading('파일');
@@ -1150,17 +1245,17 @@ describe('첨부 파일과 이미지 자리', () => {
     expect(await screen.findByText(/권장 크기: 가로 800px 이상\./)).toBeDefined();
   });
 
-  it('휴지통으로 옮기기 전에 공개가 내려가는 것과 되살릴 수 있다는 것을 알린다(보관 일수는 적지 않는다)', async () => {
+  it('휴지통으로 이동 전에 공개가 내려가는 것과 되살릴 수 있다는 것을 알린다(보관 일수는 적지 않는다)', async () => {
     mount('/files', { [SLOTS]: () => json(200, slots()) });
     await heading('파일');
     fireEvent.click(screen.getByRole('button', { name: '삭제' }));
 
-    const dialog = within(screen.getByRole('alertdialog', { name: '휴지통으로 옮기기' }));
-    const text = dialog.getByText(/"겨울 행사 안내"를 휴지통으로 옮깁니다\./).textContent;
+    const dialog = within(screen.getByRole('alertdialog', { name: '휴지통으로 이동' }));
+    const text = dialog.getByText(/"겨울 행사 안내"를 휴지통으로 이동합니다\./).textContent;
     expect(text).toContain('공개가 내려갑니다');
     expect(text).toContain('보관 기간이 지나면 영구 삭제됩니다');
     expect(text).not.toMatch(/\d+일/);
-    fireEvent.click(dialog.getByRole('button', { name: '휴지통으로 옮기기' }));
+    fireEvent.click(dialog.getByRole('button', { name: '휴지통으로 이동' }));
 
     expect(stage.submitted).toBe(1);
     expect(screen.queryByRole('alertdialog')).toBeNull();

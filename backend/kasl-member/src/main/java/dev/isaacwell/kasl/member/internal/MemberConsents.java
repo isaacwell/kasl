@@ -38,7 +38,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public class MemberConsents implements MemberConsentCheck {
 
     /**
-     * 회원이라는 사실만으로 민감정보가 드러나는 기관(기관의 법적 성격 질문 3)의 별도 동의 항목. 그런 기관에서는 가입할 때 꼭 받고, 철회하려면 탈퇴한다(개인정보 보호법 제23조 ① 1호).
+     * 회원이라는 사실만으로 민감정보가 드러나는 사이트(운영 주체의 법적 성격 질문 3)의 별도 동의 항목. 그런 사이트에서는 가입할 때 꼭 받고, 철회하려면 탈퇴한다(개인정보 보호법 제23조 ① 1호).
      */
     public static final String SENSITIVE_MEMBERSHIP = "sensitive-membership";
 
@@ -95,7 +95,7 @@ public class MemberConsents implements MemberConsentCheck {
         for (MemberConsentItem item : siteItems) {
             if (item.dataKey() == null || item.dataKey()
                     .isBlank()) {
-                throw new IllegalStateException("동의 항목이 처리하는 개인정보 항목의 문구 키(dataKey)가 없습니다. 개인정보 처리방침에 적을 수 있게 정해 주세요: "
+                throw new IllegalStateException("동의 항목이 처리하는 개인정보 항목의 문구 키(dataKey)가 없습니다. 개인정보 처리방침에 기재할 수 있게 정해 주세요: "
                         + item.key());
             }
             values.add(item.nameKey() + ":" + item.dataKey());
@@ -129,7 +129,7 @@ public class MemberConsents implements MemberConsentCheck {
      * @param clock
      *            현재 시각의 출처
      * @param membershipSensitive
-     *            회원이라는 사실만으로 민감정보가 드러나는 기관인지. 참이면 {@link #SENSITIVE_MEMBERSHIP} 동의를 가입 때 꼭 받는다. 관리자가 답을 바꿀 수 있어 물을 때마다
+     *            회원이라는 사실만으로 민감정보가 드러나는 사이트인지. 참이면 {@link #SENSITIVE_MEMBERSHIP} 동의를 가입 때 꼭 받는다. 관리자가 답을 바꿀 수 있어 물을 때마다
      *            본다
      * @param provisionTerms
      *            회원에게 동의를 받아 제공하는 제공받는 자 목록의 쓰는 중인 항목(제17조 ① 1호). 항목마다 동의 항목 {@code provision-<id>}(버전 {@code r<버전>})이
@@ -147,7 +147,7 @@ public class MemberConsents implements MemberConsentCheck {
                     .equals(SENSITIVE_MEMBERSHIP)
                     || item.key()
                             .startsWith(PROVISION_PREFIX)) {
-                throw new IllegalStateException("회원 모듈이 쓰는 이름이라 동의 항목으로 등록할 수 없습니다: " + item.key()
+                throw new IllegalStateException("회원 모듈이 사용하는 이름이라 동의 항목으로 등록할 수 없습니다: " + item.key()
                         + " (" + SENSITIVE_MEMBERSHIP + "와 " + PROVISION_PREFIX + "로 시작하는 이름은 모듈이 만듭니다)");
             }
             if (byKey.put(item.key(), item) != null) {
@@ -249,15 +249,15 @@ public class MemberConsents implements MemberConsentCheck {
     }
 
     /**
-     * 회원이라는 사실만으로 민감정보가 드러나는 기관인지.
+     * 회원이라는 사실만으로 민감정보가 드러나는 사이트인지.
      */
     public boolean membershipSensitive() {
         return membershipSensitive.getAsBoolean();
     }
 
     /**
-     * 회원 사실이 민감정보인 기관인데 별도 동의({@value #SENSITIVE_MEMBERSHIP})가 없는 회원의 수. 기관의 법적 성격이 "예"로 바뀌기 전에 가입한 회원이 여기에 든다. 점검 알림이
-     * 이 수를 알리기만 하고 회원의 상태는 바꾸지 않는다. 이런 회원은 내 정보에서 동의할 수 있다. 그런 기관이 아니면 0이다.
+     * 회원 사실이 민감정보인 사이트인데 별도 동의({@value #SENSITIVE_MEMBERSHIP})가 없는 회원의 수. 운영 주체의 법적 성격이 "예"로 바뀌기 전에 가입한 회원이 여기에 든다. 점검
+     * 알림이 이 수를 알리기만 하고 회원의 상태는 바꾸지 않는다. 이런 회원은 내 정보에서 동의할 수 있다. 그런 사이트이 아니면 0이다.
      */
     public long missingMembershipConsentCount() {
         if (!membershipSensitive()) {
@@ -274,10 +274,10 @@ public class MemberConsents implements MemberConsentCheck {
     }
 
     /**
-     * 가입할 때 민감정보 별도 동의를 받았는지 본다. 그런 기관이 아니면 보지 않는다.
+     * 가입할 때 민감정보 별도 동의를 받았는지 본다. 그런 사이트이 아니면 보지 않는다.
      *
      * @throws InvalidInputException
-     *             그런 기관인데 동의하지 않았을 때(필드 {@code consents})
+     *             그런 사이트인데 동의하지 않았을 때(필드 {@code consents})
      */
     public void requireMembershipConsent(List<String> agreed) {
         if (membershipSensitive() && !agreed.contains(SENSITIVE_MEMBERSHIP)) {
@@ -286,7 +286,7 @@ public class MemberConsents implements MemberConsentCheck {
     }
 
     /**
-     * 철회하면 탈퇴해야 하는 동의인지. 회원이라는 사실 자체가 민감정보인 기관에서 그 동의를 철회하면 회원으로 남을 근거가 없다.
+     * 철회하면 탈퇴해야 하는 동의인지. 회원이라는 사실 자체가 민감정보인 사이트에서 그 동의를 철회하면 회원으로 남을 근거가 없다.
      */
     public boolean withdrawalRequiresLeaving(String key) {
         return key.equals(SENSITIVE_MEMBERSHIP) && membershipSensitive();

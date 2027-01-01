@@ -93,18 +93,19 @@ public final class AdminTestClient {
      * 않아, 뒤에 켜도 받지 않는다.
      */
     public void enforceRequiredDocuments() {
-        RequiredDocumentsFixture.enforce(this, clock);
+        RequiredDocumentsFixture.enforce(this, clock, documents);
     }
 
     /**
      * 개인정보 처리방침이나 이용약관의 새 버전을 관리 API로 만들어 오늘 시행한다. 둘 가운데 하나만 시행한 상태나 이용약관이 바뀐 상태를 만드는 테스트가 부른다. 이용약관의 새 버전은 회원에게 불리한
-     * 변경이 없는 것으로 시행한다(불리한 변경은 {@link #enforceAdverseTerms()}). 처리방침의 새 버전은 권장 예고 기간보다 이른 사유를 적어 시행한다.
+     * 변경이 없는 것으로 시행한다(불리한 변경은 {@link #enforceAdverseTerms()}). 처리방침의 새 버전은 권장 예고 기간보다 이른 사유를 적어 시행한다. 판매하는 사이트의 이용약관은
+     * 예고 기간보다 이르게 시행할 수 없으므로, 변경하는 이유와 함께 예약한 뒤 예약한 시행일을 지금으로 변경해 시행한다(테스트의 시계는 그대로다).
      *
      * @param kind
      *            {@link PolicyKind#PRIVACY_POLICY}나 {@link PolicyKind#TERMS}
      */
     public void enforceDocument(PolicyKind kind) {
-        RequiredDocumentsFixture.enforce(loginAsSuperAdmin().reauthenticate(), kind, clock);
+        RequiredDocumentsFixture.enforce(loginAsSuperAdmin().reauthenticate(), kind, clock, documents);
     }
 
     /**
@@ -113,7 +114,7 @@ public final class AdminTestClient {
      * ({@link #enforceRequiredDocuments()}).
      */
     public void enforceAdverseTerms() {
-        RequiredDocumentsFixture.enforceAdverseTerms(loginAsSuperAdmin().reauthenticate(), clock, documents.get());
+        RequiredDocumentsFixture.enforceAdverseTerms(loginAsSuperAdmin().reauthenticate(), clock, documents);
     }
 
     /**

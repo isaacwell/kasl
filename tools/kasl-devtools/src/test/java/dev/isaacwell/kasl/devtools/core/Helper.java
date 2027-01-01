@@ -17,6 +17,7 @@ import java.util.List;
  *   exit &lt;코드&gt;
  *   cat                 표준 입력을 표준 출력으로
  *   err &lt;글&gt;           표준 오류에 찍고 표준 출력에도 찍는다
+ *   print-exit &lt;코드&gt; &lt;파일&gt;   파일의 내용을 표준 출력에 찍고 그 코드로 끝난다
  *   slow-exit &lt;시작 파일&gt; &lt;정리 파일&gt;  시작 파일을 쓰고 잔다. TERM을 받으면 1초 걸려 정리하고 정리 파일을 쓴다
  *   hold-lock &lt;잠금 폴더&gt; &lt;이름&gt;  HostLocks.holdUntilExit로 잡아 held 또는 busy를, 이어 자기에게 본 heldElsewhere를 self true|false로
  *                       찍고 표준 입력이 닫힐 때까지 쥔다
@@ -34,6 +35,8 @@ public final class Helper {
                 .info()
                 .command()
                 .orElse("java"));
+        // 실제로 띄우는 앱과 같이 UTF-8로 찍는다. 없으면 Windows에서 한글이 물음표가 된다
+        command.addAll(Proc.UTF8_OUTPUT);
         command.add("-cp");
         command.add(System.getProperty("java.class.path"));
         command.add(Helper.class.getName());
@@ -76,6 +79,11 @@ public final class Helper {
                 System.in.transferTo(OutputStream.nullOutputStream());
             }
             case "exit" -> System.exit(Integer.parseInt(args[1]));
+            case "print-exit" -> {
+                System.out.print(Files.readString(Path.of(args[2]), StandardCharsets.UTF_8));
+                System.out.flush();
+                System.exit(Integer.parseInt(args[1]));
+            }
             case "cat" -> System.in.transferTo(System.out);
             case "env" -> System.out.println(String.valueOf(System.getenv(args[1])));
             case "err" -> {

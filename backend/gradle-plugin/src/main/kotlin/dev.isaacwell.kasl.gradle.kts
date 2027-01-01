@@ -1,3 +1,4 @@
+import dev.isaacwell.kasl.devtools.core.InstalledModules
 import dev.isaacwell.kasl.gradle.CheckKaslGradleVersion
 import dev.isaacwell.kasl.gradle.CheckKaslLicenses
 import dev.isaacwell.kasl.gradle.CheckKaslModules
@@ -11,6 +12,8 @@ import dev.isaacwell.kasl.gradle.KaslSiteExtension
 import dev.isaacwell.kasl.gradle.KaslVersions
 import dev.isaacwell.kasl.gradle.WriteKaslModules
 import dev.isaacwell.kasl.gradle.stripBuildVcsReferences
+import groovy.json.JsonSlurper
+import org.gradle.api.artifacts.component.ComponentIdentifier
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.api.artifacts.component.ProjectComponentIdentifier
 import org.gradle.api.artifacts.result.ResolvedComponentResult
@@ -79,7 +82,14 @@ dependencies {
     "implementation"(platform("$kaslGroup:kasl-bom:${KaslVersions.KASL}"))
     "implementation"("$kaslGroup:kasl-core")
     "testImplementation"("$kaslGroup:kasl-test")
+    // 개발·테스트에서만 사용하는 의존성(모의 결제 kasl-commerce-mock)도 버전을 적지 않고 선언하게 한다. Spring Boot 플러그인은 실행 jar에서
+    // 제외할 파일을 찾을 때 이 두 구성만 따로 풀므로, implementation의 BOM이 적용되지 않는다
+    "developmentOnly"(platform("$kaslGroup:kasl-bom:${KaslVersions.KASL}"))
+    "testAndDevelopmentOnly"(platform("$kaslGroup:kasl-bom:${KaslVersions.KASL}"))
 }
+
+// 운영에 배포하는 실행 jar(bootJar)의 의존성. 개발 전용 의존성(developmentOnly, testAndDevelopmentOnly)이 들어 있는 runtimeClasspath와 다르다
+val productionClasspath = configurations.named("productionRuntimeClasspath")
 
 // KASL 저장소 안의 사이트(데모 사이트)는 배포된 모듈 대신 같은 빌드의 프로젝트를 쓴다.
 // 사이트의 빌드 파일은 템플릿으로 만든 사이트와 같은 글자(좌표)로 적는다.
@@ -93,6 +103,8 @@ if (rootProject.findProject(":kasl-core") != null) {
                 "kasl-moderation",
                 "kasl-member",
                 "kasl-comment",
+                "kasl-commerce",
+                "kasl-commerce-mock",
                 "kasl-ai",
                 "kasl-ai-anthropic",
                 "kasl-ai-openai",
@@ -197,7 +209,7 @@ val generateBuildSettings =
 // (매니페스트 Sbom-Location). 프론트 SBOM은 Vite 플러그인(kasl())이 dist/kasl-sbom.cdx.json으로 쓰고 아래 bootJar가 kasl-frontend/에 넣는다.
 // 서버의 kasl-cmd <사이트> sbom과 릴리스 빌드(./kasl release build)가 jar에서 둘을 읽는다.
 tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
-    includeConfigs.set(listOf("runtimeClasspath"))
+    includeConfigs.set(listOf(productionClasspath.name))
     // 빌드한 기기의 환경 값(CI 주소 등)을 싣지 않는다
     includeBuildSystem.set(false)
 }
@@ -207,7 +219,7 @@ tasks.named<CyclonedxAggregateTask>("cyclonedxBom") {
     doLast { stripBuildVcsReferences(jsonOutput.get().asFile) }
 }
 val backendSbom = tasks.named<CyclonedxAggregateTask>("cyclonedxBom").flatMap { it.jsonOutput }
-val runtimeArtifacts = configurations.named("runtimeClasspath").flatMap { it.incoming.artifacts.resolvedArtifacts }
+val runtimeArtifacts = productionClasspath.flatMap { it.incoming.artifacts.resolvedArtifacts }
 
 // 허용 라이선스 목록 검사: GPL·AGPL 등이 섞이면 check와 bootJar가 멈춘다. 예외는 kasl { licenses { allow("group:name", "사유") } }
 val checkKaslLicenses =
@@ -222,13 +234,13 @@ val checkKaslLicenses =
 
 // 고지 파일: SBOM의 목록, 모듈 jar의 META-INF/kasl/third-party/*.txt, 의존성 jar의 LICENSE·NOTICE 원문.
 // 평문(법적 고지 원본)과 관리자 화면이 그리는 같은 내용의 JSON(META-INF/kasl/third-party-notices.json)을 함께 쓴다
-val runtimeComponents = configurations.named("runtimeClasspath").flatMap { it.incoming.resolutionResult.rootComponent }
+val runtimeComponents = productionClasspath.flatMap { it.incoming.resolutionResult.rootComponent }
 val generateThirdPartyNotices =
     tasks.register<GenerateThirdPartyNotices>("generateThirdPartyNotices") {
         description = "SBOM으로 고지 파일 META-INF/THIRD-PARTY-NOTICES.txt와 관리자 화면용 JSON을 만듭니다 (실행 jar에 들어갑니다)"
         group = "kasl"
         sbom = backendSbom
-        classpath.from(configurations.named("runtimeClasspath"))
+        classpath.from(productionClasspath)
         // 파일 이름 → group:name:version. 같은 빌드의 프로젝트(KASL 저장소 안의 데모)도 project ':…'가 아니라 좌표로 적는다
         artifactNames.set(
             runtimeArtifacts.zip(runtimeComponents) { artifacts, root ->
@@ -354,11 +366,10 @@ val kaslDevStartScripts =
 // 빌드 파일에 적은 의존성만 본다(풀지 않는다: 잠금 파일을 갱신하기 전에도 ./kasl이 돌아야 한다)
 val writeKaslModules =
     tasks.register<WriteKaslModules>("writeKaslModules") {
-        description = "백엔드 의존성에 적은 KASL 선택 모듈(board, moderation, member, comment, ai)의 목록을 씁니다. installKaslDev가 설치합니다"
+        description = "백엔드 의존성에 적은 KASL 선택 모듈(board, moderation, member, comment, ai, commerce)의 목록을 씁니다. installKaslDev가 설치합니다"
         group = "kasl"
-        val runtime = configurations.named("runtimeClasspath")
         declaredModules.set(
-            runtime.map { configuration ->
+            productionClasspath.map { configuration ->
                 configuration.allDependencies.filter { it.group == kaslGroup }.map { it.name }.toSet()
             },
         )
@@ -394,7 +405,7 @@ val checkKaslModules =
         description = "백엔드의 KASL 선택 모듈 의존성과 frontend/src/site.ts의 modules가 같은지 확인합니다"
         group = "verification"
         siteTs = kasl.frontendDir.file("src/site.ts")
-        val root = configurations["runtimeClasspath"].incoming.resolutionResult.rootComponent
+        val root = productionClasspath.flatMap { it.incoming.resolutionResult.rootComponent }
         backendModules.set(
             root.map { component ->
                 val names = mutableSetOf<String>()
@@ -422,12 +433,12 @@ val checkKaslGradleVersion =
         minimum = KaslVersions.MIN_GRADLE
     }
 
-// ── 관리 사본 검사 ───────────────────────────────────────────────
+// ── KASL이 관리하는 파일 검사 ───────────────────────────────────────────────
 // KASL이 관리하는 사이트 파일(실행 스크립트, CI, Renovate, 스킬, Gradle wrapper 등)이 이 버전의 원본과 같은지 kasl-devtools의
 // `upgrade --check`로 본다. 다르면 `./kasl upgrade`로 덮어쓴다. 종료 코드만 본다(0 같음, 1 다름, 그 밖은 실패):
 // kasl-devtools는 이 플러그인과 같은 버전(KaslVersions.KASL)을 받으므로 명령이 없는 경우는 없다.
 // 이 작업, installKaslDev, 설치 자리 build/kasl-dev/와 시작 스크립트 이름 kasl-dev는 실행 스크립트와 플러그인 사이의 계약이라 이름을 바꾸지 않는다.
-// KASL 저장소 안의 사이트(데모)는 관리 사본을 갖지 않으므로 건너뛴다.
+// KASL 저장소 안의 사이트(데모)는 KASL이 관리하는 파일을 갖지 않으므로 건너뛴다.
 val kaslInRepository = rootProject.findProject(":kasl-core") != null
 
 val checkKaslManagedFiles =
@@ -445,8 +456,8 @@ val checkKaslManagedFiles =
         isIgnoreExitValue = true
         onlyIf("KASL 저장소 밖의 사이트일 때") {
             if (kaslInRepository) {
-                // 건너뛴 검사가 아니라 대상이 없다: 데모는 생성한 사이트가 아니어서 관리 사본이 없다(생성한 사이트의 관리 사본은 test new-site ④·⑤-2가 본다)
-                logger.lifecycle("관리 사본: KASL 저장소 안의 사이트라 대상이 없습니다(생성한 사이트는 test new-site가 확인합니다)")
+                // 건너뛴 검사가 아니라 대상이 없다: 데모는 생성한 사이트가 아니어서 KASL이 관리하는 파일이 없다(생성한 사이트의 것은 test new-site ④·⑤-2가 본다)
+                logger.lifecycle("KASL이 관리하는 파일: KASL 저장소 안의 사이트라 대상이 없습니다(생성한 사이트는 test new-site가 확인합니다)")
             }
             !kaslInRepository
         }
@@ -461,11 +472,11 @@ val checkKaslManagedFiles =
 
                 2 ->
                     throw GradleException(
-                        "관리 사본 검사(kasl-devtools upgrade --check)가 멈췄습니다(종료 코드 2). 위 출력의 안내를 보세요(예: gradle.properties의 kaslCi).",
+                        "KASL이 관리하는 파일 검사(kasl-devtools upgrade --check)가 멈췄습니다(종료 코드 2). 위 출력의 안내를 보세요(예: gradle.properties의 kaslCi).",
                     )
 
                 else ->
-                    throw GradleException("관리 사본 검사(kasl-devtools upgrade --check)가 실패했습니다(종료 코드 $exit).")
+                    throw GradleException("KASL이 관리하는 파일 검사(kasl-devtools upgrade --check)가 실패했습니다(종료 코드 $exit).")
             }
         }
     }
@@ -473,7 +484,7 @@ val checkKaslManagedFiles =
 // ── 프론트 빌드와 산출물 ───────────────
 val frontendInstall =
     tasks.register<Exec>("frontendInstall") {
-        description = "프론트 의존성을 잠금 파일대로 설치합니다 (npm ci --ignore-scripts). node_modules가 있으면 건너뜁니다"
+        description = "프론트 의존성을 잠금 파일대로 설치합니다 (npm ci --ignore-scripts). 설치된 node_modules가 잠금 파일과 같으면 건너뜁니다"
         group = "kasl"
         workingDir = kasl.frontendDir.get().asFile
         // 의존성의 설치 스크립트(preinstall·install·postinstall)를 돌리지 않는다. 공급망 공격이 흔히 쓰는 길이다
@@ -486,11 +497,21 @@ val frontendInstall =
                 packageJson.isFile &&
                 Regex("\"(devD|d)ependencies\"").containsMatchIn(packageJson.readText())
         }
-        onlyIf("프론트를 빌드하고 node_modules가 없을 때") {
+        // 폴더가 있어도 잠금 파일과 다르면 다시 설치한다: 패키지가 늘어난 변경을 받은 뒤 그대로 빌드하면 "failed to resolve import"로만 실패한다.
+        // 규칙과 표시 파일은 개발용 명령의 자동 설치(FrontendModules)와 같다(InstalledModules)
+        val modules = { InstalledModules.state(workingDir.toPath()) { JsonSlurper().parseText(it) } }
+        onlyIf("프론트를 빌드하고 node_modules가 없거나 잠금 파일과 다를 때") {
             kasl.frontendBuild.get() &&
                 (workingDir.resolve("package-lock.json").isFile || needsLock()) &&
-                !workingDir.resolve("node_modules").isDirectory
+                modules() != InstalledModules.State.CURRENT
         }
+        doFirst {
+            if (modules() == InstalledModules.State.STALE) {
+                logger.lifecycle("frontend/node_modules가 package-lock.json과 달라 npm ci로 다시 설치합니다")
+            }
+            InstalledModules.beforeInstall(workingDir.toPath())
+        }
+        doLast { InstalledModules.afterInstall(workingDir.toPath()) }
         doFirst {
             if (needsLock()) {
                 throw GradleException(
@@ -602,35 +623,61 @@ fun forbiddenInProduction(
         "$group:$module" in forbiddenProductionModules ||
         (group == "org.springframework.boot" && (module == "spring-boot-test" || module.endsWith("-test") || module.contains("-test-")))
 
+/** 이 구성이 데려오는 모든 구성 요소에서 조건에 맞는 것의 이름. */
+fun findComponents(
+    root: ResolvedComponentResult,
+    matches: (ComponentIdentifier) -> Boolean,
+): List<String> {
+    val seen = mutableSetOf<Any>()
+    val queue = ArrayDeque(listOf(root))
+    val found = mutableListOf<String>()
+    while (queue.isNotEmpty()) {
+        val component = queue.removeFirst()
+        if (!seen.add(component.id)) {
+            continue
+        }
+        if (matches(component.id)) {
+            found += component.id.displayName
+        }
+        component.dependencies.filterIsInstance<ResolvedDependencyResult>().forEach { queue.add(it.selected) }
+    }
+    return found.sorted()
+}
+
+// 모의 결제는 실제로 결제하지 않고 주문을 결제 완료로 처리한다. testAndDevelopmentOnly로 선언하면 개발용 실행 jar(bootDevJar)와 테스트에만
+// 들어가고 배포하는 실행 jar에는 들어가지 않는다. 다른 구성으로 선언하면 여기서 실패하므로, 배포하기 전에 사람이 의존성을 제거할 일이 없다
+val commerceMock = "kasl-commerce-mock"
+
 val checkProductionClasspath =
     tasks.register("checkProductionClasspath") {
-        description = "운영 jar의 의존성에 kasl-test와 테스트 전용 라이브러리(springdoc, Testcontainers, JUnit 등)가 없는지 확인합니다"
+        description = "운영 jar의 의존성에 kasl-test, 테스트 전용 라이브러리(springdoc, Testcontainers, JUnit 등), 모의 결제(kasl-commerce-mock)가 없는지 확인합니다"
         group = "verification"
         val components = configurations["runtimeClasspath"].incoming.resolutionResult.rootComponent
+        val productionComponents = productionClasspath.flatMap { it.incoming.resolutionResult.rootComponent }
         doLast {
-            val seen = mutableSetOf<Any>()
-            val queue = ArrayDeque(listOf(components.get()))
-            val found = mutableListOf<String>()
-            while (queue.isNotEmpty()) {
-                val component = queue.removeFirst()
-                if (!seen.add(component.id)) {
-                    continue
+            val mock =
+                findComponents(productionComponents.get()) { id ->
+                    (id is ModuleComponentIdentifier && id.group == kaslGroup && id.module == commerceMock) ||
+                        (id is ProjectComponentIdentifier && id.projectName == commerceMock)
                 }
-                val id = component.id
-                if ((id is ModuleComponentIdentifier && forbiddenInProduction(id.group, id.module)) ||
-                    (id is ProjectComponentIdentifier && id.projectName == "kasl-test")
-                ) {
-                    found += id.displayName
-                }
-                component.dependencies
-                    .filterIsInstance<ResolvedDependencyResult>()
-                    .forEach { queue.add(it.selected) }
+            if (mock.isNotEmpty()) {
+                throw GradleException(
+                    "운영 의존성(productionRuntimeClasspath)에 모의 결제가 들어 있습니다: $mock\n" +
+                        "모의 결제는 실제로 결제하지 않고 주문을 결제 완료로 처리하므로 운영 jar에 들어가면 안 됩니다. " +
+                        "backend/build.gradle.kts에서 testAndDevelopmentOnly(\"$kaslGroup:$commerceMock\")로 선언하세요. " +
+                        "개발용 실행(./kasl start, ./kasl dev)과 테스트에서는 그대로 사용할 수 있습니다.",
+                )
             }
+            val found =
+                findComponents(components.get()) { id ->
+                    (id is ModuleComponentIdentifier && forbiddenInProduction(id.group, id.module)) ||
+                        (id is ProjectComponentIdentifier && id.projectName == "kasl-test")
+                }
             if (found.isNotEmpty()) {
                 val kaslTest = found.any { it.contains("kasl-test") }
                 throw GradleException(
                     (if (kaslTest) "운영 의존성(runtimeClasspath)에 kasl-test가 들어 있습니다" else "운영 의존성(runtimeClasspath)에 테스트 전용 라이브러리가 들어 있습니다") +
-                        ": ${found.sorted()}\n" +
+                        ": $found\n" +
                         "kasl-test와 테스트 전용 라이브러리(springdoc, Testcontainers, JUnit, Mockito, AssertJ, ArchUnit, Spring의 테스트 모듈, H2)는 " +
                         "testImplementation으로만 씁니다. 테스트용 인증기와 API 명세 화면이 운영 jar에 들어가면 안 됩니다.",
                 )
@@ -638,15 +685,32 @@ val checkProductionClasspath =
         }
     }
 
-tasks.named<BootJar>("bootJar") {
-    dependsOn(checkProductionClasspath, frontendBuild, checkKaslLicenses)
-    // 백엔드의 FrontendManifest가 읽는 자리: classpath:kasl-frontend/kasl-manifest.json과 그 옆의 client/, prerendered/.
-    // 프론트 SBOM(kasl-sbom.cdx.json)도 함께 넣는다: 서버 명령 sbom과 릴리스 빌드가 읽는다. client/ 밖이라 공개로 내주지 않는다.
-    // 화면 고지의 JSON(kasl-notices.json)도 넣는다: 관리자 화면의 오픈소스 고지가 읽는다. 역시 client/ 밖이라 공개로 내주지 않는다.
-    // 테스트의 클래스패스에는 넣지 않는다: 사이트의 테스트는 프론트 산출물 없이 돈다.
-    from(kasl.frontendDir.dir("dist")) {
-        into("BOOT-INF/classes/kasl-frontend")
-        include("kasl-manifest.json", "kasl-sbom.cdx.json", "kasl-notices.json", "client/**", "prerendered/**")
+// 개발용 실행 jar: bootJar와 같은 내용에 개발 전용 의존성(developmentOnly, testAndDevelopmentOnly)을 더한다. 이 PC에서 사이트를 실행하는 명령
+// (./kasl start, dev, test e2e, site conditions)이 사용한다. 배포 이미지를 만드는 명령은 build/libs의 jar만 읽으므로 폴더를 나눠 둔다
+val mainRuntimeClasspath = the<SourceSetContainer>()["main"].runtimeClasspath
+val bootDevJar =
+    tasks.register<BootJar>("bootDevJar") {
+        description = "개발용 실행 jar를 build/dev-libs에 만듭니다. bootJar의 내용에 개발 전용 의존성(모의 결제 등)을 더합니다. 배포하지 않습니다"
+        group = "build"
+        val production = tasks.named<BootJar>("bootJar")
+        destinationDirectory = layout.buildDirectory.dir("dev-libs")
+        mainClass = production.flatMap { it.mainClass }
+        targetJavaVersion = production.flatMap { it.targetJavaVersion }
+        classpath(mainRuntimeClasspath)
+        resolvedArtifacts(configurations.named("runtimeClasspath").flatMap { it.incoming.artifacts.resolvedArtifacts })
+    }
+
+listOf(tasks.named<BootJar>("bootJar"), bootDevJar).forEach { jar ->
+    jar.configure {
+        dependsOn(checkProductionClasspath, frontendBuild, checkKaslLicenses)
+        // 백엔드의 FrontendManifest가 읽는 자리: classpath:kasl-frontend/kasl-manifest.json과 그 옆의 client/, prerendered/.
+        // 프론트 SBOM(kasl-sbom.cdx.json)도 함께 넣는다: 서버 명령 sbom과 릴리스 빌드가 읽는다. client/ 밖이라 공개로 내주지 않는다.
+        // 화면 고지의 JSON(kasl-notices.json)도 넣는다: 관리자 화면의 오픈소스 고지가 읽는다. 역시 client/ 밖이라 공개로 내주지 않는다.
+        // 테스트의 클래스패스에는 넣지 않는다: 사이트의 테스트는 프론트 산출물 없이 돈다.
+        from(kasl.frontendDir.dir("dist")) {
+            into("BOOT-INF/classes/kasl-frontend")
+            include("kasl-manifest.json", "kasl-sbom.cdx.json", "kasl-notices.json", "client/**", "prerendered/**")
+        }
     }
 }
 

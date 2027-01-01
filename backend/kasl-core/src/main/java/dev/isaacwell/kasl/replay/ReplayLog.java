@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 import org.jspecify.annotations.Nullable;
@@ -133,6 +134,25 @@ public class ReplayLog implements DisposableBean {
      *             진행 중인 트랜잭션이 없을 때. 변경과 기록이 함께 커밋되거나 함께 되돌려져야 하기 때문이다
      */
     public void record(String kind, ReplayTarget target, Map<String, ? extends @Nullable Object> payload) {
+        Map<String, @Nullable Object> fixed = new LinkedHashMap<>(payload);
+        record(kind, target, () -> fixed);
+    }
+
+    /**
+     * 커밋 직전에야 정해지는 값이 있는 기록을 등록한다. 값은 이 트랜잭션의 다른 커밋 직전 작업이 모두 끝난 뒤, 파일에 기록하기 직전에 계산한다. 계산하면서 DB를 변경할 수 있고, 그 변경도 함께
+     * 커밋된다.
+     *
+     * @param kind
+     *            종류
+     * @param target
+     *            대상
+     * @param payload
+     *            값의 계산. 예외를 던지면 트랜잭션을 되돌린다
+     * @throws IllegalStateException
+     *             진행 중인 트랜잭션이 없을 때
+     */
+    public void record(String kind, ReplayTarget target,
+            Supplier<? extends Map<String, ? extends @Nullable Object>> payload) {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("ReplayLog.record는 변경과 같은 트랜잭션 안에서 불러야 합니다: " + kind);
         }
@@ -146,7 +166,20 @@ public class ReplayLog implements DisposableBean {
             TransactionSynchronizationManager.bindResource(this, pending);
             TransactionSynchronizationManager.registerSynchronization(new Synchronization(pending));
         }
-        pending.entries.add(new Entry(kind, target, new LinkedHashMap<>(payload)));
+        pending.entries.add(new Entry(kind, target, payload));
+    }
+
+    /**
+     * 지정한 시각부터 기록한 것을 시각, 인스턴스, 순번 순서로 읽는다. 다른 인스턴스가 기록한 것도 포함한다. 읽지 못한 파일과 줄은 건너뛴다. 폴더가 설정되지 않았으면 비어 있다.
+     *
+     * @param since
+     *            이 시각부터(포함)
+     */
+    public List<ReplayRecord> readSince(Instant since) {
+        return dir == null
+                ? List.of()
+                : ReplayFiles.read(dir, since)
+                        .records();
     }
 
     /**
@@ -183,7 +216,8 @@ public class ReplayLog implements DisposableBean {
                         .id());
                 line.put("target", target);
                 line.put("tx", pending.tx);
-                line.put("payload", entry.payload());
+                line.put("payload", entry.payload()
+                        .get());
                 lines.append(Json.write(line))
                         .append('\n');
             }
@@ -248,7 +282,14 @@ public class ReplayLog implements DisposableBean {
         }
     }
 
-    private record Entry(String kind, ReplayTarget target, Map<String, @Nullable Object> payload) {
+    private record Entry(String kind, ReplayTarget target,
+            Supplier<? extends Map<String, ? extends @Nullable Object>> payload) {
+
+        /** 값을 계산해 고정한다. */
+        private Entry fixed() {
+            Map<String, @Nullable Object> value = new LinkedHashMap<>(payload.get());
+            return new Entry(kind, target, () -> value);
+        }
     }
 
     private static final class Pending {
@@ -293,6 +334,8 @@ public class ReplayLog implements DisposableBean {
                     throw translated == null ? e : translated;
                 }
             }
+            // 계산하면서 DB의 잠금을 기다릴 수 있으므로 파일을 잠그기 전에 끝낸다
+            pending.entries.replaceAll(Entry::fixed);
             write(directory, pending);
         }
 

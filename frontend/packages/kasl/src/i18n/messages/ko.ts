@@ -1,6 +1,7 @@
 import { defineMessages } from '../dictionary.ts';
 import { koAuth } from './ko.auth.ts';
 import { koForms } from './ko.forms.ts';
+import { koParts } from './ko.parts.ts';
 import { koSite } from './ko.site.ts';
 import { koTerms } from './ko.terms.ts';
 
@@ -113,6 +114,20 @@ export const ko = defineMessages({
   'kasl.tone.error': '오류',
   'kasl.notice.dismiss': '알림 닫기',
   'kasl.breadcrumb.label': '현재 위치',
+  // 날짜 입력란과 수 입력란의 범위. min·max는 그 언어의 표기로 바꾼 날짜나 수
+  'kasl.date.invalid': '연도, 월, 일을 모두 입력해 주세요. 달력에 있는 날짜여야 합니다.',
+  'kasl.date.range': '{min}부터 {max}까지 입력할 수 있습니다.',
+  'kasl.date.range.min': '{min}부터 입력할 수 있습니다.',
+  'kasl.date.range.max': '{max}까지 입력할 수 있습니다.',
+  'kasl.date.outOfRange': '{min}부터 {max}까지의 날짜를 입력해 주세요.',
+  'kasl.date.outOfRange.min': '{min}이나 그 뒤의 날짜를 입력해 주세요.',
+  'kasl.date.outOfRange.max': '{max}이나 그 앞의 날짜를 입력해 주세요.',
+  'kasl.number.range': '{min}부터 {max}까지 입력할 수 있습니다.',
+  'kasl.number.range.min': '{min} 이상의 수를 입력할 수 있습니다.',
+  'kasl.number.range.max': '{max} 이하의 수를 입력할 수 있습니다.',
+  'kasl.number.outOfRange': '{min}부터 {max}까지의 수를 입력해 주세요.',
+  'kasl.number.outOfRange.min': '{min} 이상의 수를 입력해 주세요.',
+  'kasl.number.outOfRange.max': '{max} 이하의 수를 입력해 주세요.',
   // 수 입력 칸(NumberField)에 받지 않는 글자를 넣었을 때
   'kasl.number.only': '숫자만 입력할 수 있습니다.',
   'kasl.number.only.negative': '숫자와 맨 앞의 빼기 기호(-)만 입력할 수 있습니다.',
@@ -131,6 +146,8 @@ export const ko = defineMessages({
   'kasl.feed.more': '더 보기',
   'kasl.popupZone.showAll': '{title} 전체 보기',
   'kasl.image.longDescription': '이미지 내용 글로 보기',
+  'kasl.image.asText': '글로 보기',
+  'kasl.image.textTitle': '이미지 내용',
   'kasl.gallery.open': '{name} 크게 보기',
   'kasl.gallery.photo': '사진 {index}',
   'kasl.gallery.dialogTitle': '사진 크게 보기',
@@ -176,7 +193,7 @@ export const ko = defineMessages({
   'kasl.state.backToList': '목록으로 돌아가기',
   'kasl.state.notFoundTitle': '찾을 수 없습니다',
   'kasl.state.notFoundBody':
-    '삭제되었거나 휴지통으로 옮겨졌을 수 있습니다. 목록에서 다시 찾아 주세요.',
+    '삭제되었거나 휴지통으로 이동되었을 수 있습니다. 목록에서 다시 찾아 주세요.',
   'kasl.state.forbiddenTitle': '열람 권한이 없습니다',
   'kasl.state.forbiddenBody':
     '이 내용에 대한 열람 권한이 없습니다. 필요하면 최고관리자에게 권한을 요청해 주세요.',
@@ -221,7 +238,7 @@ export const ko = defineMessages({
     '사용할 수 있는 인증 코드가 없습니다. [코드 다시 받기]를 눌러 새 코드를 받아 주세요.',
 
   // AI 도움 표시. 코어의 콘텐츠 속성이라 게시판과 사이트 기능의 공개 상세가 함께 쓴다
-  'kasl.aiAssist.public.WRITING': 'AI 작성 보조: AI의 도움을 받아 쓴 글입니다.',
+  'kasl.aiAssist.public.WRITING': 'AI 작성 보조: AI의 도움을 받아 작성한 글입니다.',
   'kasl.aiAssist.public.TRANSLATION':
     'AI 번역: AI가 번역한 글입니다. 원문과 뜻이 다를 수 있습니다.',
 
@@ -229,6 +246,7 @@ export const ko = defineMessages({
   // 그 모듈의 `messages`에 있다
   ...koAuth,
   ...koForms,
+  ...koParts,
   ...koSite,
   ...koTerms,
 });

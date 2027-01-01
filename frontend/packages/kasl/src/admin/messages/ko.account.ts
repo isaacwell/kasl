@@ -6,7 +6,7 @@ export const koAccount = defineMessages({
   'kasl.setup.guide.invite':
     '관리자 계정에 초대받았습니다. 이 계정으로 로그인할 때 사용할 패스키를 등록합니다.',
   'kasl.setup.guide.reset':
-    '계정을 다시 설정합니다. 이전에 등록한 패스키와 복구 코드는 이미 사용할 수 없습니다. 새 패스키를 등록하면 새 복구 코드가 나옵니다.',
+    '계정을 다시 설정합니다. 이전에 등록한 패스키와 복구 코드는 이미 사용할 수 없습니다. 새 패스키를 등록하면 새 복구 코드가 표시됩니다.',
   'kasl.setup.guide.device':
     '이 기기에 패스키를 하나 더 등록합니다. 링크는 만든 뒤 10분 동안, 한 번만 사용할 수 있습니다.',
   'kasl.setup.guide.recovery':
@@ -19,7 +19,7 @@ export const koAccount = defineMessages({
   'kasl.setup.invalid.deviceBody':
     '링크가 만료되었거나 이미 사용되었습니다. 로그인한 기기의 내 계정에서 링크를 다시 만들어 주세요.',
   'kasl.setup.done.deviceBody':
-    '이제 이 기기의 패스키로 로그인할 수 있습니다. 링크를 만든 기기에서는 내 계정의 패스키 목록에 새 패스키가 보입니다.',
+    '이제 이 기기의 패스키로 로그인할 수 있습니다. 링크를 만든 기기에서는 내 계정의 패스키 목록에 새 패스키가 표시됩니다.',
   'kasl.setup.codes.usage':
     '코드는 하나에 한 번만 사용할 수 있습니다. 로그인 화면의 "복구 코드로 로그인"에서 아이디와 함께 입력합니다.',
 
@@ -30,7 +30,7 @@ export const koAccount = defineMessages({
     '휴대폰 카메라로 이 QR 코드를 찍으면 휴대폰 브라우저에서 등록 화면이 열립니다. QR 코드를 찍을 수 없으면 추가할 기기에서 아래 주소를 엽니다.',
   'kasl.account.device.step2': '열린 화면에서 패스키 이름을 입력하고 패스키를 등록합니다.',
   'kasl.account.device.step3':
-    '등록을 마치면 이 화면에서 [닫기]를 누릅니다. 패스키 목록에 새 기기가 보입니다.',
+    '등록을 마치면 이 화면에서 [닫기]를 누릅니다. 패스키 목록에 새 기기가 표시됩니다.',
   'kasl.account.device.bluetooth':
     '지금 등록할 때는 블루투스가 필요 없습니다. 다만 이 휴대폰의 패스키로 PC에서 로그인하려면 해당 PC에 블루투스가 있어야 합니다(로그인 화면의 QR 코드를 휴대폰으로 찍을 때 PC와 휴대폰이 블루투스로 연결됩니다). 블루투스가 없는 PC에서는 USB 블루투스 동글을 꽂아 사용하거나, 보안 키(유비키 같은, USB에 꽂거나 휴대폰에 대어 사용하는 작은 인증 장치)를 패스키로 등록해 두고 사용합니다.',
   'kasl.account.device.qrLabel': '기기 추가 주소의 QR 코드. 같은 주소가 옆에 글자로 있습니다.',
@@ -47,7 +47,7 @@ export const koAccount = defineMessages({
     '남은 복구 코드가 3개 이하입니다. 다시 발급해 새 코드 10개를 받아 두어 주세요.',
   'kasl.account.codes.regenerate': '복구 코드 다시 발급',
   'kasl.account.codes.regenerateBody':
-    '새 복구 코드 10개를 발급합니다. 이전에 받은 코드는 남은 것까지 모두 사용할 수 없게 됩니다. 새 코드는 한 번만 보여 줍니다.',
+    '새 복구 코드 10개를 발급합니다. 이전에 받은 코드는 남은 것까지 모두 사용할 수 없게 됩니다. 새 코드는 한 번만 표시합니다.',
   'kasl.account.codes.newTitle': '새 복구 코드',
   'kasl.account.codes.newBody':
     '복구 코드를 다시 발급했습니다. 이전 코드는 모두 사용할 수 없습니다.',
@@ -56,12 +56,12 @@ export const koAccount = defineMessages({
   // 이메일 변경
   'kasl.account.emailChange.action': '이메일 변경',
   'kasl.account.emailChange.dialogBody':
-    '새 주소로 확인 이메일을 보냅니다. 이메일의 링크를 눌러야 주소가 바뀌고, 바뀌면 그 사실을 이전 주소에도 알립니다.',
+    '새 주소로 확인 이메일을 보냅니다. 이메일의 링크를 눌러야 주소가 변경되고, 변경되면 그 사실을 이전 주소에도 알립니다.',
   'kasl.account.emailChange.newEmail': '새 이메일 주소',
   'kasl.account.emailChange.submit': '확인 이메일 보내기',
   'kasl.account.emailChange.format': '이메일 주소를 확인해 주세요. 예: name@example.org',
   'kasl.account.emailChange.pending':
-    '{email} 주소의 확인을 기다리고 있습니다. 해당 주소로 보낸 이메일의 링크를 누르면 주소가 바뀝니다.',
+    '{email} 주소의 확인을 기다리고 있습니다. 해당 주소로 보낸 이메일의 링크를 누르면 주소가 변경됩니다.',
   'kasl.account.emailChange.resend': '확인 이메일 다시 보내기',
   'kasl.account.emailChange.resendHint':
     '다시 보내면 앞서 받은 이메일의 링크는 사용할 수 없습니다.',
@@ -73,7 +73,7 @@ export const koAccount = defineMessages({
   'kasl.account.history.reauth':
     '로그인 기록을 보려면 본인 확인이 필요합니다. 다시 시도를 눌러 주세요.',
   'kasl.account.history.caption': '내 로그인 기록',
-  'kasl.account.history.summary': '모두 {total}건. 최근 기록부터 보입니다.',
+  'kasl.account.history.summary': '모두 {total}건. 최근 기록부터 표시됩니다.',
   'kasl.account.history.at': '일시',
   'kasl.account.history.result': '결과',
   'kasl.account.history.success': '성공',
@@ -99,14 +99,14 @@ export const koAccount = defineMessages({
 
   // 복구 코드로 로그인
   'kasl.recovery.guide':
-    '패스키를 모두 잃었을 때만 사용합니다. 패스키가 하나라도 남아 있으면 그 패스키로 로그인해 주세요. 복구하면 남아 있는 패스키도 모두 무효가 됩니다. 아이디와 복구 코드를 입력하면 등록된 이메일로 확인 링크를 보냅니다.',
+    '패스키를 모두 분실했을 때만 사용합니다. 패스키가 하나라도 남아 있으면 그 패스키로 로그인해 주세요. 복구하면 남아 있는 패스키도 모두 무효가 됩니다. 아이디와 복구 코드를 입력하면 등록된 이메일로 확인 링크를 보냅니다.',
   'kasl.recovery.username.required': '아이디를 입력해 주세요.',
   'kasl.recovery.code.label': '복구 코드',
   'kasl.recovery.code.help':
     'XXXX-XXXX-XXXX 형식의 12자리입니다. 하이픈, 공백, 대소문자는 구분하지 않습니다. 붙여 넣어도 됩니다.',
   'kasl.recovery.code.required': '복구 코드를 입력해 주세요.',
   'kasl.recovery.code.format':
-    '복구 코드는 12자리입니다(XXXX-XXXX-XXXX). 빠진 글자가 없는지 확인해 주세요.',
+    '복구 코드는 12자리입니다(XXXX-XXXX-XXXX). 누락된 글자가 없는지 확인해 주세요.',
   'kasl.recovery.request.action': '확인 이메일 받기',
   'kasl.recovery.request.pending': '확인하는 중입니다.',
   'kasl.recovery.mailUnavailable':

@@ -424,14 +424,14 @@ describe('IP 접근 제어', () => {
     mountApp(backend.client, '/access-rules');
     await heading('IP 접근 제어');
 
-    fireEvent.click(screen.getByRole('button', { name: '국내만 끄기' }));
-    const dialog = within(screen.getByRole('dialog', { name: '국내만 끄기' }));
+    fireEvent.click(screen.getByRole('button', { name: '국내 IP만 허용 해제' }));
+    const dialog = within(screen.getByRole('dialog', { name: '국내 IP만 허용 해제' }));
     fireEvent.change(dialog.getByRole('textbox', { name: /사유/ }), {
       target: { value: '해외 행사' },
     });
-    fireEvent.click(dialog.getByRole('button', { name: '국내만 끄기' }));
+    fireEvent.click(dialog.getByRole('button', { name: '국내 IP만 허용 해제' }));
     // 저장되지 않았다: 열어 둔 대화상자 안에 이유를 보이고 입력한 사유도 남긴다
-    const open = within(await screen.findByRole('dialog', { name: '국내만 끄기' }));
+    const open = within(await screen.findByRole('dialog', { name: '국내 IP만 허용 해제' }));
     expect(await open.findByText('detail of ip-self-lockout')).toBeDefined();
     expect(open.getByRole<HTMLTextAreaElement>('textbox', { name: /사유/ }).value).toBe(
       '해외 행사',
@@ -439,8 +439,8 @@ describe('IP 접근 제어', () => {
     expect(backend.bodyOf(DOMESTIC)).toEqual({ enabled: false, reason: '해외 행사' });
 
     lockout = false;
-    fireEvent.click(open.getByRole('button', { name: '국내만 끄기' }));
-    expect(await screen.findByRole('button', { name: '국내만 켜기' })).toBeDefined();
+    fireEvent.click(open.getByRole('button', { name: '국내 IP만 허용 해제' }));
+    expect(await screen.findByRole('button', { name: '국내 IP만 허용' })).toBeDefined();
     expect(
       within(screen.getByRole('region', { name: '현재 상태' })).getByText('사용하지 않음'),
     ).toBeDefined();

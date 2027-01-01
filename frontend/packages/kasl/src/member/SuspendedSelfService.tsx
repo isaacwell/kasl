@@ -1,24 +1,16 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { isApiError } from '../api/errors.ts';
-import { apiKey } from '../api/query.ts';
 import { useFocusAfterRender } from '../headless/a11y/focus.tsx';
 import { announce } from '../headless/a11y/live-region.tsx';
 import { useForm } from '../headless/form.ts';
 import { formatDateTime } from '../i18n/format.ts';
 import { useLocale } from '../i18n/react.tsx';
 import { useLocalePath } from '../routing/RouterShell.tsx';
-import { useNavigateWithNotice } from '../site/navigation-notice.tsx';
 import { ToneIcon } from '../ui/Alert.tsx';
-import {
-  MEMBER_LOGIN_PATH,
-  MEMBER_ME_URL,
-  type SuspendedLogin,
-  isSuspendedLoginAgain,
-} from './api.ts';
-import { Frame, type PageContext, Result, meCacheEntry } from './auth-pages.tsx';
-import { setMemberHint } from './MemberSession.tsx';
+import { MEMBER_LOGIN_PATH, type SuspendedLogin, isSuspendedLoginAgain } from './api.ts';
+import { Frame, type PageContext, Result } from './auth-pages.tsx';
+import { useLeaveSignedOut } from './logout.ts';
 import { useMemberT } from './messages/index.ts';
 import { ChoiceRow, ConfirmStep, FailureAlert, type MemberClassNames } from './parts.tsx';
 import type {
@@ -27,6 +19,12 @@ import type {
   MemberSuspendedContentGroup,
   MemberSuspendedContentItem,
 } from './types.ts';
+import {
+  WithdrawalNoticeList,
+  chosenKey,
+  deleteChoiceKey,
+  useWithdrawalNotices,
+} from './withdrawal-notices.tsx';
 
 /*
  * 이용이 정지된 회원의 화면: 로그인 화면(소셜이면 돌아온 화면)에서 본인 확인을 마친 브라우저가 15분 동안 자기 글 삭제와 탈퇴만 한다.
@@ -87,8 +85,7 @@ export function SuspendedSelfService({
   const { api, classNames, options } = context;
   const t = useMemberT();
   const to = useLocalePath();
-  const navigateWithNotice = useNavigateWithNotice();
-  const queryClient = useQueryClient();
+  const leaveSignedOut = useLeaveSignedOut();
   const focusAfterRender = useFocusAfterRender();
   const rootRef = useRef<HTMLDivElement>(null);
   // 표의 시간이 지났거나 정지가 풀렸다: 할 수 있는 일은 다시 로그인하는 것뿐이다
@@ -103,9 +100,7 @@ export function SuspendedSelfService({
     setEnded(true);
   }, []);
   const goHome = (message: string) => {
-    setMemberHint(false);
-    queryClient.setQueryData(apiKey(MEMBER_ME_URL), meCacheEntry(null));
-    void navigateWithNotice(to(options.afterLogout ?? '/'), message);
+    leaveSignedOut(message, options.afterLogout ?? '/');
   };
   const leave = () => {
     if (leaving) return;
@@ -445,6 +440,11 @@ function SuspendedWithdrawal({
 }) {
   const { api, classNames } = context;
   const t = useMemberT();
+  const notices = useWithdrawalNotices(api.suspendedWithdrawalNotices, (error) => {
+    if (!isSuspendedLoginAgain(error)) return false;
+    onEnded();
+    return true;
+  });
   // 바로 탈퇴하지 않고 고른 것을 다시 보여 확인받는다 (WCAG 3.3.4)
   const [review, setReview] = useState<MemberContentChoice | null>(null);
   const [busy, setBusy] = useState(false);
@@ -487,11 +487,12 @@ function SuspendedWithdrawal({
               label: t('kasl.member.me.withdraw.content.keep'),
               description: t('kasl.member.me.withdraw.content.keepNotice'),
             },
-            { value: 'DELETE', label: t('kasl.member.me.withdraw.content.delete') },
+            { value: 'DELETE', label: t(deleteChoiceKey(notices)) },
           ]}
           {...form.field('contentChoice')}
           classNames={classNames}
         />
+        <WithdrawalNoticeList loaded={notices} classNames={classNames} />
         <p className={classNames.actions}>
           <button type="submit" className={classNames.dangerButton ?? classNames.secondaryButton}>
             {t('kasl.member.me.withdraw.submit')}
@@ -503,12 +504,8 @@ function SuspendedWithdrawal({
         title={t('kasl.member.me.withdraw.confirm.title')}
         body={
           <>
-            {t('kasl.member.me.withdraw.confirm.body')}{' '}
-            {t(
-              review === 'DELETE'
-                ? 'kasl.member.me.withdraw.confirm.delete'
-                : 'kasl.member.me.withdraw.confirm.keep',
-            )}
+            {t('kasl.member.me.withdraw.confirm.body')} {t(chosenKey(notices, review ?? undefined))}
+            <WithdrawalNoticeList loaded={notices} classNames={classNames} confirming />
           </>
         }
         confirmLabel={t('kasl.member.me.withdraw.submit')}

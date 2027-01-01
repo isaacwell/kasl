@@ -352,7 +352,7 @@ function settingOf(state: CommentState, type: string, scope: string): FakeSettin
   );
 }
 
-/** 설정이 정한, 댓글을 쓸 수 있는 사람(회원만 보는 글과 회원 모듈이 없는 사이트의 제한까지) */
+/** 설정이 정한, 댓글을 작성할 수 있는 사람(회원만 보는 글과 회원 모듈이 없는 사이트의 제한까지) */
 function audienceOf(
   state: CommentState,
   host: CommentHost,
@@ -849,7 +849,7 @@ function checkComment(
     if (nickname === '운영자' || nickname === '관리자') {
       throw fieldError(
         'nickname',
-        `닉네임에 사용할 수 없는 말이 들어 있습니다: ${nickname}. 관리자나 사이트가 쓴 글로 보일 수 있는 닉네임은 받지 않습니다. 다른 닉네임을 입력해 주세요.`,
+        `닉네임에 사용할 수 없는 말이 들어 있습니다: ${nickname}. 관리자나 사이트가 작성한 글로 오인될 수 있는 닉네임은 받지 않습니다. 다른 닉네임을 입력해 주세요.`,
       );
     }
     password = text(body['password']);
@@ -1147,7 +1147,7 @@ export function routeComment(
       throw new Problem(
         409,
         'writer-changed',
-        '댓글을 쓴 회원과 지금 로그인한 회원이 달라 등록하지 않았습니다.',
+        '댓글을 작성한 회원과 지금 로그인한 회원이 달라 등록하지 않았습니다.',
       );
     }
     const comment = writeComment(state, host, body, me);
@@ -1184,7 +1184,7 @@ export function routeComment(
     comment.replyNotice = body['enabled'] === true;
     return { status: 200, body: { enabled: comment.replyNotice } satisfies Api['NoticeToggle'] };
   }
-  // 내가 쓴 댓글: 최근 것부터. 지금 볼 수 없는 글이면 제목과 경로를 내지 않는다
+  // 내가 작성한 댓글: 최근 것부터. 지금 볼 수 없는 글이면 제목과 경로를 내지 않는다
   if (key === 'GET /api/member/comments/mine') {
     const own = state.comments
       .filter((comment) => comment.memberId === me.id && comment.status !== 'DELETED')
@@ -1335,7 +1335,7 @@ function act(
         `운영자가 쓰신 댓글을 ${action === 'HIDE' ? '숨겼습니다' : '삭제했습니다'}.`,
         `사유: ${reason}`,
         action === 'HIDE'
-          ? '숨긴 댓글은 운영자가 다시 보이게 할 수 있습니다. 숨긴 것에 이의가 있으면 사이트의 문의처로 알려 주세요.'
+          ? '숨긴 댓글은 운영자가 다시 표시되게 할 수 있습니다. 숨긴 것에 이의가 있으면 사이트의 문의처로 알려 주세요.'
           : '삭제한 댓글은 복구할 수 없습니다. 삭제한 이유를 문의하시려면 사이트의 문의처로 연락해 주세요.',
       ],
     );
@@ -1483,7 +1483,7 @@ export function routeCommentAdmin(
       }
       const reportId = host.pendingReportId(comment.id);
       if (reportId !== null) {
-        throw new Problem(409, 'under-report', '처리 중인 신고가 있어 고칠 수 없습니다.', {
+        throw new Problem(409, 'under-report', '처리 중인 신고가 있어 수정할 수 없습니다.', {
           reportId,
         });
       }

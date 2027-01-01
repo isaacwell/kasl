@@ -203,7 +203,7 @@ interface SectionProps {
 }
 
 /**
- * 회원 상세의 "개인정보 이용·제공 내역 통지" 구역. 기관이 이용·제공 내역 통지 화면에서 알릴 의무가 있다고 답했을 때만 보인다.
+ * 회원 상세의 "개인정보 이용·제공 내역 통지" 구역. 운영 주체가 이용·제공 내역 통지 화면에서 알릴 의무가 있다고 답했을 때만 보인다.
  * 지금 거부했는지와 어떤 길로 받았는지를 보이고, 회원 관리 변경 권한이 있으면 받은 거부(또는 다시 받기)를 대신 적는다.
  */
 export function MemberUsageNoticeSection({ memberId, createdAt }: SectionProps) {

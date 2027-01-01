@@ -36,7 +36,7 @@ export function kaslRecording() {
 }
 
 /**
- * `KASL_E2E_STACK` 파일(사이트의 `./kasl test e2e`·`./kasl start`, KASL 저장소의 `./kasl-repo test e2e demo`·`./kasl-repo demo start`가 쓴다)을 읽어 환경 변수로 옮긴다.
+ * `KASL_E2E_STACK` 파일(사이트의 `./kasl test e2e`, KASL 저장소의 `./kasl-repo test e2e demo`가 작성한다. `start`로 실행한 서버에는 이 파일이 없다)을 읽어 환경 변수로 옮긴다.
  *
  * @returns {Record<string, string>}
  */
@@ -91,6 +91,9 @@ export function kaslRealE2eConfig(overrides = {}) {
     testDir: './e2e/real',
     outputDir: './test-results/real',
     timeout: 60_000,
+    // 화면에 나타나는 결과는 실제 서버의 응답이다. CI는 엔진마다 앱과 DB를 함께 실행해 부하가 몰리면 기본값(5초)을 넘을 수 있으므로
+    // 누르는 동작(actionTimeout)과 같은 시간을 기다린다. 나타나지 않는 결함은 이 시간이 지나면 똑같이 실패한다
+    expect: { timeout: 15_000 },
     retries: 0,
     forbidOnly: true,
     fullyParallel: false,

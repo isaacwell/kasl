@@ -552,7 +552,7 @@ class TermsTest {
         }
 
         @Test
-        @DisplayName("파는 사이트가 약관을 바꾸는 이유는 예고와 그 버전의 공개 응답에 있고 감사 로그에 남는다")
+        @DisplayName("파는 사이트가 약관을 변경하는 이유는 예고와 그 버전의 공개 응답에 있고 감사 로그에 남는다")
         void enforce_sellingSite_publishesChangeReason() {
             // Given
             useSales();

@@ -38,6 +38,9 @@ export const noticeDraftPath = (id: number, open: { tab?: string; next?: boolean
         : `?step=text&tab=${encodeURIComponent(open.tab)}`
   }`;
 export const PRIVACY_INCIDENT_NEW_PATH = `${PRIVACY_INCIDENTS_PATH}/new`;
+/** 침해사고 기록의 값을 채운 채 여는 등록 화면. 기록을 시작하면 그 침해사고 기록과 이어진다 */
+export const privacyIncidentFromIntrusionPath = (intrusionIncidentId: number) =>
+  `${PRIVACY_INCIDENT_NEW_PATH}?intrusion=${intrusionIncidentId}`;
 
 export type PrivacyIncident = Schemas['PrivacyIncident'];
 export type IncidentNotice = Schemas['Notice'];
@@ -207,9 +210,19 @@ export const reportStatusKey = ({
   kind === 'POSSIBILITY' && reportStatus === 'PENDING'
     ? ('kasl.privacyIncidents.reportStatus.PENDING.possibility' as const)
     : (`kasl.privacyIncidents.reportStatus.${reportStatus}` as const);
+/** 침해사고 신고의 기한. 침해사고 기록과 연결했으면 그 기록에서 계산하므로 null이다 */
 export const intrusionReportDeadline = (
   incident: Pick<PrivacyIncident, 'intrusionReportDeadline'>,
-) => Date.parse(incident.intrusionReportDeadline);
+): number | null =>
+  incident.intrusionReportDeadline === null ? null : Date.parse(incident.intrusionReportDeadline);
+/** 이 유출 사고에서 침해사고 신고를 관리하는지(서버의 `PrivacyIncident.intrusionReportExpected`). 침해사고 기록과 연결했으면 그 기록이 관리한다 */
+export const intrusionReportExpected = (
+  incident: Pick<PrivacyIncident, 'externalIntrusion' | 'intrusionIncidentId'>,
+): boolean => incident.externalIntrusion !== 'NO' && incident.intrusionIncidentId === null;
+/** 침해사고 기록과 연결할 수 있는지: 열려 있고, 외부의 불법 접근이 아니라고 하지 않았고, 아직 연결하지 않았다 */
+export const intrusionLinkable = (
+  incident: Pick<PrivacyIncident, 'status' | 'externalIntrusion' | 'intrusionIncidentId'>,
+): boolean => incident.status === 'OPEN' && intrusionReportExpected(incident);
 
 /** 한 통도 전송되지 못한 이메일 통지인지. 아무에게도 닿지 않았으므로 알린 것으로 세지 않는다 */
 const undelivered = ({ mail }: Pick<IncidentNotice, 'mail'>): boolean =>
@@ -315,7 +328,7 @@ export function groupsWithUndeliveredMail(
 
 /**
  * 저장하기 전의 입력이 보호위원회 신고 대상인지 (개인정보 보호법 제34조 ④, 시행령 제40조 ① 1~3호, 서버의
- * `PrivacyIncidents.reportRequired`와 같은 판단). 유출된 것을 알았을 때의 의무라 유출 가능성만 있으면 아니다. 유출이면 기관이 민감정보를 다루거나(모름 포함), 민감·고유식별정보가 들었거나(모름 포함),
+ * `PrivacyIncidents.reportRequired`와 같은 판단). 유출된 것을 알았을 때의 의무라 유출 가능성만 있으면 아니다. 유출이면 운영 주체가 민감정보를 다루거나(모름 포함), 민감·고유식별정보가 들었거나(모름 포함),
  * 외부 불법 접근이거나(모름 포함), 프로필의 인원(`reportMinSubjects`) 이상이다. 저장한 사고는 응답의 `reportRequired`를 쓴다
  */
 export function reportRequired(

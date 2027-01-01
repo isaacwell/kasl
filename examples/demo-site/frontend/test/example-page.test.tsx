@@ -43,7 +43,7 @@ const SAVE = 'PUT /api/admin/example-page';
 
 const ko = (overrides: Partial<ExamplePage> = {}): ExamplePage => ({
   locale: 'ko',
-  title: '기관 소개',
+  title: '재단 소개',
   body: { html: '<p>소개</p>', images: [] },
   updatedAt: '2026-11-20T01:00:00Z',
   version: 2,
@@ -73,7 +73,7 @@ describe('인사말', () => {
     await heading('인사말');
 
     await waitFor(() => {
-      expect(titleField().value).toBe('기관 소개');
+      expect(titleField().value).toBe('재단 소개');
     });
     expect(tab('한국어').getAttribute('aria-selected')).toBe('true');
     expect(screen.getByText(/저장하면 바로 방문자에게 공개됩니다/)).toBeDefined();
@@ -87,7 +87,7 @@ describe('인사말', () => {
     });
     await mountAdmin('/example-page');
     await waitFor(() => {
-      expect(titleField().value).toBe('기관 소개');
+      expect(titleField().value).toBe('재단 소개');
     });
 
     fireEvent.click(tab('영어'));
@@ -139,9 +139,9 @@ describe('인사말', () => {
     });
     await mountAdmin('/example-page');
     await waitFor(() => {
-      expect(titleField().value).toBe('기관 소개');
+      expect(titleField().value).toBe('재단 소개');
     });
-    fireEvent.change(titleField(), { target: { value: '기관 소개 (수정)' } });
+    fireEvent.change(titleField(), { target: { value: '재단 소개 (수정)' } });
 
     fireEvent.click(tab('영어'));
     const dialog = within(
@@ -150,7 +150,7 @@ describe('인사말', () => {
     fireEvent.click(dialog.getByRole('button', { name: '계속 편집' }));
 
     expect(tab('한국어').getAttribute('aria-selected')).toBe('true');
-    expect(titleField().value).toBe('기관 소개 (수정)');
+    expect(titleField().value).toBe('재단 소개 (수정)');
     expect(backend.count(EN)).toBe(0);
 
     fireEvent.click(tab('영어'));
@@ -172,7 +172,7 @@ describe('인사말', () => {
     });
     await mountAdmin('/example-page');
     await waitFor(() => {
-      expect(titleField().value).toBe('기관 소개');
+      expect(titleField().value).toBe('재단 소개');
     });
 
     fireEvent.change(titleField(), { target: { value: '내가 고친 제목' } });
@@ -198,7 +198,7 @@ describe('인사말', () => {
     });
     await mountAdmin('/example-page');
     await waitFor(() => {
-      expect(titleField().value).toBe('기관 소개');
+      expect(titleField().value).toBe('재단 소개');
     });
 
     const save = screen.getByRole('button', { name: '저장' });

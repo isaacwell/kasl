@@ -126,9 +126,9 @@ class SecretsPushTest {
             assertThat(cli.yubikey()).isNull();
             assertThat(cli.keyFile()).isNull();
             assertThatThrownBy(() -> parse("t", "--no-yubikey", "--yubikey", "2"))
-                    .hasMessage("오류: --yubikey와 --no-yubikey를 함께 쓸 수 없습니다");
+                    .hasMessage("오류: --yubikey와 --no-yubikey를 함께 사용할 수 없습니다");
             assertThatThrownBy(() -> parse("t", "--key-file", "k", "--no-key-file"))
-                    .hasMessage("오류: --key-file과 --no-key-file을 함께 쓸 수 없습니다");
+                    .hasMessage("오류: --key-file과 --no-key-file을 함께 사용할 수 없습니다");
         }
 
         @Test
@@ -162,7 +162,7 @@ class SecretsPushTest {
             assertThat(SecretsPushCommand.setCommand("demo", "tunnel.token")).isEqualTo(
                     "sudo -u kasl -H /opt/kasl/tools/kasl-secret set demo tunnel.token");
             assertThat(SecretsPushCommand.listCommand("demo")).isEqualTo(
-                    "sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo");
+                    "sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo --site-conf");
             assertThat(args.group("demo")).isEqualTo("demo/prod");
         }
     }
@@ -202,7 +202,7 @@ class SecretsPushTest {
         void queryCommand_listOrNot_joinsInfoAndList() {
             // When, Then
             assertThat(SecretsPushCommand.queryCommand("demo", true)).isEqualTo(
-                    "echo SHELL=ran; sudo -u kasl -H /opt/kasl/tools/kasl-deploy info demo && sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo");
+                    "echo SHELL=ran; sudo -u kasl -H /opt/kasl/tools/kasl-deploy info demo </dev/null && sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo --site-conf");
             assertThat(SecretsPushCommand.queryCommand("demo", false)).isEqualTo(
                     "echo SHELL=ran; sudo -u kasl -H /opt/kasl/tools/kasl-deploy info demo");
         }
@@ -337,6 +337,7 @@ class SecretsPushTest {
 
             final List<String> calls = new ArrayList<>();
             final List<String> sent = new ArrayList<>();
+            final List<String> queried = new ArrayList<>();
             private final String listed;
             private final int listCode;
             private final String csv;
@@ -353,6 +354,13 @@ class SecretsPushTest {
                 if (command.contains("--version")) {
                     return new ProcResult("v", 0, "2.7.4\n", "", false);
                 }
+                return new ProcResult("q", listCode, INFO + listed, "", false);
+            }
+
+            @Override
+            public ProcResult query(List<String> command, String input) {
+                calls.add("query " + String.join(" ", command));
+                queried.add(input);
                 return new ProcResult("q", listCode, INFO + listed, "", false);
             }
 
@@ -404,10 +412,12 @@ class SecretsPushTest {
             // Then
             assertThat(code).isZero();
             assertThat(io.calls).containsExactly(
-                    "capture ssh -p 22 -l kim 10.88.3.1 echo SHELL=ran; sudo -u kasl -H /opt/kasl/tools/kasl-deploy info demo"
-                            + " && sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo",
+                    "query ssh -p 22 -l kim 10.88.3.1 echo SHELL=ran; sudo -u kasl -H /opt/kasl/tools/kasl-deploy info demo"
+                            + " </dev/null && sudo -u kasl -H /opt/kasl/tools/kasl-secret list demo --site-conf",
                     "guard", "capture keepassxc-cli --version", "export keepassxc-cli export --format csv " + DEMO_KDBX,
                     "send ssh -p 22 -l kim 10.88.3.1 sudo -u kasl -H /opt/kasl/tools/kasl-secret set-batch demo");
+            // 목록은 서버의 site.conf가 아니라 이 PC의 것으로 정한다(처음에는 서버에 없다)
+            assertThat(io.queried).containsExactly("SITE=demo\nSITE_DOMAIN=d\n");
             assertThat(io.sent).containsExactly("a.one djE=\na.three djM=\n");
             assertThat(out.toString(StandardCharsets.UTF_8)).contains("그룹 demo/prod 밖의 항목이 1개",
                     "그 가운데 1개는 사이트 demo의 그룹 밖");
@@ -422,7 +432,7 @@ class SecretsPushTest {
             // When, Then
             assertThatThrownBy(() -> push(io, new ByteArrayOutputStream(), "prod"))
                     .hasMessageStartingWith(
-                            "오류: 보관소에서 값을 고르지 못했습니다. 서버에는 아무것도 넣지 않았습니다:\n  그룹 demo/prod에 없는 항목: a.two");
+                            "오류: 보관소에서 값을 선택하지 못했습니다. 서버에는 아무것도 등록하지 않았습니다:\n  그룹 demo/prod에 없는 항목: a.two");
             assertThat(io.calls).noneMatch(call -> call.startsWith("send"));
         }
 
@@ -457,7 +467,7 @@ class SecretsPushTest {
             // Then
             assertThat(code).isZero();
             assertThat(io.calls).hasSize(1);
-            assertThat(out.toString(StandardCharsets.UTF_8)).contains("서버에 넣을 비밀 값이 없습니다(모두 있습니다)");
+            assertThat(out.toString(StandardCharsets.UTF_8)).contains("서버에 등록할 비밀 값이 없습니다(모두 있습니다)");
         }
     }
 }

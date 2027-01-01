@@ -49,7 +49,7 @@ class LegalProfileNonprofitTest {
     class GetTest {
 
         @Test
-        @DisplayName("비영리 기관에는 영리 기관의 의무를 지우지 않는다")
+        @DisplayName("비영리 단체에는 영리 목적의 운영 주체의 의무를 지우지 않는다")
         void get_nonprofit_isNotCommercial() {
             // Given
             AdminBrowser admin = admins.loginAsSuperAdmin();
@@ -61,7 +61,7 @@ class LegalProfileNonprofitTest {
             JsonNode notices = view.get("notices");
             assertThat(List.of(view.get("organizationType")
                     .asString(),
-                    String.valueOf(notices.get("commercial")
+                    String.valueOf(notices.get("provider")
                             .asBoolean())))
                     .containsExactly("NONPROFIT", "false");
         }
@@ -72,7 +72,7 @@ class LegalProfileNonprofitTest {
     class ReviewAlertsTest {
 
         @Test
-        @DisplayName("비영리 기관이면 점검 알림이 없다")
+        @DisplayName("비영리 단체이면 점검 알림이 없다")
         void reviewAlerts_nonprofit_hasNone() {
             // Given
 

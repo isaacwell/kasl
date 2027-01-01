@@ -221,7 +221,7 @@ class MemberDormantHoldsTest {
         }
 
         @Test
-        @DisplayName("파기를 미룬 회원이 있으면 점검 알림이 뜨고 운영 알림 메일을 일주일에 한 번 보낸다(회원의 정보는 넣지 않는다)")
+        @DisplayName("파기를 연기한 회원이 있으면 점검 알림이 뜨고 운영 알림 메일을 일주일에 한 번 보낸다(회원의 정보는 넣지 않는다)")
         void processDormant_heldMember_alertsWeekly() {
             // Given
             String email = MemberFixtures.email("alert-author");
@@ -232,14 +232,14 @@ class MemberDormantHoldsTest {
             jobs.processDormant();
             clock.advance(Duration.ofDays(1));
             jobs.processDormant();
-            long firstWeek = opsMails("파기를 미룬 회원");
+            long firstWeek = opsMails("파기를 연기한 회원");
             clock.advance(Duration.ofDays(6));
 
             // When
             jobs.processDormant();
 
             // Then
-            assertThat(firstWeek + " " + opsMails("파기를 미룬 회원") + " " + alertMessage("member-purge-held-report")
+            assertThat(firstWeek + " " + opsMails("파기를 연기한 회원") + " " + alertMessage("member-purge-held-report")
                     .contains("1명") + " "
                     + mails.lastTo(OPS_EMAIL)
                             .text()

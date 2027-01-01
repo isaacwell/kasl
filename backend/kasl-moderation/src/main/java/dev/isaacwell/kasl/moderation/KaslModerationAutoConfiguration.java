@@ -1,5 +1,15 @@
 package dev.isaacwell.kasl.moderation;
 
+import java.util.Objects;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import dev.isaacwell.kasl.moderation.internal.ReportObjectionSettingsController;
+import dev.isaacwell.kasl.moderation.internal.ReportObjectionReferrerFilter;
+import dev.isaacwell.kasl.moderation.internal.ReportObjectionPages;
+import dev.isaacwell.kasl.moderation.internal.ReportObjectionAdmin;
+import dev.isaacwell.kasl.moderation.internal.ReportObjections;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import dev.isaacwell.kasl.autoconfigure.KaslEnvironment;
+import dev.isaacwell.kasl.moderation.internal.ReportLocations;
 import dev.isaacwell.kasl.core.ModuleApi;
 import dev.isaacwell.kasl.moderation.internal.CopyrightSettings;
 import org.slf4j.Logger;
@@ -42,6 +52,7 @@ import dev.isaacwell.kasl.moderation.internal.LegalRequests;
 import dev.isaacwell.kasl.moderation.internal.ModerationHoldSnapshots;
 import dev.isaacwell.kasl.moderation.internal.ModerationRekeyTargets;
 import dev.isaacwell.kasl.moderation.internal.ReportTransfers;
+import dev.isaacwell.kasl.moderation.internal.ReportAutoBlockAlerts;
 import dev.isaacwell.kasl.moderation.internal.ReportContacts;
 import dev.isaacwell.kasl.moderation.internal.ReportController;
 import dev.isaacwell.kasl.moderation.internal.ReportDeadlineAlerts;
@@ -137,6 +148,7 @@ import java.util.Map;
         KaslRateLimitAutoConfiguration.class}, before = {KaslSecurityAutoConfiguration.class,
                 KaslSchedulingAutoConfiguration.class})
 @ConditionalOnBean({ServerKeys.class, MailOutbox.class, AuditLog.class})
+@EnableConfigurationProperties(ReportProperties.class)
 @ModuleApi
 public class KaslModerationAutoConfiguration {
 
@@ -155,6 +167,10 @@ public class KaslModerationAutoConfiguration {
 
     /** 정식 신고서 접수의 횟수 제한. */
     private static final RateLimitPolicy REPORT_FORMAL_POLICY = RateLimitPolicy.of("report-formal", 5,
+            Duration.ofMinutes(10));
+
+    /** 게시자의 의견 제출의 횟수 제한. */
+    private static final RateLimitPolicy REPORT_OBJECTION_POLICY = RateLimitPolicy.of("report-objection", 5,
             Duration.ofMinutes(10));
 
     /** 비회원 신고인 IP 해시의 키 용도. */
@@ -202,11 +218,12 @@ public class KaslModerationAutoConfiguration {
                 ModerationHoldSnapshots.reports(jdbcClient, ModerationRekeyTargets.sealer(keys)));
     }
 
-    /** 신고 테이블은 신고의 보류 종류로 지킨다: 신고 행, 신고인 연락처. */
+    /** 신고 테이블은 신고의 보류 종류로 지킨다: 신고 행, 신고인 연락처, 조치에 대한 게시자의 의견. */
     @Bean
     RetentionTables reportRetentionTables(
             @Qualifier("reportRetentionHoldType") RetentionHoldType reportRetentionHoldType) {
-        return RetentionTables.heldBy(reportRetentionHoldType, "kasl.report", "kasl.report_contact");
+        return RetentionTables.heldBy(reportRetentionHoldType, "kasl.report", "kasl.report_contact",
+                "kasl.report_objection");
     }
 
     /**
@@ -249,10 +266,16 @@ public class KaslModerationAutoConfiguration {
             ObjectProvider<StoredFileOperations> files, ObjectProvider<OpsAlerts> opsAlerts, JdbcClient jdbcClient,
             PlatformTransactionManager transactionManager,
             Clock clock, KaslProperties kaslProperties, ObjectProvider<SiteLegalProfiles> legal, TypeNames typeNames,
-            ObjectProvider<Settings> settings, ObjectProvider<RetentionChoices> retention) {
+            ObjectProvider<Settings> settings, ObjectProvider<RetentionChoices> retention,
+            ObjectProvider<ReportAutoBlockAlerts> autoBlockAlerts,
+            ObjectProvider<ReportDeadlineAlerts> deadlineAlerts, ReportProperties properties,
+            ObjectProvider<ReportLocationHosts> locationHosts, ReportObjections objections) {
         URI configured = kaslProperties.site()
                 .baseUrl();
-        String baseUrl = configured == null ? DEVELOPMENT_BASE_URL : configured.toString();
+        String siteUrl = configured == null ? DEVELOPMENT_BASE_URL : configured.toString();
+        String baseUrl = siteUrl.endsWith("/") ? siteUrl.substring(0, siteUrl.length() - 1) : siteUrl;
+        ReportLocations locations = new ReportLocations(baseUrl, locationHosts.getIfAvailable(() -> ReportLocations
+                .listed(properties.locationHosts())), kaslProperties.environment() == KaslEnvironment.PRODUCTION);
         // 신고 대상은 처음 쓸 때 꺼낸다: 신고 대상인 기능이 ReportLookup을 주입받아도 빈이 순환하지 않는다
         return new Reports(() -> targets.orderedStream()
                 .toList(), participants.getIfAvailable(), mails, new IpHasher(keys, IP_HASH_PURPOSE), contacts,
@@ -262,12 +285,15 @@ public class KaslModerationAutoConfiguration {
                 purges::getIfAvailable, retentionHolds::getIfAvailable, holdGrace,
                 // 신고 삭제는 보류가 있어도 평소대로 지운다. 불법촬영물등이면 같은 이미지 격리와 사본의 열람 제한
                 new ReportRemovals(retentionHolds::getIfAvailable, files::getIfAvailable, jdbcClient),
-                opsAlerts.getIfAvailable(), jdbcClient,
+                opsAlerts.getIfAvailable(), autoBlockAlerts.getIfAvailable(),
+                // 알림은 기관 요청을 거쳐 이 빈을 사용하므로 쓸 때 꺼낸다
+                () -> deadlineAlerts.getObject()
+                        .alertNotBlockedNow(),
+                jdbcClient,
                 new TransactionTemplate(
                         transactionManager),
-                clock, reportRecordRetention(retention), illegalFilmingRecordRetention(retention), baseUrl.endsWith("/")
-                        ? baseUrl.substring(0, baseUrl.length() - 1)
-                        : baseUrl,
+                clock, reportRecordRetention(retention), illegalFilmingRecordRetention(retention), baseUrl, locations,
+                objections,
                 // 아청법 제34조 ②의 신고의무 기관이면 성착취물 신고의 삭제에 수사기관 신고 기록을 받는다
                 () -> {
                     SiteLegalProfiles profiles = legal.getIfAvailable();
@@ -291,6 +317,41 @@ public class KaslModerationAutoConfiguration {
                     Settings stored = settings.getIfAvailable();
                     return stored != null && stored.get(ReportSettings.SHOW_BLOCKED_TITLES);
                 });
+    }
+
+    /** 조치에 대한 게시자의 의견. 받는 방법은 관리자가 사이트 설정에서 정한다. */
+    @Bean
+    ReportObjections reportObjections(JdbcClient jdbcClient, ObjectProvider<Settings> settings,
+            ReportProperties properties) {
+        return new ReportObjections(jdbcClient, () -> ReportSettings.objectionRules(settings.getIfAvailable(),
+                properties.objection()
+                        .pagePath()));
+    }
+
+    /** 게시자의 의견을 받는 방법의 폼: 방법과 날수를 함께 검사한다. */
+    @Bean
+    ReportObjectionAdmin reportObjectionAdmin(ObjectProvider<Settings> settings, ReportProperties properties,
+            ObjectProvider<RetentionChoices> retention) {
+        return new ReportObjectionAdmin(settings::getIfAvailable, ReportSettings.OBJECTION_CHANNEL,
+                ReportSettings.OBJECTION_REMOVAL_DAYS, properties.objection()
+                        .pagePath(),
+                reportRecordRetention(retention));
+    }
+
+    /** 불법촬영물 등 신고를 접수하면서 바로 차단한 것의 운영 알림. 운영 알림이 없는 구성에는 없다. */
+    @Bean
+    @ConditionalOnBean(OpsAlerts.class)
+    ReportAutoBlockAlerts reportAutoBlockAlerts(JdbcClient jdbcClient, OpsAlerts opsAlerts, AuditLog auditLog,
+            PlatformTransactionManager transactionManager, Clock clock) {
+        return new ReportAutoBlockAlerts(jdbcClient, opsAlerts, auditLog, new TransactionTemplate(transactionManager),
+                clock);
+    }
+
+    /** 바로 차단한 것의 알림 대기열은 메일을 보낼 때까지만 있는 시각이라 보류하지 않는다. */
+    @Bean
+    RetentionTables reportAlertRetentionTables() {
+        return RetentionTables.notHeld("불법촬영물 등 신고로 바로 차단한 시각만 둔다. 5분마다 운영 알림 메일을 보내면서 지운다",
+                "kasl.report_auto_block_alert");
     }
 
     /** 신고가 걸린 글의 이미지로는 다른 글에 쓸 사본을 만들지 않는다. 코어의 사본 만들기가 이 확인을 지난다. */
@@ -349,7 +410,7 @@ public class KaslModerationAutoConfiguration {
             ObjectProvider<RetentionHoldOperations> retentionHolds, RestoredHoldGrace holdGrace, JdbcClient jdbcClient,
             PlatformTransactionManager transactionManager, Clock clock, ObjectProvider<RetentionChoices> retention) {
         RetentionChoices choices = retention.getIfAvailable();
-        // 처리 경과는 처리 기록의 기간, 연락처·서류는 따로 고른 달 수다. 기관의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 처리 경과는
+        // 처리 경과는 처리 기록의 기간, 연락처·서류는 따로 고른 달 수다. 운영 주체의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 처리 경과는
         // 권장값이고 연락처·서류는 지우지 않는다
         Period records = choices == null
                 ? Period.ofYears(RetentionChoices.RECOMMENDED_RECORD_YEARS)
@@ -417,10 +478,19 @@ public class KaslModerationAutoConfiguration {
         };
     }
 
-    /** 신고 대상의 종류가 규칙을 어기거나 겹치면 앱이 시작할 때 막는다(신고 대상은 늦게 꺼낸다). */
+    /**
+     * 신고 대상의 종류가 규칙을 어기거나 겹치거나, 받지 않는 사유와 접수할 때의 처리를 잘못 선언했으면 앱이 시작할 때 막는다(신고 대상은 늦게 꺼낸다). 불법촬영물 등 신고를 접수하면서 차단하지 않는
+     * 종류는 시작 로그에 남긴다.
+     */
     @Bean
     SmartInitializingSingleton reportTargetCheck(Reports reports) {
-        return reports::targetTypes;
+        return () -> {
+            reports.targetTypes();
+            reports.alertOnReceiptTypes()
+                    .forEach(type -> LOG.info("신고 대상 {}: 불법촬영물 등 신고를 접수하면서 차단하지 않고 운영 알림 이메일로 바로 알립니다. 이유: {}",
+                            type.type(),
+                            type.reason()));
+        };
     }
 
     /** 신고 기록 목록 내려받기. */
@@ -470,7 +540,7 @@ public class KaslModerationAutoConfiguration {
      */
     @Bean
     PolicyFactProvider reportPolicyFacts(Reports reports, LegalRequests legalRequests,
-            ObjectProvider<RetentionChoices> retention) {
+            ReportObjections objections, ObjectProvider<RetentionChoices> retention) {
         return () -> {
             if (reports.targetTypes()
                     .isEmpty()) {
@@ -495,6 +565,11 @@ public class KaslModerationAutoConfiguration {
                             .toString() + ";" + ComplianceDefaults.MEMBER_REPORT_IP_HASH_RETENTION_MAX.toString() + ";"
                             + reports.illegalFilmingRecordRetention()
                                     .toString())));
+            if (objections.enabled()) {
+                // 의견은 신고 기록과 함께 지우므로 보관 기간이 같다
+                facts.add(PolicyFact.of("report.objections", reports.recordRetention()
+                        .toString()));
+            }
             if (reports.reviewProvision()) {
                 facts.add(PolicyFact.of("report.review-provision", "kcsc"));
             }
@@ -530,7 +605,7 @@ public class KaslModerationAutoConfiguration {
     }
 
     /**
-     * 처리가 끝난 신고의 보관 기간: 사이트가 고른 처리 기록의 기간. 기관의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 권장값이다.
+     * 처리가 끝난 신고의 보관 기간: 사이트가 고른 처리 기록의 기간. 운영 주체의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 권장값이다.
      */
     private static Period reportRecordRetention(ObjectProvider<RetentionChoices> retention) {
         RetentionChoices choices = retention.getIfAvailable();
@@ -558,10 +633,11 @@ public class KaslModerationAutoConfiguration {
         return applied;
     }
 
-    /** 예약 작업(신고 기록 파기 매시 40분, 기관 요청 매시 45분). 테스트에서는 스케줄러가 꺼져 있어도 빈은 있다. */
+    /** 예약 작업(바로 차단한 신고의 알림 5분마다, 신고 기록 파기 매시 40분, 기관 요청 매시 45분). 테스트에서는 스케줄러가 꺼져 있어도 빈은 있다. */
     @Bean
-    ReportJobs reportJobs(Reports reports, ReportDeadlineAlerts deadlineAlerts, LegalRequests legalRequests) {
-        return new ReportJobs(reports, deadlineAlerts, legalRequests);
+    ReportJobs reportJobs(Reports reports, ReportDeadlineAlerts deadlineAlerts, LegalRequests legalRequests,
+            ObjectProvider<ReportAutoBlockAlerts> autoBlockAlerts) {
+        return new ReportJobs(reports, deadlineAlerts, legalRequests, autoBlockAlerts.getIfAvailable());
     }
 
     /** 늦어지는 신고의 알림: 바로 막지 않은 불법촬영물 등 신고, 판단을 기다린 지 오래된 신고, 결과 통지 기한이 닥친 정식 신고, 백업에서 복원한 저작권 게시중단. */
@@ -624,7 +700,7 @@ public class KaslModerationAutoConfiguration {
      */
     @Bean
     ReviewAlertProvider reportReviewAlerts(Reports reports, ReportDeadlineAlerts deadlineAlerts,
-            LegalRequests legalRequests) {
+            LegalRequests legalRequests, ReportObjections objections) {
         return ReviewAlertProvider.of(ReportReviewAlertType.class, () -> {
             List<ReviewAlert> alerts = new ArrayList<>();
             if (reports.targetTypes()
@@ -638,8 +714,16 @@ public class KaslModerationAutoConfiguration {
             addCounted(alerts, ReportReviewAlertType.AUTO_BLOCK_SKIPPED, reports.reviewProvision()
                     ? "reviewed-before"
                     : "reviewed-before-no-review", notBlocked.reviewed());
+            addCounted(alerts, ReportReviewAlertType.AUTO_BLOCK_SKIPPED, reports.reviewProvision()
+                    ? "target-policy"
+                    : "target-policy-no-review", notBlocked.targetPolicy());
+            if (reports.alertRecipientUnset()) {
+                alerts.add(ReviewAlert.of(ReportReviewAlertType.ALERT_RECIPIENT_UNSET, "unset"));
+            }
+            addCounted(alerts, ReportReviewAlertType.LOCATION_REJECTED, "host", reports.locationRejectedCount());
             addCounted(alerts, ReportReviewAlertType.URGENT, "blocked", reports.urgentCount());
             addCounted(alerts, ReportReviewAlertType.OPEN, "waiting", reports.openCount());
+            addCounted(alerts, ReportReviewAlertType.OBJECTION_OPEN, "waiting", objections.openCount());
             addDue(alerts, ReportReviewAlertType.MEASURE_EXPIRED, "decide", reports.expiredMeasures());
             addDue(alerts, ReportReviewAlertType.MEASURE_EXPIRING, "soon", reports.expiringMeasures());
             addDue(alerts, ReportReviewAlertType.NOTICE_DUE, "due", reports.noticesDue());
@@ -654,9 +738,12 @@ public class KaslModerationAutoConfiguration {
             }
             ReportDeadlineAlerts.Overdue overdue = deadlineAlerts.overdue();
             if (overdue.total() > 0) {
-                // 글의 값: 건수, 불법촬영물 등 신고의 수, 그 밖의 신고의 수, 가장 오래된 신고가 지난 날수
-                alerts.add(new ReviewAlert(ReportReviewAlertType.OVERDUE, "waiting", overdue.total(), null, List.of(
-                        overdue.total(), overdue.illegalFilming(), overdue.other(), overdue.oldestDays())));
+                // 글의 값: 건수, 불법촬영물 등 신고의 수, 그 밖의 신고의 수, 가장 오래된 것이 지난 날수, 게시자의 의견의 수
+                alerts.add(new ReviewAlert(ReportReviewAlertType.OVERDUE, overdue.objections() > 0
+                        ? "waiting-objections"
+                        : "waiting", overdue.total(), null,
+                        List.of(overdue.total(), overdue.illegalFilming(), overdue
+                                .other(), overdue.oldestDays(), overdue.objections())));
             }
             addLegalAlerts(alerts, legalRequests.alerts());
             return alerts;
@@ -715,6 +802,29 @@ public class KaslModerationAutoConfiguration {
             return new CopyrightAgentController(agents);
         }
 
+        /** 사이트 설정 "신고 처리" 탭의 게시자의 의견을 받는 방법 API. */
+        @Bean
+        ReportObjectionSettingsController reportObjectionSettingsController(ReportObjectionAdmin admin) {
+            return new ReportObjectionSettingsController(admin);
+        }
+
+        /** 메일의 링크로 여는 의견 제출 화면. 경로를 설정한 사이트에만 있고, 프론트에 같은 경로의 라우트가 없으면 앱이 시작하지 않는다. */
+        @Bean
+        @ConditionalOnProperty("kasl.report.objection.page-path")
+        ReportObjectionPages reportObjectionPages(ReportProperties properties, ReportObjections objections,
+                MessageSource messages) {
+            return new ReportObjectionPages(Objects.requireNonNull(properties.objection()
+                    .pagePath()), objections, messages);
+        }
+
+        /** 의견 제출 화면의 {@code Referrer-Policy}. */
+        @Bean
+        @ConditionalOnProperty("kasl.report.objection.page-path")
+        ReportObjectionReferrerFilter reportObjectionReferrerFilter(ReportProperties properties) {
+            return new ReportObjectionReferrerFilter(Objects.requireNonNull(properties.objection()
+                    .pagePath()));
+        }
+
         /** 공개 페이지 "저작권 보호 안내"({@code /copyright})의 첫 HTML (저작권법 제103조 ④). */
         @Bean
         CopyrightPublicPages copyrightPublicPages(LegalRequests requests, MessageSource messages) {
@@ -730,9 +840,9 @@ public class KaslModerationAutoConfiguration {
         @Bean
         ReportController reportController(Reports reports, ReportRecords records, ReportTransfers transfers,
                 ClientIpResolver clientIpResolver, ObjectProvider<ReportParticipants> participants,
-                ReportTargetSearches targetSearches, MessageSource messages) {
+                ReportTargetSearches targetSearches, MessageSource messages, RateLimiter rateLimiter) {
             return new ReportController(reports, records, transfers, clientIpResolver, participants.getIfAvailable(),
-                    targetSearches, messages);
+                    targetSearches, messages, rateLimiter);
         }
 
         /** 대신 등록하는 요청의 대상 글 찾기. 보류 대상 찾기는 쓸 때 꺼낸다. */
@@ -753,7 +863,8 @@ public class KaslModerationAutoConfiguration {
         @Bean
         PublicEndpointProvider reportPublicEndpoints() {
             return () -> List.of(PublicEndpoint.of(HttpMethod.POST, ReportController.PUBLIC_PATH, REPORT_POLICY),
-                    PublicEndpoint.of(HttpMethod.POST, ReportController.FORMAL_PATH, REPORT_FORMAL_POLICY));
+                    PublicEndpoint.of(HttpMethod.POST, ReportController.FORMAL_PATH, REPORT_FORMAL_POLICY),
+                    PublicEndpoint.of(HttpMethod.POST, ReportController.OBJECTION_PATH, REPORT_OBJECTION_POLICY));
         }
     }
 }

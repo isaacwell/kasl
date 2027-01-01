@@ -242,7 +242,7 @@ class RepoBuildTest {
 
             // Then
             assertThat(exit).isZero();
-            assertThat(out.toString(StandardCharsets.UTF_8)).contains("생성 파일이 바뀌었습니다. 커밋에 넣으세요:",
+            assertThat(out.toString(StandardCharsets.UTF_8)).contains("생성 파일이 변경되었습니다. 커밋에 추가하세요:",
                     "  examples/demo-site/frontend/src/generated/site-api.ts",
                     "  frontend/packages/kasl/src/board/generated/schema.ts");
         }

@@ -23,6 +23,15 @@ class KaslMigratorTest {
 
     private static final ModuleMigration MAINT = ModuleMigration.of("maint", 10);
 
+    /** 이전 앱과 함께 동작한다는 표시와 이유가 있는 모듈. */
+    private static final ModuleMigration COMPAT = ModuleMigration.of("compat", 10);
+
+    /** 이전 앱과 함께 동작한다는 표시에 이유가 없는 모듈. */
+    private static final ModuleMigration NOREASON = ModuleMigration.of("noreason", 10);
+
+    /** 스키마 변경 없이 점검 표시만 있는 모듈. */
+    private static final ModuleMigration DECLARED = ModuleMigration.of("declared", 10);
+
     private static final ModuleMigration PROBE = ModuleMigration.of("probe", 10);
 
     /** 테이블을 {@code schema} 스키마에 두는 묶음(변경 파일은 {@code db/test-sample}). */
@@ -66,6 +75,11 @@ class KaslMigratorTest {
 
     private static MigrationSettings createSettings(Duration statementTimeout, Duration concurrentStatementTimeout) {
         return new MigrationSettings(Duration.ofSeconds(5), statementTimeout, concurrentStatementTimeout, false, null);
+    }
+
+    private static MigrationSettings createCompatibleOnlySettings() {
+        return new MigrationSettings(Duration.ofSeconds(5), Duration.ofSeconds(60), Duration.ofMinutes(30), false,
+                null, DbRoles.defaults(), true);
     }
 
     private KaslTestDatabase createBootstrappedDatabase() {
@@ -284,7 +298,7 @@ class KaslMigratorTest {
         @DisplayName("점검 표시가 있는 변경을 허용하면 문장 실행 한도도 풀고 실행한다")
         void migrate_maintenanceScriptAllowed_runsWithoutStatementTimeout() {
             // Given
-            KaslTestDatabase database = createBootstrappedDatabase();
+            KaslTestDatabase database = createCoreMigratedDatabase();
             MigrationSettings settings = new MigrationSettings(Duration.ofSeconds(5), Duration.ofSeconds(60), true,
                     null);
 
@@ -300,7 +314,7 @@ class KaslMigratorTest {
         @DisplayName("점검 표시가 있는 변경은 허용 설정이 없으면 거부하고 어느 파일인지 알린다")
         void migrate_maintenanceScriptNotAllowed_throwsWithScriptName() {
             // Given
-            KaslTestDatabase database = createBootstrappedDatabase();
+            KaslTestDatabase database = createCoreMigratedDatabase();
 
             // When
             MaintenanceRequiredException exception = catchThrowableOfType(MaintenanceRequiredException.class,
@@ -311,26 +325,40 @@ class KaslMigratorTest {
         }
 
         @Test
-        @DisplayName("점검 표시 때문에 거부할 때는 표시가 없는 코어 변경도 적용하지 않는다")
+        @DisplayName("점검 표시 때문에 거부할 때는 표시가 없는 변경도 적용하지 않는다")
         void migrate_maintenanceScriptNotAllowed_appliesNothing() {
+            // Given
+            KaslTestDatabase database = createCoreMigratedDatabase();
+
+            // When
+            MaintenanceRequiredException exception = catchThrowableOfType(MaintenanceRequiredException.class,
+                    () -> database.migrate(List.of(PROBE, MAINT), MigrationSettings.defaults()));
+
+            // Then
+            String unapplied = queryString(database, "SELECT to_regclass('kasl.lock_probe') IS NULL");
+            assertThat(exception).isNotNull();
+            assertThat(unapplied).isEqualTo("true");
+        }
+
+        @Test
+        @DisplayName("스키마 변경을 한 번도 적용하지 않은 DB에는 점검 표시가 있거나 표시가 없는 파일도 허용 설정 없이 적용하고, 잠금 대기 한도를 유지한다")
+        void migrate_unusedDatabase_ignoresMarks() {
             // Given
             KaslTestDatabase database = createBootstrappedDatabase();
 
             // When
-            MaintenanceRequiredException exception = catchThrowableOfType(MaintenanceRequiredException.class,
-                    () -> database.migrate(List.of(MAINT), MigrationSettings.defaults()));
+            MigrationReport report = database.migrate(List.of(MAINT, NOREASON, PROBE), createCompatibleOnlySettings());
 
             // Then
-            String historyTable = queryString(database, "SELECT to_regclass('kasl.schema_history') IS NULL");
-            assertThat(exception).isNotNull();
-            assertThat(historyTable).isEqualTo("true");
+            assertThat(report.maintenance()).isFalse();
+            assertThat(queryString(database, "SELECT lock_timeout FROM kasl.maint_probe")).isEqualTo("5s");
         }
 
         @Test
         @DisplayName("점검 표시가 있는 변경을 허용하면 잠금 대기 한도를 풀고 실행한다")
         void migrate_maintenanceScriptAllowed_runsWithoutLockTimeout() {
             // Given
-            KaslTestDatabase database = createBootstrappedDatabase();
+            KaslTestDatabase database = createCoreMigratedDatabase();
             MigrationSettings settings = new MigrationSettings(Duration.ofSeconds(5), Duration.ofSeconds(60), true,
                     null);
 
@@ -340,6 +368,71 @@ class KaslMigratorTest {
             // Then
             String lockTimeout = queryString(database, "SELECT lock_timeout FROM kasl.maint_probe");
             assertThat(lockTimeout).isEqualTo("0");
+        }
+
+        @Test
+        @DisplayName("표시를 요구하면 이전 앱과 함께 동작한다는 표시와 이유가 있는 변경은 적용한다")
+        void migrate_compatibilityMarkRequiredAndPresent_applies() {
+            // Given
+            KaslTestDatabase database = createCoreMigratedDatabase();
+
+            // When
+            MigrationReport report = database.migrate(List.of(COMPAT), createCompatibleOnlySettings());
+
+            // Then
+            assertThat(report.migrationsExecuted()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("표시를 요구하면 표시가 없거나 이유가 없는 파일과 점검 표시가 있는 파일을 나누어 알리고, 표시가 있는 파일까지 아무것도 적용하지 않는다")
+        void migrate_compatibilityMarkRequiredButMissing_appliesNothing() {
+            // Given
+            KaslTestDatabase database = createCoreMigratedDatabase();
+
+            // When
+            MaintenanceRequiredException exception = catchThrowableOfType(MaintenanceRequiredException.class,
+                    () -> database.migrate(List.of(COMPAT, MAINT, NOREASON, PROBE), createCompatibleOnlySettings()));
+
+            // Then
+            assertThat(exception.scripts()).containsExactly("db/kasl-maint/V1__maint.sql");
+            assertThat(exception.undeclaredScripts()).containsExactly("db/kasl-noreason/V1__noreason.sql",
+                    "db/kasl-probe/V1__probe.sql");
+            assertThat(exception).hasMessageContainingAll("V1__maint.sql", "V1__noreason.sql", "V1__probe.sql",
+                    KaslMigrator.COMPATIBLE_MARKER);
+            assertThat(queryString(database, "SELECT to_regclass('kasl.compat_probe') IS NULL")).isEqualTo("true");
+        }
+
+        @Test
+        @DisplayName("표시를 요구해도 이미 적용한 파일의 표시는 확인하지 않는다")
+        void migrate_compatibilityMarkRequiredNothingPending_succeeds() {
+            // Given: 코어의 V1에는 표시가 없다
+            KaslTestDatabase database = createCoreMigratedDatabase();
+
+            // When
+            MigrationReport report = database.migrate(List.of(), createCompatibleOnlySettings());
+
+            // Then
+            assertThat(report.migrationsExecuted()).isZero();
+        }
+
+        @Test
+        @DisplayName("SELECT 1만 있는 선언 파일은 점검을 허용하면 적용한 것으로 이력에 남아 다음 실행부터 거부하지 않는다")
+        void migrate_declarationOnlyScript_recordedOnce() {
+            // Given
+            KaslTestDatabase database = createCoreMigratedDatabase();
+            assertThatThrownBy(() -> database.migrate(List.of(DECLARED), MigrationSettings.defaults()))
+                    .isInstanceOf(MaintenanceRequiredException.class);
+
+            // When
+            database.migrate(List.of(DECLARED), new MigrationSettings(Duration.ofSeconds(5), Duration.ofSeconds(60),
+                    true, null));
+
+            // Then
+            assertThat(database.migrate(List.of(DECLARED), createCompatibleOnlySettings())
+                    .migrationsExecuted()).isZero();
+            assertThat(queryString(database,
+                    "SELECT count(*) FROM kasl.schema_history_declared WHERE version = '1' AND success"))
+                    .isEqualTo("1");
         }
 
         @Test

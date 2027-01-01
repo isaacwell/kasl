@@ -11,6 +11,7 @@ import dev.isaacwell.kasl.devtools.core.Exit;
 import dev.isaacwell.kasl.devtools.core.SemVer;
 import dev.isaacwell.kasl.infra.servers.ServerInfo;
 import dev.isaacwell.kasl.infra.servers.ServersConf;
+import dev.isaacwell.kasl.infra.site.SiteConf;
 import dev.isaacwell.kasl.newsite.text.GuideText;
 
 /**
@@ -111,6 +112,46 @@ record DeployArgs(String alias, String site, String image, boolean maintenance, 
         return concurrentStatementTimeout == null ? "" : "--concurrent-statement-timeout " + concurrentStatementTimeout;
     }
 
+    /** 이 배포를 점검 모드 없이 실행하는가. */
+    boolean zeroDowntime(ServerInfo info) {
+        return info.deployment()
+                .strategy()
+                .equals(SiteConf.BLUE_GREEN)
+                && !info.deployment()
+                        .changing()
+                && !maintenance && dbImage == null;
+    }
+
+    /**
+     * 서버가 거부할 배포 방식이면 이미지를 보내기 전에 멈춘다: 규모가 large가 아닌 서버의 무중단 배포와, 배포 방식을 변경한 뒤 첫 배포를 {@code --maintenance} 없이 실행하는 것.
+     */
+    void verifyStrategy(ServerInfo info) {
+        ServerInfo.Deployment deployment = info.deployment();
+        if (deployment.strategy()
+                .equals(SiteConf.BLUE_GREEN)
+                && !info.setupValue("SIZE")
+                        .equals("large")) {
+            throw die(SiteConf.BLUE_GREEN_NEEDS_LARGE);
+        }
+        if (deployment.changing() && !maintenance && !info.currentImage()
+                .isEmpty()) {
+            throw die("배포 방식을 변경한 뒤 첫 배포(DEPLOY_STRATEGY=" + deployment.strategy()
+                    + ")는 점검 모드로 실행합니다. 점검 시간을 공지한 뒤 --maintenance로 다시 배포하세요");
+        }
+    }
+
+    /** 요약의 배포 방식. 무중단 배포와 관계없는 서버면 null. */
+    private @Nullable String strategyText(ServerInfo info) {
+        ServerInfo.Deployment deployment = info.deployment();
+        if (deployment.equals(ServerInfo.Deployment.SINGLE)) {
+            return null;
+        }
+        if (zeroDowntime(info)) {
+            return "무중단(지금 요청을 받는 앱: " + deployment.activeColor() + "). 확인이 통과하면 바로 전환합니다";
+        }
+        return "점검 모드" + (deployment.changing() ? "(배포 방식을 변경한 뒤 첫 배포: " + deployment.strategy() + ")" : "");
+    }
+
     /**
      * 확인 전에 찍는 요약.
      *
@@ -133,6 +174,10 @@ record DeployArgs(String alias, String site, String image, boolean maintenance, 
                 .item("이번 이미지", image)
                 .item("이번 이미지의 id", imageId)
                 .item("DB 이미지", dbImage == null ? "그대로" : dbImage);
+        String strategy = strategyText(info);
+        if (strategy != null) {
+            guide.item("배포 방식", strategy);
+        }
         String options = String.join(" ", List.of(maintenanceOption(), timeoutOption())
                 .stream()
                 .filter(option -> !option.isEmpty())
@@ -150,13 +195,14 @@ record DeployArgs(String alias, String site, String image, boolean maintenance, 
                 && !info.siteConfSha256()
                         .equals(localSiteConfSha256)) {
             guide.blank()
-                    .line("경고: 서버의 site.conf가 이 저장소의 deploy/site.conf와 다릅니다. 고친 것을 서버에 복사하지 않았다면 deploy/ 폴더를 서버에 복사하고"
-                            + " kasl-install-site를 다시 실행하세요(운영자 설명서 2장).");
+                    .line("경고: 서버의 site.conf가 이 저장소의 deploy/site.conf와 다릅니다. 수정한 것을 서버에 복사하지 않았다면 deploy/ 폴더를 서버에 복사하고"
+                            + " kasl-install-site를 다시 실행하세요(운영자 설명서 \"서버 준비\").");
         }
         return guide.blank()
                 .line("확인할 것")
                 .text("- 이 이미지는 릴리스 빌드 VM에서 태그한 커밋으로 다시 빌드한 것입니다(CI가 만든 것이 아닙니다).")
-                .text("- 같은 커밋의 CI(통합·E2E 포함)가 통과했습니다.")
+                .text("- 같은 커밋의 CI(CI가 없는 사이트는 ./kasl check all)가 통과했습니다.")
+                .text("- 화면을 변경했다면 실제 서버 E2E(./kasl test e2e)도 통과했습니다. CI는 이 E2E를 실행하지 않습니다.")
                 .text("- 이 릴리스의 취약점 검사(./kasl release scan)가 통과했습니다.")
                 .toString()
                 .lines()

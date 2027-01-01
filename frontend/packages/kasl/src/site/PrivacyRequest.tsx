@@ -23,14 +23,13 @@ import type {
 } from '../api/types.ts';
 import { focusByCode } from '../headless/a11y/focus.tsx';
 import { announce } from '../headless/a11y/live-region.tsx';
-import { type FormErrors, useField, useForm } from '../headless/form.ts';
+import { type FormErrors, groupedErrorProps, useField, useForm } from '../headless/form.ts';
+import { useHydrated, useSubmitWhenReady } from '../headless/hydrated.ts';
 import { formatDate } from '../i18n/format.ts';
-import { kaslI18n } from '../i18n/messages/index.ts';
 import { useKaslT, useLocale } from '../i18n/react.tsx';
 import { PageHeading, useApiUrl, useLocalePath } from '../routing/RouterShell.tsx';
-import type { PublicRoute } from '../routing/routes.ts';
 import { useLeaveConfirm } from './leave-confirm.ts';
-import { PRIVACY_POLICY_PATH, PRIVACY_REQUEST_PATH } from './PrivacyPolicy.tsx';
+import { PRIVACY_POLICY_PATH } from './PrivacyPolicy.tsx';
 
 /*
  * 방문자의 개인정보 열람·정정·삭제·처리정지 요구 화면 (개인정보 보호법 제38조 ④, 시행령 제41조 ② 2호·3호, 제43조 ①, 제44조 ①).
@@ -40,8 +39,6 @@ import { PRIVACY_POLICY_PATH, PRIVACY_REQUEST_PATH } from './PrivacyPolicy.tsx';
  * 동의 체크박스는 두지 않는다: 요구의 처리는 법령상 의무라(제15조 ① 2호) 동의가 근거가 아니다. 대신 칸 아래에 받는 항목·목적·보관을 적는다.
  * 신분증 사본이나 주민등록번호는 받지 않는다(칸도 없고, 적지 말라고 안내한다).
  */
-
-export { PRIVACY_REQUEST_PATH };
 
 /** 제출의 공개 API (`POST`, CSRF 필요) */
 export const PRIVACY_REQUEST_SUBMIT_URL = '/api/public/privacy-requests';
@@ -260,14 +257,15 @@ function Group<Value extends string>({
   const errorId = `${id}-error`;
   const invalid = error === undefined ? undefined : true;
   const describedBy =
-    [error === undefined ? null : errorId, help === undefined ? null : helpId]
+    // 체크박스 묶음의 오류는 첫 항목이 알린다(`groupedErrorProps`)
+    [type === 'radio' && invalid ? errorId : null, help === undefined ? null : helpId]
       .filter((value) => value !== null)
       .join(' ') || undefined;
   return (
     <fieldset
       className={classNames.fieldset}
       aria-describedby={describedBy}
-      // fieldset의 group 역할은 필수·오류 상태를 받지 않는다: 라디오는 radiogroup으로, 체크박스는 칸마다 알린다
+      // fieldset의 group 역할은 필수·오류 상태를 받지 않는다: 라디오는 radiogroup으로, 체크박스는 첫 항목이 알린다
       {...(type === 'radio'
         ? { role: 'radiogroup', 'aria-required': true, 'aria-invalid': invalid }
         : {})}
@@ -292,8 +290,10 @@ function Group<Value extends string>({
               name={name}
               value={value}
               checked={checked(value)}
-              aria-invalid={type === 'checkbox' ? invalid : undefined}
-              aria-describedby={type === 'checkbox' && invalid ? errorId : undefined}
+              {...groupedErrorProps(
+                type === 'checkbox' && invalid ? errorId : undefined,
+                index === 0,
+              )}
               className={classNames.check}
               onChange={(event) => {
                 onToggle(value, event.target.checked);
@@ -404,6 +404,11 @@ function TextRow({
   );
 }
 
+/** 서버의 값이 든 문장. 값을 알기 전에는 보이지 않고 읽히지 않지만 자리는 차지해, 값이 들어와도 아래 내용이 밀리지 않는다 */
+function ServerText({ known, children }: { known: boolean; children: ReactNode }) {
+  return <span style={known ? undefined : { visibility: 'hidden' }}>{children}</span>;
+}
+
 /** 요구 폼. 위 안내 → 요구 종류 → 요구하는 사람 → 요구 내용 → 이름 → 연락처 → 받는 개인정보의 처리 → 보내기 */
 function RequestForm({
   profile,
@@ -411,7 +416,8 @@ function RequestForm({
   classNames,
   onDone,
 }: {
-  profile: PublicPrivacyRequestProfile;
+  /** 서버의 값. 미리 만든 HTML과 이어 붙는 첫 그리기에서는 아직 모른다(`undefined`) */
+  profile: PublicPrivacyRequestProfile | undefined;
   client: ApiClient;
   classNames: PrivacyRequestClassNames;
   onDone: (done: Done) => void;
@@ -420,6 +426,7 @@ function RequestForm({
   const apiUrl = useApiUrl();
   const to = useLocalePath();
   const honeypotId = useId();
+  const whenReady = useSubmitWhenReady();
   const [website, setWebsite] = useState('');
 
   const state = useForm<Values>({
@@ -483,7 +490,8 @@ function RequestForm({
   const representative = relation.value !== '' && relation.value !== 'SELF';
 
   return (
-    <form noValidate className={classNames.form} onSubmit={state.handleSubmit}>
+    // 미리 만든 HTML에도 보이는 폼이다: 준비되기 전에 보내도 입력한 값이 주소에 실리지 않게 post로 둔다
+    <form method="post" noValidate className={classNames.form} onSubmit={state.handleSubmit}>
       <Group
         legend={t('kasl.privacyRequest.field.kinds')}
         help={t('kasl.privacyRequest.field.kinds.help')}
@@ -566,7 +574,11 @@ function RequestForm({
           <dd className={classNames.privacyValue}>{t('kasl.privacyRequest.privacy.basisValue')}</dd>
           <dt className={classNames.privacyTerm}>{t('kasl.privacyRequest.privacy.retention')}</dt>
           <dd className={classNames.privacyValue}>
-            {t('kasl.privacyRequest.privacy.retentionValue', { years: profile.retentionYears })}
+            <ServerText known={profile !== undefined}>
+              {t('kasl.privacyRequest.privacy.retentionValue', {
+                years: profile?.retentionYears ?? '',
+              })}
+            </ServerText>
           </dd>
         </dl>
         <p>
@@ -603,6 +615,7 @@ function RequestForm({
       )}
       <button
         type="submit"
+        {...whenReady}
         className={classNames.submit}
         aria-disabled={state.submitting ? true : undefined}
         onClick={(event) => {
@@ -616,7 +629,8 @@ function RequestForm({
 }
 
 /**
- * 요구 화면 (`/privacy-request`). 첫 HTML(프리렌더)에는 제목과 안내가 있고, 기한 일수 등 서버의 값은 브라우저에서 받는다.
+ * 요구 화면 (`/privacy-request`). 미리 만든 HTML에 안내와 폼이 모두 있고, 기한 일수 등 서버의 값은 서버가 첫 HTML에 실은 초기 데이터로 채운다.
+ * 값이 든 문장은 처음부터 자리를 차지하므로 화면이 밀리지 않는다. 화면 안에서 옮겨 왔을 때만 값을 받는 동안 "불러오는 중"을 보인다.
  */
 export function PrivacyRequestPage({
   loading: Loading,
@@ -630,19 +644,26 @@ export function PrivacyRequestPage({
   const profile = useQuery(
     apiQuery<PublicPrivacyRequestProfile>(apiUrl(PRIVACY_REQUEST_PROFILE_URL)),
   );
+  const hydrated = useHydrated();
+  const values = hydrated ? profile.data : undefined;
   const [done, setDone] = useState<Done | null>(null);
 
   let content: ReactNode;
   if (done !== null) content = <Receipt done={done} classNames={classNames} />;
-  else if (profile.isPending) content = <Loading />;
-  else if (isLoadFailed(profile)) content = <Failed onRetry={() => void profile.refetch()} />;
+  else if (hydrated && profile.isPending) content = <Loading />;
+  else if (hydrated && isLoadFailed(profile))
+    content = <Failed onRetry={() => void profile.refetch()} />;
   else
     content = (
       <>
         <div className={classNames.intro}>
           <ul className={classNames.introList}>
             <li>{t('kasl.privacyRequest.intro.what')}</li>
-            <li>{t('kasl.privacyRequest.intro.deadline', { days: profile.data.deadlineDays })}</li>
+            <li>
+              <ServerText known={values !== undefined}>
+                {t('kasl.privacyRequest.intro.deadline', { days: values?.deadlineDays ?? '' })}
+              </ServerText>
+            </li>
             <li>{t('kasl.privacyRequest.intro.identity')}</li>
             <li>
               {t('kasl.privacyRequest.intro.other')}{' '}
@@ -656,12 +677,7 @@ export function PrivacyRequestPage({
             {t('kasl.privacyRequest.intro.noId')}
           </p>
         </div>
-        <RequestForm
-          profile={profile.data}
-          client={client}
-          classNames={classNames}
-          onDone={setDone}
-        />
+        <RequestForm profile={values} client={client} classNames={classNames} onDone={setDone} />
       </>
     );
 
@@ -681,21 +697,4 @@ export function PrivacyRequestPage({
       {content}
     </section>
   );
-}
-
-/**
- * 요구 화면의 공개 라우트(`/privacy-request`). 내용이 코드에 있는 화면이라 첫 HTML은 빌드할 때 만든다(`prerender`).
- * 코어가 사이트의 공개 라우트에 늘 더한다(`createSitePublicApp`).
- */
-export function createPrivacyRequestRoutes(options: PrivacyRequestPageProps): PublicRoute[] {
-  const Page = () => <PrivacyRequestPage {...options} />;
-  return [
-    {
-      path: PRIVACY_REQUEST_PATH,
-      page: Page,
-      render: 'prerender',
-      title: kaslI18n.text('kasl.privacyRequest.title'),
-      description: kaslI18n.text('kasl.privacyRequest.description'),
-    },
-  ];
 }

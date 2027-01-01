@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { formatNumber } from '../i18n/format.ts';
 import { kaslI18n } from '../i18n/messages/index.ts';
 import { useLocale } from '../i18n/react.tsx';
 import { announce } from './a11y/live-region.tsx';
@@ -65,6 +66,62 @@ export function formatNumberText(text: string, grouping = true): string {
   if (match === null || !grouping) return text;
   const [, sign = '', integer = '', fraction = ''] = match;
   return `${sign}${integer.replace(/\B(?=(\d{3})+$)/g, ',')}${fraction}`;
+}
+
+/** 받는 수의 범위(양 끝을 포함한다) */
+export interface NumberRange {
+  min?: number | undefined;
+  max?: number | undefined;
+}
+
+/**
+ * 수 입력란의 값(쉼표 없는 숫자 글)을 보내기 전에 검사한다. 고칠 방법을 담은 오류 문구를, 문제가 없으면 undefined를 돌려준다.
+ * 빈 글은 문제로 보지 않는다(필수인지는 화면이 정한다). 형식(`decimals`, `negative`)은 그 칸에 준 것과 같은 것을 준다
+ */
+export function numberErrorText(
+  value: string,
+  range: NumberRange & NumberFormatOptions,
+  locale: string,
+): string | undefined {
+  if (value === '') return undefined;
+  if (!isNumberText(value, range) || !/\d/.test(value)) {
+    return kaslI18n.t(locale, invalidKey(range));
+  }
+  const { min, max } = range;
+  const number = Number(value);
+  if ((min === undefined || number >= min) && (max === undefined || number <= max)) {
+    return undefined;
+  }
+  return numberRangeMessage('kasl.number.outOfRange', range, locale);
+}
+
+/** 받는 수의 범위를 알리는 도움말. 범위가 없으면 undefined */
+export function numberRangeText(range: NumberRange, locale: string): string | undefined {
+  return range.min === undefined && range.max === undefined
+    ? undefined
+    : numberRangeMessage('kasl.number.range', range, locale);
+}
+
+function numberRangeMessage(
+  key: 'kasl.number.range' | 'kasl.number.outOfRange',
+  { min, max }: NumberRange,
+  locale: string,
+): string {
+  const params = {
+    min: min === undefined ? '' : formatNumber(min, locale),
+    max: max === undefined ? '' : formatNumber(max, locale),
+  };
+  if (max === undefined) return kaslI18n.t(locale, `${key}.min`, params);
+  if (min === undefined) return kaslI18n.t(locale, `${key}.max`, params);
+  return kaslI18n.t(locale, key, params);
+}
+
+/** 이 칸이 받지 않는 기호가 든 글의 오류 문구 */
+function invalidKey({ decimals = 0, negative = false }: NumberFormatOptions) {
+  if (decimals > 0) {
+    return negative ? 'kasl.number.invalid.negativeDecimal' : 'kasl.number.invalid.decimal';
+  }
+  return negative ? 'kasl.number.invalid.negative' : 'kasl.number.invalid';
 }
 
 /**
@@ -181,16 +238,7 @@ export function useNumberInput({
     value,
   });
 
-  const invalidText = kaslI18n.t(
-    locale,
-    decimals > 0
-      ? negative
-        ? 'kasl.number.invalid.negativeDecimal'
-        : 'kasl.number.invalid.decimal'
-      : negative
-        ? 'kasl.number.invalid.negative'
-        : 'kasl.number.invalid',
-  );
+  const invalidText = kaslI18n.t(locale, invalidKey(format));
   const isInvalid = (text: string) => !isNumberText(cleanNumberText(text, format), format);
 
   const refuse = (reason: 'characters' | 'length') => {

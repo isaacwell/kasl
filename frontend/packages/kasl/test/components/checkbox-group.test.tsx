@@ -67,7 +67,7 @@ describe('CheckboxGroup', () => {
       expect(parent().checked).toBe(false);
     });
 
-    it('도움말과 오류는 묶음의 설명으로 연결되고, 필수는 글자로 보인다', () => {
+    it('도움말은 묶음의 설명이고 오류는 초점을 받는 부모 체크박스에서만 읽히며, 필수는 글자로 보인다', () => {
       render(
         <CheckboxGroup
           label="Condiments"
@@ -87,12 +87,20 @@ describe('CheckboxGroup', () => {
         .getAttribute('aria-describedby')!
         .split(' ')
         .map((id) => document.getElementById(id)?.textContent);
-      expect(described).toEqual(['Pick at least one.', 'Pick any.']);
-      for (const checkbox of screen.getAllByRole('checkbox')) {
-        expect(checkbox.getAttribute('aria-invalid')).toBe('true');
-        expect(
-          document.getElementById(checkbox.getAttribute('aria-describedby')!)?.textContent,
-        ).toBe('Pick at least one.');
+      expect(described).toEqual(['Pick any.']);
+      expect(group.hasAttribute('aria-invalid')).toBe(false);
+
+      const [all, ...children] = screen.getAllByRole('checkbox');
+      expect(all!.getAttribute('aria-invalid')).toBe('true');
+      expect(document.getElementById(all!.getAttribute('aria-describedby')!)?.textContent).toBe(
+        'Pick at least one.',
+      );
+      // 나머지는 모양만 오류다: 항목마다 같은 오류를 되풀이해 읽지 않는다
+      expect(children).toHaveLength(3);
+      for (const checkbox of children) {
+        expect(checkbox.hasAttribute('aria-invalid')).toBe(false);
+        expect(checkbox.hasAttribute('aria-describedby')).toBe(false);
+        expect(checkbox.hasAttribute('data-invalid')).toBe(true);
       }
     });
   });

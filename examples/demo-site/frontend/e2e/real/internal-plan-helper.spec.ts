@@ -14,7 +14,7 @@ import { openEnforce } from './policy-enforce.ts';
 import { HEIGHT_LIMIT, documentHeight } from './screen-height-limit.ts';
 
 /*
- * 내부 관리계획 초안 작성 도우미: 기관에 관한 다섯 질문과 처리방침과 함께 쓰는 질문을 한 화면에서 묻고, 답할 때마다 서버가 만든 문장을
+ * 내부 관리계획 초안 작성 도우미: 운영 주체에 관한 다섯 질문과 처리방침과 함께 쓰는 질문을 한 화면에서 묻고, 답할 때마다 서버가 만든 문장을
  * 미리보기로 보인다. 저장하지 않는다(같은 DB를 쓰는 다른 테스트의 상태를 바꾸지 않는다).
  */
 test('내부 관리계획 도우미는 한 화면에서 묻고, 고른 답이 미리보기의 문장이 되며, 하기로 하는 일을 목록으로 보인다', async ({
@@ -42,9 +42,9 @@ test('내부 관리계획 도우미는 한 화면에서 묻고, 고른 답이 �
   await plan2.getByRole('radio', { name: /^대표자 \(소상공인이라/ }).check();
   await expect(preview2).toContainText('제31조제1항 단서');
 
-  // 11호: 서버가 기관 안에 있으면 출입통제의 문장과 하기로 하는 일이 더해진다
+  // 11호: 서버가 내부에 있으면 출입통제의 문장과 하기로 하는 일이 더해진다
   const duties = page.getByRole('region', {
-    name: '이 계획을 시행하면 기관이 하기로 하는 일',
+    name: '이 계획을 시행하면 하기로 하는 일',
   });
   const ownRoom = duties.getByRole('listitem').filter({ hasText: '서버가 있는 방을 잠그고' });
   const plan11 = main(page).locator('[data-kasl-policy-question="plan-11"]');
@@ -118,15 +118,15 @@ test('모든 칸을 채워 저장하고 초안을 만들면 작성할 자리가 
   for (const question of await main(page).locator('[data-kasl-policy-question]').all()) {
     const id = (await question.getAttribute('data-kasl-policy-question')) ?? '';
     if (answeredBefore.has(id)) continue;
-    const clear = question.getByRole('button', { name: /: 답 삭제$/ });
+    const clear = question.getByRole('button', { name: /: 답변 삭제$/ });
     if ((await clear.count()) > 0) {
       await clear.click();
-      // 지운 답은 그 자리에서 비고 [답 삭제]가 없어진다(클릭이 사라졌으면 여기서 드러난다)
+      // 지운 답은 그 자리에서 비고 [답변 삭제]가 없어진다(클릭이 사라졌으면 여기서 드러난다)
       await expect(clear).toHaveCount(0);
     }
   }
   await page.getByRole('button', { name: '임시 저장' }).click();
-  await expect(main(page)).toContainText('답을 저장했습니다');
+  await expect(main(page)).toContainText('답변을 저장했습니다');
   const after = (await (
     await page.request.get('/api/admin/policy-questions?kind=INTERNAL_PLAN')
   ).json()) as { questions: { id: string; state: string }[] };

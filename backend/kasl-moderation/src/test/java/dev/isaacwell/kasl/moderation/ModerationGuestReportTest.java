@@ -1056,7 +1056,7 @@ class ModerationGuestReportTest {
                     .text()).contains("글 종류: ", "글 제목: 시험 글 " + id + "의 제목", "/guest-posts/" + id,
                             "신고가 접수된 날: ",
                             "신고 사유: 권리 침해(명예훼손, 사생활 침해, 저작권 등)", "복구할 수 없습니다", "삭제한 이유가 궁금하시면",
-                            "\"개인정보 처리방침\"에 적힌 담당자 연락처")
+                            "\"개인정보 처리방침\"에 기재된 담당자 연락처")
                     .doesNotContain("의견");
         }
 
@@ -1081,7 +1081,7 @@ class ModerationGuestReportTest {
         }
 
         @Test
-        @DisplayName("이용약관이 시행 중이면 임시조치에 대한 의견을 이용약관에 적힌 문의처로 받는다고 알린다")
+        @DisplayName("이용약관이 시행 중이면 임시조치에 대한 의견을 이용약관에 기재된 문의처로 받는다고 알린다")
         void handle_temporaryBlockWithTerms_authorMailPointsToTerms() {
             // Given
             long id = posts.create();
@@ -1102,7 +1102,7 @@ class ModerationGuestReportTest {
 
             // Then
             assertThat(mails.lastTo(AUTHOR_EMAIL)
-                    .text()).contains("사이트에 직접 접속해 화면 아래의 \"이용약관\"에 적힌 문의처로 알려 주세요")
+                    .text()).contains("사이트에 직접 접속해 화면 아래의 \"이용약관\"에 기재된 문의처로 알려 주세요")
                     .doesNotContain("개인정보 처리방침");
         }
 

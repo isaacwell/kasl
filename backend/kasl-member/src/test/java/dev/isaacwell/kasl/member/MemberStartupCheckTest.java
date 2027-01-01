@@ -25,6 +25,8 @@ import java.time.Period;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -284,6 +286,25 @@ class MemberStartupCheckTest {
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("kasl.member.upload.image-max-size")
                     .hasMessageContaining("kasl.files.image-max-size");
+        }
+
+        @ParameterizedTest(name = "{0}={1}")
+        @CsvSource({"kasl.member.upload.enabled, false, kasl.member.upload.enabled=true",
+                "kasl.member.upload.documents.max-size, 101MB, kasl.files.document-max-size",
+                "kasl.member.upload.documents.types, 'pdf,zip', zip"})
+        @DisplayName("문서 업로드의 설정이 맞지 않으면 어느 설정을 수정할지 알리고 시작을 거부한다")
+        void memberUploadDomainCheck_documentsMismatch_throws(String name, String value, String expected) {
+            // Given
+            KaslMemberAutoConfiguration configuration = new KaslMemberAutoConfiguration();
+            Map<String, String> values = new HashMap<>(Map.of("kasl.member.upload.enabled", "true",
+                    "kasl.member.upload.image-max-size", "5MB", "kasl.member.upload.documents.enabled", "true"));
+            values.put(name, value);
+            MemberProperties properties = createMemberProperties(values);
+
+            // When & Then
+            assertThatThrownBy(() -> configuration.memberUploadDomainCheck(properties, createCoreLimit()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining(expected);
         }
 
         @Test

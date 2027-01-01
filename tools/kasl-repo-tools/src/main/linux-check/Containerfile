@@ -10,6 +10,7 @@ FROM docker.io/library/ubuntu:resolute-20261123@sha256:a8417def3fc37c2d8cf513fe6
 # podman: Quadlet 생성기(/usr/libexec/podman/quadlet), systemd: systemd-analyze, sudo-rs·sudo: visudo(26.04 서버의 sudo는 sudo-rs다. 둘이 함께 있으면
 # sudo·visudo는 sudo-rs를 가리키고 원래의 sudo는 sudo.ws·visudo.ws다. 검사는 visudo-rs와 visudo.ws를 이름으로 부른다), nftables·util-linux: nft --check와 unshare,
 # openssh-server·wireguard-tools·iproute2·libpam-systemd·systemd-sysv: 운영자 계정의 실험(⑫, operators-lab.sh)이 /sbin/init으로 띄워 접속해 본다.
+# libpam-google-authenticator·qrencode: OTP 방식의 운영자(⑫). oathtool: 인증 앱을 대신해 번호를 계산한다(서버에는 설치하지 않는다).
 # 나머지는 서버 스크립트가 서버에서 쓰는 도구(server-setup의 패키지 목록과 같은 것)다.
 # 기반 이미지에는 인증 기관 목록(ca-certificates)이 없어 스냅숏(https)의 인증서를 확인할 수 없다. 그래서 처음 한 번은 TLS 확인 없이 ca-certificates만
 # 받는다. 받은 색인과 패키지는 apt가 기반 이미지의 Ubuntu 서명 키로 확인하므로(InRelease 서명, 패키지 해시) 바꿔치기는 여기서도 막힌다. 그 뒤는 TLS도 확인한다.
@@ -21,8 +22,8 @@ RUN apt-get update -q --snapshot "${UBUNTU_SNAPSHOT}" -o Acquire::https::snapsho
         -o Acquire::https::snapshot.ubuntu.com::Verify-Peer=false ca-certificates \
     && apt-get update -q --snapshot "${UBUNTU_SNAPSHOT}" \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends --snapshot "${UBUNTU_SNAPSHOT}" \
-        bash ca-certificates coreutils curl findutils gawk grep gzip iproute2 jq libpam-systemd nftables openssh-client openssh-server \
-        openssl podman procps python3 sed sudo sudo-rs systemd systemd-sysv tar util-linux wireguard-tools zstd \
+        bash ca-certificates coreutils curl findutils gawk grep gzip iproute2 jq libpam-google-authenticator libpam-systemd nftables oathtool \
+        openssh-client openssh-server openssl podman procps python3 qrencode sed sudo sudo-rs systemd systemd-sysv tar util-linux wireguard-tools zstd \
     && rm -rf /var/lib/apt/lists/*
 
 # 검사는 호스트 사용자(--userns=keep-id)로 돈다. 그 사용자의 홈은 이미지에 없으므로 누구나 쓰는 홈을 하나 둔다

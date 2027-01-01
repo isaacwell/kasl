@@ -52,7 +52,7 @@ class CommentPreventiveNoticeTest {
             assertThatThrownBy(() -> KaslCommentAutoConfiguration.requireIllegalFilmingNotice(properties, legal))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("제8조")
-                    .hasMessageContaining("true로 고치세요");
+                    .hasMessageContaining("true로 수정하세요");
         }
 
         @Test

@@ -1,9 +1,12 @@
 package dev.isaacwell.kasl.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 
+import dev.isaacwell.kasl.autoconfigure.KaslProperties;
+import dev.isaacwell.kasl.files.OgImage;
 import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.policy.internal.PolicyTemplates;
 import dev.isaacwell.kasl.publishing.PublishStatus;
@@ -22,12 +25,14 @@ import dev.isaacwell.kasl.web.internal.FirstHtml;
 import dev.isaacwell.kasl.web.internal.FrontendBundle;
 import dev.isaacwell.kasl.web.internal.RouteTable;
 import dev.isaacwell.kasl.web.internal.RssFeeds;
+import dev.isaacwell.kasl.web.internal.ShareImages;
 import dev.isaacwell.kasl.web.internal.SiteSettings;
 import dev.isaacwell.kasl.web.internal.Sitemap;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
@@ -1153,6 +1158,26 @@ class FirstHtmlTest {
     }
 
     @Nested
+    @DisplayName("없는 주소의 표시 테스트")
+    class NotFoundMetaTest {
+
+        @Test
+        @DisplayName("404로 응답하는 첫 HTML에만 없는 주소라는 메타가 있다")
+        void page_notFound_hasMeta() throws Exception {
+            // Given
+            String meta = "<meta name=\"kasl-not-found\" content=\"true\" />";
+
+            // When
+            String missing = html("/none");
+            String page = html("/about");
+
+            // Then
+            assertThat(missing).contains(meta);
+            assertThat(page).doesNotContain("kasl-not-found");
+        }
+    }
+
+    @Nested
     @DisplayName("이용약관 링크 테스트")
     class TermsLinkTest {
 
@@ -1177,7 +1202,7 @@ class FirstHtmlTest {
         void page_termsAvailable_hasNoMeta() {
             // Given
             FirstHtml firstHtml = new FirstHtml(bundle, routes, locales, settings, messages, JSON, "", "/mgr-test01",
-                    true, List.of(), feeds, null, () -> true, () -> false);
+                    true, List.of(), feeds, null, ShareImages.none(), () -> true, () -> false);
 
             // When
             String html = firstHtml.notFound(Locale.KOREAN, "/terms");
@@ -1194,7 +1219,7 @@ class FirstHtmlTest {
 
         private FirstHtml create(BooleanSupplier signupClosed) {
             return new FirstHtml(bundle, routes, locales, settings, messages, JSON, "", "/mgr-test01", true, List.of(),
-                    feeds, null, () -> true, signupClosed);
+                    feeds, null, ShareImages.none(), () -> true, signupClosed);
         }
 
         @Test
@@ -1224,6 +1249,165 @@ class FirstHtmlTest {
 
             // Then
             assertThat(closed).isEqualTo(expected);
+        }
+    }
+
+    @Nested
+    @DisplayName("첫 HTML의 표시 테스트")
+    class FlagsTest {
+
+        private String page(String path, PublicPage page) {
+            RouteTable.Match match = routes.match(path)
+                    .orElseThrow();
+            PublicPageRequest request = new PublicPageRequest(match.basePattern(), match.params(), match.locale(),
+                    match.locale()
+                            .equals(locales.defaultLocale()),
+                    Map.of());
+            return new FirstHtml(bundle, routes, locales, settings, messages, JSON, "https://example.org",
+                    "/mgr-test01", true, List.of(), feeds, null, ShareImages.of(null, locales, bundle), () -> true,
+                    () -> false).page(match, request, page);
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @CsvSource({"/about, ko", "/en/about, en", "/test-articles/1, ko"})
+        @DisplayName("프리렌더한 페이지와 데이터 페이지 모두 html 요소에 표시를 넣는다")
+        void page_withFlags_marksHtmlElement(String path, String lang) {
+            // When
+            String html = page(path, PublicPage.dataOnly()
+                    .withFlag("notice")
+                    .withFlag("popup-zone-content"));
+
+            // Then
+            assertThat(html)
+                    .contains("<html lang=\"" + lang + "\" data-kasl-page-flags=\"notice popup-zone-content\"");
+        }
+
+        @Test
+        @DisplayName("표시가 없는 페이지와 404에는 속성 자체가 없다")
+        void page_withoutFlags_hasNoAttribute() throws Exception {
+            // When & Then
+            assertThat(page("/about", PublicPage.dataOnly())).doesNotContain("data-kasl-page-flags");
+            assertThat(fetch("/no-such-page").getContentAsString(StandardCharsets.UTF_8))
+                    .contains("<html lang=\"ko\">");
+        }
+    }
+
+    @Nested
+    @DisplayName("기본 공유 그림 테스트")
+    class ShareImageTest {
+
+        private static final Map<String, String> ALT = Map.of("ko", "시험 사이트의 로고", "en", "Test site logo");
+
+        private ShareImages shareImages(String path, Map<String, String> alt) {
+            return ShareImages.of(new KaslProperties.ShareImage(path, alt), locales, bundle);
+        }
+
+        private String page(ShareImages images, String path, PageMeta meta) {
+            RouteTable.Match match = routes.match(path)
+                    .orElseThrow();
+            PublicPageRequest request = new PublicPageRequest(match.basePattern(), match.params(), match.locale(),
+                    match.locale()
+                            .equals(locales.defaultLocale()),
+                    Map.of());
+            return new FirstHtml(bundle, routes, locales, settings, messages, JSON, "https://example.org",
+                    "/mgr-test01", true, List.of(), feeds, null, images, () -> true, () -> false)
+                    .page(match, request, new PublicPage(meta, null, List.of(), Set.of()));
+        }
+
+        @Test
+        @DisplayName("자기 이미지가 없는 화면은 사이트의 기본 공유 그림을 파일의 크기, 그 화면의 언어로 적은 대체 텍스트와 함께 낸다")
+        void page_withoutOwnImage_usesShareImage() {
+            // Given
+            ShareImages images = shareImages("/share.png", ALT);
+
+            // When
+            String korean = page(images, "/about", PageMeta.ofRoute());
+            String english = page(images, "/en/about", PageMeta.ofRoute());
+
+            // Then
+            assertThat(korean).contains(
+                    "<meta property=\"og:image\" content=\"https://example.org/share.png\" />",
+                    "<meta property=\"og:image:width\" content=\"1200\" />",
+                    "<meta property=\"og:image:height\" content=\"630\" />",
+                    "<meta property=\"og:image:alt\" content=\"시험 사이트의 로고\" />",
+                    "<meta name=\"twitter:card\" content=\"summary_large_image\" />");
+            assertThat(english).contains("<meta property=\"og:image:alt\" content=\"Test site logo\" />");
+        }
+
+        @Test
+        @DisplayName("글의 이미지가 있으면 그 이미지와 대체 텍스트를 낸다. 대체 텍스트가 없으면 다른 그림의 글을 대신 내지 않는다")
+        void page_withOwnImage_usesOwnImage() {
+            // Given
+            ShareImages images = shareImages("/share.png", ALT);
+            OgImage described = new OgImage("/uploads/a.jpg", 1200, 630, true, "행사장 \"정문\"");
+            OgImage plain = new OgImage("/uploads/a.jpg", 1200, 630, true);
+
+            // When
+            String withAlt = page(images, "/about", PageMeta.ofRoute()
+                    .withImage(described));
+            String withoutAlt = page(images, "/about", PageMeta.ofRoute()
+                    .withImage(plain));
+
+            // Then
+            assertThat(withAlt).contains("content=\"https://example.org/uploads/a.jpg\"",
+                    "<meta property=\"og:image:alt\" content=\"행사장 &quot;정문&quot;\" />")
+                    .doesNotContain("share.png");
+            assertThat(withoutAlt).doesNotContain("og:image:alt", "share.png");
+        }
+
+        @Test
+        @DisplayName("정하지 않은 사이트의 화면에는 공유 그림이 없다")
+        void page_withoutSetting_hasNoImage() {
+            // Given
+            ShareImages images = ShareImages.of(null, locales, bundle);
+
+            // When
+            String html = page(images, "/about", PageMeta.ofRoute());
+
+            // Then
+            assertThat(html).contains("<meta name=\"twitter:card\" content=\"summary\" />")
+                    .doesNotContain("og:image");
+        }
+
+        @Test
+        @DisplayName("파일이 없거나 그림이 아니거나, 켠 언어의 대체 텍스트가 빠졌거나, 켜지 않은 언어가 있으면 시작하지 않는다")
+        void of_invalidSetting_throws() {
+            // Given
+            Map<String, String> koreanOnly = Map.of("ko", "시험 사이트의 로고");
+            Map<String, String> unknown = Map.of("ko", "로고", "en", "Logo", "ja", "ロゴ");
+
+            // When & Then
+            assertThatThrownBy(() -> shareImages("/none.png", ALT)).isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("/none.png");
+            assertThatThrownBy(() -> shareImages("/favicon.svg", ALT)).hasMessageContaining("PNG나 JPEG");
+            assertThatThrownBy(() -> shareImages("share.png", ALT)).hasMessageContaining("/로 시작");
+            assertThatThrownBy(() -> shareImages("/share.png", koreanOnly)).hasMessageContaining(
+                    "kasl.seo.share-image.alt.en");
+            assertThatThrownBy(() -> shareImages("/share.png", unknown)).hasMessageContaining("ja");
+        }
+    }
+
+    @Nested
+    @DisplayName("개인정보 요구 화면 테스트")
+    class PrivacyRequestPageTest {
+
+        @Test
+        @DisplayName("미리 만든 HTML 그대로에 화면이 부르는 공개 API와 같은 주소·같은 값의 초기 데이터를 싣는다")
+        void page_privacyRequest_carriesProfile() throws Exception {
+            // Given
+            String api = "/api/public/privacy-requests/profile";
+            JsonNode expected = JSON.readTree(fetch(api).getContentAsString(StandardCharsets.UTF_8));
+
+            // When
+            JsonNode korean = initialData(html("/privacy-request"));
+            JsonNode english = initialData(html("/en/privacy-request"));
+
+            // Then
+            assertThat(korean.at("/queries/0/url")
+                    .asString()).isEqualTo(api);
+            assertThat(korean.at("/queries/0/data")).isEqualTo(expected);
+            assertThat(english.at("/queries/0/url")
+                    .asString()).isEqualTo(api + "?locale=en");
         }
     }
 
@@ -1318,6 +1502,20 @@ class FirstHtmlTest {
 
             // Then
             assertThat(url).isEqualTo("/api/public/notices?locale=en&page=2&q=%EA%B0%80+%EB%82%98&size=20");
+        }
+
+        @Test
+        @DisplayName("주소에 이미 붙은 쿼리도 함께 정렬한다")
+        void apiUrl_pathWithQuery_mergesQuery() {
+            // Given
+            PublicPageRequest request = new PublicPageRequest(TestPublicPages.LIST, Map.of(),
+                    Locale.ENGLISH, false, Map.of());
+
+            // When
+            String url = request.apiUrl("/api/public/notices?size=5&q=%EA%B0%80+%EB%82%98", "page", "1");
+
+            // Then
+            assertThat(url).isEqualTo("/api/public/notices?locale=en&page=1&q=%EA%B0%80+%EB%82%98&size=5");
         }
     }
 }

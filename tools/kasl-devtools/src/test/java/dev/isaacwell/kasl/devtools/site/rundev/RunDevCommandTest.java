@@ -41,7 +41,7 @@ class RunDevCommandTest {
             assertThat(settings.prepare()).extracting(RunDevSettings.Step::command)
                     .containsExactly(List.of(root.resolve("gradlew")
                             .toString(), "--quiet", "frontendInstall", "generateBuildSettings", "extractBootstrapSql",
-                            "bootJar", "-x", "frontendBuild"));
+                            "bootDevJar", "-x", "frontendBuild"));
             assertThat(List.of(settings.frontendDir(), settings.portEnv(), settings.backendEnv(),
                     settings.webPortBase())).containsExactly(root.resolve("frontend"), "KASL_DEV_PORT",
                             "KASL_DEV_BACKEND", 5173);

@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -116,18 +117,18 @@ class ClamdScannerTest {
         @DisplayName("clamd에 접속할 수 없으면 검사 불가다")
         void scan_connectionRefused_returnsUnavailable() throws IOException {
             // Given
-            int closedPort;
-            try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress())) {
-                closedPort = server.getLocalPort();
+            // 열었다 닫은 포트는 함께 도는 다른 프로세스가 가져가 접속이 될 수 있다. bind만 하고 listen하지 않은 소켓으로 잡아 두면 늘 거부된다.
+            try (Socket refusing = new Socket()) {
+                refusing.bind(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0));
+                ClamdScanner scanner = new ClamdScanner(
+                        ClamdScanner.Endpoint.tcp("127.0.0.1", refusing.getLocalPort()), Duration.ofSeconds(5));
+
+                // When
+                ScanResult result = scanner.scan(createContent());
+
+                // Then
+                assertThat(result.status()).isEqualTo(Status.UNAVAILABLE);
             }
-            ClamdScanner scanner = new ClamdScanner(ClamdScanner.Endpoint.tcp("127.0.0.1", closedPort),
-                    Duration.ofSeconds(5));
-
-            // When
-            ScanResult result = scanner.scan(createContent());
-
-            // Then
-            assertThat(result.status()).isEqualTo(Status.UNAVAILABLE);
         }
 
         @Test

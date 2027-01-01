@@ -137,6 +137,24 @@ class MediaServingTest {
         }
 
         @Test
+        @DisplayName("관리자가 올리지 않은 문서는 공개해도 검색 결과에 나오지 않게 하고, 관리자가 올린 문서에는 제한을 두지 않는다")
+        void get_publicDocument_noindexUnlessUploadedByAdmin() throws Exception {
+            // Given
+            StoredFile member = testFiles.uploadDocument("회원 첨부.pdf", testFiles.pdf(), null);
+            StoredFile admin = testFiles.uploadDocumentAs(1L);
+            files.setOwnerVisibility(POST, OwnerVisibility.PUBLIC);
+            files.link(POST, ROLE, List.of(member.id(), admin.id()));
+
+            // When
+            MockHttpServletResponse memberFile = fetch(mediaUrls.url(member.storageKey()));
+            MockHttpServletResponse adminFile = fetch(mediaUrls.url(admin.storageKey()));
+
+            // Then
+            assertThat(memberFile.getHeader("X-Robots-Tag")).isEqualTo("noindex");
+            assertThat(adminFile.getHeader("X-Robots-Tag")).isNull();
+        }
+
+        @Test
         @DisplayName("내용 형식은 서버가 형식 검사로 정한 값이다")
         void get_publicDocument_usesServerDecidedContentType() throws Exception {
             // Given

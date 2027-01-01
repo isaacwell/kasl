@@ -5,6 +5,7 @@ import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -61,6 +62,8 @@ import dev.isaacwell.kasl.infra.site.SiteConf;
  * 보낸다({@link SbomTransfer}).
  * <li>서버의 {@code kasl-deploy run}을 부르고, 성공하면 이 PC의 배포 기록({@code <보관소>/<사이트>/deployments.log})에 별칭과 운영 서버인지를 함께 남긴다.
  * </ol>
+ * <li>무중단 배포({@code DEPLOY_STRATEGY=blue-green})의 서버면 점검 모드 없이 새 앱으로 전환하고 끝난다. {@code --maintenance}나
+ * {@code --db-image}를 지정했거나 배포 방식을 변경한 뒤 첫 배포면 아래와 같다.
  * <li>끝나면 점검 모드가 켜져 있다. 서버에서 {@code kasl-cmd <사이트> issue-preview-link}로 받은 확인 링크로 확인한 뒤 {@code maint off <사이트>}로 끈다.
  * <li>한 명령 안의 SSH 접속은 연결 하나를 함께 쓴다(리눅스·macOS, {@link SshTarget}): 보안 키를 한 번 터치한다.
  * <li>검사용 릴리스는 운영 서버가 아닌 서버에도 보내지 않는다(개발 서버는 같은 릴리스의 예행 연습이다).
@@ -164,11 +167,12 @@ public final class DeployCommand implements Command {
                     .run());
             info.verifyVersion(KaslVersion.current(), server.alias());
             info.verifyIdentity(deploy.site(), server);
+            deploy.verifyStrategy(info);
 
             String domain = siteConf.getOrDefault("SITE_DOMAIN", "");
             deploy.summary(ids.imageId(), server, domain, info, FileOps.sha256(root.resolve(SiteConf.PATH)))
                     .forEach(out::println);
-            // 기관의 법적 성격: 빠지거나 받지 않는 기관의 종류, "모름"이 남았으면 경고만 한다
+            // 운영 주체의 법적 성격: 빠지거나 받지 않는 운영 주체의 종류, "모름"이 남았으면 경고만 한다
             LegalProfileCheck.warnings(root)
                     .forEach(context.err()::println);
             ProductionConfirm.confirm(context, server, deploy.site(), domain, "배포합니다.", deploy.yes(), stdin, terminal);
@@ -199,24 +203,28 @@ public final class DeployCommand implements Command {
                 out.println("배포 기록: " + store.siteDir(deploy.site())
                         .resolve("deployments.log"));
             } else if (code == SSH_DISCONNECTED) {
-                disconnected(deploy, server).forEach(context.err()::println);
+                disconnected(deploy, server, deploy.zeroDowntime(info)).forEach(context.err()::println);
             }
             return code;
         }
     }
 
     /** 서버의 배포가 도는 동안 SSH가 끊겼을 때의 안내. 서버는 끝까지 하므로 바로 다시 배포하지 않고 결과부터 보게 한다. */
-    static List<String> disconnected(DeployArgs deploy, ServersConf.Server server) {
-        return List.of("", "SSH 연결이 끊겼습니다. 서버는 시작한 배포를 끝까지 계속합니다.", "",
+    static List<String> disconnected(DeployArgs deploy, ServersConf.Server server, boolean zeroDowntime) {
+        List<String> next = zeroDowntime
+                ? List.of("  3. 배포되었으면 사이트를 확인합니다. 방문자의 요청을 이미 새 앱이 받습니다.")
+                : List.of("  3. 배포되었으면 확인 링크로 확인하고 점검 모드를 비활성화합니다.",
+                        "       kasl-cmd " + deploy.site() + " issue-preview-link --reason=\"배포 확인\"",
+                        "       maint off " + deploy.site());
+        List<String> lines = new ArrayList<>(List.of("", "SSH 연결이 끊겼습니다. 서버는 시작한 배포를 끝까지 계속합니다.", "",
                 "이어서 할 일", "  1. WireGuard를 확인하고 서버에 다시 접속합니다.",
                 "       ssh " + (server.sshPort() == 22 ? "" : "-p " + server.sshPort() + " ") + server.sshUser() + "@"
                         + server.sshHost(),
-                "  2. 배포가 끝났는지와 결과를 봅니다.", "       kasl-deploy status " + deploy.site(),
-                "  3. 배포되었으면 확인 링크로 확인하고 점검 모드를 끕니다.",
-                "       kasl-cmd " + deploy.site() + " issue-preview-link --reason=\"배포 확인\"",
-                "       maint off " + deploy.site(),
-                "     시작하지 못했거나 실패했으면 이 명령을 다시 실행합니다.", "",
-                "이 PC의 배포 기록(sbom find가 읽습니다)에는 이번 배포가 남지 않습니다.");
+                "  2. 배포가 끝났는지와 결과를 봅니다.", "       kasl-deploy status " + deploy.site()));
+        lines.addAll(next);
+        lines.addAll(List.of("     시작하지 못했거나 실패했으면 이 명령을 다시 실행합니다.", "",
+                "이 PC의 배포 기록(sbom find가 읽습니다)에는 이번 배포가 남지 않습니다."));
+        return List.copyOf(lines);
     }
 
     private static void transfer(String image, List<String> sink) {

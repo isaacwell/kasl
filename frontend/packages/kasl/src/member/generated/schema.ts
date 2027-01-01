@@ -2424,6 +2424,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/member/auth/suspended/withdrawal-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberWithdrawalNotice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/member/auth/two-step": {
         parameters: {
             query?: never;
@@ -4185,6 +4220,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/member/me/withdrawal-notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    member: components["schemas"]["MemberPrincipal"];
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberWithdrawalNotice"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/member/uploads/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "multipart/form-data": {
+                        /** Format: binary */
+                        file: string;
+                        scope?: null | string;
+                    };
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["MemberUploadedDocument"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/member/uploads/images": {
         parameters: {
             query?: never;
@@ -4207,6 +4322,7 @@ export interface paths {
                         defaultAlt?: null | string;
                         /** Format: binary */
                         file: string;
+                        scope?: null | string;
                         slot: string;
                     };
                 };
@@ -4279,6 +4395,7 @@ export interface paths {
             parameters: {
                 query: {
                     member: components["schemas"]["MemberPrincipal"];
+                    scope?: null | string;
                 };
                 header?: never;
                 path?: never;
@@ -4469,6 +4586,11 @@ export interface components {
             /** Format: date */
             statutory: string;
         };
+        DocumentLimits: {
+            /** Format: int64 */
+            maxFileBytes: number;
+            types: string[];
+        };
         EventView: {
             channel: null | string;
             /** Format: date-time */
@@ -4491,19 +4613,6 @@ export interface components {
             name: string;
             /** Format: int64 */
             requestId: number;
-        };
-        FileView: {
-            contentType: string;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName: string;
-            /** Format: int64 */
-            id: number;
-            /** @enum {string} */
-            kind: "REQUEST" | "RESUME_REQUEST" | "ATTACHMENT";
-            name: string;
-            /** Format: int64 */
-            size: number;
         };
         InquirySummary: {
             answered: boolean;
@@ -4593,6 +4702,19 @@ export interface components {
             intakeNo: number;
             requests: components["schemas"]["LegalRequestView"][];
         };
+        LegalRequestFileView: {
+            contentType: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "REQUEST" | "RESUME_REQUEST" | "ATTACHMENT";
+            name: string;
+            /** Format: int64 */
+            size: number;
+        };
         LegalRequestView: {
             actions: ("NOTE" | "AUTHOR_NOTIFIED" | "SITE_OBJECTION" | "AUTHOR_OBJECTION" | "OBJECTION_RESULT" | "WITHDRAWN" | "RELEASE_ORDER" | "CONFIRMED" | "REMOVE" | "RESTORE" | "RESULT_REPORTED" | "WARNING_DELIVERED" | "BOARD_NOTICE_POSTED" | "CLAIMANT_NOTIFIED" | "COPY_SENT" | "NOTICE_DONE" | "RESUME_REQUESTED" | "RESUME_DECISION" | "SUIT_FILED" | "KEEP" | "NOT_SUSPENDED" | "CLOSE")[];
             /** @enum {string} */
@@ -4613,7 +4735,7 @@ export interface components {
             /** Format: date */
             dueOn: null | string;
             events: components["schemas"]["EventView"][];
-            files: components["schemas"]["FileView"][];
+            files: components["schemas"]["LegalRequestFileView"][];
             /** Format: int64 */
             id: number;
             /** Format: int64 */
@@ -4802,6 +4924,7 @@ export interface components {
             terms: components["schemas"]["MemberTermsAgreement"];
             /** Format: date-time */
             twoStepEnabledAt: null | string;
+            unreadableExtensions: string[];
             /** Format: int64 */
             version: number;
         };
@@ -4824,11 +4947,25 @@ export interface components {
         MemberEmailRequest: {
             email: string;
         };
+        MemberExtensionChoice: {
+            label: string;
+            value: string;
+        };
         MemberExtensionField: {
             label: string;
+            /** Format: int64 */
+            max: number | null;
+            /** Format: int32 */
+            maxLength: number | null;
+            /** Format: int64 */
+            min: number | null;
             name: string;
+            options: components["schemas"]["MemberExtensionChoice"][];
             required: boolean;
+            requiredToSave: boolean;
             sensitive: boolean;
+            /** @enum {string} */
+            type: "TEXT" | "MULTILINE" | "SELECT" | "DATE" | "CHECKBOX" | "NUMBER";
         };
         MemberExtensionOption: {
             fields: components["schemas"]["MemberExtensionField"][];
@@ -4916,6 +5053,16 @@ export interface components {
             /** Format: date-time */
             verifiedAt: string;
         };
+        MemberImageSlot: {
+            aspect: null | string;
+            /** Format: int32 */
+            displayWidth: number;
+            /** Format: int32 */
+            maxHeight: number | null;
+            name: string;
+            /** Format: int32 */
+            storeWidth: number;
+        };
         MemberImageSource: {
             /** Format: date-time */
             expiresAt: string;
@@ -5002,6 +5149,7 @@ export interface components {
             status: "APPROVAL_PENDING" | "ACTIVE" | "SUSPENDED" | "GUARDIAN_REQUIRED";
             terms: components["schemas"]["MemberTermsState"];
             twoStep: components["schemas"]["MemberTwoStepState"];
+            unreadableExtensions: string[];
             /** Format: int64 */
             version: number;
         };
@@ -5363,12 +5511,25 @@ export interface components {
             methods: string[];
         };
         MemberUploadUsage: {
+            documents: components["schemas"]["DocumentLimits"] | null;
             enabled: boolean;
+            imageSlots: components["schemas"]["MemberImageSlot"][];
             /** Format: int64 */
             maxFileBytes: number;
             /** Format: int64 */
             quotaBytes: number;
             slots: string[];
+            /** Format: int64 */
+            usedBytes: number;
+        };
+        MemberUploadedDocument: {
+            contentType: string;
+            fileId: string;
+            name: string;
+            /** Format: int64 */
+            quotaBytes: number;
+            /** Format: int64 */
+            sizeBytes: number;
             /** Format: int64 */
             usedBytes: number;
         };
@@ -5470,6 +5631,14 @@ export interface components {
             contentChoice: "KEEP" | "DELETE";
             credential?: components["schemas"]["JsonNode"] | null;
             currentPassword?: null | string;
+        };
+        MemberWithdrawalNotice: {
+            /** Format: int64 */
+            count: number;
+            handler: string;
+            kept: boolean;
+            name: string;
+            text: string;
         };
         Notice: {
             audience: null | string;
@@ -5597,8 +5766,10 @@ export interface components {
             externalIntrusion: "YES" | "NO" | "UNKNOWN";
             /** Format: int64 */
             id: number;
+            /** Format: int64 */
+            intrusionIncidentId: number | null;
             /** Format: date-time */
-            intrusionReportDeadline: string;
+            intrusionReportDeadline: null | string;
             intrusionReportNote: null | string;
             /** @enum {null|string} */
             intrusionReportStatus: "REPORTED" | "PENDING" | "COVERED" | "NOT_APPLICABLE" | null;

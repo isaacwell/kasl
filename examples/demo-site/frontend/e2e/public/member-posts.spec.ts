@@ -267,7 +267,7 @@ test.describe('회원만 보는 글', () => {
     const comments = page.locator('[data-kasl-comments]');
     await expect(comments.getByRole('heading', { name: '댓글 0개' })).toBeVisible();
     // 로그인한 회원은 쓸 수 있으므로 "회원만 쓸 수 있다"는 안내를 보이지 않는다
-    await expect(comments).not.toContainText('회원만 댓글을 쓸 수 있습니다.');
+    await expect(comments).not.toContainText('회원만 댓글을 작성할 수 있습니다.');
     // 회원만 보는 글에는 비회원 칸(닉네임·비밀번호)이 없다
     const form = comments.locator('form[data-kasl-comment-form="new"]');
     await expect(field(form, /^닉네임/)).toHaveCount(0);
@@ -323,7 +323,7 @@ test.describe('회원만 보는 글', () => {
     await mounted(page);
     await login(page);
     const button = line.getByRole('button');
-    await expect(line).toContainText('내가 쓴 글입니다. 새 댓글이 등록되면 이메일로');
+    await expect(line).toContainText('내가 작성한 글입니다. 새 댓글이 등록되면 이메일로');
     await tabTo(page, button);
     await page.keyboard.press('Enter');
     await expect(button).toHaveText('이 글의 댓글 알림 켜기');
@@ -375,7 +375,7 @@ test.describe('회원만 보는 글', () => {
     ).toBe(true);
   });
 
-  test('내 정보의 "내가 쓴 댓글"에서 내 댓글을 보고 키보드로 지운다', async ({ page }) => {
+  test('내 정보의 "내가 작성한 댓글"에서 내 댓글을 보고 키보드로 지운다', async ({ page }) => {
     const problems = watch(page);
     await openAsMember(page, '/member-posts/5');
     const form = page.locator('[data-kasl-comments] form[data-kasl-comment-form="new"]');
@@ -390,7 +390,7 @@ test.describe('회원만 보는 글', () => {
     await page.goto('/member/me');
     await mounted(page);
     await openMeTab(page, '문의와 기록');
-    const mine = section(page, /^내가 쓴 댓글/);
+    const mine = section(page, /^내가 작성한 댓글/);
     const item = mine.locator('[data-kasl-comment-mine-item]').filter({
       hasText: '내 목록에서 지울 댓글입니다',
     });
@@ -401,7 +401,7 @@ test.describe('회원만 보는 글', () => {
     );
     await expect(item).toContainText('공개');
 
-    const remove = item.getByRole('button', { name: /에 쓴 댓글 삭제$/ });
+    const remove = item.getByRole('button', { name: /에 작성한 댓글 삭제$/ });
     await tabTo(page, remove);
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('alertdialog', { name: '댓글을 삭제할까요?' });
@@ -432,7 +432,7 @@ test.describe('회원만 보는 글', () => {
     await expect(mine.locator('[data-kasl-comment-result]')).toHaveText(
       '삭제했습니다. 법령에 따라 보존해야 하는 정보는 따로 보관하고, 보존 기간이 끝나면 파기합니다.',
     );
-    await expect(mine.getByRole('heading', { name: /^내가 쓴 댓글/ })).toBeFocused();
+    await expect(mine.getByRole('heading', { name: /^내가 작성한 댓글/ })).toBeFocused();
     await expect(mine.getByText('내 목록에서 지울 댓글입니다')).toHaveCount(0);
     // 글에서도 사라졌다
     await page.goto('/member-posts/5');
@@ -479,7 +479,7 @@ test.describe('회원만 보는 글', () => {
     await expect(h1(page, '글 쓰기')).toBeFocused();
     // 관리자와 같은 편집기다. 회원 업로드를 켜지 않은 사이트에는 이미지 버튼이 없다
     await expect(body(main(page))).toBeVisible();
-    await expect(editorTools(page).getByRole('button', { name: '표 넣기' })).toHaveCount(1);
+    await expect(editorTools(page).getByRole('button', { name: '표 추가' })).toHaveCount(1);
     await expect(
       editorTools(page).getByRole('button', { name: '이미지', exact: true }),
     ).toHaveCount(0);
@@ -566,7 +566,7 @@ test.describe('회원만 보는 글', () => {
     const dialog = page.getByRole('alertdialog', { name: '글을 삭제할까요?' });
     await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused();
     await expect(dialog).toHaveAccessibleDescription(
-      '달린 댓글도 함께 지워지고 되돌릴 수 없습니다.',
+      '달린 댓글도 함께 삭제되고 되돌릴 수 없습니다.',
     );
     // Enter를 두 번 눌러도 지워지지 않는다: 처음 초점이 [취소]라 닫히고 [글 삭제]로 돌아온다
     await page.keyboard.press('Enter');
@@ -730,13 +730,13 @@ test.describe('회원만 보는 글', () => {
     await edit.getByRole('link', { name: '취소' }).click();
     const leaving = page.getByRole('alertdialog');
     await expect(leaving).toContainText(
-      '수정한 내용을 저장하지 않았습니다. 이 화면에서 나가면 입력한 내용이 지워집니다. 나가시겠습니까?',
+      '수정한 내용을 저장하지 않았습니다. 이 화면에서 나가면 입력한 내용이 삭제됩니다. 나가시겠습니까?',
     );
     await leaving.getByRole('button', { name: '나가기' }).click();
     await expect(h1(page, '숨김 처리된 게시물입니다')).toBeFocused();
     // 글쓴이에게는 이의를 알릴 곳을 함께 보인다. 신고의 사유는 말하지 않는다
     const notice = page.locator('[data-site-member-post-objection]');
-    await expect(notice).toContainText('조치에 이의가 있으면 이용약관에 적힌 문의처로');
+    await expect(notice).toContainText('조치에 이의가 있으면 이용약관에 기재된 문의처로');
     await expect(notice.getByRole('link', { name: '이용약관 보기' })).toHaveAttribute(
       'href',
       '/terms',
@@ -842,7 +842,7 @@ test.describe('회원만 보는 글', () => {
     await body(main(page)).fill('쓰던 내용');
     await main(page).getByRole('link', { name: '취소' }).click();
     await expect(leaving).toContainText(
-      '작성한 글을 등록하지 않았습니다. 이 화면에서 나가면 입력한 내용이 지워집니다. 나가시겠습니까?',
+      '작성한 글을 등록하지 않았습니다. 이 화면에서 나가면 입력한 내용이 삭제됩니다. 나가시겠습니까?',
     );
     await expect(leaving.getByRole('button', { name: '계속 작성' })).toBeFocused();
     await page.keyboard.press('Escape');
@@ -882,6 +882,9 @@ test.describe('회원만 보는 글', () => {
     await main(page).getByRole('link', { name: '2페이지' }).click();
     await expect(page).toHaveURL(/\/member-posts\?page=2$/);
     await expect(posts(page)).toHaveCount(7);
+    // 목록의 자리를 따로 주지 않은 화면은 페이지의 제목으로 옮긴다
+    await expect(h1(page)).toBeFocused();
+    await expect(h1(page)).toBeInViewport({ ratio: 1 });
   });
 
   test('세션이 끝난 뒤에 열면 다시 로그인 화면으로 간다', async ({ page }) => {
@@ -900,7 +903,7 @@ test.describe('회원의 본문 편집기', () => {
   /** 도구 모음의 [이미지]로 대화상자를 연다 */
   async function openImageDialog(page: Page): Promise<Locator> {
     await editorTools(page).getByRole('button', { name: '이미지', exact: true }).click();
-    const dialog = page.getByRole('dialog', { name: '이미지 넣기' });
+    const dialog = page.getByRole('dialog', { name: '이미지 추가' });
     await expect(dialog).toBeVisible();
     return dialog;
   }
@@ -915,7 +918,7 @@ test.describe('회원의 본문 편집기', () => {
     const dialog = await openImageDialog(page);
     await dialog.locator('input[type="file"]').setInputFiles(picture('picnic.png'));
     await expect(dialog.getByText(/picnic\.png, 가로/)).toBeVisible();
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     const state = dialog.getByRole('radiogroup', { name: /이미지 설명/ });
     await expect(state).toHaveAttribute('aria-invalid', 'true');
     await expect(state.getByRole('radio')).toHaveCount(2);
@@ -925,7 +928,7 @@ test.describe('회원의 본문 편집기', () => {
     await dialog
       .getByRole('textbox', { name: /^이미지 내용을 글로 입력/ })
       .fill('봄 소풍. 4월 5일 오전 10시.');
-    await dialog.getByRole('button', { name: '넣기' }).click();
+    await dialog.getByRole('button', { name: '추가' }).click();
     await expect(dialog).toBeHidden();
     await expect(body(write)).toBeFocused();
 
@@ -948,7 +951,7 @@ test.describe('회원의 본문 편집기', () => {
     const dialog = await openImageDialog(page);
     await dialog.locator('input[type="file"]').setInputFiles(picture('big.png'));
     await expect(
-      dialog.getByText(/회원 한 사람이 올릴 수 있는 이미지의 총 용량을 넘었습니다/).first(),
+      dialog.getByText(/회원 한 사람이 업로드할 수 있는 이미지의 총 용량을 넘었습니다/).first(),
     ).toBeVisible();
   });
 
@@ -1110,6 +1113,43 @@ test.describe('소셜 로그인', () => {
   });
 });
 
+test.describe('내 정보의 동호회 게시판 알림', () => {
+  test('바꾸면 바로 저장되고 결과가 구역에 남는다. 저장하지 못하면 되돌아가고 이유가 그 자리에 보인다', async ({
+    page,
+  }) => {
+    await openAsMember(page, '/member/me');
+    await openMeTab(page, '문의와 기록');
+    const region = section(page, '동호회 게시판 알림');
+    const toggle = region.getByRole('checkbox', { name: /새 글이 등록되면 이메일로 알려 주기$/ });
+    await expect(toggle).not.toBeChecked();
+    await toggle.focus();
+    await page.keyboard.press('Space');
+    await expect(liveRegion(page)).toHaveText(
+      '새 글이 등록되면 회원님의 이메일로 알려 드리겠습니다.',
+    );
+    await expect(region).toContainText('새 글이 등록되면 회원님의 이메일로 알려 드리겠습니다.');
+    await expect(toggle).toBeChecked();
+    await expect(toggle).toBeFocused();
+    await expectNoViolations(page);
+
+    await page.route('**/api/member/member-posts/notice', (route) =>
+      route.request().method() === 'PUT'
+        ? route.fulfill({ status: 500, contentType: 'application/problem+json', body: '{}' })
+        : route.continue(),
+    );
+    await toggle.click();
+    await expect(region.getByRole('alert')).toHaveText(
+      '알림 설정을 저장하지 못했습니다. 잠시 뒤에 다시 선택해 주세요.',
+    );
+    await expect(toggle).toBeChecked();
+    await page.unroute('**/api/member/member-posts/notice');
+
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expectNoHorizontalScroll(page);
+    expect(await smallTargets(page)).toEqual([]);
+  });
+});
+
 test.describe('본인인증', () => {
   test('업체를 등록한 사이트의 내 정보에 본인인증 상태가 보인다', async ({ page }) => {
     await openAsMember(page, '/member/me', { memberIdentity: true });
@@ -1150,7 +1190,7 @@ test.describe('axe 접근성 검사 (위반 0건), 좁은 화면, 누르는 크�
       await present(page, 'main [aria-invalid="true"]');
       await expectNoViolations(page);
       await editorTools(page).getByRole('button', { name: '이미지', exact: true }).click();
-      await expect(page.getByRole('dialog', { name: '이미지 넣기' })).toBeVisible();
+      await expect(page.getByRole('dialog', { name: '이미지 추가' })).toBeVisible();
       await expectNoViolations(page);
     });
 

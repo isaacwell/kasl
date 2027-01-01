@@ -89,7 +89,7 @@ class ForbiddenTermsTest {
             new Term("유통 위치", Pattern.compile("(?<!\\()유통 위치"), "글 주소(유통 위치)"),
             // 관리자 화면은 "서버 작업"이다. 운영자 설명서와 서버 명령의 출력은 TERM_SKIPPED_PATHS
             Term.word("서버 명령", "서버 작업"),
-            // 관리자가 만나는 사람은 사이트를 만든 쪽 하나다. "개발 담당자"는 기관 안의 직원으로도 읽힌다
+            // 관리자가 만나는 사람은 사이트를 만든 쪽 하나다. "개발 담당자"는 운영 주체의 직원으로도 읽힌다
             Term.word("개발 담당자", "사이트 개발자"),
             // 관리자는 설정 파일을 보지 않는다. 처리방침·관리계획 본문의 "소스 코드와 설정 파일"은 그대로 둔다
             Term.word("구성 파일", "시스템 설정"), Term.word("내려받", "다운로드"),
@@ -142,7 +142,9 @@ class ForbiddenTermsTest {
             new Allowed("backend/kasl-core/src/main/resources/messages/kasl/policy.properties",
                     "\"로그인 유지\"를 고르면", "아동용 안내는 만 14세 미만 아동이 읽는 글이라 쉬운 말 \"고르다\"를 쓴다"),
             new Allowed("backend/kasl-core/src/main/resources/messages/kasl/policy.properties", "고른 이유",
-                    "아동용 안내는 만 14세 미만 아동이 읽는 글이라 쉬운 말 \"고르다\"를 쓴다"));
+                    "아동용 안내는 만 14세 미만 아동이 읽는 글이라 쉬운 말 \"고르다\"를 쓴다"),
+            new Allowed("frontend/packages/kasl/src/admin/messages/ko.intrusion-incidents.ts", "메일폭탄",
+                    "침해사고의 정의(정보통신망법 제2조 제1항 제7호)에 있는 말이다"));
 
     /**
      * 화면에 그대로 보일 값을 정하는 자바 파일. 사전에 없고 DB에 데이터로 들어가 화면에 보이는 값(역할 이름 등)이라 따로 적는다.

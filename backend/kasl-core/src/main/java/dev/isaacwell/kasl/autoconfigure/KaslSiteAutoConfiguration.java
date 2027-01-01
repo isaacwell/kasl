@@ -8,6 +8,8 @@ import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.review.ReviewAlertProvider;
 import dev.isaacwell.kasl.security.AdminPermissionEvaluator;
 import dev.isaacwell.kasl.security.PermissionAction;
+import dev.isaacwell.kasl.retention.RetentionSchedule;
+import dev.isaacwell.kasl.settings.SettingKey;
 import dev.isaacwell.kasl.settings.Settings;
 import dev.isaacwell.kasl.settings.internal.SettingController;
 import dev.isaacwell.kasl.status.OpsAlerts;
@@ -22,6 +24,9 @@ import dev.isaacwell.kasl.web.internal.RedirectRepository;
 import dev.isaacwell.kasl.web.internal.SiteReviewAlertType;
 import java.net.URI;
 import java.time.Clock;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -113,8 +118,14 @@ public class KaslSiteAutoConfiguration {
 
         @Bean
         SettingController settingController(Settings settings, AdminPermissionEvaluator evaluator,
-                KaslLocales locales, MessageSource messages) {
-            return new SettingController(settings, evaluator, locales, messages);
+                KaslLocales locales, MessageSource messages, ObjectProvider<RetentionSchedule> schedules) {
+            Set<String> retentionKeys = schedules.stream()
+                    .map(schedule -> schedule.keep()
+                            .days())
+                    .filter(Objects::nonNull)
+                    .map(SettingKey::name)
+                    .collect(Collectors.toSet());
+            return new SettingController(settings, evaluator, locales, messages, retentionKeys);
         }
 
         @Bean

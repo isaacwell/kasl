@@ -750,6 +750,44 @@ describe('감사 로그 화면', () => {
     expect(dialog.queryByText(/"q"/)).toBeNull();
   });
 
+  it('내가 한 일이고 다른 최고관리자가 없으면 직접 확인한 내용과 사유를 확인 결과에 적으라고 안내한다', async () => {
+    const backend = createBackend({
+      [ME]: () => json(200, auditor()),
+      [LIST]: () => json(200, page([row()])),
+      'GET /api/admin/audit-logs/100/checks': () =>
+        json(200, {
+          auditLogId: 100,
+          entries: [
+            {
+              id: 1,
+              kind: 'RESULT',
+              verdict: 'INVESTIGATING',
+              note: '기록을 확인하는 중',
+              followUps: [],
+              followUpOther: null,
+              recordedAt: '2026-11-27T01:00:00Z',
+              recordedByName: '김관리',
+              recordedByRole: '최고관리자',
+              subjectAdminName: null,
+              answeredAt: null,
+            },
+          ],
+          explanationTarget: null,
+          explanationUnavailable: 'self-alone',
+        }),
+    });
+    mountApp(backend.client, '/audit-logs');
+    await heading('감사 로그');
+
+    fireEvent.click(screen.getByRole('button', { name: '로그인 #100 관리' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: '자세히' }));
+    const dialog = within(screen.getByRole('dialog', { name: '기록 자세히 보기' }));
+
+    expect(await dialog.findByText(/본인이 확인한 사유/)).toBeDefined();
+    expect(dialog.queryByText(/다른 최고관리자가 확인해야 합니다/)).toBeNull();
+    expect(dialog.getByRole('button', { name: '확인 결과 기록' })).toBeDefined();
+  });
+
   it('[자세히]에서 확인 결과를 적으면 판단·내용·후속 조치를 보내고, 고르지 않은 칸은 보내기 전에 알린다', async () => {
     const checks = 'GET /api/admin/audit-logs/100/checks';
     const record = 'POST /api/admin/audit-logs/100/checks';
@@ -925,7 +963,7 @@ describe('받은 소명 요청', () => {
     auditLogId: 100,
     requestedAt: '2026-11-27T01:00:00Z',
     requestedByName: '김관리',
-    request: '이 시간에 로그인한 까닭을 적어 주세요.',
+    request: '이 시간에 로그인한 까닭을 기재해 주세요.',
     occurredAt: '2026-11-26T15:30:00Z',
     actionLabel: '로그인',
     targetName: null,

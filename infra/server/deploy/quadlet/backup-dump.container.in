@@ -2,7 +2,7 @@
 # docs/environment/roles/backup.md. kasl 사용자의 컨테이너로 돌리고 읽기 전용 역할 backup으로 덤프한다.
 # DB 전체를 덤프한다(스키마를 고르지 않는다. 고르면 코어 테이블이 빠진다).
 # 외부 PostgreSQL에서 KASL이 덤프하지 않으면(DB_DUMP=dba) 이 유닛을 만들지 않는다
-# 백업을 기관이 맡으면(BACKUP=external) 매일 덤프도 만들지 않는다
+# 백업을 운영 주체가 맡으면(BACKUP=external) 매일 덤프도 만들지 않는다
 # kasl-render-if: DB_DUMP=kasl
 # kasl-render-if: BACKUP=recommended
 [Unit]

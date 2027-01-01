@@ -1,11 +1,13 @@
-import type { ComponentType } from 'react';
+import { type ComponentType, useEffect } from 'react';
 import { Navigate, Outlet, type RouteObject, useLocation } from 'react-router';
 import type { SiteConfig } from '../config/site-config.ts';
 import { ImageSlotsProvider } from '../site/Image.tsx';
+import { preloadOf } from '../site/lazy-page.tsx';
 import { LeaveDialogProvider } from '../site/LeaveDialog.tsx';
 import type { LocalizedText } from '../i18n/dictionary.ts';
 import { kaslI18n } from '../i18n/messages/index.ts';
-import { RouterShell } from './RouterShell.tsx';
+import { useT } from '../i18n/react.tsx';
+import { RouterShell, useDocumentPath, usePageTitle } from './RouterShell.tsx';
 import { withRouteErrors } from './RouteError.tsx';
 import {
   type KaslHandle,
@@ -44,6 +46,27 @@ function UnavailableLocale({ locale, prefix, target }: UnavailableLocaleProps) {
   const rest = pathname.slice(prefix.length) || '/';
   const query = new URLSearchParams({ [UNAVAILABLE_LOCALE_PARAM]: locale });
   return <Navigate replace to={`${localizedPath(rest, target)}?${query.toString()}`} />;
+}
+
+/**
+ * 라우트에 없는 주소. 화면 안에서 옮겨 온 것이면 그 주소를 서버에서 새로 연다: 옛 주소의 리다이렉트는 서버만 안다. 서버가 새 주소로 보내거나
+ * 404를 답한다. 이 문서를 연 주소이면 서버가 이미 404로 답한 것이므로 다시 열지 않고 사이트의 화면을 그린다. 그래서 되풀이해 열지 않는다.
+ */
+function MissingAddress({ notFound: NotFound }: { notFound: ComponentType }) {
+  const t = useT(kaslI18n);
+  const { pathname } = useLocation();
+  const asked = pathname !== useDocumentPath();
+  usePageTitle(asked ? t('kasl.route.loading') : null);
+  useEffect(() => {
+    // 주소창에는 이미 이 주소가 있다. `replace`는 `#`만 다른 주소에서 문서를 새로 열지 않아 쓰지 않는다
+    if (asked) window.location.reload();
+  }, [asked, pathname]);
+  if (!asked) return <NotFound />;
+  return (
+    <p role="status" className="text-text-muted min-h-96">
+      {t('kasl.state.loading')}
+    </p>
+  );
 }
 
 /**
@@ -94,7 +117,9 @@ export function createPublicRoutes(
             ...routes.map((route): RouteObject => {
               const Page = route.page;
               const supported = routeLocales(route, config);
-              const handle = { ...handleOf(route.title), locales: supported };
+              const handle: KaslHandle = { ...handleOf(route.title), locales: supported };
+              const preload = preloadOf(Page);
+              if (preload !== undefined && supported.includes(locale)) handle.preload = preload;
               let element = <Page />;
               if (!supported.includes(locale)) {
                 // 제공하지 않는 언어: 곧바로 옮겨 가므로 제목은 "불러오는 중"이다(데이터 제목의 API를 부르지 않게)
@@ -113,7 +138,7 @@ export function createPublicRoutes(
             }),
             {
               path: '*',
-              element: <NotFound />,
+              element: <MissingAddress notFound={NotFound} />,
               handle: handleOf(kaslI18n.text('kasl.route.notFound')),
             },
           ],

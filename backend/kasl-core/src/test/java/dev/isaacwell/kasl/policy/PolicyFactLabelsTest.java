@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.context.support.StaticMessageSource;
 
 /**
- * 설정 요약의 이름표: 사실의 이름과 값을 관리자가 읽는 말로 바꾸고, 바꿀 말이 없는 값(기관이 적은 글)은 그대로 둔다.
+ * 설정 요약의 이름표: 사실의 이름과 값을 관리자가 읽는 말로 바꾸고, 바꿀 말이 없는 값(운영 주체가 적은 글)은 그대로 둔다.
  */
 class PolicyFactLabelsTest {
 
@@ -111,7 +111,7 @@ class PolicyFactLabelsTest {
                 form.contact.label-key | site.form.contact.label | 문의
                 retention.privacy-records-reason | 다툼이 생기면, 경위를 확인 | 다툼이 생기면, 경위를 확인
                 """)
-        @DisplayName("기간, 정해진 값, 폼의 항목은 말로 바꾸고 기관이 적은 글은 그대로 둔다")
+        @DisplayName("기간, 정해진 값, 폼의 항목은 말로 바꾸고 운영 주체가 적은 글은 그대로 둔다")
         void value_knownValues_areReadable(String key, String value, String expected) {
             // Given
             PolicyFactLabels labels = createLabels();

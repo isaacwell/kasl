@@ -25,7 +25,7 @@ const SERVER_PAGES = [
   { path: '/example-posts', title: `행사 안내 - ${SITE}`, heading: '행사 안내' },
   { path: '/example-posts/24', title: `봄 행사 안내 - ${SITE}`, heading: '봄 행사 안내' },
   { path: '/example-ordered', title: `사업 분야 - ${SITE}`, heading: '사업 분야' },
-  { path: '/example-page', title: `기관 소개 - ${SITE}`, heading: '기관 소개' },
+  { path: '/example-page', title: `재단 소개 - ${SITE}`, heading: '재단 소개' },
 ] as const;
 
 /** 고정 페이지: 빌드할 때 만든 HTML 위에 이어 붙는다 */
@@ -33,6 +33,11 @@ const PRERENDERED_PAGES = [
   { path: '/', title: `홈 - ${SITE}`, heading: '홈' },
   { path: '/about', title: `사이트 소개 - ${SITE}`, heading: '사이트 소개' },
   { path: '/contact', title: `문의하기 - ${SITE}`, heading: '문의하기' },
+  {
+    path: '/privacy-request',
+    title: `개인정보 열람·정정·삭제·처리정지 요구 - ${SITE}`,
+    heading: '개인정보 열람·정정·삭제·처리정지 요구',
+  },
 ] as const;
 
 /**
@@ -111,7 +116,8 @@ test.describe('고정 페이지: 미리 만든 HTML 위에 이어 붙는다', ()
 
       // 서버가 준 HTML에 이미 화면이 들어 있다(검색엔진이 읽는다)
       expect(html).toContain('data-kasl-render="prerender"');
-      expect(html).toContain(`>${heading}</h1>`);
+      // 긴 제목에는 줄을 바꿀 자리(`<wbr>`)가 있다
+      expect(html.replaceAll('<wbr/>', '')).toContain(`>${heading}</h1>`);
       await expect(h1(page, heading)).toBeVisible();
       await expect(page).toHaveTitle(title);
       await expect(page.locator('head title')).toHaveCount(1);

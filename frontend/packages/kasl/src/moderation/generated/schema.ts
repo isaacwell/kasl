@@ -696,6 +696,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/report-objection-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportObjectionSettingsView"];
+                    };
+                };
+            };
+        };
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReportObjectionSettingsRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportObjectionSettingsView"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/reports": {
         parameters: {
             query?: never;
@@ -709,6 +767,7 @@ export interface paths {
                     status?: "OPEN" | "BLOCKED" | "REMOVED" | "DISMISSED" | "RESTORED" | null;
                     held?: boolean;
                     overdue?: boolean;
+                    objection?: boolean;
                     page?: number;
                     size?: number;
                 };
@@ -802,6 +861,80 @@ export interface paths {
                     };
                     content: {
                         "application/json": string;
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/operator": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReportOperatorRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/reports/registration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportRegistrationView"];
                     };
                 };
             };
@@ -1118,6 +1251,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/reports/{id}/objection-answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReportObjectionAnswerRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportView"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/reports/{id}/preview": {
         parameters: {
             query?: never;
@@ -1192,6 +1366,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/member/report-objections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReportMemberObjectionRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/copyright-agent": {
         parameters: {
             query?: never;
@@ -1221,6 +1432,43 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/report-objections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReportObjectionRequest"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -1305,6 +1553,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/reports/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query: {
+                    targetType: string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ReportOptionsView"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/reports/overseas-transfers": {
         parameters: {
             query?: never;
@@ -1344,6 +1629,18 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AlertOnReceiptType: {
+            name: string;
+            reason: string;
+            type: string;
+        };
+        ApplicantNotice: {
+            /** @enum {null|string} */
+            channel: "EMAIL" | "DOCUMENT" | "PHONE" | "OTHER" | "INQUIRY" | "POST" | null;
+            /** Format: date */
+            notifiedOn: null | string;
+            skipReason: null | string;
+        };
         AuthorInfoView: {
             address: null | string;
             contact: null | string;
@@ -1444,19 +1741,6 @@ export interface components {
             /** Format: int64 */
             requestId: number;
         };
-        FileView: {
-            contentType: string;
-            /** Format: date-time */
-            createdAt: string;
-            createdByName: string;
-            /** Format: int64 */
-            id: number;
-            /** @enum {string} */
-            kind: "REQUEST" | "RESUME_REQUEST" | "ATTACHMENT";
-            name: string;
-            /** Format: int64 */
-            size: number;
-        };
         HeldContext: {
             body: null | string;
             /** Format: int64 */
@@ -1530,6 +1814,19 @@ export interface components {
             intakeNo: number;
             requests: components["schemas"]["LegalRequestView"][];
         };
+        LegalRequestFileView: {
+            contentType: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdByName: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "REQUEST" | "RESUME_REQUEST" | "ATTACHMENT";
+            name: string;
+            /** Format: int64 */
+            size: number;
+        };
         LegalRequestView: {
             actions: ("NOTE" | "AUTHOR_NOTIFIED" | "SITE_OBJECTION" | "AUTHOR_OBJECTION" | "OBJECTION_RESULT" | "WITHDRAWN" | "RELEASE_ORDER" | "CONFIRMED" | "REMOVE" | "RESTORE" | "RESULT_REPORTED" | "WARNING_DELIVERED" | "BOARD_NOTICE_POSTED" | "CLAIMANT_NOTIFIED" | "COPY_SENT" | "NOTICE_DONE" | "RESUME_REQUESTED" | "RESUME_DECISION" | "SUIT_FILED" | "KEEP" | "NOT_SUSPENDED" | "CLOSE")[];
             /** @enum {string} */
@@ -1550,7 +1847,7 @@ export interface components {
             /** Format: date */
             dueOn: null | string;
             events: components["schemas"]["EventView"][];
-            files: components["schemas"]["FileView"][];
+            files: components["schemas"]["LegalRequestFileView"][];
             /** Format: int64 */
             id: number;
             /** Format: int64 */
@@ -1687,7 +1984,9 @@ export interface components {
             /** @enum {string} */
             channel: "EMAIL" | "DOCUMENT" | "PHONE" | "OTHER" | "INQUIRY" | "POST";
             detail?: null | string;
-            illegalKinds: ("NONCONSENSUAL_FILMING" | "NONCONSENSUAL_DISTRIBUTION" | "SYNTHETIC_MEDIA" | "SYNTHETIC_MEDIA_DISTRIBUTION" | "CHILD_SEXUAL_EXPLOITATION")[];
+            illegalKinds?: ("NONCONSENSUAL_FILMING" | "NONCONSENSUAL_DISTRIBUTION" | "SYNTHETIC_MEDIA" | "SYNTHETIC_MEDIA_DISTRIBUTION" | "CHILD_SEXUAL_EXPLOITATION")[] | null;
+            /** @enum {null|string} */
+            reason?: "RIGHTS_INFRINGEMENT" | "ILLEGAL_FILMING" | "ILLEGAL_CONTENT" | "SPAM" | "ABUSE" | "OTHER" | null;
             /** @enum {null|string} */
             requestKind?: "AGENCY" | "PERSONAL" | null;
             /** Format: int64 */
@@ -1736,6 +2035,11 @@ export interface components {
         ReportHandleRequest: {
             /** @enum {string} */
             action: "TEMPORARY_BLOCK" | "BLOCK" | "REMOVE" | "DISMISS" | "RESTORE" | "REVIEW_REQUEST" | "REVIEW_RESULT";
+            /** @enum {null|string} */
+            applicantNoticeChannel?: "EMAIL" | "DOCUMENT" | "PHONE" | "OTHER" | "INQUIRY" | "POST" | null;
+            applicantNoticeSkipReason?: null | string;
+            /** Format: date */
+            applicantNotifiedOn?: null | string;
             confirmedNotIllegal?: boolean | null;
             /** Format: int32 */
             days?: number | null;
@@ -1745,6 +2049,7 @@ export interface components {
             /** Format: date */
             investigatorReportedOn?: null | string;
             note: string;
+            objectionAnswer?: null | string;
             /** Format: date */
             reviewDate?: null | string;
             reviewReason?: null | string;
@@ -1772,6 +2077,12 @@ export interface components {
             reportId: number;
             title: null | string;
         };
+        ReportMemberObjectionRequest: {
+            body: string;
+            /** Format: int64 */
+            targetId: number;
+            targetType: string;
+        };
         ReportNotice: {
             /** Format: date */
             dueOn: string;
@@ -1792,6 +2103,70 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ReportObjectionAnswerRequest: {
+            answer: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ReportObjectionRequest: {
+            body: string;
+            token: string;
+        };
+        ReportObjectionSettingsRequest: {
+            /** @enum {string} */
+            channel: "CONTACT" | "FORM";
+            reason: string;
+            /** Format: int32 */
+            removalDays?: number | null;
+            version: string;
+        };
+        ReportObjectionSettingsView: {
+            /** @enum {string} */
+            channel: "CONTACT" | "FORM";
+            /** Format: int32 */
+            maxDays: number;
+            pagePath: null | string;
+            /** Format: int32 */
+            recordMonths: number;
+            /** Format: int32 */
+            removalDays: number | null;
+            version: string;
+        };
+        ReportObjectionView: {
+            answer: null | string;
+            /** Format: date-time */
+            answeredAt: null | string;
+            answeredByName: null | string;
+            body: string;
+            /** Format: int64 */
+            reportId: number;
+            /** @enum {null|string} */
+            result: "KEPT" | "RELEASED" | "REMOVED" | null;
+            /** @enum {string} */
+            status: "AVAILABLE" | "RECEIVED" | "ANSWERED";
+            /** Format: date-time */
+            submittedAt: string;
+        };
+        ReportOperatorRequest: {
+            /** @enum {string} */
+            action: "TEMPORARY_BLOCK" | "BLOCK" | "REMOVE" | "DISMISS" | "RESTORE" | "REVIEW_REQUEST" | "REVIEW_RESULT";
+            /** Format: int32 */
+            days?: number | null;
+            illegalKinds?: ("NONCONSENSUAL_FILMING" | "NONCONSENSUAL_DISTRIBUTION" | "SYNTHETIC_MEDIA" | "SYNTHETIC_MEDIA_DISTRIBUTION" | "CHILD_SEXUAL_EXPLOITATION")[] | null;
+            investigatorAgency?: null | string;
+            investigatorReceipt?: null | string;
+            /** Format: date */
+            investigatorReportedOn?: null | string;
+            note: string;
+            /** @enum {string} */
+            reason: "RIGHTS_INFRINGEMENT" | "ILLEGAL_FILMING" | "ILLEGAL_CONTENT" | "SPAM" | "ABUSE" | "OTHER";
+            /** Format: int64 */
+            targetId: number;
+            targetType: string;
+        };
+        ReportOptionsView: {
+            reasons: ("RIGHTS_INFRINGEMENT" | "ILLEGAL_FILMING" | "ILLEGAL_CONTENT" | "SPAM" | "ABUSE" | "OTHER")[];
+        };
         ReportPreviewView: {
             body: string;
             links: components["schemas"]["PreviewLink"][];
@@ -1805,6 +2180,13 @@ export interface components {
             /** Format: date-time */
             receivedAt: string;
             reviewProvision: boolean;
+        };
+        ReportRegistrationView: {
+            alertOnReceiptTypes: components["schemas"]["AlertOnReceiptType"][];
+            alertRecipients: boolean;
+            /** Format: int32 */
+            maxMeasureDays: number;
+            termsInForce: boolean;
         };
         ReportRequest: {
             detail?: null | string;
@@ -1858,14 +2240,18 @@ export interface components {
             /** @enum {null|string} */
             agencyChannel: "EMAIL" | "DOCUMENT" | "PHONE" | "OTHER" | "INQUIRY" | "POST" | null;
             agencyName: null | string;
+            alertOnReceiptReason: null | string;
+            applicantNotice: components["schemas"]["ApplicantNotice"] | null;
+            applicantNoticeRequired: boolean;
             /** @enum {null|string} */
             authorHideNotice: "SENT" | "NO_ADDRESS" | "NOT_SENT" | null;
             /** @enum {null|string} */
             authorReleaseNotice: "SENT" | "NO_ADDRESS" | "NOT_SENT" | null;
             /** @enum {null|string} */
-            autoBlockSkipped: "REVIEWED_BEFORE" | "GUEST_LIMIT" | "MEMBER_LIMIT" | null;
+            autoBlockSkipped: "REVIEWED_BEFORE" | "GUEST_LIMIT" | "MEMBER_LIMIT" | "TARGET_POLICY" | null;
             autoBlocked: boolean;
             blockedByOther: boolean;
+            confirmNotIllegal: null | string;
             /** Format: date-time */
             createdAt: string;
             deletion: components["schemas"]["ReportDeletion"] | null;
@@ -1896,10 +2282,13 @@ export interface components {
             /** Format: date-time */
             measureUntil: null | string;
             notice: components["schemas"]["ReportNotice"] | null;
+            objection: components["schemas"]["ReportObjectionView"] | null;
+            /** @enum {null|string} */
+            objectionStatus: "AVAILABLE" | "RECEIVED" | "ANSWERED" | null;
             /** @enum {string} */
             reason: "RIGHTS_INFRINGEMENT" | "ILLEGAL_FILMING" | "ILLEGAL_CONTENT" | "SPAM" | "ABUSE" | "OTHER";
             /** @enum {string} */
-            reporter: "MEMBER" | "GUEST" | "AGENCY" | "PERSONAL";
+            reporter: "MEMBER" | "GUEST" | "AGENCY" | "PERSONAL" | "OPERATOR";
             reporterContact: boolean;
             review: components["schemas"]["ReportReview"] | null;
             /** @enum {string} */

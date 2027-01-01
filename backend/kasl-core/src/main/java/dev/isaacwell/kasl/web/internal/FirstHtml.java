@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -61,6 +62,9 @@ import tools.jackson.databind.json.JsonMapper;
  * 누구든(로그인한 관리자 포함) 같은 주소의 첫 HTML은 같다.
  */
 public final class FirstHtml {
+
+    /** 서버가 404로 응답한 주소임을 화면에 알리는 메타의 이름. 화면의 {@code useServedNotFound}가 읽는다. */
+    private static final String NOT_FOUND_META = "kasl-not-found";
 
     /**
      * 사이트 이름을 화면에 넘기는 메타의 이름. 서버가 채운 모든 첫 HTML(공개 주소, 404 HTML 템플릿, 관리자 화면)에 있고 이름이 비었으면 값이 빈 글자다. 화면은 이 태그가 있으면 그 값으로
@@ -122,6 +126,8 @@ public final class FirstHtml {
 
     private final @Nullable AdminThemes adminThemes;
 
+    private final ShareImages shareImages;
+
     private final BooleanSupplier termsPage;
 
     /** 이용약관 페이지가 있는 것을 확인했다. 대부분의 사이트가 그러므로 페이지마다 다시 묻지 않는다. */
@@ -157,6 +163,8 @@ public final class FirstHtml {
      *            RSS 피드(그 기능의 공개 화면에 피드 링크를 넣는다)
      * @param adminThemes
      *            관리자 화면의 로고와 대표 색. 없으면 관리자 화면은 기본 모양이다
+     * @param shareImages
+     *            자기 이미지가 없는 화면에 쓸 사이트의 기본 공유 그림
      * @param termsPage
      *            이용약관 페이지가 있는지(만들 수 있거나 시행 중인 버전이 있다)
      * @param signupClosed
@@ -165,7 +173,7 @@ public final class FirstHtml {
     public FirstHtml(FrontendBundle bundle, RouteTable routes, KaslLocales locales, Settings settings,
             MessageSource messages, JsonMapper jsonMapper, String baseUrl, @Nullable String adminPath,
             boolean indexing, List<LayoutDataProvider> layoutData, RssFeeds feeds,
-            @Nullable AdminThemes adminThemes, BooleanSupplier termsPage,
+            @Nullable AdminThemes adminThemes, ShareImages shareImages, BooleanSupplier termsPage,
             BooleanSupplier signupClosed) {
         this.bundle = bundle;
         this.routes = routes;
@@ -179,6 +187,7 @@ public final class FirstHtml {
         this.layoutData = List.copyOf(layoutData);
         this.feeds = feeds;
         this.adminThemes = adminThemes;
+        this.shareImages = shareImages;
         this.termsPage = termsPage;
         this.signupClosed = signupClosed;
     }
@@ -229,11 +238,15 @@ public final class FirstHtml {
         if (!siteName.isEmpty()) {
             head.property("og:site_name", siteName);
         }
-        OgImage image = meta.image();
+        OgImage image = meta.image() != null ? meta.image() : shareImages.image(locale);
         if (image != null) {
             head.property("og:image", absolute(image.url()));
             head.property("og:image:width", Integer.toString(image.width()));
             head.property("og:image:height", Integer.toString(image.height()));
+            if (!image.alt()
+                    .isEmpty()) {
+                head.property("og:image:alt", image.alt());
+            }
         }
         head.meta("twitter:card", image == null ? "summary" : "summary_large_image");
         boolean home = match.basePattern()
@@ -255,12 +268,12 @@ public final class FirstHtml {
         }
         List<InitialData> initialData = new ArrayList<>(page == null ? List.of() : page.initialData());
         initialData.addAll(layoutData(request));
-        return fill(template, locale, head.toString(), data(initialData));
+        return fill(template, locale, page == null ? Set.of() : page.flags(), head.toString(), data(initialData));
     }
 
     /**
      * 없는 주소(없는 글, 공개가 아닌 글 포함)의 첫 HTML. 응답의 상태 코드는 404다. 색인되지 않게 {@code noindex}를 넣는다. 메뉴에 있는데 아직 내용이 없는 페이지이면 화면의 404와
-     * 같이 "준비 중"이라고 알린다.
+     * 같이 "준비 중"이라고 알린다. 라우트에 있지만 이 사이트가 제공하지 않는 화면이 회원 로그인을 요구하지 않고 없는 페이지로 표시할 수 있게 {@link #NOT_FOUND_META}를 넣는다.
      *
      * @param path
      *            컨텍스트 경로를 뺀 요청 경로(인코딩된 그대로)
@@ -273,6 +286,7 @@ public final class FirstHtml {
         head.title(fullTitle(title, siteName));
         publicMeta(head, locale, siteName);
         head.meta("robots", "noindex");
+        head.meta(NOT_FOUND_META, "true");
         String body = "<div data-kasl-ssr><h1>" + HtmlEscape.html(title) + "</h1><p>"
                 + HtmlEscape.html(message(pending ? "kasl.web.not-found.pending" : "kasl.web.not-found.body", locale))
                 + "</p><p><a href=\""
@@ -281,7 +295,8 @@ public final class FirstHtml {
         // 404 HTML 템플릿에도 레이아웃이 그려진다: 레이아웃의 초기 데이터를 같이 싣는다.
         PublicPageRequest request = new PublicPageRequest("", Map.of(), locale, locale.equals(locales.defaultLocale()),
                 Map.of());
-        return fill(replaceOnce(bundle.publicTemplate(), FrontendBundle.BODY_MARK, body), locale, head.toString(),
+        return fill(replaceOnce(bundle.publicTemplate(), FrontendBundle.BODY_MARK, body), locale, Set.of(),
+                head.toString(),
                 data(layoutData(request)));
     }
 
@@ -685,11 +700,18 @@ public final class FirstHtml {
                 + HtmlEscape.jsonForScript(jsonMapper.writeValueAsString(root)) + "</script>";
     }
 
-    private static String fill(String template, Locale locale, String head, String data) {
+    /**
+     * @param flags
+     *            {@code <html>}에 넣을 표시. 없으면 속성 자체를 넣지 않는다
+     */
+    private static String fill(String template, Locale locale, Set<String> flags, String head, String data) {
         Matcher lang = HTML_LANG.matcher(template);
         String withLang = lang.find()
                 ? template.substring(0, lang.start()) + "<html lang=\"" + HtmlEscape.html(locale.toLanguageTag())
-                        + "\"" + template.substring(lang.end())
+                        + "\"" + (flags.isEmpty()
+                                ? ""
+                                : " data-kasl-page-flags=\"" + HtmlEscape.html(String.join(" ", flags)) + "\"")
+                        + template.substring(lang.end())
                 : template;
         return replaceOnce(replaceOnce(withLang, FrontendBundle.HEAD_MARK, head), FrontendBundle.DATA_MARK, data);
     }

@@ -200,7 +200,8 @@ class ModerationDeadlineAlertsTest {
             clock.advance(Duration.ofHours(23));
 
             // Then
-            assertThat(alerts.overdue() + " " + alertMessage("report-overdue")).isEqualTo(new Overdue(0, 0, 0) + " ");
+            assertThat(alerts.overdue() + " " + alertMessage("report-overdue"))
+                    .isEqualTo(new Overdue(0, 0, 0, 0) + " ");
         }
 
         @Test
@@ -216,8 +217,8 @@ class ModerationDeadlineAlertsTest {
             clock.advance(Duration.ofDays(3));
 
             // Then
-            assertThat(afterOneDay + " " + alerts.overdue()).isEqualTo(new Overdue(1, 0, 1) + " " + new Overdue(1, 1,
-                    4));
+            assertThat(afterOneDay + " " + alerts.overdue())
+                    .isEqualTo(new Overdue(1, 0, 0, 1) + " " + new Overdue(1, 1, 0, 4));
         }
 
         @Test
@@ -244,7 +245,7 @@ class ModerationDeadlineAlertsTest {
             handle(reportAdmin(), lastReportId(), "\"action\":\"TEMPORARY_BLOCK\",\"days\":7");
 
             // Then
-            assertThat(alerts.overdue()).isEqualTo(new Overdue(0, 0, 0));
+            assertThat(alerts.overdue()).isEqualTo(new Overdue(0, 0, 0, 0));
         }
     }
 
@@ -440,7 +441,7 @@ class ModerationDeadlineAlertsTest {
                     .single();
             assertThat(before + " " + status + " " + count(opsSubjects(), "숨김 처리되지 않은 불법촬영물 등 신고"))
                     .isEqualTo("0 OPEN 1");
-            assertThat(alertMessage("report-auto-block-skipped")).contains("다시 신고되었습니다", "내용이 바뀌었는지")
+            assertThat(alertMessage("report-auto-block-skipped")).contains("다시 신고되었습니다", "내용이 변경되었는지")
                     .doesNotContain("상한");
         }
 

@@ -64,7 +64,7 @@ public final class ImageCommand implements CommandAction {
         ImageCommand image = new ImageCommand();
         Set<Workspace.Kind> site = EnumSet.of(Workspace.Kind.SITE);
         return List.of(
-                new Alias("build image", image, List.of("build"), "CI용 앱 이미지를 빌드해 이미지 파일로 저장합니다(운영에 쓰지 않습니다)", USAGE,
+                new Alias("build image", image, List.of("build"), "CI용 앱 이미지를 빌드해 이미지 파일로 저장합니다(운영에 사용하지 않습니다)", USAGE,
                         Section.BUILD_TEST, site),
                 new Alias("check image", image, List.of("scan"), "이미지 파일과 화면 패키지의 취약점을 검사합니다(trivy 컨테이너)", USAGE,
                         Section.CHECK,
@@ -118,7 +118,7 @@ public final class ImageCommand implements CommandAction {
         }
         Path temp = AppImage.tempDir(root, "image-");
         context.cleanups()
-                .register("이미지 빌드 문맥 지우기", () -> FileOps.deleteRecursively(temp));
+                .register("이미지 빌드 문맥 삭제", () -> FileOps.deleteRecursively(temp));
         // 운영 서버는 x86_64다. Containerfile에 실행 단계(RUN)가 있어 다른 CPU의 PC에서는 에뮬레이션이 필요하다(없으면 안내와 함께 실패한다)
         AppImage.build(containers, root, jars.getFirst(), platform, tag, temp, context.err());
         containers.save(tag, archive);

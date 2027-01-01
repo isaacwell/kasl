@@ -73,6 +73,13 @@ export const enMemberAdmin: Dictionary<typeof koMemberAdmin> = {
   'kasl.members.section.basic': 'Basic information',
   'kasl.members.section.consents': 'Optional consents',
   'kasl.members.section.extensions': 'Additional information',
+  'kasl.members.extension.yes': 'Yes',
+  'kasl.members.extension.no': 'No',
+  'kasl.members.extension.unreadable': 'The saved value could not be loaded. It was not deleted.',
+  'kasl.members.section.site.failed':
+    'This section could not be shown. Reload the page, and tell the site developer if it keeps happening.',
+  'kasl.members.section.site.unregistered':
+    'This section is hidden because its menu is not registered as one that handles personal information, so views by administrators would not be recorded. Tell the site developer.',
   'kasl.members.section.actions': 'Actions',
   'kasl.members.section.usageNotice': 'Notice of use and provision of personal information',
   'kasl.members.usageNotice.lead':

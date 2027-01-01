@@ -52,7 +52,7 @@ public record AdminMenu(String key, String labelKey, AdminMenuGroup group, Set<P
     public AdminMenu {
         if (!KEY.matcher(key)
                 .matches()) {
-            throw new IllegalArgumentException("메뉴 키는 소문자로 시작하고 소문자, 숫자, 붙임표만 쓸 수 있습니다: " + key);
+            throw new IllegalArgumentException("메뉴 키는 소문자로 시작하고 소문자, 숫자, 붙임표만 사용할 수 있습니다: " + key);
         }
         if (actions.isEmpty()) {
             throw new IllegalArgumentException("메뉴에는 동작이 하나 이상 있어야 합니다: " + key);

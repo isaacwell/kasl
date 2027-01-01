@@ -116,7 +116,7 @@ class RestoredHoldGraceTest {
         assertThat(admins.newBrowser()
                 .postJson("/api/public/forms/" + TestForms.INQUIRY + "/submissions",
                         "{\"values\":{\"name\":\"김가상\",\"email\":\"visitor@example.com\","
-                                + "\"message\":\"견학 일정을 문의합니다.\"},\"consent\":{\"collection\":true,\"transfer\":true,\"policyVersion\":\"1\"}}")
+                                + "\"message\":\"견학 일정을 문의합니다.\"},\"consent\":{\"fourteenOrOlder\":true,\"collection\":true,\"transfer\":true,\"policyVersion\":\"1\"}}")
                 .getStatus()).as("제출 응답")
                 .isEqualTo(201);
     }

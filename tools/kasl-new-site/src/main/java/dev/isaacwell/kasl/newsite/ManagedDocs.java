@@ -12,8 +12,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 사이트에 넣는 KASL 문서의 관리 사본: KASL 저장소의 레시피({@code docs/recipes/})와 사이트 안내({@code docs/site-guide/})를 사이트의
- * {@code .claude/kasl/docs/}에 같은 폴더 모양으로 둔다. 사본은 관리 사본이라 {@code ./kasl upgrade}가 그 버전의 원본으로 덮어쓰고, 다르면 빌드가 실패한다.
+ * 사이트에 넣는 KASL 문서의 사본: KASL 저장소의 레시피({@code docs/recipes/})와 사이트 안내({@code docs/site-guide/})를 사이트의
+ * {@code .claude/kasl/docs/}에 같은 폴더 모양으로 둔다. 사본은 KASL이 관리하는 파일이라 {@code ./kasl upgrade}가 그 버전의 원본으로 덮어쓰고, 다르면 빌드가 실패한다.
  *
  * <p>
  * 원본은 템플릿 원본에 함께 들어 있다: 빌드의 {@code packSiteTemplate}이 jar의 {@code template.zip}에 묶고, KASL 저장소의 검사는 작업 폴더에서 바로 읽는다. 사본을
@@ -175,7 +175,7 @@ public final class ManagedDocs {
             String repo = resolve(repoPath(copyPath), pathPart);
             if (repo.startsWith(INTERNAL_DOCS)) {
                 throw new IllegalArgumentException(repoPath(copyPath) + ": 공개하지 않는 내부 문서를 가리키는 링크가 있습니다: " + target
-                        + " (사이트로 가는 문서에서는 그 내용을 글로 적거나 링크를 지우세요)");
+                        + " (사이트로 가는 문서에서는 그 내용을 글로 작성하거나 링크를 삭제하세요)");
             }
             out.append(line, last, link.start())
                     .append(link.group(1))

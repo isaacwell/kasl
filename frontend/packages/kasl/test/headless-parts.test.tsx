@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createPortal } from 'react-dom';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../src/api/errors.ts';
-import { Carousel } from '../src/headless/Carousel.tsx';
+import { Carousel, type CarouselButtonContents } from '../src/headless/Carousel.tsx';
 import { Disclosure } from '../src/headless/Disclosure.tsx';
 import { Gallery } from '../src/site/Gallery.tsx';
 import {
@@ -34,6 +34,7 @@ afterEach(() => {
   cleanup();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   document.body.replaceChildren();
 });
 
@@ -91,6 +92,12 @@ describe('NavMenu', () => {
     expect(screen.getByRole('link', { name: 'Home' }).hasAttribute('aria-current')).toBe(false);
   });
 
+  it('지금 위치가 든 묶음의 버튼은 접혀 있어도 aria-current로 알린다', () => {
+    const { about, news } = setup();
+    expect(about.getAttribute('aria-current')).toBe('true');
+    expect(news.hasAttribute('aria-current')).toBe(false);
+  });
+
   it('버튼으로 하위 메뉴를 펴고, 하나를 펴면 다른 것은 접힌다', () => {
     const { about, news } = setup();
     expect(about.getAttribute('aria-expanded')).toBe('false');
@@ -137,6 +144,19 @@ describe('NavMenu', () => {
 
     expect(about.getAttribute('aria-expanded')).toBe('false');
   });
+});
+
+it('NavMenu의 buttonIcon은 펼침 버튼의 이름 뒤에 놓이고 이름은 그대로다', () => {
+  render(
+    <NavMenu
+      label="Site menu"
+      items={[{ id: 'a', label: 'About', children: [{ id: 'b', label: 'Team', href: '/team' }] }]}
+      buttonIcon={<svg aria-hidden="true" data-testid="icon" />}
+    />,
+  );
+  expect(screen.getByRole('button', { name: 'About' }).contains(screen.getByTestId('icon'))).toBe(
+    true,
+  );
 });
 
 describe('MenuButton', () => {
@@ -338,7 +358,7 @@ describe('Pagination', () => {
 });
 
 describe('Carousel', () => {
-  const setup = (props: { autoPlay?: boolean } = {}) => {
+  const setup = (props: { autoPlay?: boolean; buttons?: CarouselButtonContents } = {}) => {
     vi.useFakeTimers();
     render(
       <Carousel
@@ -439,6 +459,61 @@ describe('Carousel', () => {
     fireEvent.click(within(root).getByRole('button', { name: '자동 넘김 시작' }));
     tick(5000);
     expect(visible()).toEqual(['two']);
+  });
+
+  it('data-stopped는 정지를 눌렀을 때만 있고, 마우스가 올라가 잠시 멈춘 동안에는 없다', () => {
+    const { root } = setup();
+    const state = () => [root.hasAttribute('data-rotating'), root.hasAttribute('data-stopped')];
+    expect(state()).toEqual([true, false]);
+
+    fireEvent.mouseEnter(root);
+    expect(state()).toEqual([false, false]);
+
+    fireEvent.click(within(root).getByRole('button', { name: '자동 넘김 정지' }));
+    fireEvent.mouseLeave(root);
+    expect(state()).toEqual([false, true]);
+  });
+
+  describe('버튼의 내용', () => {
+    const errors = () =>
+      vi
+        .mocked(console.error)
+        .mock.calls.map(([message]) => String(message))
+        .filter((message) => message.includes('넘김 버튼'));
+    const icon = (name: string) => <svg aria-hidden="true" data-testid={name} />;
+
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    it('아이콘을 넣어도 이름은 부품이 지정하고, 정지와 시작의 아이콘이 상태를 따른다', () => {
+      const { root } = setup({
+        buttons: {
+          stop: icon('stop'),
+          start: icon('start'),
+          previous: icon('previous'),
+          next: icon('next'),
+        },
+      });
+
+      const stop = within(root).getByRole('button', { name: '자동 넘김 정지' });
+      expect(within(stop).getByTestId('stop')).toBeDefined();
+      fireEvent.click(stop);
+      const start = within(root).getByRole('button', { name: '자동 넘김 시작' });
+      expect(within(start).getByTestId('start')).toBeDefined();
+      for (const name of ['이전', '다음']) {
+        expect(within(root).getByRole('button', { name }).textContent).toBe('');
+      }
+      expect(errors()).toEqual([]);
+    });
+
+    it('넣은 글이 이름에 들어 있으면 그대로 두고, 들어 있지 않으면 콘솔에 알린다 (KWCAG 6.5.3)', () => {
+      setup({ buttons: { stop: <span>정지</span>, next: <span>뒤로</span> } });
+
+      expect(errors()).toHaveLength(1);
+      expect(errors()[0]).toContain('"뒤로"');
+      expect(errors()[0]).toContain('"다음"');
+    });
   });
 
   it('이전·다음 버튼으로 넘기고 끝에서 처음으로 이어진다', () => {
@@ -572,7 +647,7 @@ describe('PopupZone', () => {
         .getAllByRole('group', { hidden: true })
         .findIndex((slide) => !slide.hidden);
 
-    it('제목과 짧은 글이 늘 보이고 이미지 내용은 링크 밖의 펼침 하나에 있다(링크 이름이 짧다)', () => {
+    it('제목과 짧은 글이 늘 보이고 이미지 내용은 링크 밖의 버튼 하나로 연다(링크 이름이 짧다)', () => {
       render(<PopupZone title="알림" items={zoneItems} autoPlay={false} />);
       const zone = screen.getByRole('region', { name: '알림' });
       const slide = within(zone).getByRole('group', { name: '1 / 4' });
@@ -587,7 +662,9 @@ describe('PopupZone', () => {
       expect(panel.hidden).toBe(true);
       fireEvent.click(toggle);
       expect(panel.hidden).toBe(false);
-      expect(panel.textContent).toBe('4월 5일 오후 3시\n본당');
+      expect(within(panel).getByText(/4월 5일 오후 3시/).textContent).toBe(
+        '4월 5일 오후 3시\n본당',
+      );
       // 펼친 글은 알림 영역 밖이다: 멈춘 동안 펼쳐도 긴 글이 저절로 읽히지 않는다. 알림 영역은 순서 글 하나뿐
       expect(panel.closest('[aria-live]')).toBeNull();
       expect(zone.querySelectorAll('[aria-live]')).toHaveLength(1);
@@ -600,9 +677,58 @@ describe('PopupZone', () => {
       const card = within(zone).getByRole('group', { name: '2 / 4' });
       expect(within(card).getByText('12월 3일 새벽')).toBeDefined();
       expect(within(card).queryByRole('button')).toBeNull();
+      expect(card.hasAttribute('data-kasl-popup-card')).toBe(false);
     });
 
-    it('펼친 동안 자동 넘김을 멈추고, 접으면 다시 넘긴다 (2.2.2)', () => {
+    it('"글로 보기"를 누르면 글이 카드를 덮고 초점이 그리로 간다. 가려진 것은 inert다', () => {
+      render(<PopupZone title="알림" items={zoneItems} autoPlay={false} />);
+      const slide = screen.getByRole('group', { name: '1 / 4' });
+      const opener = within(slide).getByRole('button', { name: '이미지 내용 글로 보기' });
+      expect(opener.textContent).toBe('글로 보기');
+      expect(slide.hasAttribute('data-kasl-popup-card')).toBe(true);
+
+      for (const closeBy of ['Escape', '닫기']) {
+        fireEvent.click(opener);
+        const dialog = within(slide).getByRole('dialog', { name: '이미지 내용' });
+        expect(dialog.hasAttribute('aria-modal')).toBe(false);
+        expect(document.activeElement).toBe(dialog);
+        const covered = opener.parentElement!;
+        expect(covered.hasAttribute('inert')).toBe(true);
+        expect(covered.contains(slide.querySelector('a'))).toBe(true);
+
+        if (closeBy === 'Escape') fireEvent.keyDown(dialog, { key: 'Escape' });
+        else fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
+        expect(dialog.hidden).toBe(true);
+        expect(covered.hasAttribute('inert')).toBe(false);
+        expect(document.activeElement).toBe(opener);
+      }
+    });
+
+    it('imageText="inline"이면 카드 안의 펼침이고, 그 모양만 지정하면 개발 콘솔에 오류로 알린다', () => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const looks = { textAlternative: { root: 'my-text' } };
+      const inline = render(
+        <PopupZone
+          title="알림"
+          items={zoneItems}
+          autoPlay={false}
+          imageText="inline"
+          classNames={looks}
+        />,
+      );
+      const toggle = screen.getByRole('button', { name: '이미지 내용 글로 보기' });
+      expect(toggle.closest('.my-text')).not.toBeNull();
+      expect(inline.container.querySelector('[data-kasl-popup-card],[role="dialog"]')).toBeNull();
+      expect(error).not.toHaveBeenCalled();
+      inline.unmount();
+
+      render(<PopupZone title="알림" items={zoneItems} autoPlay={false} classNames={looks} />);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(error.mock.calls[0]?.[0]).toContain('imageText="inline"');
+      error.mockRestore();
+    });
+
+    it('연 동안 자동 넘김을 멈추고, 닫으면 다시 넘긴다 (2.2.2)', () => {
       vi.useFakeTimers();
       render(<PopupZone title="알림" items={zoneItems} interval={5000} />);
       const zone = screen.getByRole('region', { name: '알림' });
@@ -613,13 +739,17 @@ describe('PopupZone', () => {
       expect(shown(zone)).toBe(0);
       expect(zone.hasAttribute('data-rotating')).toBe(false);
 
-      fireEvent.click(toggle);
+      // 닫으면 초점이 연 버튼으로 돌아가고, 그 초점이 영역을 떠나면 넘긴다
+      fireEvent.click(within(zone).getByRole('button', { name: '닫기' }));
+      act(() => {
+        toggle.blur();
+      });
       expect(zone.hasAttribute('data-rotating')).toBe(true);
       tick(5000);
       expect(shown(zone)).toBe(1);
     });
 
-    it('펼친 채 다음 카드로 넘기면 접혀 숨은 카드의 글이 자리를 차지하지 않는다', () => {
+    it('연 채 다음 카드로 넘기면 닫힌다', () => {
       render(<PopupZone title="알림" items={zoneItems} autoPlay={false} />);
       const zone = screen.getByRole('region', { name: '알림' });
       const toggle = within(zone).getByRole('button', { name: '이미지 내용 글로 보기' });
@@ -1079,7 +1209,7 @@ describe('useForm과 useField', () => {
   });
 
   it('폼 안에서 띄운 대화상자(포털)의 폼이 낸 제출은 이 폼의 제출로 다루지 않는다', () => {
-    // 본문 에디터의 "이미지 넣기"처럼, 폼 안의 부품이 문서의 다른 자리(포털)에 자기 폼을 그리는 경우다.
+    // 본문 에디터의 "이미지 추가"처럼, 폼 안의 부품이 문서의 다른 자리(포털)에 자기 폼을 그리는 경우다.
     // 그 폼의 submit은 React 트리를 따라 바깥 폼의 onSubmit까지 올라온다
     function WithDialog({ onSubmit }: { onSubmit: () => undefined }) {
       const form = useForm<Values>({

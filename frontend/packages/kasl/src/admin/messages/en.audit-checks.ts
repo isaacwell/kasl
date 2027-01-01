@@ -57,6 +57,8 @@ export const enAuditChecks = {
     'This was not done by an administrator, so an explanation cannot be requested.',
   'kasl.auditCheck.request.unavailable.self':
     'You cannot request an explanation for your own action. Another super administrator must check it.',
+  'kasl.auditCheck.request.unavailable.selfAlone':
+    'You cannot request an explanation for your own action. There is no other super administrator to check it, so record what you checked and why you checked it yourself (for example, there is only one super administrator) in the check result.',
   'kasl.auditCheck.request.unavailable.accountMissing':
     'The account of the administrator who did this no longer exists. Record what you checked yourself in the check result.',
   'kasl.auditCheck.request.unavailable.accountInactive':

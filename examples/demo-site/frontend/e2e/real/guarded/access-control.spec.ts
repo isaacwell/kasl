@@ -45,11 +45,14 @@ async function openRules(page: Page): Promise<void> {
 }
 
 /** "국내만"을 사유와 함께 켜거나 끈다 */
-async function toggleDomestic(page: Page, action: '국내만 켜기' | '국내만 끄기'): Promise<void> {
-  await state(page).getByRole('button', { name: action }).click();
-  const dialog = page.getByRole('dialog', { name: action });
+async function toggleDomestic(
+  page: Page,
+  action: '국내 IP만 허용' | '국내 IP만 허용 해제',
+): Promise<void> {
+  await state(page).getByRole('button', { name: action, exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: action, exact: true });
   await dialog.getByLabel('사유').fill('E2E: 국외 접속 막기 확인');
-  await dialog.getByRole('button', { name: action }).click();
+  await dialog.getByRole('button', { name: action, exact: true }).click();
 }
 
 async function removeRule(page: Page, range: string): Promise<void> {
@@ -91,28 +94,30 @@ test('관리자 접속은 국내 IP만: 켜져 있으면 국외에서는 관리�
   await expect(state(page)).toContainText(OWNER_IP);
   await expect(state(page)).toContainText('IPv4 대역 2개');
   // 켜진 상태에서 시작한다. 앞선 실행이 도중에 멈춰 꺼 둔 채면 다시 켠다
-  const turnOn = state(page).getByRole('button', { name: '국내만 켜기' });
-  await expect(turnOn.or(state(page).getByRole('button', { name: '국내만 끄기' }))).toBeVisible();
-  if (await turnOn.isVisible()) await toggleDomestic(page, '국내만 켜기');
+  const turnOn = state(page).getByRole('button', { name: '국내 IP만 허용', exact: true });
+  await expect(
+    turnOn.or(state(page).getByRole('button', { name: '국내 IP만 허용 해제' })),
+  ).toBeVisible();
+  if (await turnOn.isVisible()) await toggleDomestic(page, '국내 IP만 허용');
   await expect(state(page).getByText('사용', { exact: true })).toBeVisible();
   expect(await seenFrom(browser, abroad)).toEqual(ADMIN_HIDDEN);
 
-  await toggleDomestic(page, '국내만 끄기');
-  await expect(notices(page)).toContainText('"관리자 접속은 국내 IP만"을 껐습니다.');
+  await toggleDomestic(page, '국내 IP만 허용 해제');
+  await expect(notices(page)).toContainText('"관리자 접속은 국내 IP만"을 비활성화했습니다.');
   await expect(state(page).getByText('사용하지 않음', { exact: true })).toBeVisible();
   expect(await seenFrom(browser, abroad)).toEqual(OPEN);
 
   // 국외에서 접속한 관리자는 다시 켤 수 없다: 켜는 순간 자기가 잠긴다
   await page.setExtraHTTPHeaders(from(abroad));
-  await toggleDomestic(page, '국내만 켜기');
+  await toggleDomestic(page, '국내 IP만 허용');
   await expect(page.getByText(SELF_LOCK).first()).toBeVisible();
   await page.setExtraHTTPHeaders(from(OWNER_IP));
   await page.reload();
   await expect(state(page).getByText('사용하지 않음', { exact: true })).toBeVisible();
   expect(await seenFrom(browser, abroad)).toEqual(OPEN);
 
-  await toggleDomestic(page, '국내만 켜기');
-  await expect(notices(page)).toContainText('"관리자 접속은 국내 IP만"을 켰습니다.');
+  await toggleDomestic(page, '국내 IP만 허용');
+  await expect(notices(page)).toContainText('"관리자 접속은 국내 IP만"을 활성화했습니다.');
   await expect(state(page).getByText('사용', { exact: true })).toBeVisible();
   expect(await seenFrom(browser, abroad)).toEqual(ADMIN_HIDDEN);
   expect(await seenFrom(browser, '203.0.113.200')).toEqual(OPEN);

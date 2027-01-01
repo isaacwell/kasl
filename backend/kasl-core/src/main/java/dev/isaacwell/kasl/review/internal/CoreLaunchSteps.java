@@ -2,14 +2,11 @@ package dev.isaacwell.kasl.review.internal;
 
 import dev.isaacwell.kasl.auth.AdminAccount;
 import dev.isaacwell.kasl.auth.AdminAccounts;
-import dev.isaacwell.kasl.core.PageRequestParams;
 import dev.isaacwell.kasl.i18n.KstTime;
+import dev.isaacwell.kasl.policy.PolicyDocument;
 import dev.isaacwell.kasl.policy.PolicyDocuments;
 import dev.isaacwell.kasl.policy.PolicyKind;
 import dev.isaacwell.kasl.policy.PolicyMissingSetting;
-import dev.isaacwell.kasl.policy.PolicyStatus;
-import dev.isaacwell.kasl.policy.PolicyViews.PolicyDocumentDetail;
-import dev.isaacwell.kasl.policy.PolicyViews.PolicyDocumentSummary;
 import dev.isaacwell.kasl.policy.PrivacyPolicyGap;
 import dev.isaacwell.kasl.policy.TermsPurpose;
 import dev.isaacwell.kasl.policy.internal.InternalPlanOmission;
@@ -54,9 +51,6 @@ public class CoreLaunchSteps implements LaunchStepProvider {
     /** 백업 작업의 결과 파일 이름. */
     static final String BACKUP_JOB = "backup";
 
-    /** 처리방침과 이용약관 문서를 찾을 때 볼 최근 버전 수. 시행 예정과 초안은 한 번에 하나뿐이라 앞의 몇 개에 있다. */
-    private static final int RECENT_VERSIONS = 5;
-
     private final AdminAccounts accounts;
 
     private final Settings settings;
@@ -89,7 +83,7 @@ public class CoreLaunchSteps implements LaunchStepProvider {
      * @param statusReader
      *            서버 작업 결과 파일
      * @param siteBackup
-     *            첫 백업 단계를 넣는지: 결과 파일 폴더가 있고 백업 역할이 사이트 것일 때(기관 것으로 바꿨으면 결과 파일이 없는 것이 정상이다)
+     *            첫 백업 단계를 넣는지: 결과 파일 폴더가 있고 백업 역할이 사이트 것일 때(자체 구성으로 바꿨으면 결과 파일이 없는 것이 정상이다)
      */
     public CoreLaunchSteps(AdminAccounts accounts, Settings settings,
             PolicyContacts contacts, PolicyDocuments documents, InternalPlanOmissions omissions,
@@ -203,29 +197,33 @@ public class CoreLaunchSteps implements LaunchStepProvider {
                 .anyMatch(AdminAccount::emailVerified) ? LaunchStepStatus.done() : LaunchStepStatus.open();
     }
 
-    /** 그 문서가 있고(초안·시행 예정·시행 중) 초안이면 본문을 썼고 작성할 자리가 0. 만들기만 한 빈 초안은 할 일이다. */
+    /**
+     * 그 문서가 있고(초안·시행 예정·시행 중) 초안이면 본문을 썼고 작성할 자리가 0. 만들기만 한 빈 초안은 할 일이다. 문서의 목록이나 상세를 읽지 않는다: 둘은 달라진 설정을 찾느라 초안을 여러 번
+     * 만들어 대시보드가 느려진다.
+     */
     private LaunchStepStatus draft(PolicyKind kind, String code) {
         if (documents.hasCurrent(kind)) {
             return LaunchStepStatus.done();
         }
-        Optional<PolicyDocumentSummary> scheduled = recent(kind, PolicyStatus.SCHEDULED);
+        Optional<PolicyDocument> scheduled = documents.scheduled(kind);
         if (scheduled.isPresent()) {
             return LaunchStepStatus.done()
                     .withLinkId(scheduled.get()
                             .id());
         }
-        Optional<PolicyDocumentSummary> draft = recent(kind, PolicyStatus.DRAFT);
+        Optional<PolicyDocument> draft = documents.draft(kind);
         if (draft.isEmpty()) {
             return LaunchStepStatus.open();
         }
         long id = draft.get()
                 .id();
-        PolicyDocumentDetail document = documents.get(id);
-        if (PolicyDocuments.emptyBody(document.bodyHtml())) {
+        String bodyHtml = draft.get()
+                .bodyHtml();
+        if (PolicyDocuments.emptyBody(bodyHtml)) {
             return LaunchStepStatus.open()
                     .withLinkId(id);
         }
-        int placeholders = document.placeholders();
+        int placeholders = PolicyDocuments.placeholders(bodyHtml);
         if (placeholders == 0) {
             return LaunchStepStatus.done()
                     .withLinkId(id);
@@ -240,12 +238,12 @@ public class CoreLaunchSteps implements LaunchStepProvider {
         if (documents.hasCurrent(kind)) {
             return LaunchStepStatus.done();
         }
-        Optional<PolicyDocumentSummary> scheduled = recent(kind, PolicyStatus.SCHEDULED);
+        Optional<PolicyDocument> scheduled = documents.scheduled(kind);
         if (scheduled.isPresent()) {
             return scheduled(scheduled.get(), code);
         }
         return LaunchStepStatus.open()
-                .withLinkId(recent(kind, PolicyStatus.DRAFT).map(PolicyDocumentSummary::id)
+                .withLinkId(documents.draft(kind).map(PolicyDocument::id)
                         .orElse(null));
     }
 
@@ -258,7 +256,7 @@ public class CoreLaunchSteps implements LaunchStepProvider {
                 .isEmpty()) {
             return effect(PolicyKind.PRIVACY_POLICY, "privacy-policy-effect");
         }
-        Optional<PolicyDocumentSummary> scheduled = recent(PolicyKind.PRIVACY_POLICY, PolicyStatus.SCHEDULED);
+        Optional<PolicyDocument> scheduled = documents.scheduled(PolicyKind.PRIVACY_POLICY);
         if (scheduled.isPresent()) {
             long id = scheduled.get()
                     .id();
@@ -272,14 +270,14 @@ public class CoreLaunchSteps implements LaunchStepProvider {
                                     .withLinkId(id);
         }
         return LaunchStepStatus.open()
-                .withLinkId(recent(PolicyKind.PRIVACY_POLICY, PolicyStatus.DRAFT).map(PolicyDocumentSummary::id)
+                .withLinkId(documents.draft(PolicyKind.PRIVACY_POLICY).map(PolicyDocument::id)
                         .orElse(null));
     }
 
     /** 켠 기능을 다루지 않는 처리방침이 시행 중일 때의 이유: 시행할 초안이 없으면 새 버전을 만드는 일이 먼저다. */
     private String privacyUncovered(Set<PrivacyPolicyGap> gaps) {
         String reason = gapReason(gaps);
-        return recent(PolicyKind.PRIVACY_POLICY, PolicyStatus.DRAFT).isPresent() ? reason + "-draft" : reason;
+        return documents.draft(PolicyKind.PRIVACY_POLICY).isPresent() ? reason + "-draft" : reason;
     }
 
     /** 처리방침이 다루지 않는 기능에 맞는 문구의 이름. 점검 알림도 같은 이름을 쓴다. */
@@ -298,7 +296,7 @@ public class CoreLaunchSteps implements LaunchStepProvider {
         if (!documents.termsGuestsUncovered()) {
             return effect(PolicyKind.TERMS, "terms-effect");
         }
-        Optional<PolicyDocumentSummary> scheduled = recent(PolicyKind.TERMS, PolicyStatus.SCHEDULED);
+        Optional<PolicyDocument> scheduled = documents.scheduled(PolicyKind.TERMS);
         if (scheduled.isPresent()) {
             long id = scheduled.get()
                     .id();
@@ -310,16 +308,16 @@ public class CoreLaunchSteps implements LaunchStepProvider {
                             .withLinkId(id);
         }
         return LaunchStepStatus.open()
-                .withLinkId(recent(PolicyKind.TERMS, PolicyStatus.DRAFT).map(PolicyDocumentSummary::id)
+                .withLinkId(documents.draft(PolicyKind.TERMS).map(PolicyDocument::id)
                         .orElse(null));
     }
 
     /** 비회원 댓글을 다루지 않는 약관이 시행 중일 때의 이유: 시행할 초안이 없으면 새 버전을 만드는 일이 먼저다. */
     private String guestsUncovered() {
-        return recent(PolicyKind.TERMS, PolicyStatus.DRAFT).isPresent() ? "guest-uncovered-draft" : "guest-uncovered";
+        return documents.draft(PolicyKind.TERMS).isPresent() ? "guest-uncovered-draft" : "guest-uncovered";
     }
 
-    private static LaunchStepStatus scheduled(PolicyDocumentSummary document, String code) {
+    private static LaunchStepStatus scheduled(PolicyDocument document, String code) {
         return LaunchStepStatus.of(LaunchStepState.WAITING, MESSAGE_PREFIX + code + ".note.scheduled",
                 KstTime.toDate(Objects.requireNonNull(document.effectiveFrom())))
                 .withLinkId(document.id());
@@ -333,7 +331,7 @@ public class CoreLaunchSteps implements LaunchStepProvider {
     }
 
     private LaunchStepStatus scheduledOrOpen(PolicyKind kind, String code) {
-        return recent(kind, PolicyStatus.SCHEDULED).map(document -> scheduled(document, code))
+        return documents.scheduled(kind).map(document -> scheduled(document, code))
                 .orElseGet(LaunchStepStatus::open);
     }
 
@@ -354,7 +352,7 @@ public class CoreLaunchSteps implements LaunchStepProvider {
         // 처리방침에는 담당부서만 적어도 되지만 내부 관리계획의 초안에는 보호책임자의 성명이 있어야 한다
         if (status.state() == LaunchStepState.OPEN && contacts.missingRequired()
                 .isEmpty()
-                && recent(PolicyKind.INTERNAL_PLAN, PolicyStatus.DRAFT).isEmpty()
+                && documents.draft(PolicyKind.INTERNAL_PLAN).isEmpty()
                 && documents.missing(PolicyKind.INTERNAL_PLAN)
                         .settings()
                         .contains(PolicyMissingSetting.OFFICER_NAME)) {
@@ -372,13 +370,5 @@ public class CoreLaunchSteps implements LaunchStepProvider {
         }
         // "기다림" 배지와 이유가 이미 첫 백업을 기다린다고 말하므로 상태 글을 따로 두지 않는다
         return LaunchStepStatus.waiting();
-    }
-
-    private Optional<PolicyDocumentSummary> recent(PolicyKind kind, PolicyStatus status) {
-        return documents.list(kind, new PageRequestParams(1, RECENT_VERSIONS))
-                .items()
-                .stream()
-                .filter(document -> document.status() == status)
-                .findFirst();
     }
 }

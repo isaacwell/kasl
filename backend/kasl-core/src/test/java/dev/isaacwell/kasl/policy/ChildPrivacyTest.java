@@ -592,8 +592,8 @@ class ChildPrivacyTest {
             String text = alertText(browser, "child-privacy-check");
 
             // Then
-            assertThat(text).isEqualTo("처리방침이 바뀝니다(버전 2, 2026. 1. 8. 시행). 아동용 개인정보 안내도 맞는지 확인하세요. "
-                    + "수정할 내용이 있으면 고친 안내를 같은 날(2026. 1. 8.)이나 그 전에 시행하도록 예약하세요.");
+            assertThat(text).isEqualTo("처리방침이 변경됩니다(버전 2, 2026. 1. 8. 시행). 아동용 개인정보 안내도 맞는지 확인하세요. "
+                    + "수정할 내용이 있으면 수정한 안내를 같은 날(2026. 1. 8.)이나 그 전에 시행하도록 예약하세요.");
         }
 
         @Test
@@ -609,7 +609,7 @@ class ChildPrivacyTest {
             String text = alertText(browser, "child-privacy-check");
 
             // Then
-            assertThat(text).isEqualTo("처리방침이 바뀌었습니다(버전 1, 2026. 1. 1. 시행). 아동용 개인정보 안내도 맞는지 확인하세요.");
+            assertThat(text).isEqualTo("처리방침이 변경되었습니다(버전 1, 2026. 1. 1. 시행). 아동용 개인정보 안내도 맞는지 확인하세요.");
         }
 
         @Test

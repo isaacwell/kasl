@@ -1,9 +1,11 @@
 package org.example.demo.examplepost;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import dev.isaacwell.kasl.audit.AuditActionType;
 import dev.isaacwell.kasl.files.StoredFile;
+import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.test.AdminBrowser;
 import dev.isaacwell.kasl.test.AdminTestClient;
 import dev.isaacwell.kasl.test.ContentSample;
@@ -14,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.example.demo.DemoApplication;
 import org.jspecify.annotations.Nullable;
@@ -40,6 +43,9 @@ class ExamplePostApiTest extends PublishableContractTest {
 
     @Autowired
     private TestFiles testFiles;
+
+    @Autowired
+    private KaslLocales locales;
 
     @Override
     protected String contentType() {
@@ -284,6 +290,8 @@ class ExamplePostApiTest extends PublishableContractTest {
         @DisplayName("영어 글의 첫 HTML에는 날짜와 장소의 이름이 영어로 실리고, 하루 행사는 날짜를 하나만 적는다")
         void event_englishFirstHtml_isLocalized() throws Exception {
             // Given
+            assumeTrue(locales.locales()
+                    .contains(Locale.ENGLISH), "영어를 켠 사이트에서만 검사합니다");
             Map<String, Object> request = eventRequest("2026-04-08", null, "Main hall");
             request.put("locale", "en");
             long id = createPublished(editor(), request);
@@ -299,6 +307,8 @@ class ExamplePostApiTest extends PublishableContractTest {
         @DisplayName("번역으로 만든 임시 글은 원문의 날짜와 장소를 이어받는다")
         void createTranslationDraft_event_isCopied() {
             // Given
+            assumeTrue(locales.locales()
+                    .contains(Locale.ENGLISH), "영어를 켠 사이트에서만 검사합니다");
             AdminBrowser editor = editor();
             JsonNode created = editor.json(create(editor, eventRequest("2026-04-08", "2026-04-09", "대강당")));
 

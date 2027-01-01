@@ -49,6 +49,8 @@ import org.jspecify.annotations.Nullable;
  *            침해사고 신고한 때
  * @param intrusionReportNote
  *            침해사고 신고의 메모·까닭
+ * @param intrusionIncidentId
+ *            연결한 침해사고 기록의 id. 있으면 침해사고 신고 값은 비어 있다
  * @param mitigation
  *            피해 최소화 조치
  * @param lateReason
@@ -79,7 +81,8 @@ import org.jspecify.annotations.Nullable;
  *            보호위원회 신고의 기한(유출을 안 때 + {@link ComplianceDefaults#PERSONAL_DATA_BREACH_REPORT_DEADLINE}, 시행령 제40조 ①). 유출을 안
  *            때는 {@code breachConfirmedAt}이 있으면 그때, 없으면 {@code knownAt}이다. 유출 가능성만 있는 동안에는 신고 의무가 없어 {@code null}이다
  * @param intrusionReportDeadline
- *            침해사고 신고의 기한(안 때 + {@link ComplianceDefaults#INCIDENT_REPORT_DEADLINE}, 정보통신망법 제48조의3 ①)
+ *            침해사고 신고의 기한(알게 된 때 + {@link ComplianceDefaults#INCIDENT_REPORT_DEADLINE}, 정보통신망법 제48조의3 ①). 침해사고 기록과 연결했으면
+ *            신고를 그 기록에서만 관리하므로 {@code null}이다
  * @param reportRequired
  *            지금 값으로 보호위원회 신고 대상인지({@link PrivacyIncidents#reportRequired(PrivacyIncident)}). 화면이 기준을 따로 셈하지 않게 낸다
  * @param tally
@@ -93,12 +96,13 @@ public record PrivacyIncident(long id, String title, IncidentKind kind, Instant 
         @Nullable String occurredNote, List<Group> affectedGroups, @Nullable Integer subjectEstimate,
         Answer sensitiveOrUnique, Answer externalIntrusion, ReportStatus reportStatus, @Nullable Instant reportedAt,
         @Nullable String reportNote, @Nullable IntrusionReportStatus intrusionReportStatus,
-        @Nullable Instant intrusionReportedAt, @Nullable String intrusionReportNote, @Nullable String mitigation,
+        @Nullable Instant intrusionReportedAt, @Nullable String intrusionReportNote,
+        @Nullable Long intrusionIncidentId, @Nullable String mitigation,
         @Nullable String lateReason, IncidentStatus status, @Nullable Instant closedAt, String createdByName,
         Instant createdAt, @Nullable String updatedByName, @Nullable Instant updatedAt, long version,
         List<Notice> notices, Instant noticeDeadline, @Nullable Instant breachNoticeDeadline,
         @Nullable Instant reportDeadline,
-        Instant intrusionReportDeadline,
+        @Nullable Instant intrusionReportDeadline,
         boolean reportRequired, NoticeTally tally, int untoldFailedMails) {
 
     /**
@@ -131,9 +135,9 @@ public record PrivacyIncident(long id, String title, IncidentKind kind, Instant 
                         && reportRequired));
     }
 
-    /** 침해사고 신고를 골라야 하는지(외부 불법 접근이 예·모름). */
+    /** 침해사고 신고를 선택해야 하는지(외부 불법 접근이 예·모름). 침해사고 기록과 연결했으면 그 기록에서 관리한다. */
     public boolean intrusionReportExpected() {
-        return externalIntrusion != Answer.NO;
+        return externalIntrusion != Answer.NO && intrusionIncidentId == null;
     }
 
     /** 메일 통지에서 연락처를 몰라 보내지 못한 수의 합. 여러 번 보냈으면 같은 사람이 거듭 들어 있으므로 있는지만 볼 때 쓴다. */

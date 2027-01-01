@@ -44,7 +44,7 @@ test('처리방침에서 요구 화면으로 오고, 묻는 까닭과 기한·�
     main(page).getByText('요구를 받은 날부터 10일 안에 결과를 알려 드립니다.'),
   ).toBeVisible();
   await expect(
-    main(page).getByText(/신분증 사본이나 주민등록번호는 적거나 보내지 마세요/),
+    main(page).getByText(/신분증 사본이나 주민등록번호는 입력하거나 보내지 마세요/),
   ).toBeVisible();
   // 동의 체크박스 없이 받는 항목·쓰는 곳·근거·보관을 적는다
   await expect(main(page).getByText(/제15조제1항제2호/)).toBeVisible();
@@ -81,7 +81,7 @@ test('적은 내용이 있으면 뒤로 가기에서 묻는다. 계속 작성하
     window.history.back();
   });
   await expect(asked).toContainText(
-    '아직 요구를 보내지 않았습니다. 이 화면에서 나가면 이 양식에 입력한 내용이 지워집니다.',
+    '아직 요구를 보내지 않았습니다. 이 화면에서 나가면 이 양식에 입력한 내용이 삭제됩니다.',
   );
   await expectNoViolations(page);
   await page.keyboard.press('Escape');

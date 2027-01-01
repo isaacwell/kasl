@@ -15,7 +15,7 @@ test('판매하지 않는 사이트에는 사업자 정보의 표시와 메뉴, 
   expect((await page.request.get('/api/public/business-info')).status()).toBe(404);
 
   await loginAsAdmin(page, signedIn);
-  await menuLink(page, '기관의 법적 성격');
+  await menuLink(page, '운영 주체의 법적 성격');
   for (const name of ['사업자 정보', '분리 보관한 거래 기록']) {
     await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
   }

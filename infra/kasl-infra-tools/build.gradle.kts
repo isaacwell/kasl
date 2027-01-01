@@ -2,7 +2,7 @@ plugins {
     id("dev.isaacwell.kasl.library")
 }
 
-// kasl-infra-tools: 권장 인프라의 운영자 PC 명령(ops deploy, ops push secrets, ops install server-tools, ops add server, ops check site-conf)과 릴리스 확장(pgaudit DB 이미지).
+// kasl-infra-tools: 권장 인프라의 운영자 PC 명령(ops deploy, ops push secrets, ops install server-tools, ops prepare server, ops add server, ops check site-conf)과 릴리스 확장(pgaudit DB 이미지).
 // KASL과 같은 버전으로 내보낸다. 사이트 Gradle 플러그인의 installKaslDev가 kaslInfra=recommended일 때만 받는다.
 // 명령은 kasl-devtools의 CommandProvider, 릴리스 확장은 ReleaseExtension으로 등록한다(META-INF/services). 프레임워크는 이 모듈에 기대지 않는다.
 description = "KASL 권장 인프라 도구: 운영자 PC의 배포·비밀 값·서버 도구, 릴리스의 pgaudit DB 이미지"
@@ -25,6 +25,10 @@ dependencies {
 tasks.processTestResources {
     from(layout.projectDirectory.file("../../tools/kasl-new-site/src/main/site-template/deploy/site.conf.tmpl")) {
         into("dev/isaacwell/kasl/infra/site")
+    }
+    // ops prepare server가 채우는 원본. 값의 형식이 서버 쪽 검사와 같은지 테스트가 대조한다
+    from(layout.projectDirectory.file("../server/server/user-data.sh")) {
+        into("dev/isaacwell/kasl/infra/servers")
     }
 }
 

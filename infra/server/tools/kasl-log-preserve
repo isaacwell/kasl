@@ -77,7 +77,7 @@ sync_all() {
     }
     # 앱 컨테이너가 쓰는 폴더다. 파이프 같은 것이면 읽다가 멈추므로 링크가 아닌 일반 파일만 읽는다
     [[ -f "$request_file" && ! -L "$request_file" && -r "$request_file" ]] ||
-        fail "보전 요청 파일이 없거나, 일반 파일이 아니거나, 읽을 수 없습니다(앱이 쓰는 파일입니다): $request_file"
+        fail "보전 요청 파일이 없거나, 일반 파일이 아니거나, 읽을 수 없습니다(앱이 사용하는 파일입니다): $request_file"
     # 형식을 끝까지 본 뒤에만 지운다: 틀린 파일을 "요청 없음"으로 읽으면 보전한 사본이 사라진다
     jq -e '
         def instant: type == "string" and test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$");
@@ -91,7 +91,7 @@ sync_all() {
         and ([.preservations[].id] | length == (unique | length))
         and (.ended | type == "array" and all(.[]; type == "number" and . >= 1 and . == floor and . < 1000000000000000))' \
         "$request_file" >/dev/null 2>&1 ||
-        fail "보전 요청 파일의 형식이 올바르지 않습니다. 아무것도 지우지 않았습니다: $request_file"
+        fail "보전 요청 파일의 형식이 올바르지 않습니다. 아무것도 삭제하지 않았습니다: $request_file"
 
     local -a ids=() froms=() tos=() ips=() expires=()
     local id from to ip expiresOn from_s to_s
@@ -99,7 +99,7 @@ sync_all() {
         from_s="$(epoch "$from")"
         to_s="$(epoch "$to")"
         if [[ -z "$from_s" || -z "$to_s" ]] || ((from_s >= to_s)); then
-            fail "보전 요청 $id의 기간이 잘못되었습니다(시작이 끝보다 앞이어야 합니다). 아무것도 지우지 않았습니다"
+            fail "보전 요청 $id의 기간이 잘못되었습니다(시작이 끝보다 앞이어야 합니다). 아무것도 삭제하지 않았습니다"
         fi
         ids+=("$id")
         froms+=("$from")
@@ -230,13 +230,13 @@ sync_all() {
     if ((unlinked > 0)); then
         # 보전은 마쳤으므로 종료 코드는 0이다(유닛 실패 메일이 매시 가지 않게). 앱이 결과를 읽어 운영 담당자에게 메일로 알린다
         kasl_status_end "$site" "$job" failed \
-            "관리자 화면의 법적 보류에 없는 접속 로그 사본 ${unlinked}건이 있습니다(DB를 복원하면 백업 뒤에 등록하거나 연장한 보전이 사라집니다). 사본은 지우지 않았습니다. 최고관리자가 법적 보류에서 같은 기간과 IP로 다시 등록해야 합니다" \
+            "관리자 화면의 법적 보류에 없는 접속 로그 사본 ${unlinked}건이 있습니다(DB를 복원하면 백업 뒤에 등록하거나 연장한 보전이 사라집니다). 사본은 삭제하지 않았습니다. 최고관리자가 법적 보류에서 같은 기간과 IP로 다시 등록해야 합니다" \
             "$next" "$summary"
-        kasl_warn "관리자 화면의 법적 보류에 없는 접속 로그 사본 ${unlinked}건을 지우지 않고 두었습니다(확인: kasl-log-preserve list $site)"
+        kasl_warn "관리자 화면의 법적 보류에 없는 접속 로그 사본 ${unlinked}건을 삭제하지 않고 두었습니다(확인: kasl-log-preserve list $site)"
     else
         kasl_status_end "$site" "$job" ok "접속 로그 보전 ${#ids[@]}건(해제한 것 ${released}건)" "$next" "$summary"
     fi
-    kasl_info "접속 로그 보전 ${#ids[@]}건, 이번에 고친 사본 ${copied}개, 지운 보전 ${released}건"
+    kasl_info "접속 로그 보전 ${#ids[@]}건, 이번에 수정한 사본 ${copied}개, 삭제한 보전 ${released}건"
 }
 
 list_all() {
@@ -306,7 +306,7 @@ extract() {
     printf '줄 수: %s, sha256: %s\n' "$count" "$sum" >&2
     # 넘긴 것을 화면의 기록과 잇게 한다 (개인정보 보호법 제18조 제2항)
     printf '넘기기 전에: 영장인지, 수사기관의 임의제출 요청인지 확인하세요. 영장이 없으면 개인정보 보호법 제18조 제2항의 근거가 있을 때만 넘깁니다.\n' >&2
-    printf '넘긴 뒤에: 관리자 화면의 법적 보류에서 보류 %s의 상세를 열어 "수사기관에 넘긴 자료"에 넘긴 날, 받은 곳, 항목(위 줄 수와 sha256)을 적으세요.\n' "$id" >&2
+    printf '넘긴 뒤에: 관리자 화면의 법적 보류에서 보류 %s의 상세를 열어 "수사기관에 넘긴 자료"에 넘긴 날, 받은 곳, 항목(위 줄 수와 sha256)을 입력하세요.\n' "$id" >&2
 }
 
 case "$action" in

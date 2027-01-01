@@ -141,7 +141,7 @@ const notice = async () => within(await screen.findByRole('region', { name: '알
 
 const COMMENTS_STATUS = 'GET /api/admin/comments/guest-status';
 const SETTINGS_STATUS = 'GET /api/admin/comment-settings/guest-status';
-const BLOCKED = /비회원 댓글을 켰지만, .* 지금은 비회원 댓글을 받지 않습니다/;
+const BLOCKED = /비회원 댓글을 활성화했지만, .* 지금은 비회원 댓글을 받지 않습니다/;
 
 const PRIVACY_BLOCKED =
   /개인정보\(닉네임, 접속 정보 등\)를 다루는 개인정보 처리방침이 시행 중이 아니라/;
@@ -414,7 +414,7 @@ describe('댓글 관리', () => {
     fireEvent.click(screen.getByRole('button', { name: '삭제' }));
     expect(
       within(await screen.findByRole('dialog', { name: '댓글 삭제' })).getByText(
-        /운영자가 쓴 답글이라 이메일은 보내지 않습니다/,
+        /운영자가 작성한 답글이라 이메일은 보내지 않습니다/,
       ),
     ).toBeDefined();
   });
@@ -483,7 +483,7 @@ describe('댓글 관리', () => {
     expect(screen.getByRole('button', { name: '삭제' })).toBeDefined();
     expect(
       screen.getByText(
-        '숨김은 방문자에게 보이지 않게만 하고 [숨김 해제]로 되돌릴 수 있습니다. 삭제는 내용을 지우며 되돌릴 수 없습니다. 댓글을 숨긴 사실을 이메일로 알린 작성자에게는 숨김을 해제해 다시 공개한 사실도 이메일로 알립니다.',
+        '숨김은 방문자에게 표시되지 않게만 하고 [숨김 해제]로 되돌릴 수 있습니다. 삭제는 내용을 삭제하며 되돌릴 수 없습니다. 댓글을 숨긴 사실을 이메일로 알린 작성자에게는 숨김을 해제해 다시 공개한 사실도 이메일로 알립니다.',
       ),
     ).toBeDefined();
   });
@@ -616,8 +616,8 @@ describe('댓글 관리', () => {
       target: { value: '고친 답변' },
     });
     expect(asksBeforeUnload()).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: '고친 답글 저장' }));
-    expect(await actionFinished('답글을 고쳤습니다.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: '수정한 답글 저장' }));
+    expect(await actionFinished('답글을 수정했습니다.')).toBeDefined();
     await waitFor(() => {
       expect(asksBeforeUnload()).toBe(false);
     });
@@ -636,11 +636,11 @@ describe('댓글 관리', () => {
     mountApp(backend.client, '/comments/11', module);
     await heading('댓글 상세');
 
-    expect(screen.getByText(/처리 중인 신고가 있어 고칠 수 없습니다/)).toBeDefined();
+    expect(screen.getByText(/처리 중인 신고가 있어 수정할 수 없습니다/)).toBeDefined();
     expect(screen.getByRole('link', { name: '이 신고 보기' }).getAttribute('href')).toContain(
       '/reports/5',
     );
-    const save = screen.getByRole('button', { name: '고친 답글 저장' });
+    const save = screen.getByRole('button', { name: '수정한 답글 저장' });
     expect(save.getAttribute('aria-disabled')).toBe('true');
     fireEvent.click(save);
     expect(backend.count(EDIT)).toBe(0);
@@ -656,7 +656,7 @@ describe('댓글 관리', () => {
     mountApp(backend.client, '/comments/11', module);
     await heading('댓글 상세');
 
-    expect(screen.getByText(/처리 중인 신고가 있어 고칠 수 없습니다/)).toBeDefined();
+    expect(screen.getByText(/처리 중인 신고가 있어 수정할 수 없습니다/)).toBeDefined();
     expect(screen.queryByRole('link', { name: '이 신고 보기' })).toBeNull();
   });
 
@@ -674,13 +674,13 @@ describe('댓글 관리', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /^답글/ }), {
       target: { value: '고친 답변' },
     });
-    fireEvent.click(screen.getByRole('button', { name: '고친 답글 저장' }));
+    fireEvent.click(screen.getByRole('button', { name: '수정한 답글 저장' }));
 
     const link = await screen.findByRole('link', { name: '이 신고 보기' });
     expect(link.getAttribute('href')).toContain('/reports/8');
-    expect(screen.getByText(/처리 중인 신고가 있어 고칠 수 없습니다/)).toBeDefined();
+    expect(screen.getByText(/처리 중인 신고가 있어 수정할 수 없습니다/)).toBeDefined();
     expect(
-      screen.getByRole('button', { name: '고친 답글 저장' }).getAttribute('aria-disabled'),
+      screen.getByRole('button', { name: '수정한 답글 저장' }).getAttribute('aria-disabled'),
     ).toBe('true');
   });
 
@@ -815,7 +815,7 @@ describe('댓글을 받지 않는 글', () => {
     expect(screen.queryByRole('button', { name: '댓글 작성 차단' })).toBeNull();
     expect(
       screen.getByText(
-        '댓글 설정에서 아무도 댓글을 작성할 수 없게 정한 글입니다. 방문자 화면에 댓글이 보이지 않습니다.',
+        '댓글 설정에서 아무도 댓글을 작성할 수 없게 정한 글입니다. 방문자 화면에 댓글이 표시되지 않습니다.',
       ),
     ).toBeDefined();
     expect(screen.getByRole('link', { name: '댓글 설정에서 변경' })).toBeDefined();
@@ -1067,7 +1067,7 @@ describe('댓글 설정', () => {
     const dialog = within(await screen.findByRole('dialog'));
     const guide =
       /개인정보 처리방침이 .*비회원에게서 받는 개인정보.* 다루는 새 버전을 시행할 때까지 비회원 댓글을 받지 않습니다/;
-    const terms = /그 조항을 넣은 새 버전을 시행할 때까지 비회원 댓글을 받지 않습니다/;
+    const terms = /그 조항을 추가한 새 버전을 시행할 때까지 비회원 댓글을 받지 않습니다/;
     expect(dialog.queryByText(guide)).toBeNull();
     expect(dialog.queryByText(terms)).toBeNull();
 
@@ -1117,7 +1117,7 @@ describe('댓글 관리의 검색', () => {
     fireEvent.change(box, { target: { value: '없음' } });
     fireEvent.click(form.getByRole('button', { name: '적용' }));
     expect(
-      await screen.findByText('조건에 맞는 댓글이 없습니다. 상태나 검색어를 바꿔 주세요.'),
+      await screen.findByText('조건에 맞는 댓글이 없습니다. 상태나 검색어를 변경해 주세요.'),
     ).toBeDefined();
   });
 });

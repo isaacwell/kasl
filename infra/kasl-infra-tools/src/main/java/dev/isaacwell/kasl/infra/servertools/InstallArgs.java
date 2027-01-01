@@ -42,7 +42,7 @@ record InstallArgs(String alias, boolean yes, @Nullable String bundle) {
                     bundle = args.get(++i);
                 }
                 default -> throw DevToolException.usage("모르는 인자: " + arg
-                        + " (server-setup의 인자는 서버 파일 deploy/servers/<별칭>.conf와 deploy/site.conf로 만듭니다. 값을 바꾸려면 그 파일을 고치세요)\n"
+                        + " (server-setup의 인자는 서버 파일 deploy/servers/<별칭>.conf와 deploy/site.conf로 만듭니다. 값을 변경하려면 그 파일을 수정하세요)\n"
                         + USAGE);
             }
         }

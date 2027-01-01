@@ -11,6 +11,9 @@ import dev.isaacwell.kasl.forms.internal.PublicForms;
 import dev.isaacwell.kasl.i18n.KaslLocales;
 import dev.isaacwell.kasl.i18n.KstTime;
 import dev.isaacwell.kasl.i18n.TypeNames;
+import dev.isaacwell.kasl.intrusion.internal.IntrusionIncidentController;
+import dev.isaacwell.kasl.intrusion.internal.IntrusionIncidentRepository;
+import dev.isaacwell.kasl.intrusion.internal.IntrusionIncidents;
 import dev.isaacwell.kasl.legal.RetentionChoices;
 import dev.isaacwell.kasl.legal.SiteLegalProfiles;
 import dev.isaacwell.kasl.mail.MailComposer;
@@ -42,6 +45,7 @@ import dev.isaacwell.kasl.privacy.internal.IncidentMailFailures;
 import dev.isaacwell.kasl.privacy.internal.IncidentNoticeDraftController;
 import dev.isaacwell.kasl.privacy.internal.IncidentNoticeDraftRepository;
 import dev.isaacwell.kasl.privacy.internal.PrivacyIncidentController;
+import dev.isaacwell.kasl.privacy.internal.PrivacyIncidentIntrusionLinks;
 import dev.isaacwell.kasl.privacy.internal.PrivacyIncidentRepository;
 import dev.isaacwell.kasl.privacy.internal.PrivacyRequestController;
 import dev.isaacwell.kasl.privacy.internal.PrivacyRequestPublicController;
@@ -92,7 +96,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  * 개인정보 처리자의 기록의 자동 구성.
  *
  * <p>
- * 정보주체 요구, 유출 사고, 제공 대장의 서비스는 DB가 있는 모든 모드에서 켜진다. 관리 API와 공개 게재 목록은 웹 서버가 뜨는 앱 모드에서만 켜진다. 자동 삭제 보류는
+ * 정보주체 요구, 유출 사고, 침해사고 기록, 제공 대장의 서비스는 DB가 있는 모든 모드에서 켜진다. 관리 API와 공개 게재 목록은 웹 서버가 뜨는 앱 모드에서만 켜진다. 자동 삭제 보류는
  * {@link PrivacyHoldLinks} 빈으로 이어진다(없으면 보류가 없는 구성). 메일 통지 경로는 {@link IncidentNoticeChannel} 빈이다: 코어가 폼 제출자 메일을, 회원·댓글
  * 모듈이 제 경로를 등록한다. 예약 작업은 {@link KaslSchedulingAutoConfiguration}이 등록한다.
  */
@@ -157,6 +161,19 @@ public class KaslPrivacyAutoConfiguration {
                 recordRetention(retention), clock);
     }
 
+    /** 침해사고 기록. 유출 사고와 연결하고 같은 보관 기간을 쓰므로 여기에서 함께 등록한다. */
+    @Bean
+    IntrusionIncidents intrusionIncidents(JdbcClient jdbcClient, AuditLog auditLog,
+            AuditContextProvider contextProvider, PlatformTransactionManager transactionManager,
+            ObjectProvider<PrivacyHoldLinks> holds, ObjectProvider<RepeatedOpsAlerts> opsAlerts,
+            ObjectProvider<RetentionChoices> retention, Clock clock) {
+        return new IntrusionIncidents(new IntrusionIncidentRepository(jdbcClient), new PrivacyIncidentIntrusionLinks(
+                jdbcClient, auditLog), auditLog, contextProvider, new TransactionTemplate(transactionManager),
+                holdLinks(
+                        holds),
+                opsAlerts.getIfAvailable(), recordRetention(retention), clock);
+    }
+
     /** 등록된 정보주체 종류({@link DataSubjectKind} 빈). */
     @Bean
     DataSubjects dataSubjects(ObjectProvider<DataSubjectKind> kinds, MessageSource messages) {
@@ -206,7 +223,7 @@ public class KaslPrivacyAutoConfiguration {
     }
 
     /**
-     * 정보주체 요구, 유출 사고, 제공 대장을 처리가 끝난 뒤 보관하는 기간: 사이트가 고른 값. 기관의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 권장값이다(운영 앱에는 늘 있다).
+     * 정보주체 요구, 유출 사고, 제공 대장을 처리가 끝난 뒤 보관하는 기간: 사이트가 고른 값. 운영 주체의 법적 성격의 구성이 없는 좁은 테스트 구성에서는 권장값이다(운영 앱에는 늘 있다).
      */
     private static Period recordRetention(ObjectProvider<RetentionChoices> retention) {
         RetentionChoices choices = retention.getIfAvailable();
@@ -334,6 +351,34 @@ public class KaslPrivacyAutoConfiguration {
         });
     }
 
+    /**
+     * 점검 알림: 침해사고의 신고(24시간)와 후속 조치(이용자 통지, 피해구제 사항 제출). 이용자 통지는 "지체 없이"라 기한을 기록하지 않는다.
+     */
+    @Bean
+    ReviewAlertProvider intrusionIncidentAlertProvider(IntrusionIncidents incidents) {
+        return ReviewAlertProvider.of(CoreReviewAlertType.class, () -> {
+            IntrusionIncidents.Due due = incidents.due();
+            List<ReviewAlert> alerts = new ArrayList<>();
+            addDue(alerts, CoreReviewAlertType.INTRUSION_INCIDENT_REPORT_PENDING, "pending", due.reportPending(), due
+                    .reportOverdue(), due.reportEarliest());
+            CoreReviewAlertType followUp = CoreReviewAlertType.INTRUSION_INCIDENT_FOLLOW_UP;
+            if (due.noticePending() > 0) {
+                alerts.add(ReviewAlert.counted(followUp, "notice", due.noticePending()));
+            }
+            LocalDate relief = due.reliefEarliest();
+            if (relief != null) {
+                int count = due.reliefOverdue() > 0 ? due.reliefOverdue() : due.reliefPending();
+                // 글의 값: 건수, 가장 이른 기한. 날짜는 화면이 그 언어의 표기로 변경한다
+                alerts.add(new ReviewAlert(followUp, due.reliefOverdue() > 0 ? "relief-overdue" : "relief", count,
+                        relief, List.of(count, relief)));
+            }
+            if (due.reliefUndated() > 0) {
+                alerts.add(ReviewAlert.counted(followUp, "relief-undated", due.reliefUndated()));
+            }
+            return alerts;
+        });
+    }
+
     private static void addDue(List<ReviewAlert> alerts, CoreReviewAlertType type, String pendingReason, int pending,
             int overdue, @Nullable Instant earliest) {
         if (earliest == null || pending + overdue == 0) {
@@ -389,6 +434,11 @@ public class KaslPrivacyAutoConfiguration {
                 MessageSource messages) {
             return new PrivacyIncidentController(incidents, drafts::getIfAvailable, () -> channels.orderedStream()
                     .toList(), messages);
+        }
+
+        @Bean
+        IntrusionIncidentController intrusionIncidentController(IntrusionIncidents incidents, Clock clock) {
+            return new IntrusionIncidentController(incidents, clock);
         }
 
         /** 유출 통지문 API. 메일 발송이 없는 구성이면 404다. */

@@ -189,7 +189,7 @@ class InfraCommandTest {
             assertThat(run(root)).startsWith("0\n");
             setValue(root, "ACCESS_LOG_KEEP_DAYS", "60");
             assertThat(run(root)).startsWith("1\n")
-                    .contains("ACCESS_LOG_KEEP_DAYS(60)가 앱의 방문자 접속 로그 보관 날수(93일", "ACCESS_LOG_KEEP_DAYS=93로 고치세요");
+                    .contains("ACCESS_LOG_KEEP_DAYS(60)가 앱의 방문자 접속 로그 보관 날수(93일", "ACCESS_LOG_KEEP_DAYS=93로 수정하세요");
             setValue(root, "ACCESS_LOG_KEEP_DAYS", "");
             assertThat(run(root)).startsWith("1\n")
                     .contains("ACCESS_LOG_KEEP_DAYS가 없습니다");
@@ -211,13 +211,13 @@ class InfraCommandTest {
             // When, Then
             Files.writeString(conf, "DB_BACKUP_KEEP_DAYS=30\n", StandardOpenOption.APPEND);
             assertThat(run(root)).startsWith("1\n")
-                    .contains("DB_BACKUP_KEEP_DAYS는 DB_MODE=external일 때만 적습니다");
+                    .contains("DB_BACKUP_KEEP_DAYS는 DB_MODE=external일 때만 기재합니다");
             setValue(root, "DB_MODE", "external");
             assertThat(run(root)).startsWith("0\n");
             setValue(root, "DB_BACKUP_KEEP_DAYS", "90");
             assertThat(run(root)).startsWith("1\n")
                     .contains("DB_BACKUP_KEEP_DAYS(90)와 파일 백업 60일 가운데 큰 값은 90인데", "backup-retention-days는 60입니다",
-                            "application.yaml을 90로 고치고");
+                            "application.yaml을 90로 수정하고");
             for (String bad : List.of("3651", "-1", "030", "30d")) {
                 setValue(root, "DB_BACKUP_KEEP_DAYS", bad);
                 assertThat(run(root)).as(bad)
@@ -230,7 +230,7 @@ class InfraCommandTest {
         }
 
         @Test
-        @DisplayName("백업 날수의 대조: 큰 값과 같으면 통과하고, 더 길거나 읽지 못하면 실패한다. 기관의 파일 백업이면 짧은 것만 막고 확인하라고 알린다")
+        @DisplayName("백업 날수의 대조: 큰 값과 같으면 통과하고, 더 길거나 읽지 못하면 실패한다. 운영 주체의 파일 백업이면 짧은 것만 막고 확인하라고 알린다")
         void checkDbBackup_comparesWithLargerDays() {
             // Given
             Map<String, String> external = Map.of("DB_MODE", "external", "DB_BACKUP_KEEP_DAYS", "90");
@@ -266,7 +266,7 @@ class InfraCommandTest {
         }
 
         @Test
-        @DisplayName("감사 저장소가 기관 것이면 다시 적용 기록을 처리방침에 적힌 날수 뒤에 지우는지 확인하라고 알린다")
+        @DisplayName("감사 저장소가 자체 구성이면 다시 적용 기록을 처리방침에 적힌 날수 뒤에 지우는지 확인하라고 알린다")
         void checkDbBackup_ownAuditStore_noticesReplayDays() {
             // Given
             List<String> container = new ArrayList<>();
@@ -362,6 +362,75 @@ class InfraCommandTest {
         }
 
         @Test
+        @DisplayName("서버 호출자(API_CALLERS)는 이름만 받고, 교체 중인 이름은 등록한 호출자여야 하며, 적힌 글자를 내지 않는다")
+        void check_apiCallers_validated() {
+            // Given
+            Map<String, String> values = createValues();
+            String pasted = "PastedSecretValue0123456789abcdef";
+            List<List<String>> problems = new ArrayList<>();
+
+            // When
+            for (String[] pair : new String[][]{{"partner second", "partner"}, {pasted, ""}, {"a a", ""}, {"a", "b"}}) {
+                values.put("API_CALLERS", pair[0]);
+                values.put("API_CALLERS_ROTATING", pair[1]);
+                problems.add(check(values).problems());
+            }
+
+            // Then
+            assertThat(problems.get(0)).isEmpty();
+            assertThat(problems.get(1)).singleElement()
+                    .asString()
+                    .startsWith("API_CALLERS에는 서버 호출자의 이름")
+                    .doesNotContain(pasted);
+            assertThat(problems.get(2)).containsExactly("API_CALLERS에 같은 이름이 두 번 있습니다");
+            assertThat(problems.get(3)).containsExactly("API_CALLERS_ROTATING에는 API_CALLERS에 있는 이름만 기재할 수 있습니다");
+        }
+
+        @Test
+        @DisplayName("비밀 값으로 확인하는 외부 서버(INBOUND_CALLERS)도 이름만 받고, 교체 중인 이름은 등록한 호출자여야 한다")
+        void check_inboundCallers_validated() {
+            // Given
+            Map<String, String> values = createValues();
+            List<List<String>> problems = new ArrayList<>();
+
+            // When
+            for (String[] pair : new String[][]{{"partner", "partner"}, {"A_b", ""}, {"a", "b"}}) {
+                values.put("INBOUND_CALLERS", pair[0]);
+                values.put("INBOUND_CALLERS_ROTATING", pair[1]);
+                problems.add(check(values).problems());
+            }
+
+            // Then
+            assertThat(problems.get(0)).isEmpty();
+            assertThat(problems.get(1)).singleElement()
+                    .asString()
+                    .startsWith("INBOUND_CALLERS에는 서버 호출자의 이름");
+            assertThat(problems.get(2)).containsExactly(
+                    "INBOUND_CALLERS_ROTATING에는 INBOUND_CALLERS에 있는 이름만 기재할 수 있습니다");
+        }
+
+        @Test
+        @DisplayName("서버 호출자의 이름이 앱 설정과 다르면 알린다: 다르면 서버에서 앱이 시작하지 않는다")
+        void checkApp_differentCallers_reported() {
+            // Given
+            Map<String, String> yaml = Map.of("kasl.security.rate-limit.callers.partner.limit", "1000",
+                    "kasl.security.rate-limit.callers.partner.search-limit", "60");
+            List<String> same = new ArrayList<>();
+            List<String> different = new ArrayList<>();
+
+            // When
+            ApiCallerNames.checkApp(Map.of("API_CALLERS", "partner"), yaml, same);
+            ApiCallerNames.checkApp(Map.of(), yaml, different);
+
+            // Then
+            assertThat(same).isEmpty();
+            assertThat(different).singleElement()
+                    .asString()
+                    .startsWith("API_CALLERS(없음)가")
+                    .contains("(partner)");
+        }
+
+        @Test
         @DisplayName("본인인증 연동(MEMBER_IDENTITY)은 yes·no·빈 값만 받고, yes면 회원 모듈이 있어야 한다")
         void check_memberIdentity_validated() {
             // Given
@@ -383,7 +452,7 @@ class InfraCommandTest {
                     .startsWith("MEMBER_IDENTITY는 yes 또는 no여야 합니다");
             assertThat(problems.get(3)).singleElement()
                     .asString()
-                    .startsWith("MEMBER_IDENTITY=yes는 회원 모듈을 켠 사이트에서만");
+                    .startsWith("MEMBER_IDENTITY=yes는 회원 모듈을 활성화한 사이트에서만");
         }
 
         @Test
@@ -413,8 +482,35 @@ class InfraCommandTest {
                     .doesNotContain("leaked");
             assertThat(problems.get(4)).singleElement()
                     .asString()
-                    .startsWith("SITE_SECRETS의 2번째 이름은 쓸 수 없습니다: backup.");
+                    .startsWith("SITE_SECRETS의 2번째 이름은 사용할 수 없습니다: backup.");
             assertThat(problems.get(5)).containsExactly("SITE_SECRETS에 같은 이름이 두 번 있습니다(2번째 이름)");
+        }
+
+        @Test
+        @DisplayName("산출물 폴더와 추가 호스트를 지정하면 KASL이 보증하지 않는 것을 알리고, KASL의 폴더와 앱을 대상으로 지정하는 값을 거부한다")
+        void check_siteExtensions_noticesAndRules() {
+            // Given
+            Map<String, String> values = createValues();
+            values.put("SITE_CACHE_VOLUMES", "reports thumbnails");
+            values.put("EXTRA_HOSTS", "files.example.kr=ext-viewer:8080");
+
+            // When
+            SiteConf.Result result = check(values);
+
+            // Then
+            assertThat(result.problems()).isEmpty();
+            assertThat(result.notices()).containsExactly(SiteCacheVolumes.NOTICE, ExtraHosts.NOTICE);
+            assertThat(problemsWith(Map.of("SITE_CACHE_VOLUMES", "reports uploads")))
+                    .containsExactly("SITE_CACHE_VOLUMES의 2번째 이름은 KASL이 사용하는 폴더의 이름입니다. 다른 이름을 사용하세요");
+            assertThat(problemsWith(Map.of("EXTRA_HOSTS", "files.example.kr=app:8080"))).singleElement()
+                    .asString()
+                    .startsWith("EXTRA_HOSTS의 1번째 항목의 대상이 올바르지 않습니다");
+            assertThat(problemsWith(Map.of("EXTRA_HOSTS", values.get("SITE_DOMAIN") + "=ext-viewer:8080")))
+                    .singleElement()
+                    .asString()
+                    .contains("이 사이트가 사용하는 도메인입니다");
+            assertThat(problemsWith(Map.of("EXTRA_HOSTS", "files.example.kr=ext-viewer:8080", "EDGE", "direct")))
+                    .anyMatch(p -> p.contains("인증서를 발급하지 않습니다"));
         }
 
         @Test
@@ -439,6 +535,27 @@ class InfraCommandTest {
                     .problems()).isEmpty();
             assertThat(SiteConf.checkServerConf(values, Map.of("EDGE_LISTEN", "192.0.2.5:8443"))
                     .problems()).anyMatch(p -> p.startsWith("EDGE=direct에는 server.conf의"));
+        }
+
+        @Test
+        @DisplayName("무중단 배포는 PROXY=recommended에서만 받고 서버 규모의 조건을 알린다. 모르는 방식은 거부한다")
+        void check_deployStrategy_rules() {
+            // Given
+            Map<String, String> values = createValues();
+            values.put("DEPLOY_STRATEGY", "blue-green");
+
+            // When
+            SiteConf.Result result = check(values);
+
+            // Then
+            assertThat(result.problems()).isEmpty();
+            assertThat(result.notices()).containsExactly(SiteConf.BLUE_GREEN_NOTICE);
+            assertThat(check(createValues()).notices()).isEmpty();
+            assertThat(problemsWith(Map.of("DEPLOY_STRATEGY", "blue-green", "EDGE", "external",
+                    "EDGE_CLIENT_IP_HEADER", "X-Real-IP", "PROXY", "external")))
+                    .anyMatch(p -> p.startsWith("DEPLOY_STRATEGY=blue-green은 PROXY=recommended일 때만"));
+            assertThat(problemsWith(Map.of("DEPLOY_STRATEGY", "rolling")))
+                    .anyMatch(p -> p.equals("DEPLOY_STRATEGY는 single 또는 blue-green이어야 합니다: rolling"));
         }
 
         @Test
@@ -580,6 +697,7 @@ class InfraCommandTest {
             assertThat(problemsWith(Map.of("SERVER_SIZE", "standard"))).anyMatch(
                     p -> p.startsWith("알 수 없는 이름: SERVER_SIZE") && p.contains("deploy/servers/<별칭>.conf의 SIZE"));
             assertThat(problemsWith(Map.of("MODULES", "membre"))).anyMatch(p -> p.contains("알 수 없는 모듈"));
+            assertThat(problemsWith(Map.of("MODULES", "member commerce"))).noneMatch(p -> p.contains("알 수 없는 모듈"));
             assertThat(problemsWith(Map.of("MEDIA_DOMAIN", "church.example.org"))).anyMatch(
                     p -> p.contains("다른 호스트"));
             assertThat(problemsWith(Map.of("SITE", "other"))).anyMatch(p -> p.contains("kasl.site.code"));
@@ -621,7 +739,7 @@ class InfraCommandTest {
             // When, Then: 빠뜨림
             setValue(root, "MODULES", "board");
             assertThat(run(root)).startsWith("1\n")
-                    .contains("[문제] MODULES(board)가 백엔드 의존성의 선택 모듈(board member)과 다릅니다", "MODULES=board member로 고치세요");
+                    .contains("[문제] MODULES(board)가 백엔드 의존성의 선택 모듈(board member)과 다릅니다", "MODULES=board member로 수정하세요");
             // 남음
             setValue(root, "MODULES", "board member ai");
             assertThat(run(root)).startsWith("1\n");
@@ -707,7 +825,7 @@ class InfraCommandTest {
         }
 
         @Test
-        @DisplayName("기관 프록시(PROXY=external)면 앞단 한도를 비교하지 않고 기관 장비에 둘 한도를 알린다. 기관 외부 진입 장비에도 알린다")
+        @DisplayName("자체 프록시(PROXY=external)면 앞단 한도를 비교하지 않고 자체 장비에 둘 한도를 알린다. 자체 외부 진입 장비에도 알린다")
         void check_uploadExternal_notices() {
             // Given
             Map<String, String> values = createValues();

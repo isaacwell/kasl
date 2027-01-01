@@ -58,8 +58,8 @@ export type CommentBannedWord = Schemas['BannedWordView'];
 export type CommentBlock = Schemas['BlockView'];
 export type BoardCommentSummaryView = Schemas['BoardCommentSummary'];
 export type CommentBulkResult = Schemas['BulkResult'];
-export type CommentAdminAction = Schemas['ActionRequest']['action'];
-export type CommentAdminReason = NonNullable<Schemas['ActionRequest']['reason']>;
+export type CommentAdminAction = Schemas['CommentActionRequest']['action'];
+export type CommentAdminReason = NonNullable<Schemas['CommentActionRequest']['reason']>;
 export type CommentAudienceValue = CommentSetting['audience'];
 export type CommentReviewValue = CommentSetting['memberReview'];
 

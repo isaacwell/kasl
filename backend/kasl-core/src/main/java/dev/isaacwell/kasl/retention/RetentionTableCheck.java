@@ -21,12 +21,16 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * 것을 가려내야 하고, 코어가 새 테이블을 더하면 코어의 테스트가 이 목록과 어긋남을 잡는다. 콘텐츠 종류의 엔티티 테이블({@link ContentType#table()})은 자동으로 선언된 것으로 본다.
  *
  * <p>
+ * DB의 스키마가 이 앱보다 새 버전이면(이전 버전의 앱으로 되돌렸거나 배포 중에 재부팅) 새 버전이 추가한 테이블의 선언이 이 앱에 없는 것이 당연하다. 이때만 선언 없는 테이블을 문제가 아니라 경고로
+ * 나눈다({@link #check}). 다른 문제는 그대로 시작을 중단한다.
+ *
+ * <p>
  * 문제로 보는 것: 선언 없는 테이블, 선언했지만 없는 테이블(이름이 틀렸거나 스키마 변경 파일이 없다), 두 번 선언한 테이블, 빈으로 등록하지 않은 보류 종류·콘텐츠 종류를 가리킨 선언.
  */
 @ModuleApi
 public final class RetentionTableCheck {
 
-    private static final String HOW = "테이블마다 RetentionTables 빈으로 보관 성격을 선언하세요: 행을 기한·본인 삭제로 지우고 보류로 지켜야 하면 "
+    private static final String HOW = "테이블마다 RetentionTables 빈으로 보관 성격을 선언하세요: 기한이 지나거나 본인이 요청하면 행을 삭제하고 보류로 지켜야 하면 "
             + "RetentionTables.heldBy(보류 종류 빈, \"site.<테이블>\"), 콘텐츠 종류에 딸린 테이블이면 RetentionTables.contentOf(콘텐츠 종류, …), "
             + "보류할 개인정보·글이 없거나 일회성 데이터면 RetentionTables.notHeld(\"이유\", …). 자세한 것은 docs/recipes/modules.md "
             + "\"테이블의 보관 성격\"";
@@ -52,6 +56,9 @@ public final class RetentionTableCheck {
                             "kasl.privacy_provision_scope", "kasl.privacy_provision_subject",
                             "kasl.privacy_request_subject", "kasl.privacy_request_unlisted_check",
                             "kasl.privacy_request_recipient_check")),
+            RetentionTables.core(
+                    "침해사고 기록. 정보주체의 개인정보를 입력하는 항목이 없다. 종결한 뒤 기록 보관 기간이 지나고 연결한 유출 사고가 남아 있지 않으면 매일 작업이 지운다",
+                    List.of("kasl.intrusion_incident")),
             // 제공받는 자 목록
             RetentionTables.core(
                     "제공받는 자 목록. 정보주체가 아니라 약정 수준의 사실이다. 끝난 날 뒤 기록 보관 기간이 지나고 이어진 대장의 행이 없으면 매일 작업이 지운다",
@@ -68,6 +75,10 @@ public final class RetentionTableCheck {
                             "kasl_audit.privacy_training", "kasl_audit.privacy_training_attendee",
                             "kasl_audit.usage_notice", "kasl_audit.usage_notice_target",
                             "kasl_audit.scale_duty_check")),
+            RetentionTables.core(
+                    "외부 서버가 보낸 이벤트의 번호와 본문의 해시값. 같은 이벤트를 한 번만 처리하는 데만 사용하고 본문은 저장하지 않는다. "
+                            + "보관 기간(기본 30일)이 지나면 매일 작업이 삭제한다",
+                    List.of("kasl.inbound_event")),
             RetentionTables.core("관리자 계정·역할과 세션·토큰·로그인 기록, 요청 수 제한. 로그인하는 데만 쓰는 값이거나 일회성 데이터다",
                     List.of("kasl.admin_user", "kasl.admin_credential", "kasl.admin_recovery_code",
                             "kasl.admin_token", "kasl.admin_login_ip", "kasl.admin_role", "kasl.admin_role_permission",
@@ -90,6 +101,17 @@ public final class RetentionTableCheck {
                             "kasl.redirect", "kasl.popup_zone_item", "kasl.exposure_allow_value",
                             "kasl.exposure_finding", "kasl.exposure_finding_item", "kasl.exposure_scan_cursor",
                             "kasl.file_upload_block_alert")));
+
+    /**
+     * 새 버전의 스키마까지 고려한 결과.
+     *
+     * @param problems
+     *            시작을 중단해야 하는 문제
+     * @param newerTables
+     *            선언이 없지만 새 버전의 스키마 변경이 추가한 것으로 보는 테이블. 경고만 한다
+     */
+    public record Outcome(List<String> problems, List<String> newerTables) {
+    }
 
     private RetentionTableCheck() {
     }
@@ -142,6 +164,40 @@ public final class RetentionTableCheck {
     }
 
     /**
+     * {@link RetentionTables#notHeld}로 선언한 사이트의 테이블에 있는 긴 글 열. 개인정보나 사람이 작성한 글이 들어갈 수 있는데 보류와 처리방침에서 모두 빠진다. 오류가 아니라
+     * 경고다: 이미 운영하는 사이트가 업그레이드한 뒤 시작하지 못하게 하지 않는다.
+     *
+     * @param jdbcClient
+     *            DB
+     * @param declared
+     *            모듈과 사이트가 등록한 선언
+     * @return 확인할 열을 설명하는 문장들. 없으면 빈 목록
+     */
+    public static List<String> findTextColumnWarnings(JdbcClient jdbcClient, List<RetentionTables> declared) {
+        Map<String, List<String>> longTexts = RetentionTableCatalog.longTextColumns(jdbcClient);
+        List<String> warnings = new ArrayList<>();
+        for (RetentionTables declaration : declared) {
+            if (declaration.kind() != RetentionTables.Kind.NOT_HELD) {
+                continue;
+            }
+            for (String table : declaration.tables()) {
+                List<String> columns = longTexts.getOrDefault(table, List.of())
+                        .stream()
+                        .filter(column -> !declaration.textColumns()
+                                .containsKey(column))
+                        .toList();
+                if (!columns.isEmpty()) {
+                    warnings.add(
+                            "보류 대상이 아니라고 선언한 테이블 " + table + "에 긴 글을 저장할 수 있는 열이 있습니다: " + String.join(", ", columns)
+                                    + ". 개인정보나 사람이 작성한 글을 저장하면 RetentionTables.heldBy(…)로 선언하세요. 아니면 "
+                                    + "RetentionTables.notHeld(…).withTextColumns(\"<열>: <이유>\")로 열마다 이유를 작성하세요");
+                }
+            }
+        }
+        return warnings;
+    }
+
+    /**
      * 테이블 목록과 선언을 맞춰 본다(DB 없이).
      *
      * @param actualTables
@@ -178,6 +234,19 @@ public final class RetentionTableCheck {
     public static List<String> compare(List<String> actualTables, List<RetentionTables> declared,
             List<RetentionHoldType> holdTypes, List<ContentType<?>> contentTypes,
             Map<String, String> membersOnlyTables) {
+        return check(actualTables, declared, holdTypes, contentTypes, membersOnlyTables, Set.of()).problems();
+    }
+
+    /**
+     * 테이블 목록과 선언을 맞춰 보되, 새 버전의 스키마 변경이 적용된 스키마의 선언 없는 테이블은 문제에서 제외하고 따로 돌려준다(DB 없이).
+     *
+     * @param newerSchemas
+     *            이 앱이 모르는 새 버전의 변경이 적용된 스키마. 같은 버전이면 비어 있다
+     * @return 문제와 경고할 테이블
+     */
+    public static Outcome check(List<String> actualTables, List<RetentionTables> declared,
+            List<RetentionHoldType> holdTypes, List<ContentType<?>> contentTypes,
+            Map<String, String> membersOnlyTables, Set<String> newerSchemas) {
         List<String> problems = new ArrayList<>();
         Set<String> holdTypeNames = new TreeSet<>();
         for (RetentionHoldType type : holdTypes) {
@@ -217,13 +286,17 @@ public final class RetentionTableCheck {
             if (owner.getValue()
                     .size() > 1) {
                 problems.add("테이블 " + owner.getKey() + "을 두 번 선언했습니다: " + String.join(", ", owner.getValue())
-                        + ". 하나만 두세요(콘텐츠 종류의 엔티티 테이블은 자동으로 선언되므로 적지 않습니다)");
+                        + ". 하나만 두세요(콘텐츠 종류의 엔티티 테이블은 자동으로 선언되므로 선언하지 않습니다)");
             }
         }
         Set<String> actual = new TreeSet<>(actualTables);
-        List<String> undeclared = actual.stream()
-                .filter(table -> !owners.containsKey(table))
-                .toList();
+        List<String> undeclared = new ArrayList<>();
+        List<String> newerTables = new ArrayList<>();
+        for (String table : actual) {
+            if (!owners.containsKey(table)) {
+                (newerSchemas.contains(table.substring(0, table.indexOf('.'))) ? newerTables : undeclared).add(table);
+            }
+        }
         if (!undeclared.isEmpty()) {
             problems.add("보관 성격을 선언하지 않은 테이블이 있습니다: " + String.join(", ", undeclared) + ". " + HOW);
         }
@@ -240,14 +313,14 @@ public final class RetentionTableCheck {
             String table = membersOnly.getKey();
             if (!actual.contains(table)) {
                 problems.add("회원만 보는 글 " + membersOnly.getValue() + "의 테이블 " + table
-                        + "이 DB에 없습니다: 이름이 틀리면 코어가 공개 노출 경로에서 그 글을 막지 못합니다. "
-                        + "ContentVisibility.membersOnly(권한 판단, \"site.<테이블>\", …)에 글을 담은 테이블을 스키마를 붙여 적으세요");
+                        + "이 DB에 없습니다: 이름이 틀리면 코어가 공개 노출 경로에서 그 글을 차단하지 못합니다. "
+                        + "ContentVisibility.membersOnly(권한 판단, \"site.<테이블>\", …)에 글을 담은 테이블을 스키마를 붙여 지정하세요");
             } else if (!owners.containsKey(table)) {
                 problems.add("회원만 보는 글 " + membersOnly.getValue() + "의 테이블 " + table
                         + "에 보관 성격 선언이 없습니다: 회원 글의 테이블이면 RetentionTables.heldBy(보류 종류, \"" + table
                         + "\")로 선언하세요");
             }
         }
-        return problems;
+        return new Outcome(List.copyOf(problems), List.copyOf(newerTables));
     }
 }

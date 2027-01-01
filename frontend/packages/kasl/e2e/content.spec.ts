@@ -129,14 +129,14 @@ test.describe('공개 상태 부품', () => {
     page,
   }) => {
     await openContent(page);
-    await expect(statusLine(page)).toHaveText(/임시 저장\s*아직 방문자에게 보이지 않습니다\./);
+    await expect(statusLine(page)).toHaveText(/임시 저장\s*아직 방문자에게 표시되지 않습니다\./);
 
     await pressButton(page, panel(page).getByRole('button', { name: '공개', exact: true }));
 
     await expect(statusLine(page)).toHaveText(/공개\s*게시 시각 \d{4}\. \d{1,2}\. \d{1,2}\..*\d/);
     await expect(statusLine(page)).toBeFocused();
-    await expect(notices(page)).toContainText('공개했습니다. 방문자에게 보입니다.');
-    await expect(liveRegion(page)).toHaveText(/공개했습니다\. 방문자에게 보입니다\./);
+    await expect(notices(page)).toContainText('공개했습니다. 방문자에게 표시됩니다.');
+    await expect(liveRegion(page)).toHaveText(/공개했습니다\. 방문자에게 표시됩니다\./);
     expect((await serverPost(page, 26)).status).toBe('PUBLISHED');
     // 상태에 따라 할 수 있는 일이 달라진다
     await expect(panel(page).getByRole('button')).toHaveText([
@@ -147,11 +147,11 @@ test.describe('공개 상태 부품', () => {
     await pressButton(page, panel(page).getByRole('button', { name: '숨김으로 변경' }));
 
     await expect(statusLine(page)).toHaveText(
-      /숨김\s*공개를 내린 글입니다\. 방문자에게 보이지 않습니다\./,
+      /숨김\s*공개를 내린 글입니다\. 방문자에게 표시되지 않습니다\./,
     );
     await expect(statusLine(page)).toBeFocused();
     await expect(liveRegion(page)).toHaveText(
-      /숨김으로 변경했습니다\. 방문자에게 보이지 않습니다\./,
+      /숨김으로 변경했습니다\. 방문자에게 표시되지 않습니다\./,
     );
     expect((await serverPost(page, 26)).status).toBe('HIDDEN');
     await expect(panel(page).getByRole('button')).toHaveText([
@@ -162,9 +162,9 @@ test.describe('공개 상태 부품', () => {
 
     await pressButton(page, panel(page).getByRole('button', { name: '임시 저장 상태로 되돌리기' }));
 
-    await expect(statusLine(page)).toHaveText(/임시 저장\s*아직 방문자에게 보이지 않습니다\./);
+    await expect(statusLine(page)).toHaveText(/임시 저장\s*아직 방문자에게 표시되지 않습니다\./);
     await expect(notices(page)).toContainText(
-      '임시 저장 상태로 되돌렸습니다. 방문자에게 보이지 않습니다.',
+      '임시 저장 상태로 되돌렸습니다. 방문자에게 표시되지 않습니다.',
     );
     const saved = await serverPost(page, 26);
     expect(saved.status).toBe('DRAFT');
@@ -234,7 +234,7 @@ test.describe('공개 상태 부품', () => {
 
     await pressButton(page, panel(page).getByRole('button', { name: '예약 취소' }));
 
-    await expect(statusLine(page)).toHaveText(/임시 저장\s*아직 방문자에게 보이지 않습니다\./);
+    await expect(statusLine(page)).toHaveText(/임시 저장\s*아직 방문자에게 표시되지 않습니다\./);
     await expect(notices(page)).toContainText('예약을 취소했습니다. 임시 저장 상태입니다.');
     const canceled = await serverPost(page, 26);
     expect(canceled.status).toBe('DRAFT');
@@ -702,7 +702,7 @@ test.describe('첨부 파일 칸', () => {
     await page.keyboard.press('Enter');
     await expect(items.nth(1)).toContainText('명단.xlsx');
     await expect(up).toBeFocused();
-    await expect(liveRegion(page)).toHaveText(/명단\.xlsx: 4개 중 2번째로 옮겼습니다/);
+    await expect(liveRegion(page)).toHaveText(/명단\.xlsx: 4개 중 2번째로 이동했습니다/);
 
     await pressButton(
       page,
@@ -768,7 +768,7 @@ test.describe('이미지 자리 칸', () => {
 
     await expect(field.getByText(/banner\.png, 가로 200px, 세로 100px/)).toBeVisible();
     await expect(
-      field.getByText('가로가 권장 크기(2560px)보다 작아 흐리게 보일 수 있습니다.'),
+      field.getByText('가로가 권장 크기(2560px)보다 작아 흐리게 표시될 수 있습니다.'),
     ).toBeVisible();
     await expect(field.locator('[data-kasl-image] img')).toHaveAttribute(
       'src',
@@ -885,7 +885,7 @@ test.describe('목록 틀', () => {
     await expect(page).not.toHaveURL(/[?&]page=/);
   });
 
-  test('휴지통으로 옮기기: 공개가 내려간다고 알리는 확인을 거치고, 옮긴 글은 휴지통에 있다', async ({
+  test('휴지통으로 이동: 공개가 내려간다고 알리는 확인을 거치고, 옮긴 글은 휴지통에 있다', async ({
     page,
   }) => {
     await openContent(page);
@@ -893,19 +893,19 @@ test.describe('목록 틀', () => {
     const target = '2026년 사업 설명회';
 
     await pressButton(page, table.getByRole('button', { name: `${target} 관리` }));
-    await expect(page.getByRole('menuitem', { name: '휴지통으로 옮기기' })).toBeFocused();
+    await expect(page.getByRole('menuitem', { name: '휴지통으로 이동' })).toBeFocused();
     await page.keyboard.press('Enter');
 
-    const dialog = page.getByRole('alertdialog', { name: '휴지통으로 옮기기' });
+    const dialog = page.getByRole('alertdialog', { name: '휴지통으로 이동' });
     await expect(dialog).toHaveAccessibleDescription(
-      `"${target}"를 휴지통으로 옮깁니다. 공개 중이면 공개가 내려갑니다. 휴지통에서 복구할 수 있고, 보관 기간이 지나면 영구 삭제됩니다.`,
+      `"${target}"를 휴지통으로 이동합니다. 공개 중이면 공개가 내려갑니다. 휴지통에서 복구할 수 있고, 보관 기간이 지나면 영구 삭제됩니다.`,
     );
     await expect(dialog.getByRole('button', { name: '취소' })).toBeFocused();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
 
     await expect(dialog).toBeHidden();
-    await expect(notices(page)).toContainText(`"${target}"를 휴지통으로 옮겼습니다.`);
+    await expect(notices(page)).toContainText(`"${target}"를 휴지통으로 이동했습니다.`);
     await expect(table.getByRole('row').filter({ hasText: target })).toHaveCount(0);
     await expect(table).toContainText('모두 23건.');
 
@@ -935,7 +935,7 @@ test.describe('순서 저장', () => {
 
     await expect(items.nth(2)).toContainText('기업 교육');
     await expect(down).toBeFocused();
-    await expect(liveRegion(page)).toHaveText(/기업 교육: 4개 중 3번째로 옮겼습니다/);
+    await expect(liveRegion(page)).toHaveText(/기업 교육: 4개 중 3번째로 이동했습니다/);
     await expect
       .poll(() => names(page))
       .toEqual(['경영 자문', '행사 대행', '기업 교육', '인쇄물 제작']);
@@ -959,7 +959,7 @@ test.describe('순서 저장', () => {
       name: '순서를 저장하지 못해 원래 순서로 되돌렸습니다.',
     });
     await expect(failure).toContainText(
-      '다른 곳에서 목록을 먼저 변경했습니다. 목록을 다시 불러왔으니 확인한 뒤 다시 옮겨 주세요.',
+      '다른 곳에서 목록을 먼저 변경했습니다. 목록을 다시 불러왔으니 확인한 뒤 다시 이동해 주세요.',
     );
     await failure.getByRole('button', { name: '닫기' }).click();
     await expect(items).toHaveCount(3);
@@ -989,7 +989,7 @@ test.describe('미리 보기 틀과 본문 출력 스타일', () => {
     await expect(page).toHaveTitle('미리 보기 - 데모문화재단');
     await expect(banner(page)).toContainText('임시');
     await expect(banner(page)).toContainText(
-      '방문자에게 보일 모습입니다. 이 화면은 관리자에게만 보입니다. 지금은 임시 저장 상태라 방문자에게 보이지 않습니다.',
+      '방문자에게 표시될 모습입니다. 이 화면은 관리자에게만 표시됩니다. 지금은 임시 저장 상태라 방문자에게 표시되지 않습니다.',
     );
     await expect(banner(page)).toContainText(/임시 주소입니다\(약 10분\)/);
     await expect(body(page)).toContainText('행사 안내 26번의 본문입니다 (테스트).');
@@ -1233,7 +1233,7 @@ test.describe('axe 접근성 검사 (위반 0건): 콘텐츠 부품', () => {
       await expectNoViolations(page);
     });
 
-    test(`${theme} 테마: 휴지통으로 옮기기 확인 대화상자`, async ({ page }) => {
+    test(`${theme} 테마: 휴지통으로 이동 확인 대화상자`, async ({ page }) => {
       await useTheme(page, theme);
       await openForAxe(page, '/content?post=26');
       await contentReady(page);

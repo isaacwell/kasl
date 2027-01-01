@@ -113,7 +113,7 @@ final class CheckAllRun {
     private @Nullable String prepResult;
     private long prepSeconds;
     private String prepParts = "";
-    private Stages.PrepareParts parts = new Stages.PrepareParts(false, false, false, false, false);
+    private Stages.PrepareParts parts = new Stages.PrepareParts(false, false, false, false, false, false);
 
     CheckAllRun(Settings settings, StageTable table, PrintStream out, Cleanups cleanups) {
         this.settings = settings;

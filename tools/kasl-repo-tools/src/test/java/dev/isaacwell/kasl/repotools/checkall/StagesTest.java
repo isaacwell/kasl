@@ -299,7 +299,34 @@ class StagesTest {
             Stages.PrepareParts parts = Stages.prepareParts(steps, false);
 
             // Then
-            assertThat(parts.describe()).isEqualTo("코어 프론트 빌드, 데모 프론트 빌드, 데모 실행 jar, 판매하는 데모의 실행 jar");
+            assertThat(parts.describe()).isEqualTo("코어 프론트 빌드, 데모 프론트 빌드, 데모의 개발용 실행 jar, 판매하는 데모의 실행 jar");
+        }
+
+        @Test
+        @DisplayName("upgrade는 배포하는 실행 jar를 읽으므로 개발용이 아니라 배포용 jar를 만든다")
+        void prepareParts_upgrade_needsReleaseJar() {
+            // Given
+            List<String> steps = List.of("upgrade");
+
+            // When
+            Stages.PrepareParts parts = Stages.prepareParts(steps, true);
+
+            // Then
+            assertThat(parts.describe()).isEqualTo("데모 프론트 빌드, 데모의 배포용 실행 jar");
+        }
+
+        @Test
+        @DisplayName("e2e와 upgrade를 함께 실행하면 개발용 jar와 배포용 jar를 모두 만든다")
+        void prepareParts_e2eAndUpgrade_needsBothJars() {
+            // Given
+            List<String> steps = List.of("e2e", "upgrade");
+
+            // When
+            Stages.PrepareParts parts = Stages.prepareParts(steps, true);
+
+            // Then
+            assertThat(parts.devJar()).isTrue();
+            assertThat(parts.releaseJar()).isTrue();
         }
 
         @Test

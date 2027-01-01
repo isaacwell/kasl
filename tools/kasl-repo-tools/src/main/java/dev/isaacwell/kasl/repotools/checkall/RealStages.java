@@ -193,7 +193,7 @@ final class RealStages implements StageTable {
                         .println("== 판매하는 데모 사이트의 프론트 빌드와 실행 jar");
                 if (all(() -> io.exec(List.of("node", "frontend/scripts/link-demo-site.js")),
                         () -> io.exec(npm("--prefix", "examples/demo-site/frontend", "run", "build:selling")),
-                        () -> io.exec(demoBootJar())) != 0) {
+                        () -> io.exec(demoJarTask("bootDevJar"))) != 0) {
                     return 1;
                 }
                 E2eReal.keepSellingJar(root);
@@ -213,10 +213,17 @@ final class RealStages implements StageTable {
                     return 1;
                 }
             }
-            if (parts.jar()) {
+            if (parts.devJar()) {
                 io.log()
-                        .println("== 데모 사이트 실행 jar (:demo-site:bootDevJar)");
-                if (io.exec(demoBootJar()) != 0) {
+                        .println("== 데모 사이트의 개발용 실행 jar (:demo-site:bootDevJar)");
+                if (io.exec(demoJarTask("bootDevJar")) != 0) {
+                    return 1;
+                }
+            }
+            if (parts.releaseJar()) {
+                io.log()
+                        .println("== 데모 사이트의 배포용 실행 jar (:demo-site:bootJar)");
+                if (io.exec(demoJarTask("bootJar")) != 0) {
                     return 1;
                 }
             }
@@ -224,9 +231,9 @@ final class RealStages implements StageTable {
         };
     }
 
-    private List<String> demoBootJar() {
+    private List<String> demoJarTask(String task) {
         return List.of(Tools.gradlew(root)
-                .toString(), "--no-daemon", "--quiet", ":demo-site:bootDevJar");
+                .toString(), "--no-daemon", "--quiet", ":demo-site:" + task);
     }
 
     @Override

@@ -161,7 +161,8 @@ final class Stages {
      * 준비가 만들 것. {@code styleguide}는 코어 화면 E2E가 보는 개발 모드 번들이다({@code npm run e2e:bundle}). 단계는
      * {@code KASL_E2E_SKIP_BUILD=1}로 이것을 다시 만들지 않고, 지금 소스로 만든 번들인지만 확인한다.
      */
-    record PrepareParts(boolean core, boolean demo, boolean jar, boolean sellingJar, boolean styleguide) {
+    record PrepareParts(boolean core, boolean demo, boolean devJar, boolean releaseJar, boolean sellingJar,
+            boolean styleguide) {
 
         /** {@code == 준비 시작: …}에 찍는 설명. */
         String describe() {
@@ -175,8 +176,11 @@ final class Stages {
             if (styleguide) {
                 parts.add("스타일 가이드 E2E 번들");
             }
-            if (jar) {
-                parts.add("데모 실행 jar");
+            if (devJar) {
+                parts.add("데모의 개발용 실행 jar");
+            }
+            if (releaseJar) {
+                parts.add("데모의 배포용 실행 jar");
             }
             if (sellingJar) {
                 parts.add("판매하는 데모의 실행 jar");
@@ -204,7 +208,8 @@ final class Stages {
     static PrepareParts prepareParts(List<String> selectedTasks, boolean frontendPassed) {
         boolean core = false;
         boolean demo = false;
-        boolean jar = false;
+        boolean devJar = false;
+        boolean releaseJar = false;
         boolean sellingJar = false;
         boolean styleguide = false;
         for (String step : selectedTasks) {
@@ -220,7 +225,9 @@ final class Stages {
                     case "e2e", "upgrade" -> {
                         core = true;
                         demo = true;
-                        jar = true;
+                        // 실제 서버 E2E는 개발용 실행 jar를, 업그레이드 검사는 배포하는 실행 jar를 읽는다
+                        devJar |= step.equals("e2e");
+                        releaseJar |= step.equals("upgrade");
                         // 판매하는 사이트는 실제 서버 E2E의 넷째 구성만 실행한다
                         sellingJar |= step.equals("e2e");
                     }
@@ -230,7 +237,7 @@ final class Stages {
                 }
             }
         }
-        return new PrepareParts(core && !frontendPassed, demo, jar, sellingJar, styleguide);
+        return new PrepareParts(core && !frontendPassed, demo, devJar, releaseJar, sellingJar, styleguide);
     }
 
     /** 잰 예산과 그것을 알리는 줄. */

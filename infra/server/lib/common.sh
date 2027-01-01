@@ -1189,6 +1189,9 @@ KASL_NO_LOGIN_GROUP=kasl-no-login
 # Lightsail의 브라우저 SSH(비상 접속): 이 CA가 서명한 이 종류의 인증서로 클라우드의 기본 계정 ubuntu에 접속한다
 KASL_LIGHTSAIL_CA=/etc/ssh/lightsail_instance_ca.pub
 KASL_LIGHTSAIL_CERT_ALGORITHMS=ecdsa-sha2-nistp256-cert-v01@openssh.com
+# 비상 접속에서 셸 대신 실행하는 명령. 브라우저 SSH는 화면용 연결과 함께 터미널이 없는 SFTP 연결을 만든다. 거기서도 su를 실행하면
+# 비밀번호를 받지 못한 채 기다리다가 창을 닫을 때마다 인증 실패로 기록된다. 터미널이 없으면 바로 끝낸다
+KASL_EMERGENCY_COMMAND='if [ -t 0 ]; then exec /usr/bin/su - rescue; fi; exit 1'
 # 운영자의 uid. 다른 계정(kasl, rescue, ssm-user)은 이 아래에서 받는다(login.defs의 UID_MAX): 제외한 운영자의 uid를 다른 계정이 받지 않는다
 KASL_OPERATOR_UID_MIN=20000
 # shellcheck disable=SC2034  # server-operators와 server-check가 읽는다
@@ -1270,16 +1273,13 @@ kasl_lightsail_ca_ok() {
 # sshd 설정(sshd-kasl.conf.in)의 자리를 채워 낸다. Lightsail이고 CA 파일을 읽을 수 있을 때만 비상 접속을 넣는다.
 #   kasl_sshd_config <sshd-kasl.conf.in> <lightsail | ec2> <서버의 WireGuard 주소>
 kasl_sshd_config() {
-    local content listen algorithms emergency subnet="${3%.*}.0/24"
-    algorithms="$(kasl_login_key_type security-key)"
+    local content listen emergency subnet="${3%.*}.0/24"
     emergency="# 비상 접속: SSH로는 받지 않는다"
     listen="ListenAddress $3"
     if [[ "$2" == lightsail ]]; then
         listen="# 모든 주소에서 듣는다(Lightsail 비상 접속)"
         if kasl_lightsail_ca_ok; then
-            # 접속하기 전에 서버가 알리는 목록만 확인하는 클라이언트가 있어 전역 목록에도 넣는다. CA를 신뢰하는 곳은 아래 블록뿐이라
-            # 다른 계정은 이 종류의 인증서로 접속할 수 없다
-            algorithms+=",$KASL_LIGHTSAIL_CERT_ALGORITHMS"
+            # 인증서의 종류는 아래 블록에서만 받는다. 전역 목록에 없어도 브라우저 SSH로 접속되는 것을 실제 Lightsail에서 확인했다
             # ubuntu에게 셸을 주지 않는다: 셸이 있으면 전달을 차단해도 서버 안의 주소와 컨테이너에 닿는다
             emergency="# 비상 접속(Lightsail 브라우저 SSH): WireGuard 밖에서 클라우드의 기본 계정은 인증서로만 접속할 수 있습니다.
 # 셸을 주지 않고 비상 계정으로 전환하는 명령만 실행한다(rescue의 비밀번호가 필요하다). 인증서가 허용하는 전달 기능은 모두 차단한다
@@ -1300,13 +1300,12 @@ Match User ubuntu Address *,!$subnet
     PermitUserRC no
     PermitTTY yes
     SetEnv SHLVL=1
-    ForceCommand /usr/bin/su - rescue"
+    ForceCommand $KASL_EMERGENCY_COMMAND"
         fi
     fi
     content="$(<"$1")"
     content="${content//@LISTEN_ADDRESS@/$listen}"
     content="${content//@WG_SUBNET@/$subnet}"
-    content="${content//@GLOBAL_ALGORITHMS@/$algorithms}"
     printf '%s\n' "${content//@EMERGENCY_BLOCK@/$emergency}"
 }
 
@@ -1381,7 +1380,7 @@ kasl_sshd_emergency_problems() {
     local result=0
     kasl_sshd_missing ubuntu 203.0.113.1 "allowgroups ubuntu" "pubkeyacceptedalgorithms $KASL_LIGHTSAIL_CERT_ALGORITHMS" \
         "trustedusercakeys $KASL_LIGHTSAIL_CA" "authorizedkeysfile none" "authenticationmethods publickey" "passwordauthentication no" \
-        "kbdinteractiveauthentication no" "forcecommand /usr/bin/su - rescue" "allowtcpforwarding no" "allowstreamlocalforwarding no" \
+        "kbdinteractiveauthentication no" "forcecommand $KASL_EMERGENCY_COMMAND" "allowtcpforwarding no" "allowstreamlocalforwarding no" \
         "allowagentforwarding no" "x11forwarding no" "permittunnel no" "permituserrc no" "setenv SHLVL=1" "permituserenvironment no" || result=1
     kasl_sshd_unsafe_env ubuntu 203.0.113.1 || result=1
     # 운영자가 들어오는 WireGuard 대역에서는 이 CA를 신뢰하지 않는다

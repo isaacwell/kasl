@@ -844,6 +844,14 @@ drive "$OUT/kim-osc.log" "TERM=xterm $SSH_LAB -tt -i /root/keys/kim.pub -o LogLe
 same "비상 접속: 다른 운영자의 셸은 변경하지 않는다" "$(grep -acE '3008;[^\\]*type=shell' "$OUT/kim-osc.log" | sed 's/^[1-9].*/yes/')" "yes"
 drive "$OUT/emergency-wrong.log" "$browser -tt -b 203.0.113.5 ubuntu@10.88.3.1 'echo user-\$(id -un)'" '[Pp]assword.*: ' wrong-password >/dev/null
 same "비상 접속: 비밀번호가 틀리면 셸 없이 끝나고 요청한 명령도 실행되지 않는다" "$([[ $? -ne 0 ]] && echo closed) $(grep -c '^user-' "$OUT/emergency-wrong.log")" "closed 0"
+# 브라우저 SSH가 화면용 연결과 함께 만드는 SFTP 연결. 터미널이 없으면 su를 실행하지 않아 인증 실패가 기록되지 않는다
+su_records() { journalctl --sync && journalctl --no-pager --output cat _COMM=su | wc -l; }
+before="$(su_records)"
+timeout 20 $browser -n -s -b 203.0.113.5 ubuntu@10.88.3.1 sftp >"$OUT/emergency-sftp.log" 2>&1
+same "비상 접속: 터미널이 없는 SFTP 연결은 바로 끝나고 su의 기록을 남기지 않는다" \
+    "$? $(grep -c 'Password' "$OUT/emergency-sftp.log") $((before > 0)) $(($(su_records) - before))" "1 0 1 0"
+timeout 20 $browser -T -b 203.0.113.5 ubuntu@10.88.3.1 'id -un' >"$OUT/emergency-notty.log" 2>&1 <<<rescue-own-password-1
+same "비상 접속: 터미널 없이 비밀번호와 명령을 보내도 실행되지 않는다" "$? $(grep -c 'rescue\|ubuntu$' "$OUT/emergency-notty.log")" "1 0"
 # 전달: 인증서는 모두 허용하지만 sshd가 거부한다. 접속은 su가 비밀번호를 묻는 동안 열려 있다
 $browser -tt -b 203.0.113.5 -L 127.0.0.1:2222:127.0.0.1:22 -R 127.0.0.1:2223:127.0.0.1:22 ubuntu@10.88.3.1 >"$OUT/forward.log" 2>&1 </dev/ptmx &
 forward=$!

@@ -7,7 +7,7 @@ PermitRootLogin no
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PubkeyAuthentication yes
-PubkeyAcceptedAlgorithms @GLOBAL_ALGORITHMS@
+PubkeyAcceptedAlgorithms sk-ssh-ed25519@openssh.com
 AuthenticationMethods publickey
 # 클라우드가 /etc/ssh/sshd_config의 끝에 넣은 TrustedUserCAKeys(Lightsail)를 모든 계정에 적용하지 않는다. 이 파일이 먼저 읽히므로 이 값이 사용된다
 TrustedUserCAKeys none

@@ -702,4 +702,19 @@ class E2eRealTest {
             }
         }
     }
+
+    @Nested
+    @DisplayName("firstFailure 테스트")
+    class FirstFailureTest {
+
+        @Test
+        @DisplayName("나머지 구성이 통과해도 먼저 실패한 구성의 종료 코드를 유지하고, 뒤의 구성만 실패하면 그 종료 코드로 끝난다")
+        void firstFailure_anyVariantFails_isKept() {
+            // When & Then
+            assertThat(E2eRealCommand.firstFailure(1, 0)).isEqualTo(1);
+            assertThat(E2eRealCommand.firstFailure(0, 2)).isEqualTo(2);
+            assertThat(E2eRealCommand.firstFailure(1, 2)).isEqualTo(1);
+            assertThat(E2eRealCommand.firstFailure(0, 0)).isZero();
+        }
+    }
 }

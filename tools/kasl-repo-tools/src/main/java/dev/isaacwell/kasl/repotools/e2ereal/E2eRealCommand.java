@@ -80,7 +80,7 @@ import dev.isaacwell.kasl.newsite.text.GuideText;
  * <li>엔진 고르기({@link Engines}): {@code test ui core|demo}처럼 {@code --project=X}로 고르고 여러 번 줄 수 있다({@code --} 앞에서만). 주지
  * 않으면 Chromium 하나다. 고른 엔진과 겹치는 스택만 실행하고 스택의 엔진도 고른 것으로 줄인다. 출력은 고른 것 중 첫 스택이 흘려 보낸다. {@code --} 뒤의 Playwright 인자는 스택마다
  * 그 스택의 {@code --project} 뒤에 붙어 고른 엔진 모두에 적용되고, 인자가 있으면 {@code --pass-with-no-tests}를 더한다(인자에 맞는 테스트가 없는 구성도 실패하지 않게).
- * <li>스택마다 한 구성이 실패하면 다음 구성을 돌리지 않는다. 다른 스택은 끝까지 돌고, 스택 순서로 처음 실패한 것의 종료 코드로 끝난다.
+ * <li>한 구성이 실패해도 나머지 구성과 다른 스택을 끝까지 실행하고, 스택 순서로 처음 실패한 것의 종료 코드로 끝난다.
  * </ul>
  *
  * <p>
@@ -232,34 +232,30 @@ public final class E2eRealCommand implements CommandAction {
         return Stack.ALL.subList(1, Stack.ALL.size());
     }
 
-    /** 한 스택의 다섯 구성: 기본 구성, 점검 구성, 둘째 구성, 셋째 구성, 넷째 구성. 먼저 실패한 것의 종료 코드를 돌려준다. */
+    /**
+     * 한 스택의 다섯 구성: 기본 구성, 점검 구성, 둘째 구성, 셋째 구성, 넷째 구성. 실패한 구성이 있어도 나머지를 끝까지 실행해 한 번에 모두 알리고, 먼저 실패한 것의 종료 코드를 돌려준다. 앱이
+     * 시작하지 못하면 예외로 끝난다.
+     */
     static int stages(E2eReal e2e, List<String> args) throws InterruptedException {
         PrintStream out = e2e.out();
         e2e.clearOldReruns(args);
         int status = e2e.runVariant(args);
-        if (status != Exit.OK) {
-            return status;
-        }
         out.println("점검 구성(점검 표시 파일과 확인 링크)…");
-        status = e2e.maintenanceRun(args);
-        if (status != Exit.OK) {
-            return status;
-        }
+        status = firstFailure(status, e2e.maintenanceRun(args));
         out.println("둘째 구성(AI 켬, 초대 가입)으로 데모 사이트를 다시 실행합니다…");
         e2e.switchVariant("alt");
-        status = e2e.runVariant(args);
-        if (status != Exit.OK) {
-            return status;
-        }
+        status = firstFailure(status, e2e.runVariant(args));
         out.println(GuideText.fold("셋째 구성(가입 승인, 방문자 IP 전달과 국내 IP 목록)으로 데모 사이트를 다시 실행합니다…"));
         e2e.switchVariant("guarded");
-        status = e2e.runVariant(args);
-        if (status != Exit.OK) {
-            return status;
-        }
+        status = firstFailure(status, e2e.runVariant(args));
         out.println(GuideText.fold("넷째 구성(물건과 디지털 콘텐츠를 판매하는 사이트)으로 데모 사이트를 다시 실행합니다…"));
         e2e.switchVariant("selling");
-        return e2e.runVariant(args);
+        return firstFailure(status, e2e.runVariant(args));
+    }
+
+    /** 앞의 구성이 실패했으면 그 종료 코드, 아니면 이번 구성의 종료 코드. */
+    static int firstFailure(int earlier, int current) {
+        return earlier == Exit.OK ? current : earlier;
     }
 
     private static void closeAll(List<Lane> lanes) {
